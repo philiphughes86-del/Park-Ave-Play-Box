@@ -7,6 +7,6 @@ if errorlevel 1 (
   exit /b 1
 )
 echo Starting Park Ave Play Box on your home network...
-start "" "http://localhost:8080"
+echo Open http://localhost:8080 on this PC once the server has started.
 node server.js
 pause
