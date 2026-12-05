@@ -35,7 +35,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false}={}){
         if(!saved){
           saved=true;
           const winner=game.scores[0]===game.scores[1]?-1:game.scores[0]>game.scores[1]?0:1;
-          result({id:matchId,gameId:'fortunes',date:new Date().toISOString(),winner,scores:game.scores.slice(),winningPlayers:game.roster.filter(p=>p.team===winner).map(championIdentity),players:game.roster.filter(p=>!p.bot).map(p=>({id:p.id,name:p.name,avatar:p.avatar,team:p.team,stats:game.stats[game.roster.indexOf(p)]}))});
+          result({id:matchId,gameId:'fortunes',contentMode:game.contentMode||'demo',date:new Date().toISOString(),winner,scores:game.scores.slice(),winningPlayers:game.roster.filter(p=>p.team===winner).map(championIdentity),players:game.roster.filter(p=>!p.bot).map(p=>({id:p.id,name:p.name,avatar:p.avatar,team:p.team,stats:game.stats[game.roster.indexOf(p)]}))});
         }
       };
       const fail=(message,status=409)=>{throw Object.assign(new Error(message),{status});};
@@ -58,7 +58,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false}={}){
           }else if(g.done){
             html=board.replace(/<div class="actions" style="justify-content:center">[\\s\\S]*?<\\/div><\\/section>$/,'</section>');
             if(admin)html+=control('Return everyone to lobby','lanReturn()');
-            else html+='<p class="notice">Waiting for the party host to return to the lobby.</p>';
+            else if(!tv)html+='<p class="notice">Waiting for the party host to return to the lobby.</p>';
           }else{
             if(main)html=board;
             if(i>=0){
@@ -75,10 +75,10 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false}={}){
           }
           if(i>=0)html='<div class="notice">'+esc(g.roster[i].name)+' · Team '+teamName(g.roster[i].team)+'</div>'+html;
           if(admin)html+='<details class="panel"><summary>Party host controls</summary>'+control('End match / return to lobby','lanReturn()')+'</details>';
-          return {id:matchId,phase:g.phase,serial:g.serial,round:g.r,finaleIndex:g.finale?.index??-1,deadline:g.deadline,html:stripPreview(html),playerIndex:i,team:i>=0?g.roster[i].team:null,mainScreen:main,cueSeq,presentationScene:g.presentation?.scene||null,settings:{sound:g.settings.sound,music:g.settings.music,voice:g.settings.voice,host:g.settings.host,backgroundMusic:g.settings.backgroundMusic,keepAwake:g.settings.keepAwake,animations:g.settings.animations},message:g.message,cues:main?cues.slice():[],done:g.done};
+          return {id:matchId,gameId:'fortunes',phase:g.phase,serial:g.serial,round:g.r,finaleIndex:g.finale?.index??-1,deadline:g.deadline,html:stripPreview(html),playerIndex:i,team:i>=0?g.roster[i].team:null,mainScreen:main,cueSeq,presentationScene:g.presentation?.scene||null,settings:{sound:g.settings.sound,music:g.settings.music,voice:g.settings.voice,host:g.settings.host,backgroundMusic:g.settings.backgroundMusic,keepAwake:g.settings.keepAwake,animations:g.settings.animations},message:g.message,cues:main?cues.slice():[],done:g.done};
         }finally{role=previous.role;playerIndex=previous.playerIndex;viewMode=previous.viewMode;}
       }
-      function start(roster,config={}){
+      function start(roster,config={},privateQuestions=null){
         check(!game,'A match is already running.');
         roomRoster=roster.slice();
         let ps=roomRoster.filter(p=>p.contestant&&p.online);
@@ -101,7 +101,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false}={}){
           check(lineup.every(p=>p.team===0||p.team===1)&&lineup.some(p=>p.team===0)&&lineup.some(p=>p.team===1),'Choose two non-empty teams.');
         }else lineup=shuffle(ps).map((p,i)=>({...p,team:i%2}));
         matchId=newId();cues=[];cueSeq=0;saved=false;
-        beginMatch(d,lineup,host);changed();
+        let previousBank=bank;try{if(privateQuestions)bank=privateQuestions.main;beginMatch(d,lineup,host);if(privateQuestions)game.selectedFinaleQuestions=privateQuestions.finale.slice();game.contentMode=privateQuestions?'full':'demo';}finally{bank=previousBank;}changed();
       }
       function command(m,data){
         check(game&&data.matchId===matchId,'This match has changed.');
