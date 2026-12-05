@@ -1,4 +1,4 @@
-# Park Ave Play Box — Game Build Standard v1.0
+# Park Ave Play Box — Game Build Standard v1.1
 
 **Purpose:** Every game has its own identity and mechanics, but feels like a natural part of one family games night. This is the mandatory design, implementation and sign-off checklist for new games and the retrospective review standard for existing games. Use UK English and family-friendly content.
 
@@ -28,6 +28,25 @@ Complete a short per-game brief, agree the core rules, and record open decisions
 - [ ] Individual phones show only the correct player's permitted controls and private information. Waiting, locked-in, timeout and spectator states are explicit.
 - [ ] Finalise an illustrated How to Play guide **after gameplay is agreed**: short steps, animated examples where useful, TV presentation with host Back/Next/Close controls. Other devices prompt players to watch the TV. No spoilers or unnecessary internal details.
 
+## 2A. Screen design contract — mandatory for every game
+
+### Shared TV / laptop output
+
+- Landscape only, 16:9. Use a responsive 1920 × 1080 reference canvas; validate 1280 × 720, 1920 × 1080, 2560 × 1440 (QHD laptop), 3840 × 2160 (4K TV). Also test browser-window heights such as 1280 × 650 and OS display scaling/zoom; measure the actual CSS viewport, not just physical panel resolution.
+- Intended deployment: laptop connected to a 55-inch 4K TV. Full-screen TV mode, independently of host and player devices.
+- No vertical or horizontal scrolling, including lobby, guide, setup/intro, every gameplay phase, overlay, timer, voting, results, awards and returning to lobby. Hidden scrollbars or overflow clipping do not count as a pass. Non-16:9 landscape viewports may letterbox or use responsive layout; never crop essential content.
+- Use a roughly 3% safe inset on each edge, consistent spacing, readable typography from sofa distance (reference target 28–32 CSS px for important text at 1920 × 1080, 22–24 for secondary labels where practical), and restrained animations. Keep active question, scores, time, phase, status and relevant subtitles visible together.
+- Use a bounded stage, flexible grid/flex tracks, proportional spacing and phase-specific layouts. Paginate or rotate large lists/awards/long suggestions and use host-driven reveal steps rather than shrink text indefinitely or scroll. Essential information must be accessible in the phase where it is needed; no silent truncation. Test longest strings, maximum players, maximum board sizes, all overlays, and all-revealed results. No persistent app chrome, phone input controls or developer tools in production TV view.
+- Acceptance: document and stage scroll extents do not exceed their viewports (allow 1 CSS px rounding); independently check essential element bounding boxes and text clipping, including nested containers, overlays and animated states. Screenshots/actual browser measurements at the listed viewports plus real TV viewing-distance check. Do not label a source inspection as a visual test.
+
+### Individual phones / party host
+
+- Portrait-first, responsive CSS viewport. Reference 390 × 844; test compact 360 × 640 and large 430 × 932, and available height when browser chrome or software keyboard is visible. Respect dynamic viewport units and safe-area insets.
+- Scrolling allowed for long settings/history/help and exceptional content; aim for zero scrolling for normal active turns. Keep question, countdown, essential actions, input and confirmation accessible. Avoid horizontal scrolling; do not hide primary actions below reactions/history. Use collapsible or paginated secondary content as needed.
+- Aim for at least 44 × 44 CSS px touch targets for interactive controls; comfortable text, visible focus, adequate contrast and clear disabled/locked states. Test real touch and keyboard interactions and zoom.
+- Host phone has room controls and guide navigation; player phone has only relevant player controls and permitted private state. TV must not depend on the host's phone viewport or mirror its scroll position.
+- Keep game-specific art and layouts, but reuse the shared TV stage and phone layout contract. Document any layout exceptions and verify them before release.
+
 ## 3. Integrate with shared Play Box systems
 
 - [ ] Register the game in its category/library and lobby; display its logo, slogan, colour and available settings.
@@ -49,7 +68,7 @@ Run simulations and targeted edge-case tests before requesting approval. Record 
 - [ ] Phase transitions, host/captain selection (including ties), fast/slow play, skipped or cancelled stages, bot-only and mixed human/bot games.
 - [ ] Presenter audit: commentary makes sense for each outcome, especially timeouts, ties, close games, impossible/achieved targets and no eligible rewards; no premature reveals.
 - [ ] Multi-device test: TV plus separate phone(s), preferably 2–8 supported clients; role separation, input synchronisation, private state, refresh/reconnect/disconnection, no double awards. Test the intended private deployment and local fallback where supported.
-- [ ] Actual browser/device checks for audio/voice/subtitles, animations, layout, readable text, touch targets and responsiveness.
+- [ ] Actual browser/device checks for audio/voice/subtitles, animations, layout, readable text, touch targets and responsiveness; pass the screen design contract in section 2A at each required size and phase.
 - [ ] Regression tests: existing games, lobby, settings, stats, crowns and avatars still work.
 - [ ] Production content reviewed for correctness, variety, family suitability and accepted alternatives; test fixtures remain separate. Keep unseen questions/answers private for contestants.
 - [ ] Remove or disable development/admin shortcuts and simulated controls in the family-facing release; test builds remain available separately.
@@ -71,7 +90,7 @@ Feature completeness is not the same as release readiness. If a shared platform 
 - Defaults / game settings:
 - Scoring / fictional cash / prizes / shared reward policy:
 - Presenter / voice / subtitles / audio cues / theme:
-- TV and phone screen states:
+- TV and phone screen states / layout matrix / no-scroll and clipping evidence:
 - How to Play steps:
 - Lobby integration / crowns / special markers / stats / avatar interactions:
 - Test plan / simulation evidence / physical-device evidence:
