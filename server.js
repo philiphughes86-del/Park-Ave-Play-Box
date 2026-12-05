@@ -21,7 +21,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false}={}){
     for(const [token,m] of members){
       const online=now()-m.lastSeen<15000;
       if(m.online!==online){m.online=online;touch();}
-      if(now()-m.lastSeen>=600000){members.delete(token);for(const v of Object.values(votes))delete v[m.id];delete reactions[m.id];touch();}
+      if(!engine.active()&&now()-m.lastSeen>=600000){members.delete(token);for(const v of Object.values(votes))delete v[m.id];delete reactions[m.id];touch();}
     }
   }
   function identify(token){
@@ -37,9 +37,19 @@ function createRoom(now=Date.now, {historyFile=null, fast=false}={}){
     return all.map(m=>({id:m.id,name:m.name,avatar:m.avatar,partyHost:m.role==='host',contestant:m.role!=='host'||hostPlays,bot:false,online:m.online}))
       .concat(Array.from({length:bots},(_,i)=>({id:'bot-'+i,name:'Bot '+(i+1),avatar:avatars[(i+1)%avatars.length],partyHost:false,contestant:true,bot:true,online:true})));
   }
+  function glory(){
+    const by=new Map();
+    for(const r of results)for(const p of r.players||[]){
+      const key=p.name.trim().toLowerCase(),row=by.get(key)||{name:p.name,avatar:p.avatar,played:0,wins:0,draws:0,cash:0,prizes:0,correct:0,top:0};
+      row.played++;row.wins+=Number(r.winner===p.team);row.draws+=Number(r.winner===-1);
+      row.cash+=p.stats?.winningsPence||0;row.prizes+=(p.stats?.prizes||[]).reduce((sum,x)=>sum+(x.valuePence||0),0);row.correct+=p.stats?.correct||0;row.top+=p.stats?.top||0;
+      by.set(key,row);
+    }
+    return [...by.values()].sort((a,b)=>b.wins-a.wins||b.cash-a.cash||a.name.localeCompare(b.name));
+  }
   function snapshot(m){
     const p=roster();
-    return {revision,selectedGame,hostPlays,bots,guidePage,roster:p,screenCount:[...members.values()].filter(x=>x.role==='tv'&&x.online).length,hostOnline:[...members.values()].some(x=>x.role==='host'&&x.online),votes:structuredClone(votes),reactions:Object.fromEntries(Object.entries(reactions).filter(([,v])=>now()-v.at<1800)),serverTime:now(),match:engine.view(m),results:results.slice(-100),self:{id:m.id,role:m.role,name:m.name,avatar:m.avatar}};
+    return {revision,selectedGame,hostPlays,bots,guidePage,roster:p,screenCount:[...members.values()].filter(x=>x.role==='tv'&&x.online).length,hostOnline:[...members.values()].some(x=>x.role==='host'&&x.online),votes:structuredClone(votes),reactions:Object.fromEntries(Object.entries(reactions).filter(([,v])=>now()-v.at<1800)),serverTime:now(),match:engine.view(m),results:results.slice(-100),glory:glory(),self:{id:m.id,role:m.role,name:m.name,avatar:m.avatar}};
   }
   function join(data){
     sweep();
@@ -59,7 +69,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false}={}){
       if(selectedGame!=='fortunes')fail('Choose Survey Says! first.');
       engine.start(roster(),value||{});guidePage=null;touch();return snapshot(m);
     }
-    if(type==='matchCommand'){engine.command(m,value||{});touch();return snapshot(m);}
+    if(type==='matchCommand'){if(['lock','retract'].includes(value?.type)&&value.revision!==revision)fail('The suggestion list changed. Please choose again.',409);engine.command(m,value||{});touch();return snapshot(m);}
     if(engine.active())fail('Wait for the match to end.',409);
     if(type==='leave'){
       members.delete(token);for(const v of Object.values(votes))delete v[m.id];delete reactions[m.id];touch();return {left:true};
@@ -109,6 +119,8 @@ function createServer(room=createRoom()){
       if(req.method!=='GET')return json(405,{error:'Method not allowed.'});
       if(route==='/'||route==='/index.html'){
         let html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
+        // Live clients need renderers, not the server's answer banks.
+        html=html.replace(/const seed=\[[^\n]*\];/,'const seed=[];').replace(/const finaleBank=\[[\s\S]*?\n\];/,'const finaleBank=[];');
         html=html.replace('</body>','<script src="/lan-client.js"></script></body>');
         res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(html);
       }
