@@ -79,9 +79,9 @@ function createCardsEngine({onChange=()=>{},onResult=()=>{},fast=false,bank,idFa
  }
  function bots(){
   if(!g)return;
-  if(g.phase==='result'&&!g.done)for(const p of g.players)if(p.bot&&!Object.hasOwn(g.swapped,p.id))exchange(p.id,[]);
   if(g.phase==='submit')for(const ids of g.groups){if(g.phase!=='submit')break;if(!g.submissions[ids[0]]&&player(ids[0]).bot)submit(ids[0],shuffle(pool(ids)).slice(0,g.blanks).map(c=>c.id));}
   if(g.phase==='vote')for(const p of g.players){if(g.phase!=='vote')break;if(p.bot&&!Object.hasOwn(g.votes,p.id)){let e=shuffle(g.entries.filter(e=>!e.owners.includes(p.id)))[0];if(e)vote(p.id,e.id)}}
+  if(g.phase==='result'&&!g.done)for(const p of g.players)if(p.bot&&!Object.hasOwn(g.swapped,p.id))exchange(p.id,[]);
  }
  function command(m,d){
   if(!g||d.matchId!==g.id||d.serial!==g.serial||d.phase!==g.phase)fail('This round changed. Try again.',409);
