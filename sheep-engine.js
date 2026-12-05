@@ -22,9 +22,9 @@
  }
  function schedule(all,shuffle){
   const open=shuffle(all.filter(q=>q.type==='open')),binary=shuffle(all.filter(q=>q.type==='choice'&&q.answers.length===2)),multi=shuffle(all.filter(q=>q.type==='choice'&&q.answers.length>2));
-  const specials=shuffle([...binary.slice(0,2),...multi.slice(0,1)]);
-  if(open.length<7||specials.length<3)throw Error('Not enough questions');
-  return Array.from({length:10},(_,i)=>[3,6,9].includes(i)?specials.shift():open.shift());
+  const specials=shuffle([...binary.slice(0,1),...multi.slice(0,1)]);
+  if(open.length<8||specials.length<2)throw Error('Not enough questions');
+  return Array.from({length:10},(_,i)=>[2,6].includes(i)?specials.shift():open.shift());
  }
  function create(roster,questions){
   if(roster.length<3||roster.length>8||new Set(roster.map(p=>p.id)).size!==roster.length)throw Error('3–8 distinct players required');
