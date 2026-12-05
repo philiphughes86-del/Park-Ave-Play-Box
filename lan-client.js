@@ -2,6 +2,12 @@
 (() => {
   'use strict';
   const originalJoin = renderJoin;
+  catalog.splice(1,0,['stupidity','Cards of Stupidity','🃏','Cards','3–8','#794494']);
+  gameTaglines.stupidity='The funniest answer wins.';
+  gameGuides.stupidity=[{title:'Pick your answer',body:'Use your private hand to fill the blank on the TV. Choose two cards in order for a double blank.',visual:'<div class="guide-question">Choose your cards</div>'},{title:'Vote anonymously',body:'Vote for another entry. The votes stay anonymous and answers only reveal their authors after voting. Ties share the win.',visual:'<div class="guide-question">Every round winner gets 1 point</div>'}];
+  const originalStage=partyStage;partyStage=()=>originalStage().replace(catalog[selectedGame][0]==='stupidity'?'COMING SOON':'__never__','READY TO PLAY');
+  const originalPicker=gamePicker;gamePicker=()=>{originalPicker();if($('dialog'))for(const row of $('dialog').querySelectorAll('.directoryrow'))if(row.textContent.includes('Cards of Stupidity'))row.lastElementChild.textContent='Playable';};
+  let cosSelected=[],cosKey='';
   const storageKey='pav-lan-session';
   let token='', state=null, busy=false, offline=false, lastSeen=0, generation=0, reactionTimer=null, clockOffset=0, heardMatch='',heardCue=0, lastMatchId='';
   try{token=sessionStorage.getItem(storageKey)||'';}catch{}
@@ -90,6 +96,7 @@
   lobbyReact=v=>send('emote',v);
   function settingsDialog(){
     if(!canChoose()||state.match)return;
+    if(state.selectedGame==='stupidity'){if(state.roster.filter(p=>p.contestant&&p.online).length<3){notify('Need at least three contestants.');return;}modal('<div class="eyebrow">CARD GAME · DEMO CONTENT</div><h2>Cards of Stupidity</h2><label class="label">Pack</label><select id="cosPack" class="field"><option value="kids">Little Legends</option><option value="family" selected>Family Chaos</option><option value="adult">After Dark</option><option value="unhinged">Absolutely Unhinged</option></select><label class="label"><input type="checkbox" id="cosAdult"> All players are adults (required for adult packs)</label><label class="label">Victory condition</label><select id="cosMode" class="field" onchange="cosLimits()"><option value="rounds">Most wins after X rounds</option><option value="target">First to X round wins</option></select><label class="label">Target</label><select id="cosLimit" class="field"><option>5</option><option selected>10</option><option>15</option><option>20</option></select><label class="label">Hand size</label><select id="cosHand" class="field"><option>6</option><option selected>8</option><option>10</option></select><label class="label"><input type="checkbox" id="cosTwists"> Partners in Crime (5+ players)</label><p class="small muted">Demo only: all four packs contain clean test cards. Double blanks are included. No full content is shown.</p><button class="btn" onclick="cosLaunch()">Start game</button>');return;}
     const ps=state.roster.filter(p=>p.contestant&&p.online);
     if(ps.length<2){notify('Need two connected contestants (players or bots).');return;}
     const presenters=state.roster.filter(p=>!p.bot&&p.online);
@@ -102,8 +109,10 @@
     for(const k of ['pacing','sound','music','voice','finale','duel','subtitles','animations','backgroundMusic','keepAwake'])config[k]=$('lan-'+k).checked;
     closeModal();send('matchStart',config);
   };
+  window.cosLimits=()=>{$('cosLimit').innerHTML=$('cosMode').value==='target'?'<option>3</option><option selected>5</option><option>7</option><option>10</option>':'<option>5</option><option selected>10</option><option>15</option><option>20</option>';};
+  window.cosLaunch=()=>{const pack=$('cosPack').value,adultConfirmed=$('cosAdult').checked;if(['adult','unhinged'].includes(pack)&&!adultConfirmed){notify('Confirm that all players are adults.');return;}const config={pack,adultConfirmed,mode:$('cosMode').value,limit:Number($('cosLimit').value),hand:Number($('cosHand').value),twists:$('cosTwists').checked};closeModal();send('matchStart',config);};
   showSetup=settingsDialog;
-  quickMatch=()=>send('matchStart',{length:'quick'});
+  quickMatch=()=>state?.selectedGame==='stupidity'?send('matchStart',{pack:'family',mode:'rounds',limit:5}):send('matchStart',{length:'quick'});
   function drawMatch(m,previous){
     const active=document.activeElement, draftIds=['guess','suggestion','finaleInput'];
     const same=previous?.id===m.id&&previous.serial===m.serial&&previous.phase===m.phase&&previous.finaleIndex===m.finaleIndex;
@@ -112,6 +121,7 @@
     $('nav').innerHTML='';$('previewbar').innerHTML='';
     const soundButton=m.mainScreen&&m.settings.sound&&(!audioCtx||audioCtx.state!=='running')?'<button class="chip" onclick="lanSound(this)">🔊 Enable sound on this screen</button>':'';
     $('main').innerHTML=(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+soundButton+m.html;
+    if(m.gameId==='stupidity'){const key=m.id+':'+m.serial;if(key!==cosKey){cosKey=key;cosSelected=[];}cosPaint();}
     if(offline)$('main').querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
     for(const d of drafts){const el=$(d.id);if(el){el.value=d.value;if(d.focused){el.focus({preventScroll:true});try{el.setSelectionRange(d.start,d.end);}catch{}}}}
     refreshClock();
@@ -119,6 +129,9 @@
   function refreshClock(){if(!state?.match?.deadline)return;const left=Math.max(0,Math.ceil((state.match.deadline+clockOffset-Date.now())/1000));document.querySelectorAll('[data-clock]').forEach(el=>{el.textContent=left+'s';el.classList.toggle('urgent',left<=5);});}
   setInterval(refreshClock,200);
   function cmd(type,value){const m=state?.match;if(!m)return;send('matchCommand',{type,value,matchId:m.id,serial:m.serial,phase:m.phase,round:m.round,finaleIndex:m.finaleIndex,revision:state.revision});}
+  function cosPaint(){for(const el of document.querySelectorAll('[data-cos-card]')){const i=cosSelected.indexOf(Number(el.dataset.cosCard));el.style.outline=i>=0?'3px solid #e4aa42':'';el.setAttribute('aria-pressed',String(i>=0));if(i>=0)el.dataset.order=String(i+1);else delete el.dataset.order;}const b=$('cosSubmit');if(b){const n=Number(document.querySelector('[data-cos-card]')?.getAttribute('onclick')?.match(/,(\d+)\)$/)?.[1]||1);b.disabled=cosSelected.length!==n;b.textContent='Lock '+cosSelected.length+' / '+n+' cards';}}
+  window.cosPick=(el,id,n)=>{if(cosSelected.includes(id))cosSelected=cosSelected.filter(x=>x!==id);else if(cosSelected.length<n)cosSelected.push(id);cosPaint();};
+  window.cosSubmit=()=>cmd('submit',cosSelected.slice());window.cosVote=id=>cmd('vote',id);window.cosAdvance=()=>cmd('advance');
   beginShow=()=>cmd('beginShow');
   buzzPlayer=()=>cmd('buzz');
   submitGuess=e=>{e?.preventDefault();const el=$('guess');if(el?.value.trim()){cmd('guess',el.value.trim());el.value='';}};
@@ -153,7 +166,7 @@
     const roster='<section class="panel"><div class="eyebrow">LIVE DEVICES · '+state.screenCount+' TV SCREEN(S)</div><p class="small">'+(state.hostOnline?'Host connected':'Waiting for party host')+'</p>'+state.roster.map(p=>'<div class="row" style="margin:8px 0"><span>'+p.avatar+' '+esc(p.name)+(p.partyHost?' · Host':'')+(p.bot?' · Bot':'')+'</span><span class="small muted">'+(p.online?'Connected':'Reconnecting…')+(!p.online&&host&&!p.partyHost?' <button class="chip" onclick="lanRemove(\''+p.id+'\')">Remove</button>':'')+'</span></div>').join('')+'</section>';
     let stage=guideGame?(role==='player'?'<section class="panel"><h2>How to play</h2><p>Look at the TV · Page '+(guidePage+1)+'</p></section>':guideStage()):role==='player'?'<section class="panel waitingphone"><div class="eyebrow">LIVE · WI-FI PARTY</div><div class="rolesymbol">'+profile.avatar+'</div><h1>You’re in!</h1><p>Selected game</p><div class="currentgame" style="--game-col:'+g[5]+'"><div class="rolesymbol">'+gameSymbol(g)+'</div><h2>'+esc(g[1])+'</h2><p class="muted">Waiting for the host</p></div></section>':partyStage();
     // Browser-local crown history is not shared yet. Do not show inconsistent crowns.
-    const controls=host?(guideGame?guideController():'<section class="hostdeck"><div class="eyebrow">HOST CONTROLLER</div><h2>Choose tonight’s game</h2><div class="carouselcontrols"><button class="arrowbtn" onclick="moveGame(-1)">‹</button><div class="carouselcard"><strong>'+esc(g[1])+'</strong></div><button class="arrowbtn" onclick="moveGame(1)">›</button></div><div class="actions"><button class="chip" onclick="gamePicker()">All games</button>'+(gameGuides[g[0]]?'<button class="chip" onclick="openGameGuide()">How to play</button>':'')+''+(g[0]==='fortunes'?'<button class="btn" onclick="quickMatch()" '+(state.roster.filter(p=>p.contestant&&p.online).length<2?'disabled':'')+'>Quick start →</button><button class="btn secondary" onclick="showSetup()">Game settings</button>':'')+'</div><div class="row"><span>Simulated players: '+bots+'</span><div class="actions"><button class="chip" onclick="setBotCount(-1)" '+(bots===0?'disabled':'')+'>−</button><button class="chip" onclick="setBotCount(1)" '+((bots>=7||state.roster.filter(p=>p.contestant).length>=8)?'disabled':'')+'>+</button></div></div><label class="label"><input type="checkbox" '+(hostPlays?'checked':'')+' onchange="toggleHostPlays()"> Party host also plays</label></section>'):'';
+    const controls=host?(guideGame?guideController():'<section class="hostdeck"><div class="eyebrow">HOST CONTROLLER</div><h2>Choose tonight’s game</h2><div class="carouselcontrols"><button class="arrowbtn" onclick="moveGame(-1)">‹</button><div class="carouselcard"><strong>'+esc(g[1])+'</strong></div><button class="arrowbtn" onclick="moveGame(1)">›</button></div><div class="actions"><button class="chip" onclick="gamePicker()">All games</button>'+(gameGuides[g[0]]?'<button class="chip" onclick="openGameGuide()">How to play</button>':'')+''+(['fortunes','stupidity'].includes(g[0])?'<button class="btn" onclick="quickMatch()" '+(state.roster.filter(p=>p.contestant&&p.online).length<(g[0]==='stupidity'?3:2)?'disabled':'')+'>Quick start →</button><button class="btn secondary" onclick="showSetup()">Game settings</button>':'')+'</div><div class="row"><span>Simulated players: '+bots+'</span><div class="actions"><button class="chip" onclick="setBotCount(-1)" '+(bots===0?'disabled':'')+'>−</button><button class="chip" onclick="setBotCount(1)" '+((bots>=7||state.roster.filter(p=>p.contestant).length>=8)?'disabled':'')+'>+</button></div></div><label class="label"><input type="checkbox" '+(hostPlays?'checked':'')+' onchange="toggleHostPlays()"> Party host also plays</label></section>'):'';
     $('main').innerHTML=(offline?'<div class="notice">Connection lost. Reconnecting automatically…</div>':'')+stage+controls+(!tv&&!guideGame?idleControls():'')+roster+'<div class="lobbyfoot"><span class="small muted">Live LAN multiplayer</span><button class="chip" onclick="lanGlory()">🏆 Glory</button><button class="chip" onclick="changeDevice()">Leave party</button></div>';
     
     if(offline)$('main').querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
