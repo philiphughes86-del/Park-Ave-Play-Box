@@ -5,7 +5,6 @@
   if(!catalog.some(g=>g[0]==='stupidity'))catalog.splice(1,0,['stupidity','Cards of Stupidity','🃏','Cards','3–8','#794494']);
   const obsolete=catalog.findIndex(g=>g[0]==='wrong');if(obsolete>=0)catalog.splice(obsolete,1);
   gameTaglines.stupidity='Adults only · The crudest answer wins.';
-  gameGuides.stupidity??=[{title:'Pick your answer',body:'Use your private hand to fill the blank on the TV. Choose two cards in order for a double blank.',visual:'<div class="guide-question">Choose your cards</div>'},{title:'Vote anonymously',body:'Vote for another entry. The votes stay anonymous and answers only reveal their authors after voting. Ties share the win.',visual:'<div class="guide-question">Every round winner gets 1 point</div>'}];
   const originalStage=partyStage;partyStage=()=>originalStage().replace(catalog[selectedGame][0]==='stupidity'?'COMING SOON':'__never__','READY TO PLAY');
   const originalPicker=gamePicker;gamePicker=()=>{originalPicker();if($('dialog'))for(const row of $('dialog').querySelectorAll('.directoryrow'))if(row.textContent.includes('Cards of Stupidity'))row.lastElementChild.textContent='Playable';};
   let cosSelected=[],cosKey='',cosStarCard=null;
