@@ -58,3 +58,20 @@ test('HTTP clients share a server and cannot impersonate a host',async t=>{
   assert.equal((await fetch(base+'/lan-client.js')).status,200);
   assert.equal((await fetch(base+'/server.js')).status,404);
 });
+
+test('eight separate player devices plus a non-playing host and TV',()=>{
+  const room=createRoom();
+  const host=room.join({name:'Host screen',role:'host'});
+  room.action(host.token,{type:'hostPlays',value:false});
+  const tv=room.join({name:'TV',role:'tv'});
+  const devices=Array.from({length:8},(_,i)=>room.join({name:'Player '+(i+1),role:'player'}));
+  assert.equal(new Set(devices.map(d=>d.state.self.id)).size,8);
+  assert.equal(room.state(tv.token).roster.filter(p=>p.contestant).length,8);
+  assert.throws(()=>room.join({name:'Ninth player',role:'player'}),/full/);
+  assert.throws(()=>room.action(host.token,{type:'hostPlays',value:true}),/Eight contestants/);
+  for(const [i,d] of devices.entries())room.action(d.token,{type:'vote',game:'fortunes',value:i%2?'yes':'no'});
+  const votes=room.state(tv.token).votes.fortunes;
+  assert.equal(Object.keys(votes).length,8);
+  assert.equal(votes[devices[0].state.self.id],'no');
+  assert.equal(votes[devices[1].state.self.id],'yes');
+});
