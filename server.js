@@ -49,7 +49,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false}={}){
   }
   function snapshot(m){
     const p=roster();
-    return {revision,selectedGame,hostPlays,bots,guidePage,roster:p,screenCount:[...members.values()].filter(x=>x.role==='tv'&&x.online).length,hostOnline:[...members.values()].some(x=>x.role==='host'&&x.online),votes:structuredClone(votes),reactions:Object.fromEntries(Object.entries(reactions).filter(([,v])=>now()-v.at<1800)),serverTime:now(),match:engine.view(m),results:results.slice(-100),glory:glory(),self:{id:m.id,role:m.role,name:m.name,avatar:m.avatar}};
+    return {revision,selectedGame,hostPlays,bots,guidePage,roster:p,screenCount:[...members.values()].filter(x=>x.role==='tv'&&x.online).length,hostOnline:[...members.values()].some(x=>x.role==='host'&&x.online),votes:structuredClone(votes),reactions:Object.fromEntries(Object.entries(reactions).filter(([,v])=>now()-v.at<1800)),serverTime:now(),match:engine.view(m,[...members.values()].some(x=>x.role==='tv'&&x.online)),results:results.slice(-100),glory:glory(),self:{id:m.id,role:m.role,name:m.name,avatar:m.avatar}};
   }
   function join(data){
     sweep();
