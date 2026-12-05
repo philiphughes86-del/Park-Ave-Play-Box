@@ -1,0 +1,144 @@
+'use strict';
+// Run the existing Survey Says rules in one server-owned, browser-free context.
+// Only role-specific rendered HTML and public metadata leave this context.
+const vm=require('node:vm');
+const fs=require('node:fs');
+const path=require('node:path');
+const {randomBytes}=require('node:crypto');
+const source=fs.readFileSync(path.join(__dirname,'index.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1].replace(/render\(\);\s*$/,'');
+function createEngine({onChange=()=>{},onResult=()=>{},fast=false}={}){
+  const elements=new Map(), noop=()=>{};
+  const node=()=>({innerHTML:'',textContent:'',value:'',hidden:false,dataset:{},classList:{toggle:noop,remove:noop,add:noop},addEventListener:noop,querySelectorAll:()=>[]});
+  const document={getElementById:id=>{if(!elements.has(id))elements.set(id,node());return elements.get(id);},querySelectorAll:()=>[],addEventListener:noop,body:node(),visibilityState:'visible'};
+  const timers=new Set();
+  function later(fn,ms){let id=setTimeout(()=>{timers.delete(id);fn();},fast?Math.min(ms,10):ms);timers.add(id);id.unref?.();return id;}
+  function cancel(id){clearTimeout(id);timers.delete(id);}
+  const context=vm.createContext({document,window:{scrollTo:noop},localStorage:{getItem:()=>null,setItem:noop},setTimeout:later,clearTimeout:cancel,console});
+  vm.runInContext(source,context,{filename:'survey-original.js'});
+  context.changed=onChange;context.result=onResult;context.newId=()=>randomBytes(12).toString('hex');
+  const engine=vm.runInContext(`
+    (() => {
+      const draw=renderGame;
+      let matchId=null, cueSeq=0, cues=[], saved=false, roomRoster=[];
+      const emit=(text,kind,speak=true)=>{if(!text&&!kind)return;cues.push({id:++cueSeq,text:text||'',kind:kind||null,speak});if(cues.length>24)cues.shift();};
+      render=renderGame=()=>{changed();};
+      syncMusic=duckMusic=syncWakeLock=unlockAudio=()=>{};
+      tone=kind=>emit('',kind,false);
+      present=(text,kind)=>emit(text,kind,true);
+      const originalSpeak=speakStep;
+      speakStep=(line,done)=>{emit(line.silent?'':line.text,null,!line.silent);originalSpeak(line,done);};
+      partyRoster=()=>roomRoster;
+      const originalFinish=finishMatch;
+      finishMatch=()=>{
+        if(!game||game.done)return;
+        originalFinish();
+        if(!saved){
+          saved=true;
+          const winner=game.scores[0]===game.scores[1]?-1:game.scores[0]>game.scores[1]?0:1;
+          result({id:matchId,gameId:'fortunes',date:new Date().toISOString(),winner,scores:game.scores.slice(),winningPlayers:game.roster.filter(p=>p.team===winner).map(championIdentity),players:game.roster.filter(p=>!p.bot).map(p=>({id:p.id,name:p.name,avatar:p.avatar,team:p.team,stats:game.stats[game.roster.indexOf(p)]}))});
+        }
+      };
+      const fail=(message,status=409)=>{throw Object.assign(new Error(message),{status});};
+      const check=(test,message='That action is not available now.',status=409)=>{if(!test)fail(message,status);};
+      const index=m=>game?.roster.findIndex(p=>p.id===m.id)??-1;
+      const presenter=m=>game?.host?.id===m.id;
+      const stripPreview=html=>html.replace(/<label class="label"(?: for="previewPlayer")?>Test as player<\\/label><select[^>]*>[\\s\\S]*?<\\/select>/g,'').replace(/PHONE CONTROLLER · SIMULATED/g,'YOUR PHONE CONTROLLER').replace(/ · Local simulation/g,' · Live Wi-Fi').replace(/TEST MATCH COMPLETE/g,'MATCH COMPLETE').replace(/Test records/g,'Glory records');
+      const control=(text,call)=>'<button class="btn" onclick="'+call+'">'+text+'</button>';
+      function view(m){
+        if(!game)return null;
+        const g=game,i=index(m),admin=m.role==='host',tv=m.role==='tv',main=tv||admin,isPresenter=presenter(m);
+        const previous={role,playerIndex,viewMode};
+        let html='';
+        try{
+          role=m.role;playerIndex=i;viewMode='tv';draw();
+          const board=$('main').innerHTML;
+          if(g.phase==='intro'){
+            html=main?board.replace(/<button class="btn" onclick="beginShow\\(\\)">[\\s\\S]*?<\\/button>/,''):'<section class="panel"><h2>Ready to play!</h2><p>Waiting for the host to start the show.</p></section>';
+            if(admin)html+=control('Start show →','beginShow()');
+          }else if(g.done){
+            html=board.replace(/<div class="actions" style="justify-content:center">[\\s\\S]*?<\\/div><\\/section>$/,'</section>');
+            if(admin)html+=control('Return everyone to lobby','lanReturn()');
+            else html+='<p class="notice">Waiting for the party host to return to the lobby.</p>';
+          }else{
+            if(main)html=board;
+            if(i>=0){
+              role='player';playerIndex=i;viewMode='player';
+              if(g.finale){draw();html+=stripPreview($('main').innerHTML);}
+              else html+=stripPreview(playerPanel(g,current()));
+            }else if(!main&&!isPresenter)html='<section class="panel"><h2>Watch the show</h2><p>Waiting for the next match.</p></section>';
+            if(isPresenter&&g.phase==='review')html+='<section class="panel">'+reviewPanel()+'</section>';
+            if(admin){
+              if(g.phase==='roundEnd')html+=roundHostControls();
+              if(g.phase==='finaleSetup'&&g.finale.selectionLocked)html+=control('Start Big Money','beginFinale()');
+              if(g.phase==='finaleResult')html+=control('Tonight’s Stars →','finishMatch()');
+            }
+          }
+          if(i>=0)html='<div class="notice">'+esc(g.roster[i].name)+' · Team '+teamName(g.roster[i].team)+'</div>'+html;
+          if(admin)html+='<details class="panel"><summary>Party host controls</summary>'+control('End match / return to lobby','lanReturn()')+'</details>';
+          return {id:matchId,phase:g.phase,serial:g.serial,round:g.r,finaleIndex:g.finale?.index??-1,deadline:g.deadline,html:stripPreview(html),playerIndex:i,team:i>=0?g.roster[i].team:null,settings:{sound:g.settings.sound,music:g.settings.music,voice:g.settings.voice,host:g.settings.host,backgroundMusic:g.settings.backgroundMusic,keepAwake:g.settings.keepAwake,animations:g.settings.animations},message:g.message,cues:main?cues.slice():[],done:g.done};
+        }finally{role=previous.role;playerIndex=previous.playerIndex;viewMode=previous.viewMode;}
+      }
+      function start(roster,config={}){
+        check(!game,'A match is already running.');
+        roomRoster=roster.slice();
+        let ps=roomRoster.filter(p=>p.contestant&&p.online);
+        check(ps.length>=2,'Need two connected contestants.');
+        const d={...defaults};
+        for(const k of ['sound','music','voice','subtitles','animations','duel','pacing','keepAwake','backgroundMusic','finale'])if(typeof config[k]==='boolean')d[k]=config[k];
+        if(['quick','standard','extended'].includes(config.length))d.length=config.length;
+        if([10,15,25].includes(Number(config.turnSeconds)))d.turnSeconds=Number(config.turnSeconds);
+        let host=null;
+        if(config.host==='human'){
+          host=roomRoster.find(p=>p.id===config.presenterId&&!p.bot&&p.online);
+          check(host,'Choose a connected human presenter.');
+          ps=ps.filter(p=>p.id!==host.id);d.host='human';
+          if(['review','auto','manual'].includes(config.approval))d.approval=config.approval;
+        }
+        check(ps.length>=2,'Need two contestants after selecting the presenter.');
+        let lineup;
+        if(config.teams==='manual'){
+          lineup=ps.map(p=>({...p,team:config.teamById?.[p.id]}));
+          check(lineup.every(p=>p.team===0||p.team===1)&&lineup.some(p=>p.team===0)&&lineup.some(p=>p.team===1),'Choose two non-empty teams.');
+        }else lineup=shuffle(ps).map((p,i)=>({...p,team:i%2}));
+        matchId=newId();cues=[];cueSeq=0;saved=false;
+        beginMatch(d,lineup,host);changed();
+      }
+      function command(m,data){
+        check(game&&data.matchId===matchId,'This match has changed.');
+        const g=game,i=index(m),admin=m.role==='host',type=data.type,v=data.value;
+        check(m.role!=='tv','The TV is display only.',403);
+        check(type==='return'||(data.serial===g.serial&&data.phase===g.phase&&data.round===g.r&&data.finaleIndex===(g.finale?.index??-1)),'The game has moved on.');
+        if(type==='return'){check(admin,'Only the party host can end the match.',403);stopClocks();game=null;changed();return;}
+        if(type==='gameReact'){check(i>=0&&g.phase!=='intro','Only contestants can react.',403);check(Object.hasOwn(avatarActions,v)||reactions.includes(v),'Unknown reaction.');g.emotes[i]={kind:v,at:Date.now()};changed();return;}
+        check(!g.done,'Match has finished.');
+        if(g.deadline&&Date.now()>=g.deadline){timeoutPhase();fail('Time has expired.');}
+        const hostOnly=()=>check(admin,'Only the party host can do that.',403);
+        const actorOnly=()=>check(i>=0&&i===g.actor,'It is not your turn.',403);
+        const answer=()=>{check(typeof v==='string'&&v.trim()&&v.length<=120,'Enter an answer.');return v.trim();};
+        switch(type){
+          case 'beginShow':hostOnly();check(g.phase==='intro');beginShow();break;
+          case 'buzz':check(i>=0&&g.phase==='buzz'&&g.nominees.includes(i),'You are not an active buzzer.',403);buzzPlayer(i);break;
+          case 'guess':actorOnly();check(['face1','face2','play'].includes(g.phase));handleGuess(answer());break;
+          case 'choice':actorOnly();check(g.phase==='choice'&&typeof v==='boolean');choice(v);break;
+          case 'suggest':check(i>=0&&g.phase==='steal'&&g.conferenceStage==='suggest'&&person(i).team===1-g.team,'You cannot suggest now.',403);check(conferenceAdd(i,answer()),'Already suggested.');break;
+          case 'retract':check(i>=0&&g.phase==='steal'&&Number.isInteger(v)&&removeSuggestion(v,i),'Not your suggestion.',403);break;
+          case 'lock':actorOnly();check(g.phase==='steal'&&Number.isInteger(v)&&chooseCaptainAnswer(v,i),'Choose a valid suggestion.');break;
+          case 'review':check(presenter(m),'Only the designated presenter can review.',403);check(g.phase==='review'&&Number.isInteger(v)&&v>=-1&&(v===-1||current().a[v]&&!g.opened.includes(v)));resolveReview(v);break;
+          case 'revealNext':hostOnly();check(g.phase==='roundEnd');revealNext();break;
+          case 'revealRest':hostOnly();check(g.phase==='roundEnd');revealRest();break;
+          case 'nextRound':hostOnly();check(g.phase==='roundEnd');nextRound();break;
+          case 'finalePick':check(i>=0&&g.phase==='finaleSetup'&&g.finale.captain===i,'Only the captain can choose finalists.',403);check(Array.isArray(v)&&v.length===2&&v.every(Number.isInteger));playerIndex=i;check(finalePick(v[0],v[1]));break;
+          case 'confirmFinalists':check(i>=0&&g.phase==='finaleSetup'&&g.finale.captain===i,'Only the captain can confirm.',403);playerIndex=i;check(confirmFinalists(i));break;
+          case 'beginFinale':hostOnly();check(g.phase==='finaleSetup'&&g.finale.selectionLocked);beginFinale();break;
+          case 'finaleAnswer':check(i>=0&&g.phase==='finalePlay'&&g.finale.players.includes(i),'You are not a finalist.',403);check(typeof v==='string'&&v.length<=120&&finaleSubmit(v,i),'Answer already locked.');break;
+          case 'finishMatch':hostOnly();check(g.phase==='finaleResult');finishMatch();break;
+          default:fail('Unknown game action.',400);
+        }
+        changed();
+      }
+      return {start,command,view,active:()=>!!game,stop:()=>{stopClocks();game=null;},testState:()=>game};
+    })()
+  `,context,{filename:'survey-lan-bridge.js'});
+  return {start:engine.start,command:engine.command,view:engine.view,active:engine.active,stop(){engine.stop();for(const id of timers)cancel(id);},...(fast?{testState:engine.testState}:{})};
+}
+module.exports={createEngine};
