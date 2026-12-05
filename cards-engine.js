@@ -6,6 +6,7 @@ function createCardsEngine({onChange=()=>{},onResult=()=>{},fast=false,bank,now=
  const fail=(msg,status=400)=>{throw Object.assign(new Error(msg),{status})};
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+ const cash=p=>(p/100).toLocaleString('en-GB',{style:'currency',currency:'GBP',minimumFractionDigits:p%100?2:0,maximumFractionDigits:2});
  const clamp=(x,min,max,d)=>Number.isInteger(x)?Math.max(min,Math.min(max,x)):d;
  let g=null,timer=null;
  const ms=n=>fast?Math.min(n,10):n;
@@ -27,7 +28,7 @@ function createCardsEngine({onChange=()=>{},onResult=()=>{},fast=false,bank,now=
   if(!Object.hasOwn(bank,pack))fail('Choose Crude General, Crude Christmas or both.');
   const deck=bank[pack];const hand=8,answerCount=6,characterCount=2;
   if(deck.answers.length<ps.length*answerCount+2||deck.characters.length<ps.length*characterCount+2||!deck.questions.length)fail('Not enough cards in this pack.');
-  g={id:idFactory(),serial:0,phase:'submit',round:0,players:ps.map(p=>({...p,score:0,votes:0,hand:[],newIds:[]})),pack,mode:c.mode==='target'?'target':'rounds',limit:clamp(c.limit,2,c.mode==='target'?10:20,c.mode==='target'?5:10),hand,answerCount,characterCount,twists:c.twists===true,deck:shuffle(deck.answers.map((text,i)=>({id:i,text,type:'answer'}))),discard:[],characterDeck:shuffle(deck.characters.map((text,i)=>({id:deck.answers.length+i,text,type:'character'}))),characterDiscard:[],questions:shuffle(deck.questions),usedQuestions:[],done:false,winners:[],entries:[],votes:{},submissions:{},groups:[],swapped:{},questionThemes:[],deadline:0,paused:false,remaining:0,revealCount:0,cueSeq:0,cues:[],settings:{sound:c.sound!==false,music:c.music!==false,voice:c.voice!==false,animations:c.animations!==false,keepAwake:true}};
+  g={id:idFactory(),serial:0,phase:'submit',round:0,players:ps.map(p=>({...p,score:0,votes:0,winningsPence:0,stars:3,starWins:0,roundCash:0,hand:[],newIds:[]})),pack,revealAuthors:c.revealAuthors!==false,roundPot:10000,mode:c.mode==='target'?'target':'rounds',limit:clamp(c.limit,2,c.mode==='target'?10:20,c.mode==='target'?5:10),hand,answerCount,characterCount,twists:c.twists===true,deck:shuffle(deck.answers.map((text,i)=>({id:i,text,type:'answer'}))),discard:[],characterDeck:shuffle(deck.characters.map((text,i)=>({id:deck.answers.length+i,text,type:'character'}))),characterDiscard:[],questions:shuffle(deck.questions),usedQuestions:[],done:false,winners:[],entries:[],votes:{},submissions:{},groups:[],swapped:{},questionThemes:[],deadline:0,paused:false,remaining:0,revealCount:0,cueSeq:0,cues:[],settings:{sound:c.sound!==false,music:c.music!==false,voice:c.voice!==false,animations:c.animations!==false,keepAwake:true}};
   for(const p of g.players)refill(p,false);
   next();
  }
@@ -38,7 +39,7 @@ function createCardsEngine({onChange=()=>{},onResult=()=>{},fast=false,bank,now=
  function refill(p,fresh=true){for(const [type,count] of [['character',g.characterCount],['answer',g.answerCount]])while(p.hand.filter(c=>c.type===type).length<count){const c=draw(type);if(!c)fail('Deck exhausted');p.hand.push(c);if(fresh)p.newIds.push(c.id);}p.hand.sort((a,b)=>Number(b.type==='character')-Number(a.type==='character'));}
  function theme(q){const t=q.toLowerCase();for(const [key,re] of [['apocalypse',/apocalypse|civilisation/],['funeral',/funeral|grim reaper|afterlife|memorial|last words|final words|will concerned|reading of the will/],['slogan',/slogan|catchphrase|advert|worth ____|lovin'|just do|finger lickin|red bull|have a break|best a man/],['dinner',/christmas dinner|christmas lunch|turkey|pudding|stuffing/],['party',/party|secret santa|office christmas/],['medical',/doctor|therap|medical|pharmacy|sexual health/],['romance',/dating|romance|romantic|relationship|honeymoon|marriage|wedding|first date|mistletoe/]])if(re.test(t))return key;return null;}
  function next(){
-  g.round++;setPhase('draw',1500);g.revealCount=0;g.entries=[];g.votes={};g.submissions={};g.winners=[];g.swapped={};
+  g.round++;setPhase('draw',1500);g.revealCount=0;g.entries=[];g.votes={};g.submissions={};g.winners=[];g.swapped={};for(const p of g.players)p.roundCash=0;
   if(!g.questions.length){g.questions=shuffle(g.usedQuestions);g.usedQuestions=[]}
   let qi=g.questions.findIndex(q=>!theme(q)||!g.questionThemes.includes(theme(q)));if(qi<0)qi=0;let q=g.questions.splice(qi,1)[0];g.questionThemes.push(theme(q));g.questionThemes=g.questionThemes.slice(-2);g.usedQuestions.push(q);g.question=q;g.blanks=(q.match(/____/g)||[]).length;g.slotTypes=(bank[g.pack].rules?.[q]||Array(g.blanks).fill('any')).slice();
   let ids=g.players.map(p=>p.id);g.groups=ids.map(id=>[id]);
@@ -47,14 +48,16 @@ function createCardsEngine({onChange=()=>{},onResult=()=>{},fast=false,bank,now=
   cue('cosDraw');changed();
  }
  function pool(ids){return ids.flatMap(id=>player(id).hand)}
- function submit(id,selection){
+ function submit(id,value){
+  const selection=Array.isArray(value)?value:value?.cards,starCard=Array.isArray(value)?null:value?.starCard??null;
   if(g.phase!=='submit')fail('Submission phase ended.',409);
   const ids=group(id);if(!ids||!player(id))fail('Contestants only.',403);
   const key=ids[0];if(g.submissions[key])fail('Already submitted.',409);
   if(ids.length>1&&id!==key)fail('Only the randomly chosen pair captain can lock the answer.',403);
   if(!Array.isArray(selection)||selection.length!==g.blanks||new Set(selection).size!==selection.length||selection.some(x=>!Number.isInteger(x)||!pool(ids).some(c=>c.id===x)))fail('Choose the required number of cards from your hand.');
   const cards=selection.map(x=>pool(ids).find(c=>c.id===x));if(cards.some((c,i)=>g.slotTypes[i]!=='any'&&g.slotTypes[i]!==c.type))fail('Match the card colour to each blank in order.');
-  g.submissions[key]={owners:ids.slice(),cards};
+  const p=player(id);if(starCard!==null){if(!Number.isInteger(starCard)||!selection.includes(starCard)||p.stars<=0)fail('Choose a played card and an available star.');p.stars--;}
+  g.submissions[key]={owners:ids.slice(),cards,starCard,starOwner:starCard===null?null:id};
   if(g.groups.every(x=>g.submissions[x[0]]))beginVote();
  }
  function beginVote(){
@@ -71,15 +74,16 @@ function createCardsEngine({onChange=()=>{},onResult=()=>{},fast=false,bank,now=
   if(g.phase!=='vote')return;
   for(const e of g.entries){e.count=Object.values(g.votes).filter(v=>v===e.id).length;for(const id of e.owners)player(id).votes+=e.count;}
   const max=Math.max(0,...g.entries.map(e=>e.count));g.winners=max?g.entries.filter(e=>e.count===max).flatMap(e=>e.owners):[];
-  for(const id of g.winners)player(id).score++;
+  const base=g.winners.length?Math.floor(g.roundPot/g.winners.length):0,extra=g.winners.length?g.roundPot%g.winners.length:0;
+  for(const e of g.entries){e.winner=max>0&&e.count===max;e.payouts=[];if(e.winner)for(const id of e.owners){const p=player(id),share=base+(g.winners.indexOf(id)<extra?1:0),boost=e.starOwner===id,award=share*(boost?2:1);p.score++;p.roundCash=award;p.winningsPence+=award;if(boost)p.starWins++;e.payouts.push({id,base:share,award,boost});}}
   for(const p of g.players)p.newIds=[];
   for(const e of g.entries)for(const card of e.cards){for(const p of g.players)p.hand=p.hand.filter(c=>c.id!==card.id);discardCards([card]);}
   for(const p of g.players)refill(p);
   setPhase('result',5000);cue(g.winners.length?'cosWin':'cosClose');
-  if((g.mode==='rounds'&&g.round>=g.limit)||(g.mode==='target'&&g.players.some(p=>p.score>=g.limit))){
-   g.done=true;g.deadline=0;const best=Math.max(...g.players.map(p=>p.score));const winners=best?g.players.filter(p=>p.score===best):[];
+  if((g.mode==='rounds'&&g.round>=g.limit)||(g.mode==='target'&&g.players.some(p=>p.winningsPence>=g.limit*g.roundPot))){
+   g.done=true;g.deadline=0;const best=Math.max(...g.players.map(p=>p.winningsPence));const winners=best?g.players.filter(p=>p.winningsPence===best):[];
    g.matchWinners=winners.map(p=>p.id);
-   onResult({gameId:'stupidity',date:new Date().toISOString(),winningPlayers:winners.map(({name,avatar,bot})=>({name,avatar,bot})),winnerIds:g.matchWinners,players:g.players.map(({id,name,avatar,bot,score,votes})=>({id,name,avatar,bot,score,stats:{roundWins:score,votesReceived:votes}}))});
+   onResult({gameId:'stupidity',date:new Date().toISOString(),winningPlayers:winners.map(({name,avatar,bot})=>({name,avatar,bot})),winnerIds:g.matchWinners,players:g.players.map(({id,name,avatar,bot,score,votes,winningsPence,stars,starWins})=>({id,name,avatar,bot,score,stats:{roundWins:score,votesReceived:votes,winningsPence,starsUsed:3-stars,starWins}}))});
   }
  }
  function exchange(id,selection){
@@ -92,7 +96,7 @@ function createCardsEngine({onChange=()=>{},onResult=()=>{},fast=false,bank,now=
  }
  function bots(){
   if(!g)return;
-  if(g.phase==='submit')for(const ids of g.groups){if(g.phase!=='submit')break;if(!g.submissions[ids[0]]&&player(ids[0]).bot){let available=shuffle(pool(ids)),picked=[];for(const type of g.slotTypes){const i=available.findIndex(c=>type==='any'||c.type===type);if(i<0)fail('No matching card available');picked.push(available.splice(i,1)[0].id);}submit(ids[0],picked);}}
+  if(g.phase==='submit')for(const ids of g.groups){if(g.phase!=='submit')break;if(!g.submissions[ids[0]]&&player(ids[0]).bot){let available=shuffle(pool(ids)),picked=[];for(const type of g.slotTypes){const i=available.findIndex(c=>type==='any'||c.type===type);if(i<0)fail('No matching card available');picked.push(available.splice(i,1)[0].id);}const p=player(ids[0]);submit(ids[0],{cards:picked,starCard:p.stars>0&&Math.random()<.25?picked[0]:null});}}
   if(g.phase==='vote')for(const p of g.players){if(g.phase!=='vote')break;if(p.bot&&!Object.hasOwn(g.votes,p.id)){let e=shuffle(g.entries.filter(e=>!e.owners.includes(p.id)))[0];if(e)vote(p.id,e.id)}}
   if(g.phase==='result'&&!g.done)for(const p of g.players)if(p.bot&&!Object.hasOwn(g.swapped,p.id))exchange(p.id,[]);
  }
@@ -110,34 +114,37 @@ function createCardsEngine({onChange=()=>{},onResult=()=>{},fast=false,bank,now=
  }
  function slotName(type){return type==='character'?'RED':type==='answer'?'WHITE':'ANY';}
  function questionHTML(){let i=0;return esc(g.question).replace(/____/g,()=>{const type=g.slotTypes[i++],col=type==='character'?'#ff6378':type==='answer'?'#ffffff':'#c4a7ed';return '<span data-cos-slot="'+(i-1)+'" data-cos-required="'+type+'" style="display:inline-block;color:'+col+';border-bottom:3px solid '+col+';min-width:55px;font-size:.64em;text-align:center;vertical-align:baseline">'+slotName(type)+'</span>';});}
- function completed(e){let i=0;return esc(g.question).replace(/____/g,()=>{const c=e.cards[i++];return '<strong style="text-decoration:underline;text-decoration-color:'+(c.type==='character'?'#e45a68':'#a875c6')+';text-decoration-thickness:2px">'+esc(c.text)+'</strong>';});}
- function cardButton(c,n,disabled=false){const owner=g.players.find(p=>p.hand.some(x=>x.id===c.id)),fresh=owner?.newIds.includes(c.id),character=c.type==='character';return '<button class="btn secondary" data-cos-card="'+c.id+'" data-cos-type="'+c.type+'" data-cos-limit="'+n+'" '+(disabled?'disabled':'')+' onclick="cosPick(this,'+c.id+','+n+')" style="text-align:left;min-height:54px;background:'+(character?'#9e283b':fresh?'#fff0c4':'#f4f2fa')+';color:'+(character?'#ffffff':'#191722')+';'+(fresh?'border:3px solid #e9bb53;':'')+'">'+(fresh?'★ NEW · ':'')+(character?'♟ CHARACTER · ':'')+esc(c.text)+'</button>';}
+ function completed(e,showStar=false){let i=0;return esc(g.question).replace(/____/g,()=>{const c=e.cards[i++];return '<strong style="text-decoration:underline;text-decoration-color:'+(c.type==='character'?'#e45a68':'#a875c6')+';text-decoration-thickness:2px">'+esc(c.text)+(showStar&&e.winner&&e.starCard===c.id?' <span class="cos-star-badge">★</span>':'')+'</strong>';});}
+ function cardButton(c,n,disabled=false){const owner=g.players.find(p=>p.hand.some(x=>x.id===c.id)),fresh=owner?.newIds.includes(c.id),character=c.type==='character';return '<button class="btn secondary" data-cos-card="'+c.id+'" data-cos-type="'+c.type+'" data-cos-limit="'+n+'" '+(disabled?'disabled':'')+' onclick="cosPick(this,'+c.id+','+n+')" style="text-align:left;min-height:54px;background:'+(character?'#9e283b':fresh?'#fff0c4':'#f4f2fa')+';color:'+(character?'#ffffff':'#191722')+';'+(fresh?'border:3px solid #e9bb53;':'')+'">'+(fresh?'★ NEW · ':'') +esc(c.text)+'</button>';}
  function handHTML(cards,n,disabled=false){return [['character','RED · Character cards'],['answer','WHITE · Answer cards']].map(([type,label])=>'<div style="margin:12px 0 6px;font-size:12px;font-weight:800;color:'+(type==='character'?'#ffadb6':'#ddd5e8')+'">'+label+'</div><div class="stack">'+cards.filter(c=>c.type===type).map(c=>cardButton(c,n,disabled)).join('')+'</div>').join('');}
 
+ function resultCard(e,winning=false){const names=e.owners.map(id=>esc(player(id).name)).join(' &amp; ');return '<article class="cos-result-card '+(winning?'cos-winning-card':'cos-losing-card')+'"><div class="cos-card-kicker">'+(winning?'🏆 WINNING ANSWER':'ANSWER '+(e.id+1))+(winning&&e.starCard!==null?' · ★ STAR PLAY':'')+'</div><div class="cos-result-text">'+completed(e,winning)+'</div><footer>'+ (winning?'<div class="cos-winner-names">'+names+'</div>'+e.payouts.map(x=>'<div class="cos-award">'+(e.owners.length>1?esc(player(x.id).name)+' · ':'')+cash(x.award)+(x.boost?' <small>★ ×2</small>':'')+'</div>').join(''):g.revealAuthors?'<div class="cos-result-author">'+names+'</div>':'')+'<div class="cos-vote-count">'+e.count+' vote'+(e.count===1?'':'s')+'</div></footer></article>';}
+ function resultsHTML(){const winners=g.entries.filter(e=>e.winner),others=g.entries.filter(e=>!e.winner);return '<div class="cos-results"><div class="cos-winner-heading">'+(winners.length?(winners.length>1?'JOINT ROUND WINNERS':'ROUND WINNER'):'NO WINNER · NO CASH')+'</div><div class="cos-winner-grid">'+winners.map(e=>resultCard(e,true)).join('')+'</div>'+(others.length?'<div class="cos-card-kicker cos-other-heading">THE OTHER ANSWERS</div><div class="cos-other-grid">'+others.map(e=>resultCard(e)).join('')+'</div>':'')+'</div>';}
  function view(m,hasTV=false){
   if(!g)return null;
   let p=player(m.id),ids=p?group(p.id):[],host=m.role==='host',main=m.role==='tv'||(host&&!hasTV),result=g.phase==='result';
-  let title='<section class="panel cos-show" style="background:#22202b;border-color:#665580"><div class="cos-mini-logo"><span>CARDS OF</span><b>STUPIDITY<span>!</span></b></div><div class="eyebrow">'+esc(bank[g.pack].name)+' · ROUND '+g.round+(g.mode==='rounds'?' / '+g.limit:' · FIRST TO '+g.limit)+'</div>'+(g.paused?'<div class="cos-pause">⏸ GAME PAUSED</div>':'')+(g.phase==='draw'?'<div class="cos-draw"><div class="cos-card-back"><span>CARDS OF</span><b>STUPIDITY!</b><strong>?</strong><small>QUESTION DECK</small></div><p>Drawing the next question…</p></div>':'<div class="cos-question"><div class="cos-card-kicker">QUESTION '+g.round+' · '+(g.blanks===2?'DOUBLE TROUBLE':'PICK ONE')+'</div><h1>'+questionHTML()+'</h1><p class="small" style="color:#ddd5e8">'+g.slotTypes.map((type,i)=>(i+1)+'. '+(type==='any'?'Either colour':type==='character'?'Red character':'White answer')).join(' · ')+'</p></div>')+(g.phase==='vote'?'<div class="cos-vote-clock">VOTING CLOSES IN <strong data-clock>'+Math.max(0,Math.ceil((g.paused?(g.remaining||0):g.deadline-now())/1000))+'s</strong></div>':'');
+  let title='<section class="panel cos-show" style="background:#22202b;border-color:#665580"><div class="cos-mini-logo"><span>CARDS OF</span><b>STUPIDITY<span>!</span></b></div><div class="eyebrow">'+esc(bank[g.pack].name)+' · ROUND '+g.round+(g.mode==='rounds'?' / '+g.limit:' · FIRST TO '+cash(g.limit*g.roundPot))+'</div>'+(g.paused?'<div class="cos-pause">⏸ GAME PAUSED</div>':'')+(g.phase==='draw'?'<div class="cos-draw"><div class="cos-card-back"><span>CARDS OF</span><b>STUPIDITY!</b><strong>?</strong><small>QUESTION DECK</small></div><p>Drawing the next question…</p></div>':'<div class="cos-question"><div class="cos-card-kicker">QUESTION '+g.round+' · '+(g.blanks===2?'DOUBLE TROUBLE':'PICK ONE')+'</div><h1>'+questionHTML()+'</h1><p class="small" style="color:#ddd5e8">'+g.slotTypes.map((type,i)=>(i+1)+'. '+(type==='any'?'Either colour':type==='character'?'Red character':'White answer')).join(' · ')+'</p></div>')+(g.phase==='vote'?'<div class="cos-vote-clock">VOTING CLOSES IN <strong data-clock>'+Math.max(0,Math.ceil((g.paused?(g.remaining||0):g.deadline-now())/1000))+'s</strong></div>':'');
   let board='';
   if(main){if(g.phase==='draw')board='';else if(g.phase==='reveal'){const e=g.entries[g.revealCount-1];board='<div class="cos-reveal"><div class="cos-card-kicker">ANONYMOUS ANSWER '+g.revealCount+' / '+g.entries.length+'</div><div class="cos-reveal-card">'+completed(e)+'</div><p>Voting opens after all answers are revealed.</p></div>';}else if(g.phase==='submit')board='<p>'+Object.keys(g.submissions).length+' / '+g.groups.length+' answers locked</p>';
+   else if(result)board=resultsHTML();
    else board='<div class="stack">'+g.entries.map(e=>'<div class="cos-vote-card"><div class="cos-card-kicker">ANSWER '+(e.id+1)+'</div>'+completed(e)+''+(result?'<p>'+e.count+' votes · '+e.owners.map(id=>esc(player(id).name)).join(' &amp; ')+'</p>':'')+'</div>').join('')+'</div>';
    if(result&&!g.done)board+='<p>Refreshing hands · '+Object.keys(g.swapped).length+' / '+g.players.length+' ready</p>';
-   if(result)board+='<h2 style="margin-top:16px">'+(g.winners.length?esc(g.winners.map(id=>player(id).name).join(' & '))+' win!':'No votes · no points')+'</h2>'+(g.done?'<h2>Game over · '+esc(g.matchWinners.map(id=>player(id).name).join(' & ')||'No winner')+'</h2>':'');
-   board+='<div class="panel">'+g.players.map(x=>'<div class="row"><span>'+esc(x.avatar)+' '+esc(x.name)+'</span><strong>'+x.score+'</strong></div>').join('')+'</div>';
+   if(result&&g.done)board='<div class="cos-match-winner"><div class="cos-card-kicker">🏆 GAME CHAMPION'+(g.matchWinners.length>1?'S':'')+'</div><h2>'+esc(g.matchWinners.map(id=>player(id).name).join(' & ')||'No winner')+'</h2><strong>'+cash(Math.max(0,...g.players.map(p=>p.winningsPence)))+'</strong></div>'+board;
+   board+='<div class="panel cos-cash-board"><div class="cos-card-kicker">CASH LEADERBOARD · PLAY MONEY</div>'+g.players.slice().sort((a,b)=>b.winningsPence-a.winningsPence).map(x=>'<div class="row"><span>'+esc(x.avatar)+' '+esc(x.name)+'</span><strong>'+cash(x.winningsPence)+'</strong></div>').join('')+'</div>';
   }
   let phone='';
   if(p&&g.phase==='draw')phone='<p>Get ready for the next question.</p>';
   else if(p&&g.phase==='reveal')phone='<div class="cos-reveal"><div class="cos-card-kicker">ANSWER '+g.revealCount+' / '+g.entries.length+'</div><div class="cos-reveal-card">'+completed(g.entries[g.revealCount-1])+'</div><p>Enjoy the answers. Voting opens shortly.</p></div>';
   else if(p&&g.phase==='submit'){
    let locked=g.submissions[ids[0]];
-   phone=locked?'<p>Answer locked. Waiting for everyone else.</p>': '<p>'+ (ids.length>1?'Partners in Crime · '+esc(ids.map(id=>player(id).name).join(' & '))+' · '+esc(player(ids[0]).name)+' locks the answer. Discuss together.':'Choose '+g.blanks+' card'+(g.blanks===1?'':'s')+'.')+'</p>'+handHTML(pool(ids),g.blanks,ids[0]!==m.id)+(ids[0]===m.id?'<button class="btn" id="cosSubmit" disabled onclick="cosSubmit()">Lock answer</button>':'');
+   phone=locked?'<p>Answer locked. Waiting for everyone else.</p>': '<p>'+ (ids.length>1?'Partners in Crime · '+esc(ids.map(id=>player(id).name).join(' & '))+' · '+esc(player(ids[0]).name)+' locks the answer. Discuss together.':'Choose '+g.blanks+' card'+(g.blanks===1?'':'s')+'.')+'</p>'+handHTML(pool(ids),g.blanks,ids[0]!==m.id)+(ids[0]===m.id?'<div class="cos-star-tools"><div><strong>★ Secret star</strong><span> '+p.stars+' / 3 remaining</span></div><p class="small">Select an answer, then attach a star. Double your share only if it wins.</p><button class="chip" id="cosStar" '+(!p.stars?'disabled':'')+' onclick="cosToggleStar()">★ Attach star to selected card</button></div><button class="btn" id="cosSubmit" disabled onclick="cosSubmit()">Lock answer</button>':'');
   }else if(p&&g.phase==='vote'){
    phone=Object.hasOwn(g.votes,m.id)?'<p>Vote locked. Waiting for everyone else.</p>':'<p>Vote for the funniest answer.</p><div class="stack">'+g.entries.map(e=>'<button class="btn secondary" '+(e.owners.includes(m.id)?'disabled':'')+' onclick="cosVote('+e.id+')" style="text-align:left">'+completed(e)+(e.owners.includes(m.id)?' · Your answer':'')+'</button>').join('')+'</div>';
-  }else if(p&&result){phone='<h2>'+ (g.winners.includes(m.id)?'You won this round!':'Round complete')+'</h2><p>'+p.score+' round wins · '+p.votes+' total votes</p>'+(g.done?'<p>Game over · '+esc(g.matchWinners.map(id=>player(id).name).join(' & ')||'No winner')+'</p>':'');}
+  }else if(p&&result){phone='<div class="'+(p.roundCash?'cos-personal-win':'cos-personal-result')+'"><h2>'+ (g.winners.includes(m.id)?'You won this round!':'Round complete')+'</h2><strong>'+cash(p.roundCash)+'</strong><p>Total '+cash(p.winningsPence)+' · '+p.stars+' stars remaining</p></div>'+(g.done?'<p>Game over · '+esc(g.matchWinners.map(id=>player(id).name).join(' & ')||'No winner')+'</p>':'');}
   if(p&&result&&!g.done){phone+=Object.hasOwn(g.swapped,p.id)?'<p>Hand ready · waiting for next round.</p>':'<h3>Refresh your hand</h3><p>Discard up to two cards, or keep your hand. Newly dealt cards are marked NEW. Replacements are always the same card type.</p>'+handHTML(p.hand,2)+'<button class="btn" id="cosSubmit" onclick="cosSubmit()">Keep hand / ready</button>';}
   if(host)phone+='<div class="actions" style="margin-top:14px">'+(!g.done?'<button class="chip" onclick="cosPause()">'+(g.paused?'Resume':'Pause')+'</button><button class="btn secondary" onclick="cosAdvance()">'+(result?'Next round':g.phase==='draw'?'Reveal question':g.phase==='reveal'?'Next answer':'Close '+(g.phase==='submit'?'submissions':'voting'))+'</button>':'')+(result&&!g.done&&Object.keys(g.swapped).length<g.players.length?'<button class="chip" onclick="cosSkip()">Skip remaining exchanges</button>':'')+'<button class="chip" onclick="lanReturn()">Return to lobby</button></div>';
   if(!main&&!phone)phone='<p>Watch the TV for the shared results.</p>';
-  return {gameId:'stupidity',id:g.id,phase:g.phase,slotTypes:g.slotTypes.slice(),serial:g.serial,round:g.round,finaleIndex:-1,deadline:g.deadline,paused:g.paused,html:title+board+phone+'</section>',playerIndex:g.players.findIndex(x=>x.id===m.id),mainScreen:main,cueSeq:g.cueSeq,cues:main?g.cues.slice():[],settings:{...g.settings},done:g.done};
+  return {gameId:'stupidity',id:g.id,phase:g.phase,slotTypes:g.slotTypes.slice(),starsRemaining:p?p.stars:0,serial:g.serial,round:g.round,finaleIndex:-1,deadline:g.deadline,paused:g.paused,html:title+board+phone+'</section>',playerIndex:g.players.findIndex(x=>x.id===m.id),mainScreen:main,cueSeq:g.cueSeq,cues:main?g.cues.slice():[],settings:{...g.settings},done:g.done};
  }
  return {start,command,view,active:()=>!!g,stop:()=>{disarm();g=null},tick,testState:()=>g};
 }
