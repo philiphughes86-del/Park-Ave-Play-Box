@@ -1,0 +1,117 @@
+'use strict';
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const {randomBytes} = require('node:crypto');
+const avatars = ['🦊','🐼','🦁','🐸','🐱','🐵','🐨','🐙','🐶','🐧','🦉','🐯','🐻','🐰','🦄','🐲','🐝','🐹','🦝','🦦','🦖','🐥','🐮','🐷'];
+const emotes = new Set(['👏','😂','❤️','🔥','🙌','😮','🎉','👍','👎','jump','wave','dance','cheer','laugh','shock','bow','spin']);
+const games = ['fortunes','journey','bomb','undercover','above','bingo','wrong','traitors','lyrics','marble','bluff','ranking','draw','lost','escape','auction','press','one','chase','pointless','quiz','couples','reaction','musicbingo'];
+function fail(message,status=400){throw Object.assign(new Error(message),{status});}
+function createRoom(now=Date.now){
+  const members = new Map();
+  let revision=0, selectedGame='fortunes', hostPlays=true, bots=0, guidePage=null;
+  const votes={}, reactions={};
+  const touch=()=>revision++;
+  function sweep(){
+    for(const [token,m] of members){
+      const online=now()-m.lastSeen<15000;
+      if(m.online!==online){m.online=online;touch();}
+      if(now()-m.lastSeen>=600000){members.delete(token);for(const v of Object.values(votes))delete v[m.id];delete reactions[m.id];touch();}
+    }
+  }
+  function identify(token){
+    sweep();
+    const m=members.get(token);
+    if(!m)fail('Session expired. Join the party again.',401);
+    if(!m.online){m.online=true;touch();}
+    m.lastSeen=now();return m;
+  }
+  function roster(){
+    const all=[...members.values()].filter(m=>m.role!=='tv');
+    all.sort((a,b)=>Number(b.role==='host')-Number(a.role==='host'));
+    return all.map(m=>({id:m.id,name:m.name,avatar:m.avatar,partyHost:m.role==='host',contestant:m.role!=='host'||hostPlays,bot:false,online:m.online}))
+      .concat(Array.from({length:bots},(_,i)=>({id:'bot-'+i,name:'Bot '+(i+1),avatar:avatars[(i+1)%avatars.length],partyHost:false,contestant:true,bot:true,online:true})));
+  }
+  function snapshot(m){
+    const p=roster();
+    return {revision,selectedGame,hostPlays,bots,guidePage,roster:p,screenCount:[...members.values()].filter(x=>x.role==='tv'&&x.online).length,hostOnline:[...members.values()].some(x=>x.role==='host'&&x.online),votes:structuredClone(votes),reactions:Object.fromEntries(Object.entries(reactions).filter(([,v])=>now()-v.at<1800)),serverTime:now(),self:{id:m.id,role:m.role,name:m.name,avatar:m.avatar}};
+  }
+  function join(data){
+    sweep();
+    const {role}=data, name=typeof data.name==='string'?data.name.trim().slice(0,24):'';
+    if(!['host','player','tv'].includes(role)||!name)fail('Choose a valid role and name.');
+    if(role==='host'&&[...members.values()].some(m=>m.role==='host'))fail('A party host already exists. Reconnect on that device.',409);
+    if(role!=='tv'&&roster().length>=8)fail('The lobby is full. Ask the host to remove a bot.',409);
+    if(role==='tv'&&[...members.values()].filter(m=>m.role==='tv').length>=3)fail('TV limit reached.',409);
+    const token=randomBytes(24).toString('hex'),m={id:randomBytes(10).toString('hex'),name,role,avatar:avatars.includes(data.avatar)?data.avatar:avatars[0],online:true,lastSeen:now()};
+    members.set(token,m);touch();return {token,state:snapshot(m)};
+  }
+  function action(token,data){
+    const m=identify(token),type=data.type,value=data.value;
+    if(type==='leave'){
+      members.delete(token);for(const v of Object.values(votes))delete v[m.id];delete reactions[m.id];touch();return {left:true};
+    }
+    if(['game','bots','hostPlays','guide','remove'].includes(type)&&m.role!=='host')fail('Only the party host can do that.',403);
+    if(type==='game'){
+      if(!games.includes(value))fail('Unknown game.');selectedGame=value;guidePage=null;
+    }else if(type==='bots'){
+      if(!Number.isInteger(value)||value<0||value>7||roster().length-bots+value>8)fail('Maximum eight roster members.');
+      for(let i=value;i<bots;i++){for(const v of Object.values(votes))delete v['bot-'+i];delete reactions['bot-'+i];}bots=value;
+    }else if(type==='hostPlays'){
+      if(typeof value!=='boolean')fail('Invalid setting.');hostPlays=value;if(!value)for(const v of Object.values(votes))delete v[m.id];
+    }else if(type==='guide'){
+      if(value!==null&&(!Number.isInteger(value)||value<0||value>30))fail('Invalid page.');guidePage=value;
+    }else if(type==='remove'){
+      const found=[...members].find(([,x])=>x.id===value&&x.role!=='host'&&!x.online);
+      if(!found)fail('Only disconnected devices can be removed.');members.delete(found[0]);for(const v of Object.values(votes))delete v[value];delete reactions[value];
+    }else if(type==='vote'){
+      if(m.role==='tv'||(m.role==='host'&&!hostPlays))fail('Only contestants can vote.',403);
+      if(data.game!==selectedGame)fail('The selected game changed.',409);
+      if(!['yes','no','undecided'].includes(value))fail('Invalid vote.');
+      const v=votes[selectedGame]??={};if(value==='undecided')delete v[m.id];else v[m.id]=value;
+    }else if(type==='emote'){
+      if(m.role==='tv'||!emotes.has(value))fail('Invalid reaction.',403);
+      reactions[m.id]={kind:value,at:now()};
+    }else fail('Unknown action.');
+    touch();return snapshot(m);
+  }
+  return {join,action,state:token=>snapshot(identify(token))};
+}
+function createServer(room=createRoom()){
+  return http.createServer(async(req,res)=>{
+    const json=(code,data)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));};
+    try{
+      const url=new URL(req.url,'http://localhost'),route=url.pathname;
+      if(route.startsWith('/api/')){
+        const token=(req.headers.authorization||'').replace(/^Bearer /,'');
+        if(req.method==='GET'&&route==='/api/state')return json(200,room.state(token));
+        if(req.method!=='POST'||!['/api/join','/api/action'].includes(route))return json(404,{error:'Unknown endpoint.'});
+        if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))fail('Expected JSON.',415);
+        if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)fail('Cross-origin requests are blocked.',403);
+        let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>8192)fail('Request too large.',413);}
+        let body;try{body=JSON.parse(raw);}catch{fail('Invalid JSON.');}
+        if(!body||typeof body!=='object'||Array.isArray(body))fail('Invalid request.');
+        return json(200,route==='/api/join'?room.join(body):room.action(token,body));
+      }
+      if(req.method!=='GET')return json(405,{error:'Method not allowed.'});
+      if(route==='/'||route==='/index.html'){
+        let html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
+        html=html.replace('</body>','<script src="/lan-client.js"></script></body>');
+        res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(html);
+      }
+      if(route==='/lan-client.js'){
+        res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(__dirname,'lan-client.js')));
+      }
+      json(404,{error:'Not found.'});
+    }catch(e){json(e.status||500,{error:e.status?e.message:'Server error.'});if(!e.status)console.error(e);}
+  });
+}
+if(require.main===module){
+  const port=Number(process.env.PORT||8080);
+  createServer().listen(port,'0.0.0.0',()=>{
+    console.log('Park Ave Play Box LAN lobby: http://localhost:'+port);
+    for(const list of Object.values(os.networkInterfaces()))for(const n of list||[])if(n.family==='IPv4'&&!n.internal)console.log('On your phone: http://'+n.address+':'+port);
+  });
+}
+module.exports={createRoom,createServer};
