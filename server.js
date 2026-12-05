@@ -5,12 +5,13 @@ const path = require('node:path');
 const os = require('node:os');
 const {randomBytes} = require('node:crypto');
 const {createEngine}=require('./survey-engine');
+const {loadSurveyPacks,createSurveyDeck}=require('./survey-content');
 const {createCardsEngine,summarizeCards}=require('./cards-engine');
 const avatars = ['🦊','🐼','🦁','🐸','🐱','🐵','🐨','🐙','🐶','🐧','🦉','🐯','🐻','🐰','🦄','🐲','🐝','🐹','🦝','🦦','🦖','🐥','🐮','🐷'];
 const emotes = new Set(['👏','😂','❤️','🔥','🙌','😮','🎉','👍','👎','jump','wave','dance','cheer','laugh','shock','bow','spin']);
 const games = ['fortunes','stupidity','journey','bomb','undercover','above','bingo','traitors','lyrics','marble','bluff','ranking','draw','lost','escape','auction','press','one','chase','pointless','quiz','couples','reaction','musicbingo'];
 function fail(message,status=400){throw Object.assign(new Error(message),{status});}
-function createRoom(now=Date.now, {historyFile=null, fast=false}={}){
+function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=null, packUsageFile=null}={}){
   const members = new Map();
   let revision=0, selectedGame='fortunes', hostPlays=true, bots=0, guidePage=null;
   const votes={}, reactions={};
@@ -18,7 +19,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false}={}){
   let results=[];
   if(historyFile)try{results=JSON.parse(fs.readFileSync(historyFile,'utf8'));if(!Array.isArray(results))results=[];}catch(e){if(e.code!=='ENOENT')console.error('History load failed',e.message);}
   const options={fast,onChange:touch,onResult:r=>{results.push(r);if(historyFile)try{fs.writeFileSync(historyFile+'.tmp',JSON.stringify(results,null,2));fs.renameSync(historyFile+'.tmp',historyFile);}catch(e){console.error('History save failed',e.message);}touch();}};
-  const survey=createEngine(options), cards=createCardsEngine(options);
+  const survey=createEngine(options), cards=createCardsEngine(options), surveyDeck=createSurveyDeck(privatePacks,packUsageFile);let surveyMode='demo';
   const current=()=>cards.active()?cards:survey;
   const engine={active:()=>survey.active()||cards.active(),view:(...a)=>current().view(...a),command:(...a)=>current().command(...a),start:(...a)=>(selectedGame==='stupidity'?cards:survey).start(...a),stop:()=>{survey.stop();cards.stop();},testState:()=>current().testState()};
   function sweep(){
@@ -51,9 +52,10 @@ function createRoom(now=Date.now, {historyFile=null, fast=false}={}){
     }
     return [...by.values()].sort((a,b)=>b.wins-a.wins||b.cash-a.cash||a.name.localeCompare(b.name));
   }
+  function surveyStats(){const rows=results.filter(r=>r.gameId==='fortunes'&&(r.contentMode||'demo')===surveyMode),by=new Map();for(const r of rows)for(const p of r.players||[]){let key=p.name.trim().toLowerCase(),x=by.get(key)||{name:p.name,wins:0,cash:0,correct:0};x.wins+=Number(r.winner===p.team);x.cash+=p.stats?.winningsPence||0;x.correct+=p.stats?.correct||0;by.set(key,x)}let players=[...by.values()].sort((a,b)=>b.wins-a.wins||b.cash-a.cash);return {played:rows.length,players,correct:players.reduce((n,p)=>n+p.correct,0),cash:players.reduce((n,p)=>n+p.cash,0),mode:surveyMode}}
   function snapshot(m){
     const p=roster();
-    return {revision,selectedGame,hostPlays,bots,guidePage,roster:p,screenCount:[...members.values()].filter(x=>x.role==='tv'&&x.online).length,hostOnline:[...members.values()].some(x=>x.role==='host'&&x.online),votes:structuredClone(votes),reactions:Object.fromEntries(Object.entries(reactions).filter(([,v])=>now()-v.at<1800)),serverTime:now(),match:engine.view(m,[...members.values()].some(x=>x.role==='tv'&&x.online)),results:results.slice(-100),glory:glory(),cardsStats:summarizeCards(results),champions:Object.fromEntries(games.map(id=>[id,results.findLast(r=>r.gameId===id)?.winningPlayers||[]])),self:{id:m.id,role:m.role,name:m.name,avatar:m.avatar}};
+    return {revision,selectedGame,hostPlays,bots,guidePage,roster:p,screenCount:[...members.values()].filter(x=>x.role==='tv'&&x.online).length,hostOnline:[...members.values()].some(x=>x.role==='host'&&x.online),votes:structuredClone(votes),reactions:Object.fromEntries(Object.entries(reactions).filter(([,v])=>now()-v.at<1800)),serverTime:now(),match:engine.view(m,[...members.values()].some(x=>x.role==='tv'&&x.online)),results:results.slice(-100),glory:glory(),cardsStats:summarizeCards(results),surveyStats:surveyStats(),surveyPacks:surveyDeck.summary(),champions:Object.fromEntries(games.map(id=>[id,results.findLast(r=>r.gameId===id&&(id!=='fortunes'||(r.contentMode||'demo')===surveyMode&&r.winner!==-1))?.winningPlayers||[]])),self:{id:m.id,role:m.role,name:m.name,avatar:m.avatar}};
   }
   function join(data){
     sweep();
@@ -72,7 +74,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false}={}){
       if(m.role!=='host')fail('Only the party host can start.',403);
       if(!['fortunes','stupidity'].includes(selectedGame))fail('Choose a playable game first.');
       if(engine.active())fail('A match is already running.',409);
-      engine.start(roster(),value||{});guidePage=null;touch();return snapshot(m);
+      if(selectedGame==='fortunes'){const config=value&&typeof value==='object'?value:{},count=(config.length==='quick'?3:config.length==='extended'?7:5)+(config.duel===true?1:0);const draw=surveyDeck.prepare(config.pack||'demo',count);survey.start(roster(),config,draw);surveyMode=draw?'full':'demo';if(draw)try{draw.commit()}catch(e){console.error('Private content usage save failed',e.message);}}else engine.start(roster(),value||{});guidePage=null;touch();return snapshot(m);
     }
     if(type==='matchCommand'){if(['lock','retract'].includes(value?.type)&&value.revision!==revision)fail('The suggestion list changed. Please choose again.',409);engine.command(m,value||{});touch();return snapshot(m);}
     if(engine.active())fail('Wait for the match to end.',409);
@@ -139,7 +141,7 @@ function createServer(room=createRoom()){
 }
 if(require.main===module){
   const port=Number(process.env.PORT||8080);
-  createServer(createRoom(Date.now,{historyFile:path.join(__dirname,'lan-history.json')})).listen(port,'0.0.0.0',()=>{
+  createServer(createRoom(Date.now,{historyFile:path.join(__dirname,'lan-history.json'),privatePacks:loadSurveyPacks(),packUsageFile:path.join(__dirname,'survey-pack-usage.json')})).listen(port,'0.0.0.0',()=>{
     console.log('Park Ave Play Box LAN lobby: http://localhost:'+port);
     for(const list of Object.values(os.networkInterfaces()))for(const n of list||[])if(n.family==='IPv4'&&!n.internal)console.log('On your phone: http://'+n.address+':'+port);
   });
