@@ -5,3 +5,7 @@ playwright-report/
 test-results/
 
 cos-private-packs.json
+
+survey-private-packs.json
+survey-pack-usage.json
+survey-pack-usage.json.tmp
