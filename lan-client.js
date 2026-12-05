@@ -33,14 +33,14 @@
     lobbyEmotes=Object.fromEntries(next.roster.map((p,i)=>[i,next.reactions[p.id]]).filter(([,v])=>v).map(([i,v])=>[i,{kind:v.kind,at:v.at+clockOffset}]));
     if(next.match){
       const m=next.match, entering=lastMatchId!==m.id;lastMatchId=m.id;
-      tab='game';playerIndex=m.playerIndex;viewMode=role==='player'?'player':'tv';
-      game={settings:{...m.settings},phase:m.phase,done:m.done,deadline:m.deadline+clockOffset,presentation:null};
+      tab='game';playerIndex=m.playerIndex;viewMode=m.mainScreen?'tv':'player';
+      game={settings:{...m.settings},phase:m.phase,done:m.done,deadline:m.deadline+clockOffset,presentation:m.presentationScene?{scene:m.presentationScene}:null};
       // Only the main TV speaks when it is present; otherwise the host device does.
       const audible=role==='tv'||(role==='host'&&next.screenCount===0);
       if(!audible)game.settings.sound=false;
-      if(heardMatch!==m.id){heardMatch=m.id;heardCue=entering&&priorMatch?m.cues.at(-1)?.id||0:0;}
+      if(heardMatch!==m.id){heardMatch=m.id;heardCue=m.phase==='intro'?m.cueSeq:Math.max(0,m.cueSeq-1);}
       if(audible){for(const cue of m.cues.filter(c=>c.id>heardCue)){if(cue.kind)tone(cue.kind);if(cue.speak&&cue.text)present(cue.text,null);heardCue=cue.id;}}
-      else heardCue=m.cues.at(-1)?.id||heardCue;
+      else heardCue=m.cueSeq||heardCue;
       if(redraw||entering){if(entering)closeModal();drawMatch(m,priorMatch);}
       syncWakeLock();syncMusic();setStatus();return;
     }
@@ -110,7 +110,8 @@
     const drafts=same?draftIds.map(id=>({id,value:$(id)?.value,focused:active?.id===id,start:$(id)?.selectionStart,end:$(id)?.selectionEnd})).filter(d=>d.value!==undefined):[];
     document.body.dataset.game='yes';document.body.dataset.screen='game';document.body.dataset.view=viewMode;document.body.classList.toggle('noanimations',!m.settings.animations);
     $('nav').innerHTML='';$('previewbar').innerHTML='';
-    $('main').innerHTML=(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+m.html;
+    const soundButton=m.mainScreen&&m.settings.sound&&(!audioCtx||audioCtx.state!=='running')?'<button class="chip" onclick="lanSound(this)">🔊 Enable sound on this screen</button>':'';
+    $('main').innerHTML=(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+soundButton+m.html;
     if(offline)$('main').querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
     for(const d of drafts){const el=$(d.id);if(el){el.value=d.value;if(d.focused){el.focus({preventScroll:true});try{el.setSelectionRange(d.start,d.end);}catch{}}}}
     refreshClock();
@@ -128,6 +129,7 @@
   finalePick=(slot,id)=>cmd('finalePick',[slot,id]);confirmFinalists=()=>cmd('confirmFinalists');beginFinale=()=>cmd('beginFinale');
   finaleSend=e=>{e.preventDefault();const el=$('finaleInput');if(el?.value.trim()){cmd('finaleAnswer',el.value.trim());el.value='';}};finaleSkip=()=>cmd('finaleAnswer','');
   finishMatch=()=>cmd('finishMatch');gameReact=v=>cmd('gameReact',v);
+  window.lanSound=el=>{unlockAudio();el.hidden=true;};
   window.lanReturn=()=>{if(state?.match?.done||confirm('End the match for everyone?'))cmd('return');};
   setPreviewPlayer=()=>{};devSkipRound=devSkipFinale=()=>{};
   const originalDesiredMusic=desiredMusic;
