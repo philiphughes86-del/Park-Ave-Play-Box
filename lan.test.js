@@ -77,9 +77,9 @@ test('eight separate player devices plus a non-playing host and TV',()=>{
 });
 
 function gameCmd(room,device,type,value,overrides={}){
-  const m=room.state(device.token).match;
+  const snapshot=room.state(device.token),m=snapshot.match;
   assert.ok(m,'Match snapshot');
-  return room.action(device.token,{type:'matchCommand',value:{matchId:m.id,phase:m.phase,serial:m.serial,round:m.round,finaleIndex:m.finaleIndex,type,value,...overrides}});
+  return room.action(device.token,{type:'matchCommand',value:{matchId:m.id,phase:m.phase,serial:m.serial,round:m.round,finaleIndex:m.finaleIndex,revision:snapshot.revision,type,value,...overrides}});
 }
 for(const n of [2,4,6,8])test('complete main game with '+n+' independent controllers',()=>{
   const room=createRoom(Date.now,{fast:true});
