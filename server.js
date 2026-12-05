@@ -5,9 +5,10 @@ const path = require('node:path');
 const os = require('node:os');
 const {randomBytes} = require('node:crypto');
 const {createEngine}=require('./survey-engine');
+const {createCardsEngine}=require('./cards-engine');
 const avatars = ['🦊','🐼','🦁','🐸','🐱','🐵','🐨','🐙','🐶','🐧','🦉','🐯','🐻','🐰','🦄','🐲','🐝','🐹','🦝','🦦','🦖','🐥','🐮','🐷'];
 const emotes = new Set(['👏','😂','❤️','🔥','🙌','😮','🎉','👍','👎','jump','wave','dance','cheer','laugh','shock','bow','spin']);
-const games = ['fortunes','journey','bomb','undercover','above','bingo','wrong','traitors','lyrics','marble','bluff','ranking','draw','lost','escape','auction','press','one','chase','pointless','quiz','couples','reaction','musicbingo'];
+const games = ['fortunes','stupidity','journey','bomb','undercover','above','bingo','wrong','traitors','lyrics','marble','bluff','ranking','draw','lost','escape','auction','press','one','chase','pointless','quiz','couples','reaction','musicbingo'];
 function fail(message,status=400){throw Object.assign(new Error(message),{status});}
 function createRoom(now=Date.now, {historyFile=null, fast=false}={}){
   const members = new Map();
@@ -16,7 +17,10 @@ function createRoom(now=Date.now, {historyFile=null, fast=false}={}){
   const touch=()=>revision++;
   let results=[];
   if(historyFile)try{results=JSON.parse(fs.readFileSync(historyFile,'utf8'));if(!Array.isArray(results))results=[];}catch(e){if(e.code!=='ENOENT')console.error('History load failed',e.message);}
-  const engine=createEngine({fast,onChange:touch,onResult:r=>{results.push(r);if(historyFile)try{fs.writeFileSync(historyFile+'.tmp',JSON.stringify(results,null,2));fs.renameSync(historyFile+'.tmp',historyFile);}catch(e){console.error('History save failed',e.message);}touch();}});
+  const options={fast,onChange:touch,onResult:r=>{results.push(r);if(historyFile)try{fs.writeFileSync(historyFile+'.tmp',JSON.stringify(results,null,2));fs.renameSync(historyFile+'.tmp',historyFile);}catch(e){console.error('History save failed',e.message);}touch();}};
+  const survey=createEngine(options), cards=createCardsEngine(options);
+  const current=()=>cards.active()?cards:survey;
+  const engine={active:()=>survey.active()||cards.active(),view:(...a)=>current().view(...a),command:(...a)=>current().command(...a),start:(...a)=>(selectedGame==='stupidity'?cards:survey).start(...a),stop:()=>{survey.stop();cards.stop();},testState:()=>current().testState()};
   function sweep(){
     for(const [token,m] of members){
       const online=now()-m.lastSeen<15000;
@@ -41,7 +45,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false}={}){
     const by=new Map();
     for(const r of results)for(const p of r.players||[]){
       const key=p.name.trim().toLowerCase(),row=by.get(key)||{name:p.name,avatar:p.avatar,played:0,wins:0,draws:0,cash:0,prizes:0,correct:0,top:0};
-      row.played++;row.wins+=Number(r.winner===p.team);row.draws+=Number(r.winner===-1);
+      row.played++;row.wins+=Number(r.gameId==='stupidity'?r.winnerIds?.includes(p.id):r.winner===p.team);row.draws+=Number(r.gameId==='stupidity'?!(r.winnerIds?.length):r.winner===-1);
       row.cash+=p.stats?.winningsPence||0;row.prizes+=(p.stats?.prizes||[]).reduce((sum,x)=>sum+(x.valuePence||0),0);row.correct+=p.stats?.correct||0;row.top+=p.stats?.top||0;
       by.set(key,row);
     }
@@ -66,7 +70,8 @@ function createRoom(now=Date.now, {historyFile=null, fast=false}={}){
     const m=identify(token),type=data.type,value=data.value;
     if(type==='matchStart'){
       if(m.role!=='host')fail('Only the party host can start.',403);
-      if(selectedGame!=='fortunes')fail('Choose Survey Says! first.');
+      if(!['fortunes','stupidity'].includes(selectedGame))fail('Choose a playable game first.');
+      if(engine.active())fail('A match is already running.',409);
       engine.start(roster(),value||{});guidePage=null;touch();return snapshot(m);
     }
     if(type==='matchCommand'){if(['lock','retract'].includes(value?.type)&&value.revision!==revision)fail('The suggestion list changed. Please choose again.',409);engine.command(m,value||{});touch();return snapshot(m);}
