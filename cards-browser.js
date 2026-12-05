@@ -24,16 +24,16 @@
   closeModal();guideGame=null;guidePage=0;tab='game';viewMode='dev';stopMusic();render();syncWakeLock();window.scrollTo(0,0);
  }
  function state(){return match?.testState();}
- function needed(p){const g=state();if(!g||p.bot)return false;if(g.phase==='submit'){const ids=g.groups.find(x=>x.includes(p.id));return ids?.[0]===p.id&&!g.submissions[ids[0]];}return g.phase==='vote'&&!Object.hasOwn(g.votes,p.id)&&g.entries.some(e=>!e.owners.includes(p.id));}
+ function needed(p){const g=state();if(!g||p.bot)return false;if(g.phase==='submit'){const ids=g.groups.find(x=>x.includes(p.id));return ids?.[0]===p.id&&!g.submissions[ids[0]];}if(g.phase==='result')return !g.done&&!Object.hasOwn(g.swapped,p.id);return g.phase==='vote'&&!Object.hasOwn(g.votes,p.id)&&g.entries.some(e=>!e.owners.includes(p.id));}
  function nextFocus(){if(needed(roster[focus]))return;const i=roster.findIndex(needed);if(i>=0)focus=i;}
  function paint(){const g=state();if(!g)return;const key=g.id+':'+g.serial+':'+focus;if(key!==pickKey){pickKey=key;picks=[];}
   for(const el of document.querySelectorAll('[data-cos-card]')){const i=picks.indexOf(Number(el.dataset.cosCard));if(!el.dataset.originalText)el.dataset.originalText=el.textContent;el.textContent=(i>=0?(i+1)+'. ':'')+el.dataset.originalText;el.setAttribute('aria-pressed',String(i>=0));el.classList.toggle('cos-chosen',i>=0);}
-  const b=$('cosSubmit');if(b){b.disabled=picks.length!==g.blanks;b.textContent='Lock '+picks.length+' / '+g.blanks+' cards';}
+  const b=$('cosSubmit');if(b){b.disabled=g.phase!=='result'&&picks.length!==g.blanks;b.textContent=g.phase==='result'?(picks.length?'Exchange '+picks.length+' card'+(picks.length===1?'':'s'):'Keep hand / ready'):'Lock '+picks.length+' / '+g.blanks+' cards';}
  }
  function draw(){const g=state();if(!g)return;const phase={submit:g.blanks===2?'DOUBLE TROUBLE · PICK TWO':'PICK YOUR ANSWER',vote:'VOTE ANONYMOUSLY',result:g.done?'FINAL RESULTS':'ROUND RESULTS'}[g.phase];
   const board=match.view(tv,true).html,phone=match.view(player(),true).html;
   const selector='<div class="panel cos-sim"><div class="eyebrow">SIMULATED PLAYER DEVICE</div><label class="label" for="cosPlayer">Test as player</label><select class="field" id="cosPlayer" onchange="cosFocus(this.value)">'+roster.map((p,i)=>'<option value="'+i+'" '+(i===focus?'selected':'')+'>'+esc(p.name)+(p.bot?' · auto bot':needed(p)?' · your turn':'')+'</option>').join('')+'</select></div>';
-  const controls='<div class="panel cos-host"><div class="eyebrow">HOST / TEST CONTROLS</div><div class="actions">'+(!g.done?'<button class="btn" onclick="cosAdvance()">'+(g.phase==='result'?'Next round →':g.phase==='submit'?'Close submissions':'Close voting')+'</button>':'')+'<button class="btn secondary" onclick="lanReturn()">'+(g.done?'Return to lobby':'End game')+'</button></div></div>';
+  const controls='<div class="panel cos-host"><div class="eyebrow">HOST / TEST CONTROLS</div><div class="actions">'+(!g.done?'<button class="btn" onclick="cosAdvance()">'+(g.phase==='result'?'Next round →':g.phase==='submit'?'Close submissions':'Close voting')+'</button>':'')+(g.phase==='result'&&!g.done&&Object.keys(g.swapped).length<g.players.length?'<button class="chip" onclick="cosSkip()">Skip remaining exchanges</button>':'')+'<button class="btn secondary" onclick="lanReturn()">'+(g.done?'Return to lobby':'End game')+'</button></div></div>';
   $('main').innerHTML='<div class="cos-shell"><div class="cos-brand"><span>🃏 CARDS OF STUPIDITY</span><small>'+phase+'</small></div>'+(viewMode==='tv'?board:viewMode==='player'?selector+phone:'<div class="cos-layout"><div>'+board+'</div><div>'+selector+phone+'</div></div>')+controls+'</div>';paint();
  }
  renderGame=()=>match?draw():original.renderGame();
@@ -41,8 +41,8 @@
  window.cosFocus=v=>{if(!match)return;const i=Number(v);if(Number.isInteger(i)&&roster[i]){focus=i;picks=[];pickKey='';draw();}};
  function cmd(type,value,actor){if(!match)return;const g=state();try{match.command(actor,{type,value,matchId:g.id,serial:g.serial,phase:g.phase});if(type==='return'){leave();return;}nextFocus();draw();}catch(e){notify(e.message);}}
  window.cosPick=(el,id,n)=>{if(!match||el.disabled||roster[focus].bot)return;if(picks.includes(id))picks=picks.filter(x=>x!==id);else if(picks.length<n)picks.push(id);paint();};
- window.cosSubmit=()=>{if(!roster[focus]?.bot)cmd('submit',picks.slice(),player());};window.cosVote=id=>{if(!roster[focus]?.bot)cmd('vote',id,player());};
- window.cosAdvance=()=>cmd('advance',null,host);
+ window.cosSubmit=()=>{if(!roster[focus]?.bot)cmd(state()?.phase==='result'?'exchange':'submit',picks.slice(),player());};window.cosVote=id=>{if(!roster[focus]?.bot)cmd('vote',id,player());};
+ window.cosAdvance=()=>cmd('advance',null,host);window.cosSkip=()=>cmd('advance','skip',host);
  function leave(){match?.stop();match=null;roster=[];picks=[];pickKey='';lobbyVotes={};tab='lobby';closeModal();render();syncWakeLock();window.scrollTo(0,0);}
  window.cosLeave=leave;
  window.lanReturn=()=>{if(!match)return;if(state().done)leave();else modal('<h2>End this card game?</h2><p>Unfinished games will not be recorded.</p><div class="actions"><button class="btn danger" onclick="cosLeave()">End game</button><button class="btn secondary" onclick="closeModal()">Keep playing</button></div>');};
