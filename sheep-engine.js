@@ -33,11 +33,36 @@
   if(roster.length<3||roster.length>8||new Set(roster.map(p=>p.id)).size!==roster.length)throw Error('3–8 distinct players required');
   if(questions.length!==10)throw Error('Exactly ten questions required');
   const players=roster.map(p=>({...p,cash:0,roundWins:0,sheepTimes:0,sheepRounds:0,majorityRounds:0,missedRounds:0,penaltyPence:0}));
-  const state={players,round:0,phase:'answer',sheep:null,answers:Object.create(null),invalid:Object.create(null),result:null,final:null,questions};
-  function submit(id,input){if(state.phase!=='answer'||!players.some(p=>p.id===id)||Object.hasOwn(state.answers,id))return false;const a=matchAnswer(questions[state.round],input);if(a===null){if(normal(input))state.invalid[id]=true;return false;}delete state.invalid[id];state.answers[id]=a;return true;}
-  function reveal(){if(state.phase!=='answer')return false;const r=resolve(players.map(p=>p.id),state.answers,state.sheep,questions[state.round].type==='choice',rng);state.sheep=r.sheep;state.result=r;for(const p of players){p.cash+=r.awards[p.id]-r.penalties[p.id];p.penaltyPence+=r.penalties[p.id];p.missedRounds+=Number(r.penalties[p.id]>0);p.roundWins+=Number(r.awards[p.id]>0);p.sheepTimes+=Number(r.sheep===p.id&&r.previous!==p.id);p.sheepRounds+=Number(r.sheep===p.id);p.majorityRounds+=Number(r.groups[0]?.players.length>=2&&r.groups[0].players.length>(r.groups[1]?.players.length||0)&&r.groups[0].players.includes(p.id));}state.phase='reveal';return true;}
-  function next(){if(state.phase!=='reveal')return false;if(state.round===9){state.final=podium(players,state.sheep);state.phase='finish';}else{state.round++;state.answers=Object.create(null);state.invalid=Object.create(null);state.result=null;state.phase='answer';}return true;}
-  return {state,submit,reveal,next};
+  const state={players,round:0,phase:'answer',sheep:null,answers:Object.create(null),invalid:Object.create(null),attempts:Object.create(null),result:null,final:null,questions,reviews:[]};
+  let roundBase=null,roundRandom=0;
+  function submit(id,input){if(state.phase!=='answer'||!players.some(p=>p.id===id)||Object.hasOwn(state.answers,id))return false;const a=matchAnswer(questions[state.round],input);if(a===null){if(String(input??'').trim()){state.invalid[id]=true;state.attempts[id]=String(input).trim().slice(0,100);}return false;}delete state.invalid[id];state.attempts[id]=String(input).trim().slice(0,100);state.answers[id]=a;return true;}
+  function score(r){state.sheep=r.sheep;state.result=r;for(const p of players){Object.assign(p,roundBase.players.find(x=>x.id===p.id));p.cash+=r.awards[p.id]-r.penalties[p.id];p.penaltyPence+=r.penalties[p.id];p.missedRounds+=Number(r.penalties[p.id]>0);p.roundWins+=Number(r.awards[p.id]>0);p.sheepTimes+=Number(r.sheep===p.id&&r.previous!==p.id);p.sheepRounds+=Number(r.sheep===p.id);p.majorityRounds+=Number(r.groups[0]?.players.length>=2&&r.groups[0].players.length>(r.groups[1]?.players.length||0)&&r.groups[0].players.includes(p.id));}}
+  function reveal(){if(state.phase!=='answer')return false;roundBase={players:players.map(p=>({...p})),sheep:state.sheep};roundRandom=rng();score(resolve(players.map(p=>p.id),state.answers,roundBase.sheep,questions[state.round].type==='choice',()=>roundRandom));state.phase='reveal';return true;}
+  function review({corrections={},sheep='auto'}={}){
+   if(state.phase!=='reveal'||!roundBase)return false;
+   const ids=players.map(p=>p.id);
+   if(sheep!=='auto'&&sheep!==null&&!ids.includes(sheep))return false;
+   const answers=Object.assign(Object.create(null),state.answers);
+   for(const [id,value] of Object.entries(corrections)){
+    if(!ids.includes(id)||value!==null&&(typeof value!=='string'||!normal(value)||value.length>100))return false;
+    if(value===null){delete answers[id];continue;}
+    const known=matchAnswer(questions[state.round],value);
+    // Reuse a matching group label so accepted spelling variants do not create duplicate groups.
+    answers[id]=known||Object.values(answers).find(a=>normal(a)===normal(value))||value.trim();
+   }
+   const old=state.result;
+   const r=resolve(ids,answers,roundBase.sheep,questions[state.round].type==='choice',()=>roundRandom);
+   if(sheep!=='auto'){
+    r.sheep=sheep;
+    const winning=r.groups[0]?.players.length>=2&&r.groups[0].players.length>(r.groups[1]?.players.length||0)?r.groups[0].players:[];
+    r.awards=Object.fromEntries(ids.map(id=>[id,winning.includes(id)&&(r.special||id!==sheep)?10000:0]));
+   }
+   state.answers=answers;
+   score(r);state.reviews.push({round:state.round+1,corrections:{...corrections},previousRuling:old.sheep,sheep:r.sheep});
+   return true;
+  }
+  function next(){if(state.phase!=='reveal')return false;if(state.round===9){state.final=podium(players,state.sheep);state.phase='finish';}else{state.round++;state.answers=Object.create(null);state.invalid=Object.create(null);state.attempts=Object.create(null);state.result=null;roundBase=null;state.phase='answer';}return true;}
+  return {state,submit,reveal,review,next};
  }
  return {normal,matchAnswer,resolve,podium,schedule,create};
 })();if(typeof module==='object'&&module.exports)module.exports=api;else root.SheepEngine=api;})(globalThis);
