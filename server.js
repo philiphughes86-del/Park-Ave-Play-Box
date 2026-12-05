@@ -42,7 +42,7 @@ function createRoom(now=Date.now){
     const {role}=data, name=typeof data.name==='string'?data.name.trim().slice(0,24):'';
     if(!['host','player','tv'].includes(role)||!name)fail('Choose a valid role and name.');
     if(role==='host'&&[...members.values()].some(m=>m.role==='host'))fail('A party host already exists. Reconnect on that device.',409);
-    if(role!=='tv'&&roster().length>=8)fail('The lobby is full. Ask the host to remove a bot.',409);
+    if(role!=='tv'&&!(role==='host'&&!hostPlays)&&roster().filter(p=>p.contestant).length>=8)fail('The lobby is full. Ask the host to remove a bot.',409);
     if(role==='tv'&&[...members.values()].filter(m=>m.role==='tv').length>=3)fail('TV limit reached.',409);
     const token=randomBytes(24).toString('hex'),m={id:randomBytes(10).toString('hex'),name,role,avatar:avatars.includes(data.avatar)?data.avatar:avatars[0],online:true,lastSeen:now()};
     members.set(token,m);touch();return {token,state:snapshot(m)};
@@ -56,10 +56,10 @@ function createRoom(now=Date.now){
     if(type==='game'){
       if(!games.includes(value))fail('Unknown game.');selectedGame=value;guidePage=null;
     }else if(type==='bots'){
-      if(!Number.isInteger(value)||value<0||value>7||roster().length-bots+value>8)fail('Maximum eight roster members.');
+      if(!Number.isInteger(value)||value<0||value>7||roster().filter(p=>p.contestant).length-bots+value>8)fail('Maximum eight contestants.');
       for(let i=value;i<bots;i++){for(const v of Object.values(votes))delete v['bot-'+i];delete reactions['bot-'+i];}bots=value;
     }else if(type==='hostPlays'){
-      if(typeof value!=='boolean')fail('Invalid setting.');hostPlays=value;if(!value)for(const v of Object.values(votes))delete v[m.id];
+      if(typeof value!=='boolean')fail('Invalid setting.');if(value&&!hostPlays&&roster().filter(p=>p.contestant).length>=8)fail('Eight contestants already joined.');hostPlays=value;if(!value)for(const v of Object.values(votes))delete v[m.id];
     }else if(type==='guide'){
       if(value!==null&&(!Number.isInteger(value)||value<0||value>30))fail('Invalid page.');guidePage=value;
     }else if(type==='remove'){
