@@ -75,3 +75,125 @@ test('eight separate player devices plus a non-playing host and TV',()=>{
   assert.equal(votes[devices[0].state.self.id],'no');
   assert.equal(votes[devices[1].state.self.id],'yes');
 });
+
+function gameCmd(room,device,type,value,overrides={}){
+  const m=room.state(device.token).match;
+  assert.ok(m,'Match snapshot');
+  return room.action(device.token,{type:'matchCommand',value:{matchId:m.id,phase:m.phase,serial:m.serial,round:m.round,finaleIndex:m.finaleIndex,type,value,...overrides}});
+}
+for(const n of [2,4,6,8])test('complete main game with '+n+' independent controllers',()=>{
+  const room=createRoom(Date.now,{fast:true});
+  try{
+    const host=room.join({name:'Host',role:'host'});
+    room.action(host.token,{type:'hostPlays',value:false});
+    const tv=room.join({name:'TV',role:'tv'});
+    const ps=Array.from({length:n},(_,i)=>room.join({name:'Player '+i,role:'player'}));
+    const teams=Object.fromEntries(ps.map((p,i)=>[p.state.self.id,i%2]));
+    assert.throws(()=>room.action(ps[0].token,{type:'matchStart',value:{}}),/Only the party host/);
+    room.action(host.token,{type:'matchStart',value:{length:'quick',pacing:false,sound:false,voice:false,finale:false,teams:'manual',teamById:teams}});
+    const g=room.testState(),byIndex=i=>ps.find(p=>p.state.self.id===g.roster[i].id);
+    assert.equal(room.state(tv.token).match.playerIndex,-1);
+    assert.equal(room.state(ps[0].token).match.team,0);
+    assert.equal(room.state(ps[1].token).match.team,1);
+    assert.doesNotMatch(room.state(ps[0].token).match.html,/Test as player/);
+    assert.throws(()=>gameCmd(room,tv,'beginShow'),/display only/);
+    gameCmd(room,host,'beginShow');
+    for(let r=0;r<3;r++){
+      assert.equal(g.phase,'buzz');
+      const first=g.nominees[0],other=g.nominees[1];
+      if(n>2){const spectator=ps.find(p=>!g.nominees.includes(g.roster.findIndex(x=>x.id===p.state.self.id)));assert.throws(()=>gameCmd(room,spectator,'buzz'),/not an active buzzer/);}
+      const old=room.state(byIndex(first).token).match;
+      const question=g.questions[g.r],hidden=question.a[0][0];
+      assert.ok(!room.state(tv.token).match.html.includes(hidden));
+      gameCmd(room,byIndex(first),'buzz');
+      assert.throws(()=>gameCmd(room,byIndex(other),'buzz',null,{serial:old.serial,phase:old.phase}),/moved on/);
+      assert.throws(()=>gameCmd(room,byIndex(other),'guess','wrong'),/not your turn/);
+      gameCmd(room,byIndex(first),'guess',hidden);
+      assert.equal(g.phase,'choice');
+      gameCmd(room,byIndex(g.actor),'choice',false);
+      while(g.phase==='play'){
+        const idx=question.a.findIndex((a,i)=>!g.opened.includes(i));
+        gameCmd(room,byIndex(g.actor),'guess',question.a[idx][0]);
+      }
+      assert.equal(g.phase,'roundEnd');
+      assert.throws(()=>gameCmd(room,ps[0],'nextRound'),/Only the party host/);
+      gameCmd(room,host,'revealRest');
+      gameCmd(room,host,'nextRound');
+    }
+    assert.equal(g.phase,'finish');
+    const results=room.state(host.token).results;
+    assert.equal(results.length,1);
+    assert.equal(results[0].players.length,n);
+    assert.equal(results[0].winner,0);
+    gameCmd(room,host,'return');
+    assert.equal(room.state(tv.token).match,null);
+    assert.equal(room.state(ps[0].token).results.length,1);
+  }finally{room.close();}
+});
+test('Big Money private answers and full match result',async()=>{
+  const room=createRoom(Date.now,{fast:true});
+  try{
+    const host=room.join({role:'host',name:'Host'});
+    room.action(host.token,{type:'hostPlays',value:false});
+    const tv=room.join({role:'tv',name:'TV'});
+    const ps=Array.from({length:4},(_,i)=>room.join({role:'player',name:'Player '+i}));
+    room.action(host.token,{type:'matchStart',value:{length:'quick',pacing:false,voice:false,sound:false,teams:'manual',teamById:Object.fromEntries(ps.map((p,i)=>[p.state.self.id,i%2]))}});
+    const g=room.testState(),byIndex=i=>ps.find(p=>p.state.self.id===g.roster[i].id);
+    gameCmd(room,host,'beginShow');
+    // A complete main game, Blue answers every board.
+    for(let r=0;r<3;r++){
+      gameCmd(room,byIndex(g.nominees[0]),'buzz');
+      gameCmd(room,byIndex(g.actor),'guess',g.questions[g.r].a[0][0]);
+      gameCmd(room,byIndex(g.actor),'choice',false);
+      while(g.phase==='play')gameCmd(room,byIndex(g.actor),'guess',g.questions[g.r].a.find((a,i)=>!g.opened.includes(i))[0]);
+      gameCmd(room,host,'nextRound');
+    }
+    assert.equal(g.phase,'finaleSetup');
+    gameCmd(room,host,'beginFinale');
+    for(let r=0;r<5;r++){
+      assert.equal(g.phase,'finalePlay');
+      const [a,b]=g.finale.players, first=byIndex(a),second=byIndex(b);
+      const secret='PRIVATE-'+r+'-ANSWER';
+      const loser=ps.find(p=>!g.finale.players.includes(g.roster.findIndex(x=>x.id===p.state.self.id)));
+      assert.throws(()=>gameCmd(room,loser,'finaleAnswer','Cheat'),/not a finalist/);
+      gameCmd(room,first,'finaleAnswer',secret);
+      assert.ok(!JSON.stringify(room.state(second.token).match).includes(secret));
+      assert.ok(!JSON.stringify(room.state(tv.token).match).includes(secret));
+      assert.throws(()=>gameCmd(room,first,'finaleAnswer','Second try'),/already locked/);
+      gameCmd(room,second,'finaleAnswer',g.finale.questions[r].a[0][0]);
+    }
+    assert.equal(g.phase,'finaleReveal');
+    const until=Date.now()+5000;
+    while(g.phase==='finaleReveal'&&Date.now()<until){await new Promise(r=>setTimeout(r,20));room.state(tv.token);}
+    assert.equal(g.phase,'finaleResult');
+    gameCmd(room,host,'finishMatch');
+    assert.equal(g.phase,'finish');
+    assert.equal(room.state(host.token).results[0].players.length,4);
+    gameCmd(room,host,'return');
+  }finally{room.close();}
+});
+test('human presenter review is private; wrong-team steal inputs are rejected',()=>{
+  const room=createRoom(Date.now,{fast:true});
+  try{
+    const host=room.join({role:'host',name:'Presenter'});room.action(host.token,{type:'hostPlays',value:false});
+    const tv=room.join({role:'tv',name:'TV'});
+    const a=room.join({role:'player',name:'Blue'}),b=room.join({role:'player',name:'Red'});
+    room.action(host.token,{type:'matchStart',value:{length:'quick',pacing:false,voice:false,sound:false,host:'human',presenterId:host.state.self.id,approval:'manual',teams:'manual',teamById:{[a.state.self.id]:0,[b.state.self.id]:1}}});
+    const g=room.testState();gameCmd(room,host,'beginShow');gameCmd(room,a,'buzz');
+    gameCmd(room,a,'guess','Unmatched answer');
+    assert.equal(g.phase,'review');
+    assert.match(room.state(host.token).match.html,/PRIVATE ADMIN REVIEW/);
+    assert.doesNotMatch(room.state(tv.token).match.html,/PRIVATE ADMIN REVIEW/);
+    assert.throws(()=>gameCmd(room,b,'review',0),/designated presenter/);
+    gameCmd(room,host,'review',0);
+    assert.equal(g.phase,'choice');
+    gameCmd(room,a,'choice',false);
+    for(let i=0;i<3;i++){gameCmd(room,a,'guess','Wrong answer '+i);gameCmd(room,host,'review',-1);}
+    assert.equal(g.phase,'steal');
+    assert.throws(()=>gameCmd(room,a,'suggest','Wrong team'),/cannot suggest/);
+    gameCmd(room,b,'suggest',g.questions[g.r].a[1][0]);
+    assert.throws(()=>gameCmd(room,a,'lock',0),/not your turn/);
+    gameCmd(room,b,'lock',0);gameCmd(room,host,'review',1);
+    assert.equal(g.phase,'roundEnd');
+  }finally{room.close();}
+});
