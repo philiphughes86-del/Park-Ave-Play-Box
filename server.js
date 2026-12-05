@@ -4,15 +4,19 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const {randomBytes} = require('node:crypto');
+const {createEngine}=require('./survey-engine');
 const avatars = ['🦊','🐼','🦁','🐸','🐱','🐵','🐨','🐙','🐶','🐧','🦉','🐯','🐻','🐰','🦄','🐲','🐝','🐹','🦝','🦦','🦖','🐥','🐮','🐷'];
 const emotes = new Set(['👏','😂','❤️','🔥','🙌','😮','🎉','👍','👎','jump','wave','dance','cheer','laugh','shock','bow','spin']);
 const games = ['fortunes','journey','bomb','undercover','above','bingo','wrong','traitors','lyrics','marble','bluff','ranking','draw','lost','escape','auction','press','one','chase','pointless','quiz','couples','reaction','musicbingo'];
 function fail(message,status=400){throw Object.assign(new Error(message),{status});}
-function createRoom(now=Date.now){
+function createRoom(now=Date.now, {historyFile=null, fast=false}={}){
   const members = new Map();
   let revision=0, selectedGame='fortunes', hostPlays=true, bots=0, guidePage=null;
   const votes={}, reactions={};
   const touch=()=>revision++;
+  let results=[];
+  if(historyFile)try{results=JSON.parse(fs.readFileSync(historyFile,'utf8'));if(!Array.isArray(results))results=[];}catch(e){if(e.code!=='ENOENT')console.error('History load failed',e.message);}
+  const engine=createEngine({fast,onChange:touch,onResult:r=>{results.push(r);if(historyFile)try{fs.writeFileSync(historyFile+'.tmp',JSON.stringify(results,null,2));fs.renameSync(historyFile+'.tmp',historyFile);}catch(e){console.error('History save failed',e.message);}touch();}});
   function sweep(){
     for(const [token,m] of members){
       const online=now()-m.lastSeen<15000;
@@ -35,12 +39,13 @@ function createRoom(now=Date.now){
   }
   function snapshot(m){
     const p=roster();
-    return {revision,selectedGame,hostPlays,bots,guidePage,roster:p,screenCount:[...members.values()].filter(x=>x.role==='tv'&&x.online).length,hostOnline:[...members.values()].some(x=>x.role==='host'&&x.online),votes:structuredClone(votes),reactions:Object.fromEntries(Object.entries(reactions).filter(([,v])=>now()-v.at<1800)),serverTime:now(),self:{id:m.id,role:m.role,name:m.name,avatar:m.avatar}};
+    return {revision,selectedGame,hostPlays,bots,guidePage,roster:p,screenCount:[...members.values()].filter(x=>x.role==='tv'&&x.online).length,hostOnline:[...members.values()].some(x=>x.role==='host'&&x.online),votes:structuredClone(votes),reactions:Object.fromEntries(Object.entries(reactions).filter(([,v])=>now()-v.at<1800)),serverTime:now(),match:engine.view(m),results:results.slice(-100),self:{id:m.id,role:m.role,name:m.name,avatar:m.avatar}};
   }
   function join(data){
     sweep();
     const {role}=data, name=typeof data.name==='string'?data.name.trim().slice(0,24):'';
     if(!['host','player','tv'].includes(role)||!name)fail('Choose a valid role and name.');
+    if(engine.active()&&role!=='tv')fail('A match is in progress. Rejoin using your existing device or wait for the lobby.',409);
     if(role==='host'&&[...members.values()].some(m=>m.role==='host'))fail('A party host already exists. Reconnect on that device.',409);
     if(role!=='tv'&&!(role==='host'&&!hostPlays)&&roster().filter(p=>p.contestant).length>=8)fail('The lobby is full. Ask the host to remove a bot.',409);
     if(role==='tv'&&[...members.values()].filter(m=>m.role==='tv').length>=3)fail('TV limit reached.',409);
@@ -49,6 +54,13 @@ function createRoom(now=Date.now){
   }
   function action(token,data){
     const m=identify(token),type=data.type,value=data.value;
+    if(type==='matchStart'){
+      if(m.role!=='host')fail('Only the party host can start.',403);
+      if(selectedGame!=='fortunes')fail('Choose Survey Says! first.');
+      engine.start(roster(),value||{});guidePage=null;touch();return snapshot(m);
+    }
+    if(type==='matchCommand'){engine.command(m,value||{});touch();return snapshot(m);}
+    if(engine.active())fail('Wait for the match to end.',409);
     if(type==='leave'){
       members.delete(token);for(const v of Object.values(votes))delete v[m.id];delete reactions[m.id];touch();return {left:true};
     }
@@ -76,10 +88,10 @@ function createRoom(now=Date.now){
     }else fail('Unknown action.');
     touch();return snapshot(m);
   }
-  return {join,action,state:token=>snapshot(identify(token))};
+  return {join,action,state:token=>snapshot(identify(token)),close:()=>engine.stop(),...(fast?{testState:engine.testState}:{})};
 }
 function createServer(room=createRoom()){
-  return http.createServer(async(req,res)=>{
+  const server=http.createServer(async(req,res)=>{
     const json=(code,data)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));};
     try{
       const url=new URL(req.url,'http://localhost'),route=url.pathname;
@@ -106,10 +118,11 @@ function createServer(room=createRoom()){
       json(404,{error:'Not found.'});
     }catch(e){json(e.status||500,{error:e.status?e.message:'Server error.'});if(!e.status)console.error(e);}
   });
+  server.on('close',()=>room.close());return server;
 }
 if(require.main===module){
   const port=Number(process.env.PORT||8080);
-  createServer().listen(port,'0.0.0.0',()=>{
+  createServer(createRoom(Date.now,{historyFile:path.join(__dirname,'lan-history.json')})).listen(port,'0.0.0.0',()=>{
     console.log('Park Ave Play Box LAN lobby: http://localhost:'+port);
     for(const list of Object.values(os.networkInterfaces()))for(const n of list||[])if(n.family==='IPv4'&&!n.internal)console.log('On your phone: http://'+n.address+':'+port);
   });
