@@ -55,6 +55,8 @@ test('HTTP clients share a server and cannot impersonate a host',async t=>{
   assert.equal((await fetch(base+'/api/state')).status,401);
   const html=await (await fetch(base)).text();
   assert.match(html,/<script src="\/lan-client\.js"><\/script>/);
+  assert.ok(!html.includes('Name something people forget to pack on holiday.'));
+  assert.ok(!html.includes('A colour in a rainbow.'));
   assert.equal((await fetch(base+'/lan-client.js')).status,200);
   assert.equal((await fetch(base+'/server.js')).status,404);
 });
@@ -196,4 +198,63 @@ test('human presenter review is private; wrong-team steal inputs are rejected',(
     gameCmd(room,b,'lock',0);gameCmd(room,host,'review',1);
     assert.equal(g.phase,'roundEnd');
   }finally{room.close();}
+});
+
+test('one real phone plus one bot with paced presentation and mid-match reconnect',async()=>{
+  const room=createRoom(Date.now,{fast:true});
+  try{
+    const host=room.join({role:'host',name:'Host'});
+    room.action(host.token,{type:'hostPlays',value:false});
+    const phone=room.join({role:'player',name:'Phone'});
+    room.action(host.token,{type:'bots',value:1});
+    room.action(host.token,{type:'matchStart',value:{length:'quick',pacing:true,voice:false,sound:false,teams:'manual',teamById:{[phone.state.self.id]:0,'bot-0':1}}});
+    const g=room.testState();
+    gameCmd(room,host,'beginShow');
+    assert.equal(g.phase,'presentation');
+    const end=Date.now()+4000;
+    // A bot will win the first buzz in the accelerated test. Let it take its turn.
+    while(!['face1','face2','choice','play','steal','roundEnd'].includes(g.phase)&&Date.now()<end){
+      await new Promise(r=>setTimeout(r,5));
+      room.state(phone.token);
+    }
+    assert.notEqual(g.phase,'intro');
+    assert.ok(g.stats.some(s=>s.buzzWins>0));
+    const again=room.state(phone.token);
+    assert.equal(again.self.id,phone.state.self.id);
+    assert.equal(again.match.team,0);
+    assert.ok(again.match.html.includes('Phone'));
+    gameCmd(room,host,'return');
+    assert.equal(room.state(phone.token).match,null);
+  }finally{room.close();}
+});
+test('completed local history is restored on server restart and Glory totals are retained',()=>{
+  const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'playbox-history-')),historyFile=path.join(dir,'history.json');
+  const room=createRoom(Date.now,{fast:true,historyFile});
+  try{
+    const host=room.join({role:'host',name:'Host'});
+    room.action(host.token,{type:'hostPlays',value:false});
+    const a=room.join({role:'player',name:'Alice'}),b=room.join({role:'player',name:'Bob'});
+    room.action(host.token,{type:'matchStart',value:{length:'quick',pacing:false,sound:false,voice:false,finale:false,teams:'manual',teamById:{[a.state.self.id]:0,[b.state.self.id]:1}}});
+    const g=room.testState();
+    gameCmd(room,host,'beginShow');
+    for(let r=0;r<3;r++){
+      gameCmd(room,a,'buzz');gameCmd(room,a,'guess',g.questions[g.r].a[0][0]);gameCmd(room,a,'choice',false);
+      while(g.phase==='play')gameCmd(room,a,'guess',g.questions[g.r].a.find((_,i)=>!g.opened.includes(i))[0]);
+      gameCmd(room,host,'nextRound');
+    }
+    assert.equal(g.phase,'finish');
+    const saved=JSON.parse(fs.readFileSync(historyFile,'utf8'));
+    assert.equal(saved.length,1);assert.equal(saved[0].players.length,2);
+    room.close();
+    const restarted=createRoom(Date.now,{historyFile});
+    try{
+      const tv=restarted.join({role:'tv',name:'TV'});
+      const state=restarted.state(tv.token);
+      assert.equal(state.match,null);assert.equal(state.results.length,1);
+      assert.equal(state.glory.find(p=>p.name==='Alice').wins,1);
+      assert.equal(state.glory.find(p=>p.name==='Bob').played,1);
+      assert.equal(state.results[0].winningPlayers[0].name,'Alice');
+    }finally{restarted.close();}
+  }finally{room.close();fs.rmSync(dir,{recursive:true,force:true});}
 });
