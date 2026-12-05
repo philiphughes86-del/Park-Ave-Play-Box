@@ -14,3 +14,7 @@ jobs:
       - run: node --check server.js
       - run: node --check lan-client.js
       - run: node --test lan.test.js
+      - run: node --check survey-engine.js
+      - run: npm install --no-save --no-package-lock playwright@1.55.0
+      - run: npx playwright install --with-deps chromium
+      - run: node --test lan.browser.test.js
