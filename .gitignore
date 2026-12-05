@@ -3,3 +3,5 @@ lan-history.json.tmp
 node_modules/
 playwright-report/
 test-results/
+
+cos-private-packs.json
