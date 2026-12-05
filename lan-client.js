@@ -41,15 +41,15 @@
     if(next.match){
       const m=next.match, entering=lastMatchId!==m.id;lastMatchId=m.id;
       tab='game';playerIndex=m.playerIndex;viewMode=m.mainScreen?'tv':'player';
-      game={settings:{...m.settings},phase:m.phase,done:m.done,deadline:m.deadline+clockOffset,presentation:m.presentationScene?{scene:m.presentationScene}:null};
+      game={gameId:m.gameId,paused:!!m.paused,settings:{...m.settings},phase:m.phase,done:m.done,deadline:m.deadline+clockOffset,presentation:m.presentationScene?{scene:m.presentationScene}:null};
       // Only the main TV speaks when it is present; otherwise the host device does.
       const audible=role==='tv'||(role==='host'&&next.screenCount===0);
-      if(!audible)game.settings.sound=false;
+      if(!audible){game.settings.sound=false;game.settings.voice=false;}if(m.paused&&!priorMatch?.paused)window.speechSynthesis?.cancel();
       if(heardMatch!==m.id){heardMatch=m.id;heardCue=m.phase==='intro'?m.cueSeq:Math.max(0,m.cueSeq-1);}
       if(audible){for(const cue of m.cues.filter(c=>c.id>heardCue)){if(cue.kind)tone(cue.kind);if(cue.speak&&cue.text)present(cue.text,null);heardCue=cue.id;}}
       else heardCue=m.cueSeq||heardCue;
       if(redraw||entering){if(entering)closeModal();drawMatch(m,priorMatch);}
-      syncWakeLock();syncMusic();setStatus();return;
+      syncWakeLock();syncMusic();duckMusic();setStatus();return;
     }
     if(game){game=null;stopMusic();window.speechSynthesis?.cancel();syncWakeLock();document.body.classList.remove('noanimations');}
     lastMatchId='';tab='lobby';
@@ -97,7 +97,7 @@
   lobbyReact=v=>send('emote',v);
   function settingsDialog(){
     if(!canChoose()||state.match)return;
-    if(state.selectedGame==='stupidity'){if(state.roster.filter(p=>p.contestant&&p.online).length<3){notify('Need at least three contestants.');return;}modal('<div class="eyebrow">18+ ONLY · PRIVATE HANDS</div><h2>Cards of Stupidity</h2><label class="label">Pack</label><select id="cosPack" class="field"><option value="general" selected>Crude General · 18+</option><option value="christmas">Crude Christmas · 18+</option></select><label class="label"><input type="checkbox" id="cosAdult"> I confirm all players are aged 18 or over</label><label class="label">Victory condition</label><select id="cosMode" class="field" onchange="cosLimits()"><option value="rounds">Most wins after X rounds</option><option value="target">First to X round wins</option></select><label class="label">Target</label><select id="cosLimit" class="field"><option>5</option><option selected>10</option><option>15</option><option>20</option></select><p class="notice">Your hand: 2 red character cards + 6 white answer cards. Match RED and WHITE blanks to the required card colour. ANY accepts either.</p><label class="label"><input type="checkbox" id="cosTwists"> Partners in Crime (5+ players)</label><p class="small muted">Adults only. Both packs contain very strong language, sexual references, gross-out jokes and dark comedy. Double blanks are included.</p><button class="btn" onclick="cosLaunch()">Start game</button>');return;}
+    if(state.selectedGame==='stupidity'){if(state.roster.filter(p=>p.contestant&&p.online).length<3){notify('Need at least three contestants.');return;}modal('<div class="eyebrow">18+ ONLY · PRIVATE HANDS</div><h2>Cards of Stupidity</h2><label class="label">Pack</label><select id="cosPack" class="field"><option value="general" selected>Crude General · 18+</option><option value="christmas">Crude Christmas · 18+</option><option value="mixed">Crude Mix · Both packs</option></select><label class="label"><input type="checkbox" id="cosAdult"> I confirm all players are aged 18 or over</label><label class="label">Victory condition</label><select id="cosMode" class="field" onchange="cosLimits()"><option value="rounds">Most wins after X rounds</option><option value="target">First to X round wins</option></select><label class="label">Target</label><select id="cosLimit" class="field"><option>5</option><option selected>10</option><option>15</option><option>20</option></select><p class="notice">Your hand: 2 red character cards + 6 white answer cards. Match RED and WHITE blanks to the required card colour. ANY accepts either.</p><label class="label"><input type="checkbox" id="cosTwists"> Partners in Crime (5+ players)</label><label class="label"><input type="checkbox" id="cosSound" checked> Sound effects</label><label class="label"><input type="checkbox" id="cosMusic" checked> Theme music</label><label class="label"><input type="checkbox" id="cosVoice" checked> Read questions and reveals aloud</label><p class="small muted">Automatic show · 20-second voting · no dedicated presenter required.</p><p class="small muted">Adults only. Both packs contain very strong language, sexual references, gross-out jokes and dark comedy. Double blanks are included.</p><button class="btn" onclick="cosLaunch()">Start game</button>');return;}
     const ps=state.roster.filter(p=>p.contestant&&p.online);
     if(ps.length<2){notify('Need two connected contestants (players or bots).');return;}
     const presenters=state.roster.filter(p=>!p.bot&&p.online);
@@ -111,7 +111,7 @@
     closeModal();send('matchStart',config);
   };
   window.cosLimits=()=>{$('cosLimit').innerHTML=$('cosMode').value==='target'?'<option>3</option><option selected>5</option><option>7</option><option>10</option>':'<option>5</option><option selected>10</option><option>15</option><option>20</option>';};
-  window.cosLaunch=()=>{const pack=$('cosPack').value,adultConfirmed=$('cosAdult').checked;if(!adultConfirmed){notify('Confirm that all players are adults.');return;}const config={pack,adultConfirmed,mode:$('cosMode').value,limit:Number($('cosLimit').value),twists:$('cosTwists').checked};closeModal();send('matchStart',config);};
+  window.cosLaunch=()=>{const pack=$('cosPack').value,adultConfirmed=$('cosAdult').checked;if(!adultConfirmed){notify('Confirm that all players are adults.');return;}const config={pack,adultConfirmed,mode:$('cosMode').value,limit:Number($('cosLimit').value),twists:$('cosTwists').checked,sound:$('cosSound').checked,music:$('cosMusic').checked,voice:$('cosVoice').checked};closeModal();send('matchStart',config);};
   showSetup=settingsDialog;
   quickMatch=()=>{if(state?.selectedGame==='stupidity'){settingsDialog();if($('cosLimit'))$('cosLimit').value='5';}else send('matchStart',{length:'quick'});};
   function drawMatch(m,previous){
@@ -127,12 +127,12 @@
     for(const d of drafts){const el=$(d.id);if(el){el.value=d.value;if(d.focused){el.focus({preventScroll:true});try{el.setSelectionRange(d.start,d.end);}catch{}}}}
     refreshClock();
   }
-  function refreshClock(){if(!state?.match?.deadline)return;const left=Math.max(0,Math.ceil((state.match.deadline+clockOffset-Date.now())/1000));document.querySelectorAll('[data-clock]').forEach(el=>{el.textContent=left+'s';el.classList.toggle('urgent',left<=5);});}
+  function refreshClock(){if(!state?.match?.deadline||state.match.paused)return;const left=Math.max(0,Math.ceil((state.match.deadline+clockOffset-Date.now())/1000));document.querySelectorAll('[data-clock]').forEach(el=>{el.textContent=left+'s';el.classList.toggle('urgent',left<=5);});}
   setInterval(refreshClock,200);
   function cmd(type,value){const m=state?.match;if(!m)return;send('matchCommand',{type,value,matchId:m.id,serial:m.serial,phase:m.phase,round:m.round,finaleIndex:m.finaleIndex,revision:state.revision});}
   function cosPaint(){const m=state?.match,required=m?.phase==='submit'?m.slotTypes?.[cosSelected.length]:null;for(const el of document.querySelectorAll('[data-cos-card]')){const i=cosSelected.indexOf(Number(el.dataset.cosCard));if(el.dataset.baseDisabled===undefined)el.dataset.baseDisabled=el.disabled?'1':'0';const blocked=i<0&&!!required&&required!=='any'&&el.dataset.cosType!==required;el.disabled=el.dataset.baseDisabled==='1'||blocked;el.style.opacity=blocked?'.45':'';el.style.outline=i>=0?'3px solid #e4aa42':'';el.style.outlineOffset=i>=0?'-3px':'';el.setAttribute('aria-pressed',String(i>=0));if(!el.dataset.originalText)el.dataset.originalText=el.textContent;el.textContent=(i>=0?(i+1)+'. ':'')+el.dataset.originalText;if(i>=0)el.dataset.order=String(i+1);else delete el.dataset.order;}const b=$('cosSubmit');if(b){const n=Number(document.querySelector('[data-cos-card]')?.dataset.cosLimit||1),refresh=state?.match?.phase==='result';b.disabled=!refresh&&cosSelected.length!==n;b.textContent=refresh?(cosSelected.length?'Exchange '+cosSelected.length+' card'+(cosSelected.length===1?'':'s'):'Keep hand / ready'):cosSelected.length===n?'Lock answer':('Pick '+(cosSelected.length+1)+' / '+n+' · '+(required==='character'?'RED':required==='answer'?'WHITE':'ANY'));}}
   window.cosPick=(el,id,n)=>{if(el.disabled)return;const m=state?.match,i=cosSelected.indexOf(id);if(i>=0){cosSelected=m?.phase==='submit'?cosSelected.slice(0,i):cosSelected.filter(x=>x!==id);}else if(cosSelected.length<n){const required=m?.phase==='submit'?m.slotTypes?.[cosSelected.length]:null;if(required&&required!=='any'&&required!==el.dataset.cosType){notify('Match the colour of the blank.');return;}cosSelected.push(id);}cosPaint();};
-  window.cosSubmit=()=>cmd(state?.match?.phase==='result'?'exchange':'submit',cosSelected.slice());window.cosVote=id=>cmd('vote',id);window.cosAdvance=()=>cmd('advance');window.cosSkip=()=>cmd('advance','skip');
+  window.cosSubmit=()=>cmd(state?.match?.phase==='result'?'exchange':'submit',cosSelected.slice());window.cosVote=id=>cmd('vote',id);window.cosAdvance=()=>cmd('advance');window.cosPause=()=>cmd('pause');window.cosSkip=()=>cmd('advance','skip');
   beginShow=()=>cmd('beginShow');
   buzzPlayer=()=>cmd('buzz');
   submitGuess=e=>{e?.preventDefault();const el=$('guess');if(el?.value.trim()){cmd('guess',el.value.trim());el.value='';}};
