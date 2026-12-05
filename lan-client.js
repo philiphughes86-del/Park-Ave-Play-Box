@@ -3,7 +3,7 @@
   'use strict';
   const originalJoin = renderJoin;
   const storageKey='pav-lan-session';
-  let token='', state=null, busy=false, offline=false, lastSeen=0, generation=0, reactionTimer=null, clockOffset=0;
+  let token='', state=null, busy=false, offline=false, lastSeen=0, generation=0, reactionTimer=null, clockOffset=0, heardMatch='',heardCue=0, lastMatchId='';
   try{token=sessionStorage.getItem(storageKey)||'';}catch{}
   const stash=()=>{try{if(token)sessionStorage.setItem(storageKey,token);else sessionStorage.removeItem(storageKey);}catch{}};
   const selfIndex=()=>state?.roster.findIndex(p=>p.id===state.self.id)??-1;
@@ -20,6 +20,7 @@
   function apply(next){
     if(state&&next.revision<state.revision)return;
     const redraw=!state||next.revision!==state.revision||offline;
+    const priorMatch=state?.match;
     lastSeen=Date.now();offline=false;clockOffset=lastSeen-next.serverTime;
     state=next;joined=true;role=next.self.role;lobbyView=role;viewMode=role==='tv'?'tv':'player';
     profile={name:next.self.name,avatar:next.self.avatar};
@@ -30,7 +31,21 @@
     guidePage=guideGame?Math.min(next.guidePage,gameGuides[guideGame].length-1):0;
     lobbyVotes=Object.fromEntries(Object.entries(next.votes).map(([id,v])=>[id,Object.fromEntries(next.roster.map((p,i)=>[i,v[p.id]]).filter(([,v])=>v))]));
     lobbyEmotes=Object.fromEntries(next.roster.map((p,i)=>[i,next.reactions[p.id]]).filter(([,v])=>v).map(([i,v])=>[i,{kind:v.kind,at:v.at+clockOffset}]));
-    tab='lobby';
+    if(next.match){
+      const m=next.match, entering=lastMatchId!==m.id;lastMatchId=m.id;
+      tab='game';playerIndex=m.playerIndex;viewMode=role==='player'?'player':'tv';
+      game={settings:{...m.settings},phase:m.phase,done:m.done,deadline:m.deadline+clockOffset,presentation:null};
+      // Only the main TV speaks when it is present; otherwise the host device does.
+      const audible=role==='tv'||(role==='host'&&next.screenCount===0);
+      if(!audible)game.settings.sound=false;
+      if(heardMatch!==m.id){heardMatch=m.id;heardCue=entering&&priorMatch?m.cues.at(-1)?.id||0:0;}
+      if(audible){for(const cue of m.cues.filter(c=>c.id>heardCue)){if(cue.kind)tone(cue.kind);if(cue.speak&&cue.text)present(cue.text,null);heardCue=cue.id;}}
+      else heardCue=m.cues.at(-1)?.id||heardCue;
+      if(redraw||entering){if(entering)closeModal();drawMatch(m,priorMatch);}
+      syncWakeLock();syncMusic();setStatus();return;
+    }
+    if(game){game=null;stopMusic();window.speechSynthesis?.cancel();syncWakeLock();document.body.classList.remove('noanimations');}
+    lastMatchId='';tab='lobby';
     if(redraw){render();clearTimeout(reactionTimer);if(Object.keys(lobbyEmotes).length)reactionTimer=setTimeout(()=>{if(tab==='lobby')renderPartyLobby();},1850);}
     setStatus();
   }
@@ -38,9 +53,9 @@
     const current=token, epoch=generation;
     if(current&&!busy){
       try{const s=await request('state',undefined,current);if(epoch===generation&&token===current)apply(s);}
-      catch(e){if(epoch===generation&&token===current){if(e.status===401){reset();notify('Session expired. Please join again.');}else if(!offline&&Date.now()-lastSeen>1500){offline=true;setStatus();if(state)renderPartyLobby();}}}
+      catch(e){if(epoch===generation&&token===current){if(e.status===401){reset();notify('Session expired. Please join again.');}else if(!offline&&Date.now()-lastSeen>1500){offline=true;setStatus();if(state){if(state.match)drawMatch(state.match,state.match);else renderPartyLobby();}}}}
     }
-    setTimeout(poll,500);
+    setTimeout(poll,state?.match?180:500);
   }
   async function send(type,value,extra={}){
     if(!state||busy||offline)return;
@@ -73,7 +88,52 @@
   closeGameGuide=()=>send('guide',null);
   castVote=v=>send('vote',v,{game:state?.selectedGame});
   lobbyReact=v=>send('emote',v);
-  quickMatch=showSetup=()=>notify('Live Survey Says! gameplay is not connected in this build.');
+  function settingsDialog(){
+    if(!canChoose()||state.match)return;
+    const ps=state.roster.filter(p=>p.contestant&&p.online);
+    if(ps.length<2){notify('Need two connected contestants (players or bots).');return;}
+    const presenters=state.roster.filter(p=>!p.bot&&p.online);
+    modal('<div class="eyebrow">LIVE MATCH SETUP</div><h2>Survey Says!</h2><label class="label">Game length</label><select class="field" id="lanLength"><option value="quick">Quick · 3 rounds</option><option value="standard" selected>Standard · 5 rounds</option><option value="extended">Extended · 7 rounds</option></select><label class="label">Presenter</label><select class="field" id="lanPresenter"><option value="">Automatic system host</option>'+presenters.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('')+'</select><label class="label">Answer approval (human presenter only)</label><select class="field" id="lanApproval"><option value="review">Review unmatched answers</option><option value="auto">Automatic matching</option><option value="manual">Approve all answers</option></select><label class="label">Team allocation</label><select class="field" id="lanTeams"><option value="random">Random balanced teams</option><option value="manual">Pick teams below</option></select>'+ps.map((p,i)=>'<div class="row"><span>'+esc(p.name)+'</span><select class="field" style="width:110px" id="lanTeam-'+p.id+'"><option value="0" '+(i%2===0?'selected':'')+'>Blue</option><option value="1" '+(i%2===1?'selected':'')+'>Red</option></select></div>').join('')+'<label class="label">Answer time</label><select class="field" id="lanSeconds"><option>10</option><option selected>15</option><option>25</option></select>'+['pacing','sound','music','voice','finale','duel','subtitles','animations','backgroundMusic','keepAwake'].map(k=>'<label class="label"><input type="checkbox" id="lan-'+k+'" '+(k!=='duel'?'checked':'')+'> '+k+'</label>').join('')+'<div class="actions"><button class="btn" onclick="lanLaunch()">Start match</button><button class="chip" onclick="closeModal()">Cancel</button></div>');
+  }
+  window.lanLaunch=()=>{
+    const presenterId=$('lanPresenter').value;
+    const config={length:$('lanLength').value,host:presenterId?'human':'system',presenterId,approval:$('lanApproval').value,teams:$('lanTeams').value,turnSeconds:Number($('lanSeconds').value),teamById:{}};
+    for(const p of state.roster)if($('lanTeam-'+p.id))config.teamById[p.id]=Number($('lanTeam-'+p.id).value);
+    for(const k of ['pacing','sound','music','voice','finale','duel','subtitles','animations','backgroundMusic','keepAwake'])config[k]=$('lan-'+k).checked;
+    closeModal();send('matchStart',config);
+  };
+  showSetup=settingsDialog;
+  quickMatch=()=>send('matchStart',{length:'quick'});
+  function drawMatch(m,previous){
+    const active=document.activeElement, draftIds=['guess','suggestion','finaleInput'];
+    const same=previous?.id===m.id&&previous.serial===m.serial&&previous.phase===m.phase&&previous.finaleIndex===m.finaleIndex;
+    const drafts=same?draftIds.map(id=>({id,value:$(id)?.value,focused:active?.id===id,start:$(id)?.selectionStart,end:$(id)?.selectionEnd})).filter(d=>d.value!==undefined):[];
+    document.body.dataset.game='yes';document.body.dataset.screen='game';document.body.dataset.view=viewMode;document.body.classList.toggle('noanimations',!m.settings.animations);
+    $('nav').innerHTML='';$('previewbar').innerHTML='';
+    $('main').innerHTML=(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+m.html;
+    if(offline)$('main').querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
+    for(const d of drafts){const el=$(d.id);if(el){el.value=d.value;if(d.focused){el.focus({preventScroll:true});try{el.setSelectionRange(d.start,d.end);}catch{}}}}
+    refreshClock();
+  }
+  function refreshClock(){if(!state?.match?.deadline)return;const left=Math.max(0,Math.ceil((state.match.deadline+clockOffset-Date.now())/1000));document.querySelectorAll('[data-clock]').forEach(el=>{el.textContent=left+'s';el.classList.toggle('urgent',left<=5);});}
+  setInterval(refreshClock,200);
+  function cmd(type,value){const m=state?.match;if(!m)return;send('matchCommand',{type,value,matchId:m.id,serial:m.serial,phase:m.phase,round:m.round,finaleIndex:m.finaleIndex});}
+  beginShow=()=>cmd('beginShow');
+  buzzPlayer=()=>cmd('buzz');
+  submitGuess=e=>{e?.preventDefault();const el=$('guess');if(el?.value.trim()){cmd('guess',el.value.trim());el.value='';}};
+  choice=v=>cmd('choice',v);
+  sendSuggestion=e=>{e.preventDefault();const el=$('suggestion');if(el?.value.trim()){cmd('suggest',el.value.trim());el.value='';}};
+  retractSuggestion=j=>cmd('retract',j);lockSuggestion=j=>cmd('lock',j);
+  resolveReview=i=>cmd('review',i);revealNext=()=>cmd('revealNext');revealRest=()=>cmd('revealRest');nextRound=()=>cmd('nextRound');
+  finalePick=(slot,id)=>cmd('finalePick',[slot,id]);confirmFinalists=()=>cmd('confirmFinalists');beginFinale=()=>cmd('beginFinale');
+  finaleSend=e=>{e.preventDefault();const el=$('finaleInput');if(el?.value.trim()){cmd('finaleAnswer',el.value.trim());el.value='';}};finaleSkip=()=>cmd('finaleAnswer','');
+  finishMatch=()=>cmd('finishMatch');gameReact=v=>cmd('gameReact',v);
+  window.lanReturn=()=>{if(state?.match?.done||confirm('End the match for everyone?'))cmd('return');};
+  setPreviewPlayer=()=>{};devSkipRound=devSkipFinale=()=>{};
+  const originalDesiredMusic=desiredMusic;
+  desiredMusic=()=>tab==='game'?originalDesiredMusic():'';
+  
+
   idleControls=function(){
     const i=selfIndex(),p=state?.roster[i];if(!p)return '';
     const v=lobbyVotes[state.selectedGame]?.[i]||'undecided';
@@ -87,15 +147,15 @@
     const roster='<section class="panel"><div class="eyebrow">LIVE DEVICES · '+state.screenCount+' TV SCREEN(S)</div><p class="small">'+(state.hostOnline?'Host connected':'Waiting for party host')+'</p>'+state.roster.map(p=>'<div class="row" style="margin:8px 0"><span>'+p.avatar+' '+esc(p.name)+(p.partyHost?' · Host':'')+(p.bot?' · Bot':'')+'</span><span class="small muted">'+(p.online?'Connected':'Reconnecting…')+(!p.online&&host&&!p.partyHost?' <button class="chip" onclick="lanRemove(\''+p.id+'\')">Remove</button>':'')+'</span></div>').join('')+'</section>';
     let stage=guideGame?(role==='player'?'<section class="panel"><h2>How to play</h2><p>Look at the TV · Page '+(guidePage+1)+'</p></section>':guideStage()):role==='player'?'<section class="panel waitingphone"><div class="eyebrow">LIVE · WI-FI PARTY</div><div class="rolesymbol">'+profile.avatar+'</div><h1>You’re in!</h1><p>Selected game</p><div class="currentgame" style="--game-col:'+g[5]+'"><div class="rolesymbol">'+gameSymbol(g)+'</div><h2>'+esc(g[1])+'</h2><p class="muted">Waiting for the host</p></div></section>':partyStage();
     // Browser-local crown history is not shared yet. Do not show inconsistent crowns.
-    const controls=host?(guideGame?guideController():'<section class="hostdeck"><div class="eyebrow">HOST CONTROLLER</div><h2>Choose tonight’s game</h2><div class="carouselcontrols"><button class="arrowbtn" onclick="moveGame(-1)">‹</button><div class="carouselcard"><strong>'+esc(g[1])+'</strong></div><button class="arrowbtn" onclick="moveGame(1)">›</button></div><div class="actions"><button class="chip" onclick="gamePicker()">All games</button>'+(gameGuides[g[0]]?'<button class="chip" onclick="openGameGuide()">How to play</button>':'')+'<button class="btn" disabled>Start game · not connected yet</button></div><div class="row"><span>Simulated players: '+bots+'</span><div class="actions"><button class="chip" onclick="setBotCount(-1)" '+(bots===0?'disabled':'')+'>−</button><button class="chip" onclick="setBotCount(1)" '+(state.roster.filter(p=>p.contestant).length>=8?'disabled':'')+'>+</button></div></div><label class="label"><input type="checkbox" '+(hostPlays?'checked':'')+' onchange="toggleHostPlays()"> Party host also plays</label></section>'):'';
-    $('main').innerHTML=(offline?'<div class="notice">Connection lost. Reconnecting automatically…</div>':'')+stage+controls+(!tv&&!guideGame?idleControls():'')+roster+'<div class="lobbyfoot"><span class="small muted">LAN networking preview · lobby only</span><button class="chip" onclick="changeDevice()">Leave party</button></div>';
-    $('main').querySelectorAll('.champion-crown').forEach(el=>el.remove());
+    const controls=host?(guideGame?guideController():'<section class="hostdeck"><div class="eyebrow">HOST CONTROLLER</div><h2>Choose tonight’s game</h2><div class="carouselcontrols"><button class="arrowbtn" onclick="moveGame(-1)">‹</button><div class="carouselcard"><strong>'+esc(g[1])+'</strong></div><button class="arrowbtn" onclick="moveGame(1)">›</button></div><div class="actions"><button class="chip" onclick="gamePicker()">All games</button>'+(gameGuides[g[0]]?'<button class="chip" onclick="openGameGuide()">How to play</button>':'')+''+(g[0]==='fortunes'?'<button class="btn" onclick="quickMatch()" '+(state.roster.filter(p=>p.contestant&&p.online).length<2?'disabled':'')+'>Quick start →</button><button class="btn secondary" onclick="showSetup()">Game settings</button>':'')+'</div><div class="row"><span>Simulated players: '+bots+'</span><div class="actions"><button class="chip" onclick="setBotCount(-1)" '+(bots===0?'disabled':'')+'>−</button><button class="chip" onclick="setBotCount(1)" '+(state.roster.filter(p=>p.contestant).length>=8?'disabled':'')+'>+</button></div></div><label class="label"><input type="checkbox" '+(hostPlays?'checked':'')+' onchange="toggleHostPlays()"> Party host also plays</label></section>'):'';
+    $('main').innerHTML=(offline?'<div class="notice">Connection lost. Reconnecting automatically…</div>':'')+stage+controls+(!tv&&!guideGame?idleControls():'')+roster+'<div class="lobbyfoot"><span class="small muted">Live LAN multiplayer</span><button class="chip" onclick="changeDevice()">Leave party</button></div>';
+    
     if(offline)$('main').querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
     animateVotes(oldVotes);
   };
   const originalRender=render;
   render=function(){originalRender();$('nav').innerHTML='';$('previewbar').innerHTML='';setStatus();};
   // Do not use browser-local crown history in a live lobby until shared stats are implemented.
-  lobbyCrown=()=> '';
+  lobbyCrown=p=>{const last=state?.results?.slice().reverse().find(r=>r.gameId===state.selectedGame);return last?.winningPlayers?.some(w=>w.name===p.name&&!!w.bot===!!p.bot)?'<div class="champion-crown" role="img" aria-label="Reigning champion">👑</div>':'';};
   render();poll();
 })();
