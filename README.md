@@ -5,3 +5,6 @@ Family game night hub — public browser testing prototypes only. Personal profi
 ## Game development
 
 Every new game follows the [Game Build Standard](GAME-BUILD-STANDARD.md), including identity, gameplay, TV/phone design, shared lobby integration, simulated and real multiplayer testing, and release sign-off. Use the standard to review existing games as well.
+
+- [Reusable game-build skill](.agents/skills/park-ave-game-build/SKILL.md) — workflow for building and auditing individual titles.
+- [Survey Says! audit](audits/SURVEY-SAYS.md) — first review against the v1.1 standard.
