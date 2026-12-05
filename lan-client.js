@@ -44,7 +44,7 @@
       game={gameId:m.gameId,paused:!!m.paused,settings:{...m.settings},phase:m.phase,done:m.done,deadline:m.deadline+clockOffset,presentation:m.presentationScene?{scene:m.presentationScene}:null};
       // Only the main TV speaks when it is present; otherwise the host device does.
       const audible=role==='tv'||(role==='host'&&next.screenCount===0);
-      if(!audible){game.settings.sound=false;game.settings.voice=false;}if(m.paused&&!priorMatch?.paused)window.speechSynthesis?.cancel();
+      if(!audible){game.settings.sound=false;game.settings.voice=false;game.settings.music=false;}if(m.paused&&!priorMatch?.paused)window.speechSynthesis?.cancel();
       if(heardMatch!==m.id){heardMatch=m.id;heardCue=m.phase==='intro'?m.cueSeq:Math.max(0,m.cueSeq-1);}
       if(audible){for(const cue of m.cues.filter(c=>c.id>heardCue)){if(cue.kind)tone(cue.kind);if(cue.speak&&cue.text)present(cue.text,null);heardCue=cue.id;}}
       else heardCue=m.cueSeq||heardCue;
@@ -120,7 +120,7 @@
     const drafts=same?draftIds.map(id=>({id,value:$(id)?.value,focused:active?.id===id,start:$(id)?.selectionStart,end:$(id)?.selectionEnd})).filter(d=>d.value!==undefined):[];
     document.body.dataset.game='yes';document.body.dataset.screen='game';document.body.dataset.view=viewMode;document.body.classList.toggle('noanimations',!m.settings.animations);
     $('nav').innerHTML='';$('previewbar').innerHTML='';
-    const soundButton=m.mainScreen&&m.settings.sound&&(!audioCtx||audioCtx.state!=='running')?'<button class="chip" onclick="lanSound(this)">🔊 Enable sound on this screen</button>':'';
+    const soundButton=m.mainScreen&&(m.settings.sound||(m.gameId==='stupidity'&&(m.settings.music||m.settings.voice)))&&(!audioCtx||audioCtx.state!=='running')?'<button class="chip" onclick="lanSound(this)">🔊 Enable sound on this screen</button>':'';
     $('main').innerHTML=(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+soundButton+m.html;
     if(m.gameId==='stupidity'){const key=m.id+':'+m.serial;if(key!==cosKey){cosKey=key;cosSelected=[];}cosPaint();}
     if(offline)$('main').querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
