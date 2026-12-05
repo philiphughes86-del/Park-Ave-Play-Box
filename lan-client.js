@@ -155,9 +155,10 @@
     return '<section class="panel idlepanel"><div class="row"><div><div class="eyebrow">WAITING ROOM</div><h2>Make some noise!</h2></div><div class="avatarwrap" id="phoneavatar"><div'+avatarStyle(i)+'>'+p.avatar+'</div>'+reactHTML(i)+'</div></div><div class="emotegrid">'+reactions.map(e=>'<button class="chip" onclick="lobbyReact(\''+e+'\')">'+e+'</button>').join('')+'</div><div class="actiongrid">'+Object.entries(avatarActions).map(([k,a])=>'<button class="chip" onclick="lobbyReact(\''+k+'\')">'+a.icon+' '+a.label+'</button>').join('')+'</div>'+(p.contestant?'<label class="label">Fancy this game?</label><div class="votegrid">'+[['yes','👍 Yes'],['undecided','🤔 Undecided'],['no','👎 No']].map(([k,label])=>'<button class="btn '+(v===k?'votemaybe':'secondary')+'" onclick="castVote(\''+k+'\')">'+label+'</button>').join('')+'</div>':'')+'</section>';
   };
   window.lanRemove=id=>send('remove',id);
+  cardsStatsData=()=>state?.cardsStats||{played:0,champions:[],players:[],totalCash:0};
   window.lanGlory=()=>{
     const rows=state?.glory||[],money=n=>(n/100).toLocaleString('en-GB',{style:'currency',currency:'GBP'});
-    modal('<div class="eyebrow">PARK AVE PLAY BOX</div><h2>🏆 Glory</h2><p class="small muted">Shared family results · All time · Fictional winnings</p>'+ (rows.length?rows.map((p,i)=>'<div class="panel" style="margin-top:8px"><div class="row"><strong>'+ (i+1)+'. '+p.avatar+' '+esc(p.name)+'</strong><strong>'+p.wins+' win'+(p.wins===1?'':'s')+'</strong></div><p class="small">'+p.played+' played · '+p.draws+' draws · '+p.correct+' correct answers</p><p class="small">Cash: '+money(p.cash)+' · Prizes: '+money(p.prizes)+'</p></div>').join(''):'<p>No matches completed yet.</p>')+'<button class="btn" onclick="closeModal()">Close</button>');
+    modal('<div class="eyebrow">PARK AVE PLAY BOX</div><h2>🏆 Glory</h2><p class="small muted">Shared family results · All time · Fictional winnings</p>'+ (rows.length?rows.map((p,i)=>'<div class="panel" style="margin-top:8px"><div class="row"><strong>'+ (i+1)+'. '+p.avatar+' '+esc(p.name)+'</strong><strong>'+p.wins+' win'+(p.wins===1?'':'s')+'</strong></div><p class="small">'+p.played+' played · '+p.draws+' draws · '+p.correct+' correct answers</p><p class="small">Cash: '+money(p.cash)+' · Prizes: '+money(p.prizes)+'</p></div>').join(''):'<p>No matches completed yet.</p>')+cardsStatsHTML(cardsStatsData())+'<button class="btn" onclick="closeModal()">Close</button>');
   };
   renderPartyLobby=function(){
     if(!state){renderJoin();return;}
@@ -175,6 +176,6 @@
   const originalRender=render;
   render=function(){originalRender();$('nav').innerHTML='';$('previewbar').innerHTML='';setStatus();};
   // Do not use browser-local crown history in a live lobby until shared stats are implemented.
-  lobbyCrown=p=>{const last=state?.results?.slice().reverse().find(r=>r.gameId===state.selectedGame);return last?.winningPlayers?.some(w=>w.name===p.name&&!!w.bot===!!p.bot)?'<div class="champion-crown" role="img" aria-label="Reigning champion">👑</div>':'';};
+  lobbyCrown=p=>{const winners=state?.champions?.[state.selectedGame]||state?.results?.slice().reverse().find(r=>r.gameId===state.selectedGame)?.winningPlayers||[];return winners.some(w=>w.name.trim().toLowerCase()===p.name.trim().toLowerCase()&&!!w.bot===!!p.bot)?'<div class="champion-crown" role="img" aria-label="Reigning champion">👑</div>':'';};
   render();poll();
 })();
