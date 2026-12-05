@@ -44,9 +44,9 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false}={}){
       const presenter=m=>game?.host?.id===m.id;
       const stripPreview=html=>html.replace(/<label class="label"(?: for="previewPlayer")?>Test as player<\\/label><select[^>]*>[\\s\\S]*?<\\/select>/g,'').replace(/PHONE CONTROLLER · SIMULATED/g,'YOUR PHONE CONTROLLER').replace(/ · Local simulation/g,' · Live Wi-Fi').replace(/TEST MATCH COMPLETE/g,'MATCH COMPLETE').replace(/Test records/g,'Glory records');
       const control=(text,call)=>'<button class="btn" onclick="'+call+'">'+text+'</button>';
-      function view(m){
+      function view(m,hasTV=false){
         if(!game)return null;
-        const g=game,i=index(m),admin=m.role==='host',tv=m.role==='tv',main=tv||admin,isPresenter=presenter(m);
+        const g=game,i=index(m),admin=m.role==='host',tv=m.role==='tv',main=tv||(admin&&!hasTV),isPresenter=presenter(m);
         const previous={role,playerIndex,viewMode};
         let html='';
         try{
@@ -75,7 +75,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false}={}){
           }
           if(i>=0)html='<div class="notice">'+esc(g.roster[i].name)+' · Team '+teamName(g.roster[i].team)+'</div>'+html;
           if(admin)html+='<details class="panel"><summary>Party host controls</summary>'+control('End match / return to lobby','lanReturn()')+'</details>';
-          return {id:matchId,phase:g.phase,serial:g.serial,round:g.r,finaleIndex:g.finale?.index??-1,deadline:g.deadline,html:stripPreview(html),playerIndex:i,team:i>=0?g.roster[i].team:null,settings:{sound:g.settings.sound,music:g.settings.music,voice:g.settings.voice,host:g.settings.host,backgroundMusic:g.settings.backgroundMusic,keepAwake:g.settings.keepAwake,animations:g.settings.animations},message:g.message,cues:main?cues.slice():[],done:g.done};
+          return {id:matchId,phase:g.phase,serial:g.serial,round:g.r,finaleIndex:g.finale?.index??-1,deadline:g.deadline,html:stripPreview(html),playerIndex:i,team:i>=0?g.roster[i].team:null,mainScreen:main,cueSeq,presentationScene:g.presentation?.scene||null,settings:{sound:g.settings.sound,music:g.settings.music,voice:g.settings.voice,host:g.settings.host,backgroundMusic:g.settings.backgroundMusic,keepAwake:g.settings.keepAwake,animations:g.settings.animations},message:g.message,cues:main?cues.slice():[],done:g.done};
         }finally{role=previous.role;playerIndex=previous.playerIndex;viewMode=previous.viewMode;}
       }
       function start(roster,config={}){
