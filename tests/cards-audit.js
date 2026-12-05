@@ -11,7 +11,7 @@ function audit(create,summarize){
   for(let j=0;j<100&&!g.done;j++){
    checks(g.phase==='draw','draw');checks(!e.view(tv,true).html.includes(g.question),'hidden draw');handCheck();tick();let previous=g.players.reduce((v,p)=>v+p.winningsPence,0);
    if(g.phase==='submit'){
-    reject(()=>cmd(tv,'advance',null),'tv advance denied');reject(()=>cmd(host,'advance',null),'skip insufficient submissions');
+    reject(()=>cmd(tv,'advance',null),'tv advance denied');if(Object.keys(g.submissions).length<2)reject(()=>cmd(host,'advance',null),'skip insufficient submissions');
     for(const p of ps){if(g.phase!=='submit')break;if(g.submissions[p.id])continue;const h=g.players.find(x=>x.id===p.id),available=h.hand.slice(),cards=g.slotTypes.map(type=>available.splice(available.findIndex(c=>type==='any'||c.type===type),1)[0].id);const v=e.view(p,true),ids=[...v.html.matchAll(/data-cos-card="(\d+)"/g)].map(m=>+m[1]);checks(ids.length===8&&ids.every(id=>h.hand.some(c=>c.id===id)),'private hand');checks(!e.view(tv,true).html.includes('data-cos-card='),'TV private');reject(()=>cmd(tv,'submit',cards),'spectator submit');reject(()=>cmd(p,'submit',{cards:[999999],starCard:null}),'invalid card');reject(()=>cmd(p,'submit',{cards,starCard:999999}),'invalid star');const slot=g.slotTypes.findIndex(x=>x!=='any');if(slot>=0){const wrong=available.find(c=>c.type!==g.slotTypes[slot]);if(wrong){const bad=cards.slice();bad[slot]=wrong.id;reject(()=>cmd(p,'submit',bad),'wrong colour');}}
      const starCard=j<3&&h.stars?cards[0]:null;cmd(p,'submit',{cards,starCard});if(g.phase==='submit')reject(()=>cmd(p,'submit',cards),'repeat submit');
     }
