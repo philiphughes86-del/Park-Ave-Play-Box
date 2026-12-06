@@ -1,5 +1,4 @@
 'use strict';
-// Survey Says! v2.0: fixed dialogue, named presenters, curated exchanges and runtime templates.
 const lines=[
   {
     "id": "welcome",
@@ -1687,6 +1686,41 @@ const lines=[
     "text": "Our next award is for fastest buzzer.",
     "scene": "awards",
     "kind": "fixed"
+  },
+  {
+    "id": "intro-teams-janine",
+    "slot": 2,
+    "text": "Let's welcome the teams!",
+    "scene": "intro",
+    "kind": "fixed"
+  },
+  {
+    "id": "close-request",
+    "slot": 1,
+    "text": "That's the game. Say goodbye, Janine.",
+    "scene": "close",
+    "kind": "fixed"
+  },
+  {
+    "id": "close-reply",
+    "slot": 2,
+    "text": "Goodbye, Janine.",
+    "scene": "close",
+    "kind": "fixed"
+  },
+  {
+    "id": "close-farewell",
+    "slot": 1,
+    "text": "See you all next time, folks!",
+    "scene": "close",
+    "kind": "fixed"
+  },
+  {
+    "id": "results-convert",
+    "slot": 1,
+    "text": "We'll convert those points into pounds. Well, fake pounds, but just imagine if they were real!",
+    "scene": "awards",
+    "kind": "fixed"
   }
 ];
 const exchanges=[
@@ -1929,4 +1963,4 @@ const templates=[
     "kind": "dynamic"
   }
 ];
-module.exports={id:'fortunes',title:'Survey Says!',version:'2.0',lines,exchanges,templates};
+module.exports={id:'fortunes',title:'Survey Says!',version:'2.1',lines,exchanges,templates};

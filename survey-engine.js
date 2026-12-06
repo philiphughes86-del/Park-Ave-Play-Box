@@ -60,12 +60,12 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
       ssName=slot=>chooseVoice('Welcome to Survey Says!',{slot})?.speaker||(slot===2?'Janine':'Jerry');
       ssBanterLines=scene=>{if(!ssDual()||!paced())return [];let g=game,b=g.dialogueBanter??={count:0,used:[],rounds:[]};if(b.count>=4||b.rounds.includes(g.r)&&!['opening','close'].includes(scene)||b.used.includes(scene))return [];let candidates=surveyScript.exchanges.filter(x=>x.scene===scene).map(x=>x.cues.map(resolveLine)).filter(seq=>seq.every(l=>l&&chooseVoice(l.text,{slot:l.slot,fallback:[]})?.bank));if(!candidates.length)return [];let chosen=candidates[Math.floor(Math.random()*candidates.length)];b.count++;b.used.push(scene);if(!['opening','close'].includes(scene))b.rounds.push(g.r);return chosen.map(l=>({...l,pause:120}));};
       ssBanter=scene=>ssBanterLines(scene).forEach(l=>say(l.text,null,l));
-      ssClosing=()=>{if(!ssEnabled()||!paced())return [];const banter=ssBanterLines('close');return banter.length?banter:(ssDual()?['close-janine','close-jerry']:['close-jerry']).map(resolveLine);};
+      ssClosing=()=>{if(!ssEnabled()||!paced())return [];return (ssDual()?['close-request','close-reply','close-farewell']:['close-farewell']).map(resolveLine);};
       const teamIntro=t=>'Team '+teamName(t)+': '+members(t).map(i=>ssSafe(who(i))).join(', ')+'.';
       ssNamedTurn=i=>{let text=ssSafe(who(i))+', over to you.';return chooseVoice(text,{slot:1,fallback:[]})?.bank?text:null;};
       ssCaptainName=i=>{let text=ssSafe(who(i))+', you are your team’s captain.';return chooseVoice(text,{slot:ssDual()?2:1,fallback:[]})?.bank?text:null;};
       const originalBeginShow=beginShow;
-      beginShow=()=>{if(game?.phase==='intro'&&ssEnabled()&&paced()){game.opening=true;if(game.settings.sound&&game.settings.music!==false)say('Survey Says!','intro',{label:'WELCOME TO SURVEY SAYS!',scene:'theme',silent:true,duration:1800});ssLine('intro-jerry');if(ssDual()){ssLine('intro-janine');ssBanter('opening');}ssLine('intro-teams');for(const t of [0,1])say(teamIntro(t),null,{noFallback:true});let lines=game.lines;game.lines=[];runPresentation(lines,null,()=>{game.opening=false;newRound()});return;}originalBeginShow();};
+      beginShow=()=>{if(game?.phase==='intro'&&ssEnabled()&&paced()){game.opening=true;if(game.settings.sound&&game.settings.music!==false)say('Survey Says!','intro',{label:'WELCOME TO SURVEY SAYS!',scene:'theme',silent:true,duration:1800});ssLine('intro-jerry');if(ssDual()){ssLine('intro-janine');ssBanter('opening');}ssLine(ssDual()?'intro-teams-janine':'intro-teams',null,{revealTeams:true});for(const t of [0,1])say(teamIntro(t),null,{noFallback:true});let lines=game.lines;game.lines=[];runPresentation(lines,null,()=>{game.opening=false;newRound()});return;}originalBeginShow();};
       const originalFinish=finishMatch;
       finishMatch=()=>{
         if(!game||game.done)return;
@@ -115,7 +115,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
             if(admin)html+=control('Start show →','beginShow()');
           }else if(g.done){
             html=board.replace(/<div class="actions" style="justify-content:center">[\\s\\S]*?<\\/div><\\/section>$/,'</section>');
-            if(admin)html+=control('Return everyone to lobby','lanReturn()');
+            if(admin&&g.awardsComplete)html+=control('Return everyone to lobby','lanReturn()');else if(admin)html+=control('⏩ Skip to final results','lanSkipSurveyScene()');
             else if(!tv)html+='<p class="notice">Waiting for the party host to return to the lobby.</p>';
           }else{
             if(main)html=board;
@@ -131,7 +131,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
               if(g.phase==='finaleResult')html+=control('Tonight’s Stars →','finishMatch()');
             }
           }
-          if(i>=0)html='<div class="notice">'+esc(g.roster[i].name)+' · Team '+teamName(g.roster[i].team)+'</div>'+html;
+          if(i>=0)html='<div class="notice">'+esc(g.roster[i].name)+(g.teamsRevealed?' · TEAM '+teamName(g.roster[i].team).toUpperCase():'')+'</div>'+html;if(admin&&g.phase==='presentation'&&g.skipPresentation)html+=control(g.opening?'⏩ Skip to face-off':'⏩ Skip commentary','lanSkipSurveyScene()');
           if(admin)html+='<details class="panel"><summary>Party host controls</summary>'+control('End match / return to lobby','lanReturn()')+'</details>';
           const phase=g.phase,f=g.finale;
           let action=null;
@@ -147,8 +147,8 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
             }
           }
           const actionWindow=action?matchId+':'+g.serial+':'+g.r+':'+phase+':'+(f?.index??-1)+':'+action:null;
-          const waitingForHost=['intro','roundEnd','finaleResult','finish'].includes(phase)||(phase==='finaleSetup'&&f?.selectionLocked);
-          return {action,actionWindow,waitingForHost,id:matchId,gameId:'fortunes',phase:g.phase,loadingStarted:g.phase==='loading'?g.loadingStarted:undefined,serial:g.serial,round:g.r,finaleIndex:g.finale?.index??-1,deadline:g.deadline,html:stripPreview(html),playerIndex:i,team:i>=0?g.roster[i].team:null,mainScreen:main,cueSeq,presentationScene:g.presentation?.scene||null,settings:{sound:g.settings.sound,music:g.settings.music,voice:g.settings.voice,host:g.settings.host,backgroundMusic:g.settings.backgroundMusic,keepAwake:g.settings.keepAwake,animations:g.settings.animations},message:g.message,cues:main?cues.slice():[],done:g.done};
+          const waitingForHost=['intro','roundEnd','finaleResult'].includes(phase)||(phase==='finish'&&g.awardsComplete)||(phase==='finaleSetup'&&f?.selectionLocked);
+          return {action,actionWindow,waitingForHost,id:matchId,gameId:'fortunes',phase:g.phase,loadingStarted:g.phase==='loading'?g.loadingStarted:undefined,serial:g.serial,round:g.r,finaleIndex:g.finale?.index??-1,deadline:g.deadline,html:stripPreview(html),playerIndex:i,team:i>=0&&g.teamsRevealed?g.roster[i].team:null,teamsRevealed:!!g.teamsRevealed,mainScreen:main,cueSeq,presentationScene:g.presentation?.scene||null,settings:{sound:g.settings.sound,music:g.settings.music,voice:g.settings.voice,host:g.settings.host,backgroundMusic:g.settings.backgroundMusic,keepAwake:g.settings.keepAwake,animations:g.settings.animations},message:g.message,cues:main?cues.slice():[],done:g.done};
         }finally{role=previous.role;playerIndex=previous.playerIndex;viewMode=previous.viewMode;}
       }
       function start(roster,config={},privateQuestions=null){
@@ -183,6 +183,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
         check(type==='return'||(data.serial===g.serial&&data.phase===g.phase&&data.round===g.r&&data.finaleIndex===(g.finale?.index??-1)),'The game has moved on.');
         if(type==='return'){check(admin,'Only the party host can end the match.',403);cancelNames();stopClocks();game=null;changed();return;}
         if(type==='gameReact'){check(i>=0&&g.phase!=='intro','Only contestants can react.',403);check(Object.hasOwn(avatarActions,v)||reactions.includes(v),'Unknown reaction.');g.emotes[i]={kind:v,at:Date.now()};changed();return;}
+        if(type==='skipScene'){check(admin,'Only the party host can do that.',403);check((g.phase==='presentation'&&g.skipPresentation)||(g.done&&g.skipAwards),'No presentation to skip.');emit('', 'stopSpeech',false);if(g.done)g.skipAwards();else{if(g.opening)g.skipOpeningToBuzz=true;g.skipPresentation();}changed();return;}
         check(!g.done,'Match has finished.');
         if(g.deadline&&Date.now()>=g.deadline){timeoutPhase();fail('Time has expired.');}
         const hostOnly=()=>check(admin,'Only the party host can do that.',403);
