@@ -108,6 +108,13 @@ Choose a suitable full-content size based on expected consumption and replay fre
 
 ## 3. Integrate with shared Play Box systems
 
+### Shared party host and desktop update contract
+
+- LAN joining offers Player and TV display. The first real player is automatically assigned the party host by the authoritative server; displays and simulated players are never eligible. Party host is distinct from presenter, player captain and contestant status. Use the current server-assigned role on every action and render; do not assume the initial joining role remains fixed.
+- Retain host authority for a 45-second reconnect grace. After departure or expiry, promote the earliest connected real player; a former host can reconnect without stealing control. The current host can pass controls to a connected player in the lobby. Match participant identities, turns and scoring must not be rebuilt on a host change. Verify role changes, host-only permissions, active-match recovery and full-capacity behaviour.
+- Desktop launcher updates use the verified LAN branch, explicit user approval and an idle server with no connected devices. Never update or restart during a match or voice generation. Preserve private local assets, models, player data and logos, stage checks before applying, and retain application backups. Shared features on GitHub.io remain a separate offline prototype unless explicitly requested.
+
+
 - [ ] Register the game in its category/library and lobby; display its logo, slogan, colour and available settings.
 - [ ] Support per-game lobby voting and avatar/emote interactions; retain existing party membership and preferences when switching games; clear match-specific state appropriately.
 - [ ] Crown system: previous winner(s) of the selected game, including shared/team winners if appropriate. Show only for eligible players present in the lobby; switch with selected game. Define any extra game-specific markers (e.g. Sheep) and when they clear. No prior-match gameplay advantage unless explicitly designed.
