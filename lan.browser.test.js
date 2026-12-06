@@ -17,12 +17,14 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
     await page.locator('.rolecard').filter({hasText:role}).click();
     await page.locator('#joinName').fill(name);
     await page.locator('button.joinbtn').click();
-    await page.locator('.lobbyfoot').waitFor();
+    await page.locator(role==='TV display'?'.survey-tv-status':'.lobbyfoot').waitFor();
     return page;
   }
   const host=await connect('Party host','Host PC',false);
   await host.locator('input[type=checkbox]').filter({visible:true}).first().uncheck();
   const tv=await connect('TV display','TV',false);
+  async function fitTV(){for(const [width,height] of [[1280,650],[1280,720],[1920,1080],[2560,1440],[3840,2160]]){await tv.setViewportSize({width,height});await tv.waitForTimeout(250);const dims=await tv.evaluate(()=>{let stage=document.querySelector('#main>.show,#main>.party-stage'),r=stage.getBoundingClientRect();return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,left:r.left,right:r.right,top:r.top,bottom:r.bottom,scale:stage.dataset.fitScale}});assert.ok(dims.scale&&dims.scrollWidth<=width+1&&dims.scrollHeight<=height+1&&dims.left>=-1&&dims.top>=-1&&dims.right<=width+1&&dims.bottom<=height+1,JSON.stringify(dims));}await tv.setViewportSize({width:2560,height:1440});}
+  await fitTV();
   const a=await connect('Player','Alice',true);
   const b=await connect('Player','Bob',true);
   await host.getByText('Bob',{exact:false}).first().waitFor();
@@ -37,6 +39,7 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   await host.getByRole('button',{name:'Start match',exact:true}).click();
   await host.getByRole('button',{name:'Start show →',exact:true}).click();
   await tv.locator('.phasebanner').getByText('HEAD TO HEAD',{exact:true}).waitFor();
+  await fitTV();
   await a.getByRole('button',{name:'🔔 BUZZ!',exact:true}).waitFor();
   await b.getByRole('button',{name:'🔔 BUZZ!',exact:true}).waitFor();
   await a.getByRole('button',{name:'🔔 BUZZ!',exact:true}).click();
@@ -50,6 +53,7 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   await a.locator('#guess').fill(answer);
   await a.locator('form:has(#guess) button').click();
   await tv.locator('.answerword').getByText(answer,{exact:true}).waitFor();
+  await fitTV();
   await a.getByRole('button',{name:'Play',exact:true}).click();
   await a.locator('#guess').waitFor();
   const g=room.testState();
