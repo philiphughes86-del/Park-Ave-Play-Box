@@ -1,4 +1,4 @@
-# Park Ave Play Box — Game Build Standard v1.9
+# Park Ave Play Box — Game Build Standard v2.0
 
 **Purpose:** Every game has its own identity and mechanics, but feels like a natural part of one family games night. This is the mandatory design, implementation and sign-off checklist for new games and the retrospective review standard for existing games. Use UK English and family-friendly content.
 
@@ -89,6 +89,14 @@ Choose a suitable full-content size based on expected consumption and replay fre
 - Presenter choices are developer/local-admin-only, not a family lobby or phone control. Retire category-wide assignment UI; preserve legacy settings for older builds only. Scripts remain game-owned and may refer to either speaker by saved name. Never require Python, GPU or an installed TTS model merely to play existing generated audio.
 - Default runtime mode is prepared audio only. Optional validated live player-input enhancement may be enabled by local admin, but fixed dialogue, questions and known content are development-time assets, not runtime generation jobs. Missing dynamic lines select an appropriate same-presenter cached alternative, otherwise a bounded exact-subtitle fallback. No generation on playback request. Release requires full dialogue coverage and offline playback audit, not merely completion of the current manifest.
 - Keep original Voice Samples and private-voices (including generated banks, assignments and publication metadata) out of source control and preserve on update. Never serve unrevealed content or sample files to player devices.
+
+### Pre-game loading and presenter name preparation (v2.0)
+
+- Every game must define a branded loading/holding screen between lobby launch and the opening scene. Use its approved logo, palette and appropriate ambient animation; show a clear waiting state on each phone and a no-scroll landscape TV stage. Respect animation/reduced-motion settings. A game with no presenter still uses this stage for relevant setup or a brief transition.
+- Once the authoritative contestant roster and game-specific presenter assignments are fixed, prepare local player-name audio and predictable personalised introductions/turn prompts for each assigned speaker who needs them. Cache by game, presenter slot/profile, exact spoken text and generation version; reuse on later matches and prepare only missing clips. Do not regenerate the full scripted bank or expose names/audio to unrelated clients. Names and generated recordings remain private local data; no cloud generation without explicit opt-in.
+- Present actual readiness counts (ready/total and unavailable where relevant), not a fabricated progress bar. No response timer, buzzer or other gameplay input may become active while loading. Keep the existing opening flow and give only the party host a way to continue with available audio; automatic progress must have a bounded fallback (initial default: 30 seconds, tune after hardware tests). Never force model installation or indefinite waiting to play an already prepared game. When voice is disabled or a human presenter is selected, skip synthesis and use only a brief loading transition or existing ready screen.
+- On completion, timeout, skip or abandonment, cancel obsolete queued preparation jobs; any already-running local synthesis may finish into the private cache but must not trigger stale speech or a phase transition. Use ready exact name clips where supported, otherwise an appropriate same-presenter fallback or exact text emergency narration. Preserve the authoritative roster, roles, state and timer on refresh/reconnect.
+- Acceptance: test cold/fully cached/mixed cache, one and two assigned hosts, voice off, model unavailable, failed generation, timeout and authorised skip, return to lobby and replay, no secret content in preparation requests, role permissions and actual TV/phone fit. Record real generation latency and physical playback before sign-off. Existing games are audited against this requirement; any missing loading stage is tracked rather than assumed complete.
 
 ## 3. Integrate with shared Play Box systems
 
