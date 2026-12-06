@@ -30,16 +30,24 @@ function createStudio(root=__dirname){
   if(data.profiles.length>=64)fail('Voice library limit reached.');
   const id='cb_'+crypto.randomBytes(12).toString('hex');
   fs.mkdirSync(folder,{recursive:true});fs.writeFileSync(path.join(folder,id+'.wav'),wav,{flag:'wx'});
-  const p={id,name,engine:'chatterbox'};data.profiles.push(p);save();return p;
+  const p={id,name,engine:'chatterbox',createdAt:new Date().toISOString()};data.profiles.push(p);save();return p;
  }
  function assign(b){
   if(!b||b.category!=='gameshows'||(b.id!==null&&!profile(b.id)))fail('Choose a saved presenter or restore the default.');
   data.gameshow=b.id;save();return info();
  }
  function profile(id){return data.profiles.find(p=>p.id===id);}
- function choices(overrides={}){const result={...defaultVoices};if(data.gameshow)for(const id of SHOWS)result[id]=data.gameshow;return {...result,...overrides};}
+ function remove(b){
+  if(!b||b.confirmed!==true)fail('Confirm removal of the selected presenter.');
+  const p=profile(b.id);if(!p)fail('Presenter not found.',404);
+  const previous=data;data={profiles:data.profiles.filter(x=>x.id!==p.id),gameshow:data.gameshow===p.id?null:data.gameshow};
+  try{save();}catch(e){data=previous;throw e;}
+  let warning=null;try{fs.unlinkSync(path.join(folder,p.id+'.wav'));}catch(e){if(e.code!=='ENOENT')warning='Presenter removed, but its private reference file could not be deleted. Check the local private-voices folder.';}
+  return {removed:p.id,name:p.name,warning,...info()};
+ }
+ function choices(overrides={}){const result={...defaultVoices};if(data.gameshow)for(const id of SHOWS)result[id]=data.gameshow;return {...result,...Object.fromEntries(Object.entries(overrides).filter(([,id])=>voices.some(v=>v.id===id)||profile(id)))};}
  function info(){return {profiles:data.profiles.slice(),gameshow:data.gameshow,installed:installed()};}
- return {folder,python,cache,installed,add,assign,profile,choices,info,catalog:()=>[...voices,...data.profiles],wavPath:id=>profile(id)?path.join(folder,id+'.wav'):null};
+ return {folder,python,cache,installed,add,assign,remove,profile,choices,info,catalog:()=>[...voices,...data.profiles],wavPath:id=>profile(id)?path.join(folder,id+'.wav'):null};
 }
 function createVoiceStack(studio=createStudio(),{kokoro=createVoiceEngine(),liveWait=1000,spawnWorker=spawn,previewTimeout=300000}={}){
  let child=null,job=null,sequence=0,closed=false,ready=false,device=null;const cache=new Map();
@@ -81,6 +89,6 @@ function createVoiceStack(studio=createStudio(),{kokoro=createVoiceEngine(),live
   catch{return kokoro.synthesize(text,fallback);}
   finally{clearTimeout(timer);}
  }
- return {get available(){return kokoro.available||studio.installed();},preview,progress,synthesize,close(){closed=true;finish(Error('Voice stack closed'));const old=child;child=null;old?.kill();kokoro.close();cache.clear();}};
+ return {get available(){return kokoro.available||studio.installed();},preview,progress,synthesize,forget(id){for(const key of cache.keys())if(key.startsWith(id+':'))cache.delete(key);},close(){closed=true;finish(Error('Voice stack closed'));const old=child;child=null;old?.kill();kokoro.close();cache.clear();}};
 }
 module.exports={createStudio,createVoiceStack,localAdmin};

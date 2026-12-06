@@ -55,3 +55,33 @@ test('preview timeout reports failure and resets worker',async()=>{
  const stack=createVoiceStack({installed:()=>true,profile:()=>({}),python:'fake',cache:'fake',wavPath:()=>'/fake.wav'},{kokoro:{available:true,close(){}},spawnWorker:()=>child,previewTimeout:10});
  try{await assert.rejects(stack.preview('hello','cb_test'),/timed out/);assert.equal(stack.progress().stage,'error');assert.equal(stack.progress().active,false);assert.equal(killed,true);}finally{stack.close();}
 });
+
+test('remove selected duplicate only, clear assigned default and stale overrides, persist',()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-remove-'));
+ try{
+  const s=createStudio(dir),wav=Buffer.alloc(44);wav.write('RIFF');wav.write('WAVE',8);
+  const a=s.add({name:'Jerry',permitted:true,wav:wav.toString('base64')}),b=s.add({name:'Jerry',permitted:true,wav:wav.toString('base64')});
+  s.assign({category:'gameshows',id:a.id});
+  assert.throws(()=>s.remove({id:a.id}),/Confirm removal/);
+  assert.throws(()=>s.remove({id:'../invalid',confirmed:true}),/not found/);
+  const result=s.remove({id:a.id,confirmed:true});
+  assert.equal(result.removed,a.id);assert.equal(result.gameshow,null);assert.equal(result.warning,null);
+  assert.equal(fs.existsSync(path.join(s.folder,a.id+'.wav')),false);assert.equal(fs.existsSync(s.wavPath(b.id)),true);
+  const restored=createStudio(dir);assert.deepEqual(restored.info().profiles.map(p=>p.id),[b.id]);
+  assert.equal(restored.choices({fortunes:a.id}).fortunes,'bm_george');
+  assert.equal(restored.choices({fortunes:b.id}).fortunes,b.id);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+test('admin removal route rejects foreign origins and generation in progress',async t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-remove-http-')),studio=createStudio(dir);
+ const wav=Buffer.alloc(44);wav.write('RIFF');wav.write('WAVE',8);
+ const p=studio.add({name:'Test',permitted:true,wav:wav.toString('base64')});
+ const room=createRoom(Date.now,{studio});let active=true,forgot=null;
+ const server=createServer(room,{voice:{available:false,progress:()=>({active}),forget:id=>forgot=id,close(){}}});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>{server.closeAllConnections();return new Promise(r=>server.close(()=>{fs.rmSync(dir,{recursive:true,force:true});r();}));});
+ const url='http://127.0.0.1:'+server.address().port+'/admin/voices/remove';
+ const remove=extra=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...extra},body:JSON.stringify({id:p.id,confirmed:true})});
+ assert.equal((await remove({Origin:'https://example.com'})).status,403);
+ assert.equal((await remove()).status,409);assert.ok(studio.profile(p.id));
+ active=false;assert.equal((await remove()).status,200);assert.equal(studio.profile(p.id),undefined);assert.equal(forgot,p.id);
+});
