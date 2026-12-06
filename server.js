@@ -19,8 +19,11 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   const touch=()=>revision++;
   let results=[];
   if(historyFile)try{results=JSON.parse(fs.readFileSync(historyFile,'utf8'));if(!Array.isArray(results))results=[];}catch(e){if(e.code!=='ENOENT')console.error('History load failed',e.message);}
-  const options={fast,onChange:touch,onResult:r=>{results.push(r);if(historyFile)try{fs.writeFileSync(historyFile+'.tmp',JSON.stringify(results,null,2));fs.renameSync(historyFile+'.tmp',historyFile);}catch(e){console.error('History save failed',e.message);}touch();}};
-  const survey=createEngine(options), cards=createCardsEngine(options), surveyDeck=createSurveyDeck(privatePacks,packUsageFile);let surveyMode=results.findLast(r=>r.gameId==='fortunes')?.contentMode||'demo';
+  const options={fast,onChange:touch,onResult:r=>{if(r.matchId&&results.some(x=>x.gameId===r.gameId&&x.matchId===r.matchId))return;results.push(r);if(historyFile)try{fs.writeFileSync(historyFile+'.tmp',JSON.stringify(results,null,2));fs.renameSync(historyFile+'.tmp',historyFile);}catch(e){console.error('History save failed',e.message);}touch();}};
+  const survey=createEngine(options), cards=createCardsEngine(options), surveyDeck=createSurveyDeck(privatePacks,packUsageFile);let surveyMode=results.findLast(r=>r.gameId==='fortunes')?.contentMode||'demo',cardsMode=results.findLast(r=>r.gameId==='stupidity')?.recordMode||'family';
+  const cardRecordMode=r=>r.recordMode==='family'?'family':'test';
+  const activeCardsMode=()=>bots>0?'test':cardsMode;
+  const cardRecords=mode=>results.filter(r=>r.gameId==='stupidity'&&cardRecordMode(r)===mode);
   const current=()=>cards.active()?cards:survey;
   const engine={active:()=>survey.active()||cards.active(),view:(...a)=>current().view(...a),command:(...a)=>current().command(...a),start:(...a)=>(selectedGame==='stupidity'?cards:survey).start(...a),stop:()=>{survey.stop();cards.stop();},testState:()=>current().testState()};
   function sweep(){
@@ -45,7 +48,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   }
   function glory(mode='demo'){
     const by=new Map();
-    for(const r of results.filter(r=>(r.contentMode||'demo')===mode))for(const p of r.players||[]){
+    for(const r of results.filter(r=>(r.gameId==='stupidity'?(cardRecordMode(r)==='family'?'full':'demo'):(r.contentMode||'demo'))===mode))for(const p of r.players||[]){
       const key=p.name.trim().toLowerCase(),row=by.get(key)||{name:p.name,avatar:p.avatar,played:0,wins:0,draws:0,cash:0,prizes:0,correct:0,top:0};
       row.played++;row.wins+=Number(r.gameId==='stupidity'?r.winnerIds?.includes(p.id):r.winner===p.team);row.draws+=Number(r.gameId==='stupidity'?!(r.winnerIds?.length):r.winner===-1);
       row.cash+=p.stats?.winningsPence||0;row.prizes+=(p.stats?.prizes||[]).reduce((sum,x)=>sum+(x.valuePence||0),0);row.correct+=p.stats?.correct||0;row.top+=p.stats?.top||0;
@@ -56,7 +59,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   function surveyStats(){const rows=results.filter(r=>r.gameId==='fortunes'&&(r.contentMode||'demo')===surveyMode),by=new Map();for(const r of rows)for(const p of r.players||[]){let key=p.name.trim().toLowerCase(),x=by.get(key)||{name:p.name,wins:0,cash:0,correct:0};x.wins+=Number(r.winner===p.team);x.cash+=p.stats?.winningsPence||0;x.correct+=p.stats?.correct||0;by.set(key,x)}let players=[...by.values()].sort((a,b)=>b.wins-a.wins||b.cash-a.cash);return {played:rows.length,players,correct:players.reduce((n,p)=>n+p.correct,0),cash:players.reduce((n,p)=>n+p.cash,0),mode:surveyMode}}
   function snapshot(m){
     const p=roster();
-    return {revision,selectedGame,hostPlays,bots,guidePage,roster:p,screenCount:[...members.values()].filter(x=>x.role==='tv'&&x.online).length,hostOnline:[...members.values()].some(x=>x.role==='host'&&x.online),votes:structuredClone(votes),reactions:Object.fromEntries(Object.entries(reactions).filter(([,v])=>now()-v.at<1800)),serverTime:now(),match:engine.view(m,[...members.values()].some(x=>x.role==='tv'&&x.online)),results:results.slice(-100),glory:glory(),productionGlory:glory('full'),cardsStats:summarizeCards(results),surveyStats:surveyStats(),surveyPacks:surveyDeck.summary(),champions:Object.fromEntries(games.map(id=>[id,results.findLast(r=>r.gameId===id&&(id!=='fortunes'||(r.contentMode||'demo')===surveyMode&&r.winner!==-1))?.winningPlayers||[]])),self:{id:m.id,role:m.role,name:m.name,avatar:m.avatar}};
+    return {revision,selectedGame,hostPlays,bots,guidePage,roster:p,screenCount:[...members.values()].filter(x=>x.role==='tv'&&x.online).length,hostOnline:[...members.values()].some(x=>x.role==='host'&&x.online),votes:structuredClone(votes),reactions:Object.fromEntries(Object.entries(reactions).filter(([,v])=>now()-v.at<1800)),serverTime:now(),match:engine.view(m,[...members.values()].some(x=>x.role==='tv'&&x.online)),results:results.slice(-100),glory:glory(),productionGlory:glory('full'),cardsStats:summarizeCards(cardRecords(activeCardsMode())),cardsFamilyStats:summarizeCards(cardRecords('family')),cardsTestStats:summarizeCards(cardRecords('test')),cardsRecordMode:activeCardsMode(),surveyStats:surveyStats(),surveyPacks:surveyDeck.summary(),champions:Object.fromEntries(games.map(id=>[id,results.findLast(r=>r.gameId===id&&(id!=='fortunes'||(r.contentMode||'demo')===surveyMode&&r.winner!==-1)&&(id!=='stupidity'||cardRecordMode(r)===activeCardsMode()))?.winningPlayers||[]])),self:{id:m.id,role:m.role,name:m.name,avatar:m.avatar}};
   }
   function join(data){
     sweep();
@@ -75,7 +78,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
       if(m.role!=='host')fail('Only the party host can start.',403);
       if(!['fortunes','stupidity'].includes(selectedGame))fail('Choose a playable game first.');
       if(engine.active())fail('A match is already running.',409);
-      if(selectedGame==='fortunes'){const config=value&&typeof value==='object'?value:{},count=(config.length==='quick'?3:config.length==='extended'?7:5)+(config.duel===true?1:0);const draw=surveyDeck.prepare(config.pack||'demo',count,config.finale!==false);survey.start(roster(),config,draw);surveyMode=draw?'full':'demo';if(draw)try{draw.commit()}catch(e){console.error('Private content usage save failed',e.message);}}else engine.start(roster(),value||{});guidePage=null;touch();return snapshot(m);
+      if(selectedGame==='fortunes'){const config=value&&typeof value==='object'?value:{},count=(config.length==='quick'?3:config.length==='extended'?7:5)+(config.duel===true?1:0);const draw=surveyDeck.prepare(config.pack||'demo',count,config.finale!==false);survey.start(roster(),config,draw);surveyMode=draw?'full':'demo';if(draw)try{draw.commit()}catch(e){console.error('Private content usage save failed',e.message);}}else {const config=value&&typeof value==='object'?value:{},mode=bots===0&&config.recordMode==='family'?'family':'test';engine.start(roster(),{...config,recordMode:mode});cardsMode=mode;}guidePage=null;touch();return snapshot(m);
     }
     if(type==='matchCommand'){if(['lock','retract'].includes(value?.type)&&value.revision!==revision)fail('The suggestion list changed. Please choose again.',409);engine.command(m,value||{});touch();return snapshot(m);}
     if(engine.active())fail('Wait for the match to end.',409);
@@ -87,7 +90,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
       if(!games.includes(value))fail('Unknown game.');selectedGame=value;guidePage=null;
     }else if(type==='bots'){
       if(!Number.isInteger(value)||value<0||value>7||roster().filter(p=>p.contestant).length-bots+value>8)fail('Maximum eight contestants.');
-      for(let i=value;i<bots;i++){for(const v of Object.values(votes))delete v['bot-'+i];delete reactions['bot-'+i];}bots=value;
+      for(let i=value;i<bots;i++){for(const v of Object.values(votes))delete v['bot-'+i];delete reactions['bot-'+i];}bots=value;if(bots===0)cardsMode='family';
     }else if(type==='hostPlays'){
       if(typeof value!=='boolean')fail('Invalid setting.');if(value&&!hostPlays&&roster().filter(p=>p.contestant).length>=8)fail('Eight contestants already joined.');hostPlays=value;if(!value)for(const v of Object.values(votes))delete v[m.id];
     }else if(type==='guide'){
