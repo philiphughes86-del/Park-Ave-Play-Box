@@ -98,6 +98,14 @@ Choose a suitable full-content size based on expected consumption and replay fre
 - On completion, timeout, skip or abandonment, cancel obsolete queued preparation jobs; any already-running local synthesis may finish into the private cache but must not trigger stale speech or a phase transition. Use ready exact name clips where supported, otherwise an appropriate same-presenter fallback or exact text emergency narration. Preserve the authoritative roster, roles, state and timer on refresh/reconnect.
 - Acceptance: test cold/fully cached/mixed cache, one and two assigned hosts, voice off, model unavailable, failed generation, timeout and authorised skip, return to lobby and replay, no secret content in preparation requests, role permissions and actual TV/phone fit. Record real generation latency and physical playback before sign-off. Existing games are audited against this requirement; any missing loading stage is tracked rather than assumed complete.
 
+
+### Pronunciation and source sample controls
+
+- Presenter Library provides Unused / Imported / All sample filtering using source audio SHA-256, not filenames; original samples stay untouched. Legacy converted MP3 imports may lack their original fingerprint.
+- Keep a private editable pronunciation dictionary with global and presenter-specific rules; specific rules take precedence. Apply whole word/phrase matching case-insensitively and recognise curly and straight apostrophes. Apply rules once, not recursively. Benchmark preview uses the draft dictionary; the default script uses expanded contractions.
+- Separate the spoken synthesis input from the canonical subtitle and game logic. An individual dialogue override takes precedence over the dictionary and can be reset. Show the resolved spoken text and flag affected existing clips for regeneration. Never auto-start generation on a dictionary edit.
+- Version audio by original text, resolved spoken text, voice and game. Unchanged clips keep existing keys. Keep previous published speech available while corrections are generated and auditioned; publish the pronunciation snapshot with the game. Runtime uses published rules, not unpublished edits. Regeneration of an identical spoken-text version is an explicit replacement operation. Validate pronunciation by listening; automated checks cannot establish subjective voice quality.
+
 ## 3. Integrate with shared Play Box systems
 
 - [ ] Register the game in its category/library and lobby; display its logo, slogan, colour and available settings.
