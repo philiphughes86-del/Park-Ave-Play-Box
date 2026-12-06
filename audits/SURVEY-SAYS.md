@@ -71,3 +71,19 @@ Phones: 360×640, 390×844, 430×932, plus keyboard-reduced viewport. Test buzze
 6. **Final release verification.** Full viewport matrix, device and all-game regression, private production content, remove test controls. Record user approval.
 
 No gameplay changes were made by this audit. Proposed screen dimensions are now part of the shared standard. Preserve the approved Survey Says! rules unless a defect or an explicitly agreed decision requires a change.
+
+
+## Remediation update — v0.21.0 (following v1.2 content standard)
+
+Applied to both main and multiplayer-lan, preserving approved gameplay and other games' mechanics.
+
+- TV uses a measured, fitted landscape reference stage with safe inset; phone controls are compact and long public steal lists rotate in four-suggestion pages. Production LAN TV omits controller/roster chrome. Remaining physical readability, keyboard and audio checks are required.
+- Enforce deadlines on buzzer, guesses, suggestions, retractions, final steal locks and review approvals; finale captain gets 30 seconds, then the initial two highest scorers qualify. Main game ties remain a draw; crown retains the last outright winners. No tiebreaker added.
+- Added game-specific lobby counts, leader and correct-answer stats; LAN uses shared history. Demo and full-pack results are tagged separately and displayed separately in LAN Glory. Name-based legacy identity and lack of secure account-level cross-device profile identity remain platform limitations.
+- Corrected advertised 2–8 players; finale matching now uses conservative one-character typo tolerance as in main rounds; improved steal timeout and music ducking.
+- Private content generated separately (not in public Git): Everyday 80 main + 80 finale, Christmas 20 + 20, Mixed 100 + 100. Six main/five finale demo fixtures remain. 200 unique IDs/prompts, 1,204 canonical answers, 256 extra normalised aliases; main boards 5, 6 or 8 answers. Structural validations passed; fictional survey values, editorial/answer coverage still require review. LAN private pack loader and persisted non-repeat rotation reserve questions at match start; private JSON and usage file excluded from Git. File is delivered separately to user, never exposed as static asset. Local file access is not encryption.
+- Main and LAN inline JS regression: each 1,200 mixed plus 60 paced bot matches, 337,137 main-game assertions, zero failures. Eleven additional assertions verified deadlines, captain fallback, typo matching and suggestion pages.
+- LAN CI [run 47585756248](https://github.com/philiphughes86-del/Park-Ave-Play-Box/actions/runs/47585756248): all 12 server tests and two browser tests passed, including private synthetic pack rotation/privacy, 2/4/6/8 controllers, reconnect, shared history, lobby, face-off, board and worst-case 8-player lobby/guide/10-answer board/28 suggestions/finale/awards, and 360×640 / 390×844 / 430×932 answer controls. Actual independent browser contexts and server HTTP tests, not home-device evidence. A subsequent record-mode separation patch was syntax checked; its latest CI run is [47585886101](https://github.com/philiphughes86-del/Park-Ave-Play-Box/actions/runs/47585886101), queued at audit time.
+- For the physical test use [LAN-TESTING.md](https://github.com/philiphughes86-del/Park-Ave-Play-Box/blob/multiplayer-lan/LAN-TESTING.md), not the public GitHub Pages demo. Use PC as TV and phone as host/contestant, same Wi-Fi, demo pack, bots. No production spoilers.
+
+**Remaining release work:** physical PC/phone/55-inch TV verification, actual speech and music timing, full pack editorial QA, secure long-lived identity/private deployment and production developer-control removal. This is a LAN test build, not final release. No other game's feature sign-off has been changed.
