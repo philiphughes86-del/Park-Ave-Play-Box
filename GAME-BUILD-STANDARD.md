@@ -1,4 +1,4 @@
-# Park Ave Play Box — Game Build Standard v1.1
+# Park Ave Play Box — Game Build Standard v1.2
 
 **Purpose:** Every game has its own identity and mechanics, but feels like a natural part of one family games night. This is the mandatory design, implementation and sign-off checklist for new games and the retrospective review standard for existing games. Use UK English and family-friendly content.
 
@@ -47,6 +47,19 @@ Complete a short per-game brief, agree the core rules, and record open decisions
 - Host phone has room controls and guide navigation; player phone has only relevant player controls and permitted private state. TV must not depend on the host's phone viewport or mirror its scroll position.
 - Keep game-specific art and layouts, but reuse the shared TV stage and phone layout contract. Document any layout exceptions and verify them before release.
 
+## 2B. Content size and replayability contract — where applicable
+
+Every content-driven game must explicitly define two separate content inventories before sign-off.
+
+| Inventory | Purpose and acceptance |
+|---|---|
+| Demo/test content | Small, repeatable fixtures covering normal and edge cases, usable for simulations and playtests. Deliberate repetition is acceptable. Label as demo; do not consume private production questions or mix demo results with production records. |
+| Full game content | A separate, sufficient library of original, reviewed content for repeated family games. Record actual counts by pack and content type, target counts, questions/cards/boards consumed per match, estimated distinct full matches before repetition, and how draws rotate. Do not claim a pack is ready from a target count alone. |
+| Validation | Check IDs, duplicate/near-duplicate prompts, answer aliases, scoring totals and ambiguity, difficulty, age suitability, UK language, content-specific balance and longest text layout. Test using synthetic fixtures; report remaining editorial QA. |
+| Privacy | Keep unseen questions/answers or private decks in a local/server-only store, excluded from Git/public assets/client payloads. Deliver private files without spoilers; show counts and pack names only. Demo fixtures may live in public testing source. Never expose production content to a contestant by default. |
+
+Choose a suitable full-content size based on expected consumption and replay frequency (rather than forcing one count on all genres). For Survey Says!, the initial target is at least 100 main questions and 100 Big Money questions across packs, with the six main/five Big Money fixtures retained for testing. A standard 5-round game with a five-question finale consumes five of each; an extended game consumes seven main questions (eight with optional duel). A specialist seasonal pack may be smaller; disclose its shorter repeat-free lifespan. Record how many questions a match can consume even when abandoned. Use a persisted non-repeat rotation where practical. If a game has no authored consumable content, mark this section not applicable with reason.
+
 ## 3. Integrate with shared Play Box systems
 
 - [ ] Register the game in its category/library and lobby; display its logo, slogan, colour and available settings.
@@ -70,7 +83,7 @@ Run simulations and targeted edge-case tests before requesting approval. Record 
 - [ ] Multi-device test: TV plus separate phone(s), preferably 2–8 supported clients; role separation, input synchronisation, private state, refresh/reconnect/disconnection, no double awards. Test the intended private deployment and local fallback where supported.
 - [ ] Actual browser/device checks for audio/voice/subtitles, animations, layout, readable text, touch targets and responsiveness; pass the screen design contract in section 2A at each required size and phase.
 - [ ] Regression tests: existing games, lobby, settings, stats, crowns and avatars still work.
-- [ ] Production content reviewed for correctness, variety, family suitability and accepted alternatives; test fixtures remain separate. Keep unseen questions/answers private for contestants.
+- [ ] Production content reviewed for correctness, variety, family suitability and accepted alternatives; test fixtures remain separate. Pass the content size and replayability contract in section 2B where applicable. Keep unseen questions/answers private for contestants.
 - [ ] Remove or disable development/admin shortcuts and simulated controls in the family-facing release; test builds remain available separately.
 
 ### Status gates
@@ -94,6 +107,7 @@ Feature completeness is not the same as release readiness. If a shared platform 
 - How to Play steps:
 - Lobby integration / crowns / special markers / stats / avatar interactions:
 - Test plan / simulation evidence / physical-device evidence:
+- Demo and full content counts by pack / consumption per match / repeat-free match capacity / validation / privacy:
 - Content readiness / multiplayer readiness / release restrictions:
 - Status / version / approved decisions / remaining issues / approval date:
 
