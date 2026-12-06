@@ -135,11 +135,11 @@ function createCardsEngine({onChange=()=>{},onResult=()=>{},fast=false,bank,now=
  function view(m,hasTV=false){
   if(!g)return null;
   if(['loading','intro'].includes(g.phase)){
-   const host=m.role==='host',main=m.role==='tv'||(host&&!hasTV),loading=g.phase==='loading';
+   const host=m.role==='host',main=m.role==='tv',audible=main||(host&&!hasTV),loading=g.phase==='loading';
    const html='<section class="panel cos-show cos-holding '+(m.role==='tv'?'cos-tv-stage':main?'cos-combined-stage':'cos-phone-stage')+'" data-cos-phase="'+g.phase+'"><div class="cos-holding-logo" data-cos-holding-logo><div class="cos-mini-logo"><span>CARDS OF</span><b>STUPIDITY!</b></div></div>'+(loading?'<div class="cos-shuffle" aria-hidden="true"><div class="cos-shuffle-card red"><b>?!</b></div><div class="cos-shuffle-card ivory"><b>★</b></div><div class="cos-shuffle-card ink"><b>?</b></div></div><div class="cos-holding-kicker">PREPARING TONIGHT’S BAD DECISIONS</div><h1 class="cos-holding-message" data-cos-holding-message role="status">Shuffling the deck…</h1>':'<div class="cos-holding-kicker">YOUR RELUCTANT FACILITATOR</div><h1>'+esc(g.presenter)+'</h1>'+(g.settings.subtitles||!g.settings.voice||!g.cues.at(-1)?.bank?'<p class="cos-holding-intro">'+esc(g.caption)+'</p>':''))+(host?'<button class="chip cos-holding-cancel" onclick="lanReturn()">Return to lobby</button>':'')+'</section>';
-   return {gameId:'stupidity',id:g.id,phase:g.phase,serial:g.serial,round:g.round,finaleIndex:-1,deadline:0,loadingStarted:g.loadingStarted,paused:false,html,mainScreen:main,cueSeq:g.cueSeq,cues:main?g.cues.slice():[],settings:{...g.settings},done:false,waitingForHost:false};
+   return {gameId:'stupidity',id:g.id,phase:g.phase,serial:g.serial,round:g.round,finaleIndex:-1,deadline:0,loadingStarted:g.loadingStarted,paused:false,html,mainScreen:main,cueSeq:g.cueSeq,cues:audible?g.cues.slice():[],settings:{...g.settings},done:false,waitingForHost:false};
   }
-  let p=player(m.id),ids=p?group(p.id):[],host=m.role==='host',main=m.role==='tv'||(host&&!hasTV),result=g.phase==='result';
+  let p=player(m.id),ids=p?group(p.id):[],host=m.role==='host',main=m.role==='tv',audible=main||(host&&!hasTV),result=g.phase==='result';
   const tvOnly=m.role==='tv';
   let title='<section data-cos-phase="'+g.phase+'" class="panel cos-show '+(tvOnly?'cos-tv-stage':main?'cos-combined-stage':'cos-phone-stage')+'" style="background:#22202b;border-color:#665580"><div class="cos-mini-logo"><span>CARDS OF</span><b>STUPIDITY<span>!</span></b></div><div class="eyebrow">'+esc(bank[g.pack].name)+' · ROUND '+g.round+(g.mode==='rounds'?' / '+g.limit:' · FIRST TO '+cash(g.limit*g.roundPot))+'</div>'+(g.paused?'<div class="cos-pause">⏸ GAME PAUSED</div>':'')+(g.phase==='draw'?'<div class="cos-draw"><div class="cos-card-back"><span>CARDS OF</span><b>STUPIDITY!</b><strong>?</strong><small>QUESTION DECK</small></div><p>Drawing the next question…</p></div>':'<div class="cos-question"><div class="cos-card-kicker">QUESTION '+g.round+' · '+(g.blanks===2?'DOUBLE TROUBLE':'PICK ONE')+'</div><h1>'+questionHTML()+'</h1><p class="small" style="color:#ddd5e8">'+g.slotTypes.map((type,i)=>(i+1)+'. '+(type==='any'?'Either colour':type==='character'?'Red character':'White answer')).join(' · ')+'</p></div>')+(g.phase==='vote'?'<div class="cos-vote-clock">VOTING CLOSES IN <strong data-clock>'+Math.max(0,Math.ceil((g.paused?(g.remaining||0):g.deadline-now())/1000))+'s</strong></div>':'');
   let board='';
@@ -169,7 +169,7 @@ function createCardsEngine({onChange=()=>{},onResult=()=>{},fast=false,bank,now=
     else if(result&&!Object.hasOwn(g.swapped,p.id))action='Refresh your hand';
   }
   const actionWindow=action?g.id+':'+g.serial+':'+g.round+':'+action:null;
-  return {action,actionWindow,waitingForHost:!!(g.paused||g.done),gameId:'stupidity',id:g.id,phase:g.phase,slotTypes:g.slotTypes.slice(),starsRemaining:p?p.stars:0,serial:g.serial,round:g.round,finaleIndex:-1,deadline:g.deadline,paused:g.paused,html:title+board+phone+'</section>',playerIndex:g.players.findIndex(x=>x.id===m.id),mainScreen:main,cueSeq:g.cueSeq,cues:main?g.cues.slice():[],settings:{...g.settings},done:g.done};
+  return {action,actionWindow,waitingForHost:!!(g.paused||g.done),gameId:'stupidity',id:g.id,phase:g.phase,slotTypes:g.slotTypes.slice(),starsRemaining:p?p.stars:0,serial:g.serial,round:g.round,finaleIndex:-1,deadline:g.deadline,paused:g.paused,html:title+board+phone+'</section>',playerIndex:g.players.findIndex(x=>x.id===m.id),mainScreen:main,cueSeq:g.cueSeq,cues:audible?g.cues.slice():[],settings:{...g.settings},done:g.done};
  }
  return {start,command,view,active:()=>!!g,stop:()=>{cancelNames();disarm();g=null},tick,testState:()=>g};
 }

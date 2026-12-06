@@ -4,3 +4,5 @@ test('unique unowned offers, validated claim and exhausted pool',()=>{const p=ap
 test('achievement and temporary rainbow do not alter original profile',()=>{const p=api.normalise();assert.ok(api.achievements(p,{wins:25}).owned.includes('hat:champion-halo'));const before=JSON.stringify(p);const a=blob.render(p,{rainbow:true,reducedMotion:true});assert.match(a,/#fa586e/);assert.notEqual(a,blob.render(p,{rainbow:true}));assert.equal(JSON.stringify(p),before);});
 
 test('legacy emoji adapter uses a blob and never emits untrusted avatar text',()=>{const bridge=require('./legacy-bridge');assert.match(bridge.render('🦊'),/#bc7b49/);assert.match(bridge.render('🐼'),/#f6f2eb/);assert.doesNotMatch(bridge.render('<script>alert(1)</script>'),/<script/);});
+
+test('all sixteen starter colours are unique; taken colour is rejected or allocated for legacy client',()=>{const b=require('./legacy-bridge');assert.equal(new Set(b.palette).size,16);assert.equal(b.allocate('colour:pink',['colour:pink'],true),null);assert.equal(b.allocate('🦊',['colour:ginger'],true),'colour:purple');assert.equal(b.colourId('colour:teal'),'colour:teal');});
