@@ -5,6 +5,7 @@ const vm=require('node:vm');
 const fs=require('node:fs');
 const path=require('node:path');
 const {randomBytes}=require('node:crypto');
+const dialogue=require('./dialogue/fortunes');
 const source=fs.readFileSync(path.join(__dirname,'index.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1].replace(/render\(\);\s*$/,'');
 function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=()=>{},prepareMatchVoice=()=>{},chooseVoice=()=>null,voiceAssignment=()=>({explicit:false})}={}){
   const elements=new Map(), noop=()=>{};
@@ -14,10 +15,8 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
   function later(fn,ms){let id=setTimeout(()=>{timers.delete(id);fn();},fast?Math.min(ms,10):ms);timers.add(id);id.unref?.();return id;}
   function cancel(id){clearTimeout(id);timers.delete(id);}
   const context=vm.createContext({document,window:{scrollTo:noop},localStorage:{getItem:()=>null,setItem:noop},setTimeout:later,clearTimeout:cancel,console});
-  const originalAnswerSequence="if(submitted)lines.push({text:who(entry.actor)+' says '+submitted+'.',label:'ANSWER SUBMITTED',showBoard:true});if(i>=0&&g.opened.includes(i)){applyAnswerCore(i);return}lines.push({text:suspenseLine(entry,i),kind:'suspense',label:'OUR SURVEY SAYS…',showBoard:true,pause:1800});";
-  const pilotAnswerSequence="if(i>=0&&g.opened.includes(i)){applyAnswerCore(i);return}if(voiceAssignment().explicit&&submitted){lines.push({text:'Let us see if that answer is on the board.',label:'OUR SURVEY SAYS…',showBoard:true});lines.push({text:who(entry.actor)+' says '+submitted+'.',label:'ANSWER SUBMITTED',showBoard:true,fallback:['suspense','suspense-alt'],pause:1800});}else{if(submitted)lines.push({text:who(entry.actor)+' says '+submitted+'.',label:'ANSWER SUBMITTED',showBoard:true});lines.push({text:suspenseLine(entry,i),kind:'suspense',label:'OUR SURVEY SAYS…',showBoard:true,pause:1800});}";
-  if(!source.includes(originalAnswerSequence))throw Error('Survey dialogue integration needs updating after script changes.');
-  vm.runInContext(source.replace(originalAnswerSequence,pilotAnswerSequence),context,{filename:'survey-original.js'});
+  vm.runInContext(source,context,{filename:'survey-original.js'});
+  context.surveyScript=dialogue;
   context.changed=onChange;context.result=onResult;context.prepareVoice=prepareVoice;context.prepareMatchVoice=prepareMatchVoice;context.chooseVoice=chooseVoice;context.voiceAssignment=voiceAssignment;context.newId=()=>randomBytes(12).toString('hex');
   const engine=vm.runInContext(`
     (() => {
@@ -27,19 +26,20 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
         if(!text&&!kind)return null;
         let chosen=null;
         if(speak&&text&&game?.settings.voice&&game.settings.host!=='human'){
-          const label=line.label||'', slot=line.slot===2?2:1;
+          const label=line.label||'', slot=line.slot===2&&voiceAssignment().secondary?2:1;
           let fallback=line.fallback||[];
           if(!fallback.length){
             if(label==='ANSWER SUBMITTED')fallback=['submitted','submitted-alt'];
             else if((kind||line.kind)==='suspense')fallback=['suspense','suspense-alt','suspense-2'];
-            else if(label==='CORRECT ANSWER')fallback=['correct','correct-alt'];
-            else if(label==='INCORRECT ANSWER')fallback=game.activeSubmission?.status==='duplicate'?['duplicate']:['wrong','wrong-alt'];
+            else if(label==='CORRECT ANSWER')fallback=line.top?['top','top-alt']:['correct','correct-alt'];
+            else if(label==='INCORRECT ANSWER')fallback=game.activeSubmission?.status==='duplicate'?['duplicate','duplicate-alt','duplicate-2']:game.activeSubmission?.value==='No answer'?['timeout','timeout-alt']:['wrong','wrong-alt'];
             else if(label==='NEXT CONTESTANT'||label==='TEAM TURN')fallback=['turn'];
             else if(label==='PLAY OR PASS')fallback=['choice'];
             else if(label==='HEAD TO HEAD')fallback=['head-to-head'];
+            else if(label==='STEAL WARNING')fallback=['steal-warning'];
           }
           chosen=chooseVoice(text,{slot,fallback});
-          if(chosen){text=chosen.text;game.message=text;if(game.presentation){game.presentation.text=text;game.presentation.label=chosen.speaker;} }
+          if(chosen){text=chosen.text;game.message=text;game.speaker=chosen.speaker;if(game.phase==='finish')game.awardMessage=text;if(game.presentation){game.presentation.text=text;game.presentation.label=chosen.speaker;}}
         }
         const cue={id:++cueSeq,text:text||'',kind:kind||null,speak,...(chosen||{})};
         cues.push(cue);if(cues.length>24)cues.shift();return cue;
@@ -47,12 +47,21 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
       render=renderGame=()=>{changed();};
       syncMusic=duckMusic=syncWakeLock=unlockAudio=()=>{};
       tone=kind=>emit('',kind,false);
-      present=(text,kind)=>emit(text,kind,true);
+      present=(text,kind,line={})=>emit(text,kind,true,line);
       const originalSpeak=speakStep;
-      speakStep=(line,done)=>{const cue=emit(line.silent?'':line.text,null,!line.silent,line);if(cue?.bank&&cue.duration&&!line.silent){if(line.kind)tone(line.kind);const g=game,serial=g.serial;autoTimer=setTimeout(()=>{if(game===g&&g.serial===serial)done();},cue.duration+(line.pause||350)+650);changed();}else originalSpeak(cue?.text?{...line,text:cue.text}:line,done);};
+      const originalSay=say;
+      say=(text,kind,opts={})=>{if(game?.settings.voice&&game.settings.host!=='human'&&voiceAssignment().explicit&&!opts.silent)prepareVoice(text,opts.slot===2&&voiceAssignment().secondary?2:1,20);originalSay(text,kind,opts);};
+      speakStep=(line,done)=>{const cue=emit(line.silent?'':line.text,null,!line.silent,line);if(cue?.bank&&cue.duration&&!line.silent){if(line.kind)tone(line.kind);const g=game,serial=g.serial;autoTimer=setTimeout(()=>{if(game===g&&g.serial===serial)done();},cue.duration+(line.pause??350)+650);changed();}else{originalSpeak(cue?.text?{...line,text:cue.text}:line,done);changed();}};
       partyRoster=()=>roomRoster;
+      // Only the LAN voice bridge enables the authored dual-host bank.
+      const lineById=id=>surveyScript.lines.find(l=>l.id===id);
+      ssEnabled=()=>!!(game?.settings.voice&&game.settings.host!=='human'&&voiceAssignment().explicit);
+      ssDual=()=>ssEnabled()&&!!voiceAssignment().secondary;
+      ssLine=(id,kind=null,opts={})=>{const l=lineById(id);if(!l)return;let text=l.text.replace(/\{\{voice1\}\}/g,()=>ssName(1)).replace(/\{\{voice2\}\}/g,()=>ssName(2));say(text,kind,{slot:l.slot,...opts});};
+      ssName=slot=>chooseVoice('Welcome to Survey Says!',{slot})?.speaker||(slot===2?'Janine':'Jerry');
+      ssBanter=scene=>{if(!ssDual()||!paced())return;let g=game,b=g.dialogueBanter??={count:0,used:[],rounds:[]};if(b.count>=4||b.rounds.includes(g.r)&&scene!=='opening'||b.used.includes(scene))return;let candidates=surveyScript.exchanges.filter(x=>x.scene===scene);if(!candidates.length)return;let chosen=candidates[Math.floor(Math.random()*candidates.length)];b.count++;b.used.push(scene);if(scene!=='opening')b.rounds.push(g.r);chosen.cues.forEach(id=>ssLine(id,null,{pause:120}));};
       const originalBeginShow=beginShow;
-      beginShow=()=>{if(game?.phase==='intro'&&game.settings.voice&&game.settings.host!=='human'&&voiceAssignment().explicit){const a=voiceAssignment(),intro=chooseVoice('Welcome to Survey Says!',{slot:1});if(intro?.speaker){if(paced()&&game.settings.sound&&game.settings.music!==false)say('Survey Says!','intro',{label:'WELCOME TO SURVEY SAYS!',scene:'theme',silent:true,duration:3500});say('Hello everybody! I am '+intro.speaker+', and welcome to Survey Says!',null,{slot:1,fallback:['welcome']});if(a.secondary){const second=chooseVoice('Hello everyone!',{slot:2});say('Hello everyone! I am '+second.speaker+'. Good luck to both teams!',null,{slot:2});}newRound();return;}}originalBeginShow();};
+      beginShow=()=>{if(game?.phase==='intro'&&ssEnabled()){if(paced()&&game.settings.sound&&game.settings.music!==false)say('Survey Says!','intro',{label:'WELCOME TO SURVEY SAYS!',scene:'theme',silent:true,duration:3500});ssLine('intro-jerry');if(ssDual()){ssLine('intro-janine');ssBanter('opening');}ssLine('intro-teams');newRound();return;}originalBeginShow();};
       const originalFinish=finishMatch;
       finishMatch=()=>{
         if(!game||game.done)return;
@@ -158,7 +167,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
         switch(type){
           case 'beginShow':hostOnly();check(g.phase==='intro');beginShow();break;
           case 'buzz':check(i>=0&&g.phase==='buzz'&&g.nominees.includes(i),'You are not an active buzzer.',403);buzzPlayer(i);break;
-          case 'guess':actorOnly();check(['face1','face2','play'].includes(g.phase));{const value=answer();if(g.settings.voice&&g.settings.host!=='human')prepareVoice(who(i)+' says '+value+'.',1,100);handleGuess(value);}break;
+          case 'guess':actorOnly();check(['face1','face2','play'].includes(g.phase));{const value=answer();if(g.settings.voice&&g.settings.host!=='human')prepareVoice(who(i)+' says '+ssSafe(value)+'.',1,100);handleGuess(value);}break;
           case 'choice':actorOnly();check(g.phase==='choice'&&typeof v==='boolean');choice(v);break;
           case 'suggest':check(i>=0&&g.phase==='steal'&&g.conferenceStage==='suggest'&&person(i).team===1-g.team,'You cannot suggest now.',403);check(conferenceAdd(i,answer()),'Already suggested.');break;
           case 'retract':check(i>=0&&g.phase==='steal'&&Number.isInteger(v)&&removeSuggestion(v,i),'Not your suggestion.',403);break;
@@ -170,13 +179,13 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
           case 'finalePick':check(i>=0&&g.phase==='finaleSetup'&&g.finale.captain===i,'Only the captain can choose finalists.',403);check(Array.isArray(v)&&v.length===2&&v.every(Number.isInteger));playerIndex=i;check(finalePick(v[0],v[1]));break;
           case 'confirmFinalists':check(i>=0&&g.phase==='finaleSetup'&&g.finale.captain===i,'Only the captain can confirm.',403);playerIndex=i;check(confirmFinalists(i));break;
           case 'beginFinale':hostOnly();check(g.phase==='finaleSetup'&&g.finale.selectionLocked);beginFinale();break;
-          case 'finaleAnswer':check(i>=0&&g.phase==='finalePlay'&&g.finale.players.includes(i),'You are not a finalist.',403);check(typeof v==='string'&&v.length<=120&&finaleSubmit(v,i),'Answer already locked.');if(g.settings.voice&&g.settings.host!=='human'&&v.trim())prepareVoice(v.trim(),1,80);break;
+          case 'finaleAnswer':check(i>=0&&g.phase==='finalePlay'&&g.finale.players.includes(i),'You are not a finalist.',403);check(typeof v==='string'&&v.length<=120&&finaleSubmit(v,i),'Answer already locked.');if(g.settings.voice&&g.settings.host!=='human'&&v.trim())prepareVoice(ssSafe(v.trim()),1,80);break;
           case 'finishMatch':hostOnly();check(g.phase==='finaleResult');finishMatch();break;
           default:fail('Unknown game action.',400);
         }
         changed();
       }
-      return {content:()=>[...seed,...finaleBank].map(q=>({q:q.q,a:q.a.map(a=>a[0])})),start,command,view,active:()=>!!game,stop:()=>{stopClocks();game=null;},testState:()=>game};
+      return {content:()=>[...seed,...finaleBank].map(q=>({q:q.q,a:q.a.map(a=>a[0]),points:q.a.map(a=>a[1])})),start,command,view,active:()=>!!game,stop:()=>{stopClocks();game=null;},testState:()=>game};
     })()
   `,context,{filename:'survey-lan-bridge.js'});
   return {content:engine.content,start:engine.start,command:engine.command,view:engine.view,active:engine.active,stop(){engine.stop();for(const id of timers)cancel(id);},...(fast?{testState:engine.testState}:{})};
