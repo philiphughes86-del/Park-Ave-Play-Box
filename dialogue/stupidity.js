@@ -1,36 +1,35 @@
 'use strict';
-// Single facilitator. Voice 1 resolves to the local game's assigned presenter.
-// Fixed lines are prepared by Voice Builder; templates are runtime-only.
+// Single deadpan facilitator; adult language is deliberate. No live sentence synthesis.
 module.exports={
   "id": "stupidity",
   "title": "Cards of Stupidity",
-  "version": "1.0",
+  "version": "1.1",
   "lines": [
     {
       "id": "intro-named",
       "slot": 1,
-      "text": "I'm {{voice1}}, and this is Cards of Stupidity. A game of questionable judgement and entirely imaginary money. Let's see how low the tone can go.",
+      "text": "I'm {{voice1}}. Welcome to Cards of Stupidity. A game of appalling judgement and pretend money. God knows why I'm here.",
       "scene": "intro",
       "kind": "fixed"
     },
     {
       "id": "intro-alt",
       "slot": 1,
-      "text": "I'm {{voice1}}. Welcome to Cards of Stupidity. The rules are simple. The company is questionable. Let's get on with it.",
+      "text": "I'm {{voice1}}. This is Cards of Stupidity. Leave your dignity at the door. Assuming you've brought any.",
       "scene": "intro",
       "kind": "fixed"
     },
     {
       "id": "intro-christmas",
       "slot": 1,
-      "text": "I'm {{voice1}}, and welcome to Cards of Stupidity. Nothing says Christmas quite like regretting what you've just said in front of the family.",
+      "text": "I'm {{voice1}}. Welcome to Cards of Stupidity. A festive evening of bad taste and things you probably shouldn't say at Christmas dinner.",
       "scene": "intro",
       "kind": "fixed"
     },
     {
       "id": "intro-mixed",
       "slot": 1,
-      "text": "I'm {{voice1}}. Welcome to Cards of Stupidity. A little Christmas cheer, a lot of bad judgement, and not a penny of real money.",
+      "text": "I'm {{voice1}}. Welcome to Cards of Stupidity. Christmas cheer, filthy answers and absolutely bugger all in real prize money.",
       "scene": "intro",
       "kind": "fixed"
     },
@@ -86,7 +85,7 @@ module.exports={
     {
       "id": "round-next-3",
       "slot": 1,
-      "text": "Another round. Another opportunity to disappoint.",
+      "text": "Another round. Another chance to make an arse of yourselves.",
       "scene": "round",
       "kind": "fixed"
     },
@@ -107,7 +106,7 @@ module.exports={
     {
       "id": "round-next-6",
       "slot": 1,
-      "text": "Fresh question. Same questionable company.",
+      "text": "Fresh question. Same bloody people.",
       "scene": "round",
       "kind": "fixed"
     },
@@ -121,7 +120,7 @@ module.exports={
     {
       "id": "round-next-8",
       "slot": 1,
-      "text": "Let's have another one.",
+      "text": "Let's see what other nonsense you've got.",
       "scene": "round",
       "kind": "fixed"
     },
@@ -135,7 +134,7 @@ module.exports={
     {
       "id": "round-final-alt",
       "slot": 1,
-      "text": "One last chance to earn some imaginary money.",
+      "text": "Last round. One final chance to talk complete bollocks.",
       "scene": "round",
       "kind": "fixed"
     },
@@ -212,7 +211,7 @@ module.exports={
     {
       "id": "waiting-alt",
       "slot": 1,
-      "text": "Take your time. There's no rush.",
+      "text": "Take your time. I've clearly got nowhere better to be.",
       "scene": "submit",
       "kind": "fixed"
     },
@@ -240,14 +239,14 @@ module.exports={
     {
       "id": "reveal-start",
       "slot": 1,
-      "text": "Right. The answers are in. Nobody's name attached. Probably for the best.",
+      "text": "Right. The answers are in. Nobody's name attached. Probably for the bloody best.",
       "scene": "reveal",
       "kind": "fixed"
     },
     {
       "id": "reveal-start-alt",
       "slot": 1,
-      "text": "Cards locked. Let's hear what you've come up with.",
+      "text": "Cards locked. Let's see what this shower has come up with.",
       "scene": "reveal",
       "kind": "fixed"
     },
@@ -338,7 +337,7 @@ module.exports={
     {
       "id": "vote-open-2",
       "slot": 1,
-      "text": "Choose the funniest answer. Your vote, your responsibility.",
+      "text": "Vote for somebody else's answer. Twenty seconds. Try not to make a complete balls of it.",
       "scene": "vote",
       "kind": "fixed"
     },
@@ -387,7 +386,7 @@ module.exports={
     {
       "id": "round-win-alt",
       "slot": 1,
-      "text": "That's the winning answer. A hundred imaginary pounds well earned.",
+      "text": "That's the winning answer. A hundred imaginary quid. What a way to make a living.",
       "scene": "result",
       "kind": "fixed"
     },
@@ -401,7 +400,7 @@ module.exports={
     {
       "id": "round-win-3",
       "slot": 1,
-      "text": "The winner takes the hundred. Fair enough.",
+      "text": "A hundred quid for that. The world's gone mad.",
       "scene": "result",
       "kind": "fixed"
     },
@@ -422,7 +421,7 @@ module.exports={
     {
       "id": "tie-2",
       "slot": 1,
-      "text": "You couldn't agree on one winner. Share the money, then.",
+      "text": "You couldn't agree on which bit of nonsense was funniest. Split the money, then.",
       "scene": "result",
       "kind": "fixed"
     },
@@ -443,7 +442,7 @@ module.exports={
     {
       "id": "sweep-2",
       "slot": 1,
-      "text": "Everybody else agrees. A clean sweep, and a hundred and fifty pounds.",
+      "text": "Every other player voted for that. Bloody hell. A clean sweep and a hundred and fifty pounds.",
       "scene": "result",
       "kind": "fixed"
     },
@@ -457,7 +456,7 @@ module.exports={
     {
       "id": "star-win-alt",
       "slot": 1,
-      "text": "Someone backed themselves, and it paid off. Double the prize.",
+      "text": "Someone actually backed themselves. And the bloody thing worked. Double winnings.",
       "scene": "result",
       "kind": "fixed"
     },
@@ -485,7 +484,7 @@ module.exports={
     {
       "id": "sweep-star-2",
       "slot": 1,
-      "text": "Well, look at that. A three-hundred-pound round.",
+      "text": "Three hundred quid for that. Fucking hell. A clean sweep and a successful star.",
       "scene": "result",
       "kind": "fixed"
     },
@@ -520,7 +519,7 @@ module.exports={
     {
       "id": "star-lost-alt",
       "slot": 1,
-      "text": "A wasted star. Confidence is a dangerous thing.",
+      "text": "Well. That was a fucking waste of a star, wasn't it?",
       "scene": "result",
       "kind": "fixed"
     },
@@ -534,7 +533,7 @@ module.exports={
     {
       "id": "no-votes-alt",
       "slot": 1,
-      "text": "Nobody voted. The imaginary bank keeps its money.",
+      "text": "Nobody voted. Bugger all for everybody.",
       "scene": "result",
       "kind": "fixed"
     },
@@ -590,7 +589,7 @@ module.exports={
     {
       "id": "refresh-2",
       "slot": 1,
-      "text": "Up to two swaps if your hand's not doing you any favours.",
+      "text": "If your hand's a load of crap, swap up to two cards.",
       "scene": "refresh",
       "kind": "fixed"
     },
@@ -660,7 +659,7 @@ module.exports={
     {
       "id": "champion-alt",
       "slot": 1,
-      "text": "There's your winner. A well-earned crown and absolutely no real money.",
+      "text": "There's your winner. A crown, a load of pretend money, and a thoroughly questionable sense of humour.",
       "scene": "close",
       "kind": "fixed"
     },
@@ -702,7 +701,7 @@ module.exports={
     {
       "id": "close-alt",
       "slot": 1,
-      "text": "Well, that was an education. Thanks for playing Cards of Stupidity.",
+      "text": "Well, that was an education. Thanks for playing Cards of Stupidity. I need a lie down.",
       "scene": "close",
       "kind": "fixed"
     },
@@ -712,204 +711,114 @@ module.exports={
       "text": "Merry Christmas. I hope nobody remembers any of that at dinner.",
       "scene": "close",
       "kind": "fixed"
+    },
+    {
+      "id": "winner-name-intro",
+      "slot": 1,
+      "text": "The round goes to...",
+      "scene": "result",
+      "kind": "fixed"
+    },
+    {
+      "id": "champion-name-intro",
+      "slot": 1,
+      "text": "And our champion is...",
+      "scene": "close",
+      "kind": "fixed"
+    },
+    {
+      "id": "tied-name-intro",
+      "slot": 1,
+      "text": "Our joint round winners are...",
+      "scene": "result",
+      "kind": "fixed"
+    },
+    {
+      "id": "joint-name-intro",
+      "slot": 1,
+      "text": "Our joint champions are...",
+      "scene": "close",
+      "kind": "fixed"
+    },
+    {
+      "id": "name-and",
+      "slot": 1,
+      "text": "And",
+      "scene": "control",
+      "kind": "fixed"
+    },
+    {
+      "id": "star-sole",
+      "slot": 1,
+      "text": "A winning star. Two hundred pounds. Bloody good timing.",
+      "scene": "result",
+      "kind": "fixed"
+    },
+    {
+      "id": "star-sole-alt",
+      "slot": 1,
+      "text": "A hundred quid doubled. Two hundred pounds for that little masterpiece.",
+      "scene": "result",
+      "kind": "fixed"
+    },
+    {
+      "id": "star-sole-2",
+      "slot": 1,
+      "text": "Two hundred pounds. Someone had the balls to use a star.",
+      "scene": "result",
+      "kind": "fixed"
+    },
+    {
+      "id": "tie-star-many",
+      "slot": 1,
+      "text": "Joint winners. The hundred-pound base prize is shared, and any winning stars double their own shares.",
+      "scene": "result",
+      "kind": "fixed"
+    },
+    {
+      "id": "star-lost-many-alt",
+      "slot": 1,
+      "text": "A few stars down the bloody drain there.",
+      "scene": "result",
+      "kind": "fixed"
+    },
+    {
+      "id": "no-votes-stars-alt",
+      "slot": 1,
+      "text": "No votes. No cash. And any stars you used have gone. What a bloody shambles.",
+      "scene": "result",
+      "kind": "fixed"
+    },
+    {
+      "id": "opening-short",
+      "slot": 1,
+      "text": "I'm {{voice1}}. Cards of Stupidity. Right, let's get on with this.",
+      "scene": "intro",
+      "kind": "fixed"
     }
   ],
   "exchanges": [],
   "templates": [
     {
-      "id": "round-number",
+      "id": "player-name",
       "slot": 1,
-      "text": "Round {round}. Here comes your question.",
-      "scene": "round",
-      "fallback": [
-        "round-next",
-        "round-next-2",
-        "round-next-5"
-      ],
-      "kind": "dynamic"
-    },
-    {
-      "id": "question-exact",
-      "slot": 1,
-      "text": "{question}",
-      "scene": "submit",
-      "fallback": [
-        "question-visual"
-      ],
-      "kind": "dynamic"
-    },
-    {
-      "id": "waiting-count",
-      "slot": 1,
-      "text": "Still waiting for {remaining} answers.",
-      "scene": "submit",
-      "fallback": [
-        "waiting"
-      ],
-      "kind": "dynamic"
-    },
-    {
-      "id": "reveal-number",
-      "slot": 1,
-      "text": "Answer {answerNumber}.",
-      "scene": "reveal",
-      "fallback": [
-        "reveal-next",
-        "reveal-next-4"
-      ],
-      "kind": "dynamic"
-    },
-    {
-      "id": "reveal-completed",
-      "slot": 1,
-      "text": "{completedAnswer}",
-      "scene": "reveal",
-      "fallback": [
-        "reveal-visual",
-        "reveal-visual-alt"
-      ],
-      "kind": "dynamic"
-    },
-    {
-      "id": "round-winner",
-      "slot": 1,
-      "text": "{player} wins the round and takes {award}.",
-      "scene": "result",
-      "fallback": [
-        "round-win",
-        "round-win-alt"
-      ],
-      "kind": "dynamic"
-    },
-    {
-      "id": "round-tied",
-      "slot": 1,
-      "text": "{winners} share the round prize.",
-      "scene": "result",
-      "fallback": [
-        "tie",
-        "tie-alt",
-        "tie-2"
-      ],
-      "kind": "dynamic"
-    },
-    {
-      "id": "clean-sweep-player",
-      "slot": 1,
-      "text": "{player} gets every other vote. A clean sweep and one hundred and fifty pounds.",
-      "scene": "result",
-      "fallback": [
-        "sweep",
-        "sweep-2"
-      ],
-      "kind": "dynamic"
-    },
-    {
-      "id": "star-winner",
-      "slot": 1,
-      "text": "{player} used a star. Double the winnings, taking the total to {award}.",
-      "scene": "result",
-      "fallback": [
-        "star-win",
-        "star-win-alt"
-      ],
-      "kind": "dynamic"
-    },
-    {
-      "id": "star-sweep-player",
-      "slot": 1,
-      "text": "{player} has a clean sweep and a successful star. Three hundred pounds.",
-      "scene": "result",
-      "fallback": [
-        "sweep-star",
-        "sweep-star-alt"
-      ],
-      "kind": "dynamic"
-    },
-    {
-      "id": "tie-star-player",
-      "slot": 1,
-      "text": "{player} used a winning star, doubling their share to {award}.",
-      "scene": "result",
-      "fallback": [
-        "star-tie",
-        "star-tie-alt"
-      ],
-      "kind": "dynamic"
-    },
-    {
-      "id": "star-spent-named",
-      "slot": 1,
-      "text": "{player} spent a star without winning. {starsRemaining} remaining.",
-      "scene": "result",
-      "fallback": [
-        "star-lost-one",
-        "star-lost-alt"
-      ],
-      "kind": "dynamic"
-    },
-    {
-      "id": "star-spent-anonymous",
-      "slot": 1,
-      "text": "One player spent a star without winning.",
-      "scene": "result",
-      "fallback": [
-        "star-lost-one",
-        "star-lost-alt"
-      ],
-      "kind": "dynamic"
-    },
-    {
-      "id": "lead-player",
-      "slot": 1,
-      "text": "{player} has taken the lead.",
-      "scene": "result",
-      "fallback": [
-        "result-lead"
-      ],
-      "kind": "dynamic"
-    },
-    {
-      "id": "lead-margin",
-      "slot": 1,
-      "text": "Only {margin} between the leaders.",
-      "scene": "result",
-      "fallback": [
-        "result-close"
-      ],
-      "kind": "dynamic"
-    },
-    {
-      "id": "target-near",
-      "slot": 1,
-      "text": "{player} needs another {remainingCash} to reach the cash target.",
-      "scene": "round",
-      "fallback": [
-        "round-target"
-      ],
-      "kind": "dynamic"
-    },
-    {
-      "id": "match-champion",
-      "slot": 1,
-      "text": "{player} wins Cards of Stupidity with {cashTotal}.",
-      "scene": "close",
+      "kind": "dynamic",
+      "scene": "loading",
+      "text": "{player}",
       "fallback": [
         "champion",
-        "champion-alt"
+        "round-win"
       ],
-      "kind": "dynamic"
-    },
-    {
-      "id": "match-tied",
-      "slot": 1,
-      "text": "{winners} are joint champions with {cashTotal} each.",
-      "scene": "close",
-      "fallback": [
-        "joint-champions",
-        "joint-champions-alt"
-      ],
-      "kind": "dynamic"
+      "notes": "Only the standalone name is eligible for synthesis during loading. Use outcome-specific generic dialogue when unavailable; never concatenate arbitrary generated templates."
     }
-  ]
+  ],
+  "runtime": {
+    "mode": "prepared-only",
+    "loadingInputs": [
+      "player"
+    ],
+    "knownContent": "question, answer, character, question-fragment",
+    "fallback": "exact subtitles only when matching prepared audio is unavailable",
+    "voiceSlots": 1
+  }
 };
