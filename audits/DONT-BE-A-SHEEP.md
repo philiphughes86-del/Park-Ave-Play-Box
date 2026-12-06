@@ -83,3 +83,7 @@ Source-observed bugs/risks for next scoped fix:
 4. **Verification:** run existing and new regression suites, actual browser measurements and audio/interaction tests, physical TV + phones, cross-game regression, private release and user approval.
 
 No mechanics changed, no private content generated or published, no release approval inferred. Core rules are strong; feature completion against the full standard and release sign-off remain pending.
+
+## 5. Presentation follow-up — v0.21.5
+
+After Phil's review, added an original Sheep melody to shared lobby/game music, separate in-game music and subtitle toggles, speech ducking, a green/cream Sheep-specific guide using the existing six pages and full logo, and situational commentary for unanimous answers, transfers, continued Sheep ownership, ties, close standings and the final round. These are source changes, not verified audiovisual playback. The game rules and cash ledger were not changed. Browser speech timing still uses estimates; no actual TV/phone layout measurements, real audio or networking tests performed in this pass. Remaining content, privacy, stats, viewport and release gaps above remain open. Lobby voice chatter is not added; in-game commentary is intended to be light-touch.
