@@ -6,7 +6,7 @@ const os = require('node:os');
 const {randomBytes} = require('node:crypto');
 const {createEngine}=require('./survey-engine');
 const {loadSurveyPacks,createSurveyDeck}=require('./survey-content');
-const {joinOptions}=require('./lan-qr');
+const {joinOptions,qrMatrix}=require('./lan-qr');
 const {createCardsEngine,summarizeCards,cardsVoiceContent}=require('./cards-engine');
 const cardsDialogue=require('./dialogue/stupidity');
 const {voices,defaultVoices}=require('./voice-engine');
@@ -130,8 +130,8 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         if(!localAdmin(req))fail('Server control is available only on the desktop via localhost.',403);
         const generating=bank.active()||!!voice.progress?.().active;
         if(route.endsWith('/status')&&req.method==='GET'){
-          const port=req.socket.localPort,lan=[...new Set(Object.values(os.networkInterfaces()).flat().filter(n=>n&&n.family==='IPv4'&&!n.internal).map(n=>'http://'+n.address+':'+port))];
-          const progress=voice.progress?.()||{};return json(200,{app:'Park Ave Play Box',instance,pid:process.pid,...room.serverStatus(),generating,voiceInstalled:!!voice.available,chatterboxInstalled:room.studio.installed(),device:progress.device||null,lan,managed:!!launcherToken});
+          const port=req.socket.localPort,lan=joinOptions(port,req.socket.localAddress,os.networkInterfaces()).map(x=>x.url),qr=lan.map(url=>({url,matrix:qrMatrix(url)}));
+          const progress=voice.progress?.()||{};return json(200,{app:'Park Ave Play Box',instance,pid:process.pid,...room.serverStatus(),generating,voiceInstalled:!!voice.available,chatterboxInstalled:room.studio.installed(),device:progress.device||null,lan,qr,managed:!!launcherToken});
         }
         if(route.endsWith('/stop')&&req.method==='POST'){
           if(!launcherToken||req.headers.authorization!=='Bearer '+launcherToken)fail('Only the launcher that started this server can stop it.',403);

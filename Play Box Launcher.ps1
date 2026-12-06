@@ -1,194 +1,212 @@
-param([switch]$NoAutoStart)
-$ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName System.Windows.Forms
-Add-Type -AssemblyName System.Drawing
-[System.Windows.Forms.Application]::EnableVisualStyles()
-$root = $PSScriptRoot
-$port = 8080
-if ($env:PORT -match '^\d+$') { $port = [int]$env:PORT }
-if ($port -lt 1 -or $port -gt 65535) { $port = 8080 }
-$base = "http://localhost:$port"
-$hash = [System.Security.Cryptography.SHA256]::Create()
-$mutexKey = [BitConverter]::ToString($hash.ComputeHash([Text.Encoding]::UTF8.GetBytes($root.ToLowerInvariant()))).Replace('-','').Substring(0,24)
-$hash.Dispose()
-$mutex = New-Object System.Threading.Mutex($false, "Local\ParkAvePlayBox-$mutexKey")
-if (-not $mutex.WaitOne(0)) {
-  [void][System.Windows.Forms.MessageBox]::Show('Play Box Launcher is already open for this installation.','Park Ave Play Box')
-  $mutex.Dispose()
-  return
+param([switch]$NoAutoStart,[switch]$SelfTest)
+$ErrorActionPreference='Stop'
+Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
+$script:appRoot=$PSScriptRoot
+$script:serverPort=8080
+if($env:PORT -match '^\d+$' -and [long]$env:PORT -ge 1 -and [long]$env:PORT -le 65535){$script:serverPort=[int]$env:PORT}
+if($SelfTest){
+  $listener=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
+  $listener.Start();$script:serverPort=$listener.LocalEndpoint.Port;$listener.Stop()
 }
-$script:child = $null
-$script:token = $null
-$script:status = $null
-$script:starting = $false
-$script:startedAt = [DateTime]::MinValue
-$script:busy = $false
-$script:restartPending = $false
-$script:closing = $false
-$script:mode = 'Games Night'
-$script:logs = Join-Path $root 'launcher-logs'
-$script:logOut = Join-Path $script:logs 'server.log'
-$script:logErr = Join-Path $script:logs 'server-error.log'
-$form = New-Object System.Windows.Forms.Form
-$form.Text = 'Park Ave Play Box | Server Control Centre'
-$form.Size = New-Object System.Drawing.Size(730,690)
-$form.MinimumSize = New-Object System.Drawing.Size(730,690)
-$form.StartPosition = 'CenterScreen'
-$form.BackColor = [Drawing.Color]::FromArgb(16,23,45)
-$form.ForeColor = [Drawing.Color]::White
-$form.Font = New-Object Drawing.Font('Segoe UI',10)
-function Label($text,$x,$y,$w,$h,$size=10,$bold=$false) {
-  $c=New-Object Windows.Forms.Label
-  $c.Text=$text
-  $c.Location=New-Object Drawing.Point($x,$y)
-  $c.Size=New-Object Drawing.Size($w,$h)
-  if($bold){$c.Font=New-Object Drawing.Font('Segoe UI',$size,[Drawing.FontStyle]::Bold)}else{$c.Font=New-Object Drawing.Font('Segoe UI',$size)}
-  $c.ForeColor=[Drawing.Color]::FromArgb(213,225,247)
-  $form.Controls.Add($c)
-  return $c
-}
-function Button($text,$x,$y,$w,$action) {
-  $b=New-Object Windows.Forms.Button
-  $b.Text=$text
-  $b.Location=New-Object Drawing.Point($x,$y)
-  $b.Size=New-Object Drawing.Size($w,42)
-  $b.FlatStyle='Flat'
-  $b.BackColor=[Drawing.Color]::FromArgb(39,63,103)
-  $b.ForeColor=[Drawing.Color]::White
-  $b.Add_Click($action)
-  $form.Controls.Add($b)
-  return $b
-}
-$null=Label 'PARK AVE PLAY BOX' 22 18 680 43 23 $true
-$null=Label 'Dedicated desktop server  |  Local network only' 24 65 670 25
-$stateLabel=Label 'Checking server...' 24 105 670 37 18 $true
-$infoLabel=Label '' 24 146 670 55
-$null=Label 'Join from your laptop, TV or phone' 24 209 670 24 11 $true
-$addresses=New-Object Windows.Forms.ComboBox
-$addresses.Location=New-Object Drawing.Point(24,239)
-$addresses.Size=New-Object Drawing.Size(465,32)
-$addresses.DropDownStyle='DropDownList'
-$form.Controls.Add($addresses)
-$copy=Button 'Copy address' 505 233 170 {if($addresses.SelectedItem){[Windows.Forms.Clipboard]::SetText([string]$addresses.SelectedItem)}}
-$start=Button 'Start server' 24 294 210 {Start-Server}
-$restart=Button 'Restart server' 245 294 210 {Stop-Server $true}
-$stop=Button 'Stop server' 466 294 210 {Stop-Server $false}
-$lobby=Button 'Open lobby' 24 350 210 {Start-Process "$base/"}
-$studio=Button 'Voice Studio' 245 350 210 {Start-Process "$base/admin/voices"}
-$folder=Button 'Voice Samples' 466 350 210 {$p=Join-Path $root 'Voice Samples';if($env:PAV_VOICE_SAMPLES){$p=$env:PAV_VOICE_SAMPLES;if(-not [IO.Path]::IsPathRooted($p)){$p=Join-Path $root $p}};[void](New-Item -ItemType Directory -Path $p -Force);Start-Process explorer.exe -ArgumentList ('"'+$p+'"')}
-$null=Label 'Operating mode' 24 410 190 24 11 $true
-$mode=New-Object Windows.Forms.ComboBox
-$mode.Location=New-Object Drawing.Point(218,405)
-$mode.Size=New-Object Drawing.Size(240,32)
-$mode.DropDownStyle='DropDownList'
-[void]$mode.Items.Add('Games Night')
-[void]$mode.Items.Add('Development')
-$mode.SelectedIndex=0
-$mode.Add_SelectedIndexChanged({$script:mode=[string]$mode.SelectedItem;Update-Controls})
-$form.Controls.Add($mode)
-$modeLabel=Label 'Games Night: manual restart disabled. Stop safely when the game ends.' 24 446 660 40
-$logs=Button 'Server logs' 24 493 210 {[void](New-Item -ItemType Directory -Path $script:logs -Force);Start-Process explorer.exe -ArgumentList ('"'+$script:logs+'"')}
-$backup=Button 'Open data folder' 245 493 210 {Start-Process explorer.exe -ArgumentList ('"'+$root+'"')}
-$notice=Label '' 24 550 660 74
-function Show-Notice([string]$message) {$notice.Text=$message}
-function Read-Status {
-  try {
-    $s=Invoke-RestMethod -Uri "$base/admin/server/status" -TimeoutSec 1
-    if($s.app -eq 'Park Ave Play Box' -and $s.instance){return $s}
-  } catch {}
-  return $null
-}
-function Is-OwnServer {
-  if(-not $script:status -or -not $script:child -or -not $script:token){return $false}
-  try{return (-not $script:child.HasExited -and [int]$script:status.pid -eq $script:child.Id -and $script:status.managed)}catch{return $false}
-}
-function Update-Controls {
-  $s=$script:status
-  $own=Is-OwnServer
-  $blocked=$s -and ($s.matchActive -or $s.generating)
-  $start.Enabled=(-not $s -and -not $script:starting -and -not $script:busy -and -not $script:restartPending -and -not $script:child)
-  $stop.Enabled=($own -and -not $blocked -and -not $script:busy)
-  $restart.Enabled=($stop.Enabled -and $script:mode -eq 'Development')
-  $lobby.Enabled=($null -ne $s)
-  $studio.Enabled=($null -ne $s -and -not $blocked)
-  $copy.Enabled=($addresses.Items.Count -gt 0)
-  if($script:mode -eq 'Games Night'){$modeLabel.Text='Games Night: manual restart disabled. Stop safely when the game ends.'}else{$modeLabel.Text='Development: restart is available only when no match or generation is running.'}
-}
-function Refresh-Status {
-  if($script:busy){return}
-  $script:status=Read-Status
-  if($script:child -and $script:child.HasExited){
-    $code=$script:child.ExitCode
-    $script:child.Dispose();$script:child=$null;$script:token=$null;$script:starting=$false
-    if($script:restartPending){$script:restartPending=$false;Start-Server;return}
-    Show-Notice "Server process exited (code $code). See Server logs if unexpected."
+$script:baseUrl="http://localhost:$script:serverPort"
+$sha=[Security.Cryptography.SHA256]::Create()
+$mutexKey=[BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($script:appRoot.ToLowerInvariant()))).Replace('-','').Substring(0,24)
+$sha.Dispose()
+$mutex=[Threading.Mutex]::new($false,"Local\ParkAvePlayBox-$mutexKey")
+$ownsMutex=$false
+try{$ownsMutex=$mutex.WaitOne(0)}catch [Threading.AbandonedMutexException]{$ownsMutex=$true}
+if(-not $ownsMutex){[void][Windows.MessageBox]::Show('Play Box Launcher is already open.','Park Ave Play Box');$mutex.Dispose();return}
+$script:serverProcess=$null
+$script:ownerToken=$null
+$script:serverState=$null
+$script:starting=$false
+$script:stopping=$false
+$script:startedAt=[DateTime]::MinValue
+$script:busy=$false
+$script:restartPending=$false
+$script:closing=$false
+$script:operatingMode='Games Night'
+$script:logDirectory=Join-Path $script:appRoot 'launcher-logs'
+$script:stdoutPath=Join-Path $script:logDirectory 'server.log'
+$script:stderrPath=Join-Path $script:logDirectory 'server-error.log'
+$script:joinUrls=@()
+$script:joinIndex=0
+$script:renderedQR=''
+$script:window=$null
+$script:pollTimer=$null
+try{
+  $reader=[Xml.XmlReader]::Create((Join-Path $script:appRoot 'launcher.xaml'))
+  try{$script:window=[Windows.Markup.XamlReader]::Load($reader)}finally{$reader.Dispose()}
+  $script:ui=@{}
+  foreach($name in @('ModePill','ServerValue','ServerDetail','DeviceValue','DeviceDetail','VoiceValue','VoiceDetail','AddressValue','CopyAddress','NextAddress','AddressCount','JoinQR','QrLabel','StartButton','RestartButton','StopButton','ActivityDetail','LobbyButton','StudioButton','SamplesButton','DataButton','NightRadio','DevRadio','ModeDetail','LogsButton','Notice')){
+    $control=$script:window.FindName($name);if(-not $control){throw "Launcher control missing: $name"};$script:ui[$name]=$control
   }
-  if($script:status){
-    $s=$script:status;$script:starting=$false
-    $stateLabel.Text=if(Is-OwnServer){'Server running'}else{'Server running (external process)'}
-    $stateLabel.ForeColor=[Drawing.Color]::LightGreen
-    $voice=if($s.device -eq 'cuda'){'GPU (CUDA) detected'}elseif($s.device -eq 'cpu'){'CPU mode'}elseif($s.chatterboxInstalled){'Chatterbox installed; GPU not yet tested'}elseif($s.voiceInstalled){'Local voice installed'}else{'No generator installed; saved WAV playback still works'}
-    $activity=if($s.matchActive){'Match active'}elseif($s.generating){'Generating voice assets'}else{'Lobby / idle'}
-    $infoLabel.Text="$($s.players) connected players/controllers   |   $($s.displays) displays   |   $activity" + [Environment]::NewLine + $voice
-    $lan=@($s.lan | Where-Object {$_})
-    if(($addresses.Items -join '|') -ne ($lan -join '|')){
-      $old=$addresses.SelectedItem;$addresses.Items.Clear();foreach($a in $lan){[void]$addresses.Items.Add($a)}
-      if($addresses.Items.Contains($old)){$addresses.SelectedItem=$old}elseif($addresses.Items.Count){$addresses.SelectedIndex=0}
+  function Show-Notice([string]$message){$script:ui.Notice.Text=$message}
+  function Brush([string]$colour){return [Windows.Media.BrushConverter]::new().ConvertFromString($colour)}
+  function Read-Status{
+    try{$s=Invoke-RestMethod -Uri "$script:baseUrl/admin/server/status" -TimeoutSec 1;if($s.app -eq 'Park Ave Play Box' -and $s.instance){return $s}}catch{}
+    return $null
+  }
+  function Is-OwnServer{
+    if(-not $script:serverState -or -not $script:serverProcess -or -not $script:ownerToken){return $false}
+    try{return (-not $script:serverProcess.HasExited -and [int]$script:serverState.pid -eq $script:serverProcess.Id -and $script:serverState.managed)}catch{return $false}
+  }
+  function Update-Controls{
+    $s=$script:serverState;$own=Is-OwnServer;$blocked=[bool]($s -and ($s.matchActive -or $s.generating))
+    $script:ui.StartButton.IsEnabled=(-not $s -and -not $script:starting -and -not $script:busy -and -not $script:restartPending -and -not $script:serverProcess)
+    $script:ui.StopButton.IsEnabled=($own -and -not $blocked -and -not $script:busy -and -not $script:stopping)
+    $script:ui.RestartButton.IsEnabled=($script:ui.StopButton.IsEnabled -and $script:operatingMode -eq 'Development')
+    $script:ui.LobbyButton.IsEnabled=($null -ne $s -and -not $script:stopping)
+    $script:ui.StudioButton.IsEnabled=($null -ne $s -and -not $blocked -and -not $script:stopping)
+    $script:ui.CopyAddress.IsEnabled=($script:joinUrls.Count -gt 0)
+    $script:ui.NextAddress.IsEnabled=($script:joinUrls.Count -gt 1)
+    $script:ui.ModePill.Text=$script:operatingMode.ToUpperInvariant()
+    $script:ui.ModeDetail.Text=if($script:operatingMode -eq 'Games Night'){'Manual restart disabled. Stop safely when idle.'}else{'Restart is available only when no match or generation is running.'}
+  }
+  function Render-Join{
+    if($script:joinUrls.Count -eq 0){
+      $script:ui.AddressValue.Text=if($script:serverState){'No private LAN address found'}else{'Waiting for server...'}
+      $script:ui.AddressCount.Text='';$script:ui.JoinQR.Source=$null;$script:ui.QrLabel.Text='QR when online';$script:renderedQR='';return
     }
-    if(-not (Is-OwnServer)){Show-Notice 'A server is already running. Close its original console once, then use this launcher to manage future starts and restarts.'}
-  }else{
-    $addresses.Items.Clear()
-    $stateLabel.Text=if($script:starting){'Starting server...'}elseif($script:child){'Server not responding'}else{'Server stopped'}
-    $stateLabel.ForeColor=[Drawing.Color]::Khaki
-    $infoLabel.Text='No connection to the local Play Box status endpoint.'
-    if($script:starting -and ([DateTime]::UtcNow-$script:startedAt).TotalSeconds -gt 20){$script:starting=$false;Show-Notice 'Startup has not responded. Check the server logs, port 8080 and any existing server console.'}
+    $url=[string]$script:joinUrls[$script:joinIndex]
+    $script:ui.AddressValue.Text=$url
+    $script:ui.AddressCount.Text=('{0} / {1}' -f ($script:joinIndex+1),$script:joinUrls.Count)
+    if($url -eq $script:renderedQR){return}
+    $script:ui.JoinQR.Source=$null;$script:ui.QrLabel.Text='QR unavailable'
+    $entry=@($script:serverState.qr | Where-Object {$_.url -eq $url}) | Select-Object -First 1
+    if($entry -and $entry.matrix.Count -eq 25){
+      $matrix=$entry.matrix;$path=[Text.StringBuilder]::new()
+      for($y=0;$y -lt 25;$y++){for($x=0;$x -lt 25;$x++){if($matrix[$y][$x]){[void]$path.Append("M$($x+4),$($y+4) h1 v1 h-1 z ")}}}
+      $drawing=[Windows.Media.DrawingGroup]::new()
+      $background=[Windows.Media.GeometryDrawing]::new([Windows.Media.Brushes]::White,$null,[Windows.Media.RectangleGeometry]::new([Windows.Rect]::new(0,0,33,33)))
+      $drawing.Children.Add($background)
+      $drawing.Children.Add([Windows.Media.GeometryDrawing]::new([Windows.Media.Brushes]::Black,$null,[Windows.Media.Geometry]::Parse($path.ToString())))
+      $image=[Windows.Media.DrawingImage]::new($drawing);$image.Freeze();$script:ui.JoinQR.Source=$image
+      $script:ui.QrLabel.Text='Scan to join';$script:renderedQR=$url
+    }
   }
-  Update-Controls
-}
-function Start-Server {
-  if($script:busy -or $script:child){return}
-  if(Read-Status){Refresh-Status;return}
-  $script:busy=$true
-  try{
-    $node=Get-Command node.exe -ErrorAction Stop
-    $version=& $node.Source --version
-    if($version -notmatch '^v(\d+)' -or [int]$Matches[1] -lt 22){throw 'Node.js 22 or newer is required.'}
-    [void](New-Item -ItemType Directory -Path $script:logs -Force)
-    $script:token=[Guid]::NewGuid().ToString('N')+[Guid]::NewGuid().ToString('N')
-    $oldToken=$env:PAV_LAUNCHER_TOKEN;$oldPort=$env:PORT
+  function Refresh-Status{
+    if($script:busy){return}
+    $script:serverState=Read-Status
+    if($script:serverProcess -and $script:serverProcess.HasExited){
+      $code=$script:serverProcess.ExitCode;$script:serverProcess.Dispose();$script:serverProcess=$null;$script:ownerToken=$null;$script:starting=$false;$script:stopping=$false
+      if($script:restartPending){$script:restartPending=$false;Start-Server;return}
+      Show-Notice $(if($code -eq 0){'Server stopped safely.'}else{"Server exited (code $code). Open Server logs for details."})
+    }
+    $s=$script:serverState
+    if($s){
+      $script:starting=$false
+      $own=Is-OwnServer
+      $script:ui.ServerValue.Text=if($script:stopping){'Stopping'}else{'Running'}
+      $script:ui.ServerValue.Foreground=Brush $(if($script:stopping){'#F4C779'}else{'#81E1B0'})
+      $script:ui.ServerDetail.Text=if($own){"Managed by this launcher / port $script:serverPort"}else{'External server / read-only'}
+      $script:ui.DeviceValue.Text=[string]([int]$s.players+[int]$s.displays)
+      $script:ui.DeviceDetail.Text="$($s.players) players/controllers  /  $($s.displays) displays"
+      $script:ui.VoiceValue.Text=if($s.device -eq 'cuda'){'GPU ready'}elseif($s.device -eq 'cpu'){'CPU mode'}elseif($s.voiceInstalled){'Installed'}else{'Playback only'}
+      $script:ui.VoiceDetail.Text=if($s.device -eq 'cuda'){'CUDA confirmed by voice worker'}elseif($s.device -eq 'cpu'){'Voice worker running on CPU'}elseif($s.chatterboxInstalled){'Chatterbox installed; GPU not yet tested'}elseif($s.voiceInstalled){'Local voice generator installed'}else{'Existing WAVs can still play'}
+      $script:ui.ActivityDetail.Text=if($s.matchActive){'Match active - shutdown locked'}elseif($s.generating){'Voice generation active - shutdown locked'}else{'Lobby idle - safe to stop'}
+      $urls=@($s.lan | Where-Object {$_})
+      if(($script:joinUrls -join '|') -ne ($urls -join '|')){$script:joinUrls=$urls;$script:joinIndex=0;$script:renderedQR=''}
+      if(-not $own){Show-Notice 'External server detected. Close its original console once, then start it here.'}
+    }else{
+      $script:joinUrls=@();$script:joinIndex=0
+      $script:ui.ServerValue.Text=if($script:stopping){'Stopping'}elseif($script:starting){'Starting'}elseif($script:serverProcess){'No response'}else{'Stopped'}
+      $script:ui.ServerValue.Foreground=Brush '#F4C779'
+      $script:ui.ServerDetail.Text='No active local status connection'
+      $script:ui.DeviceValue.Text='--';$script:ui.DeviceDetail.Text='Players and displays'
+      $script:ui.VoiceValue.Text='--';$script:ui.VoiceDetail.Text='Saved audio stays local'
+      $script:ui.ActivityDetail.Text='No active status connection'
+      if($script:starting -and ([DateTime]::UtcNow-$script:startedAt).TotalSeconds -gt 20){$script:starting=$false;Show-Notice 'Startup has not responded. Check Server logs and the configured port.'}
+    }
+    Render-Join;Update-Controls
+  }
+  function Start-Server{
+    if($script:busy -or $script:serverProcess -or $script:closing){return}
+    if(Read-Status){Refresh-Status;return}
+    $script:busy=$true
     try{
-      $env:PAV_LAUNCHER_TOKEN=$script:token;$env:PORT=[string]$port
-      $script:child=Start-Process -FilePath $node.Source -ArgumentList 'server.js' -WorkingDirectory $root -WindowStyle Hidden -RedirectStandardOutput $script:logOut -RedirectStandardError $script:logErr -PassThru
-    }finally{$env:PAV_LAUNCHER_TOKEN=$oldToken;$env:PORT=$oldPort}
-    $script:starting=$true;$script:startedAt=[DateTime]::UtcNow;Show-Notice 'Starting Play Box. Your existing voices, games and statistics stay in place.'
-  }catch{Show-Notice $_.Exception.Message;$script:token=$null}
-  finally{$script:busy=$false;Update-Controls}
-}
-function Stop-Server([bool]$restart=$false){
-  if($script:busy -or -not (Is-OwnServer)){return $false}
-  if($restart -and $script:mode -ne 'Development'){return $false}
-  $script:busy=$true
-  try{
-    $s=Invoke-RestMethod -Uri "$base/admin/server/stop" -Method Post -Headers @{Authorization="Bearer $script:token"} -TimeoutSec 3
-    if(-not $s.stopping){throw 'Server did not confirm safe shutdown.'}
-    $script:restartPending=$restart
-    Show-Notice $(if($restart){'Safe restart requested. Connected clients will need to rejoin.'}else{'Safe shutdown requested.'})
-    return $true
-  }catch{Show-Notice "Stop refused: $($_.Exception.Message). Finish the match or voice generation first.";return $false}
-  finally{$script:busy=$false;Update-Controls}
-}
-$form.Add_FormClosing({
-  param($sender,$e)
-  if($script:child -and -not $script:child.HasExited){
-    $e.Cancel=$true
-    if(-not (Is-OwnServer)){Show-Notice 'Server is still starting or not responding. Check logs; launcher remains open to avoid abandoning the process.';return}
-    if($script:status.matchActive -or $script:status.generating){Show-Notice 'Finish the active match or voice generation before closing the launcher.';return}
-    $r=[Windows.Forms.MessageBox]::Show('Stop the server and close Play Box?','Park Ave Play Box',[Windows.Forms.MessageBoxButtons]::YesNo)
-    if($r -eq [Windows.Forms.DialogResult]::Yes){if(Stop-Server $false){$script:closing=$true}}
+      $node=Get-Command node.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
+      $version=& $node.Source --version
+      if($version -notmatch '^v(\d+)' -or [int]$Matches[1] -lt 22){throw 'Node.js 22 or newer is required.'}
+      [void](New-Item -ItemType Directory -Path $script:logDirectory -Force)
+      $script:ownerToken=[Guid]::NewGuid().ToString('N')+[Guid]::NewGuid().ToString('N')
+      $oldToken=$env:PAV_LAUNCHER_TOKEN;$oldPort=$env:PORT
+      try{
+        $env:PAV_LAUNCHER_TOKEN=$script:ownerToken;$env:PORT=[string]$script:serverPort
+        $script:serverProcess=Start-Process -FilePath $node.Source -ArgumentList 'server.js' -WorkingDirectory $script:appRoot -WindowStyle Hidden -RedirectStandardOutput $script:stdoutPath -RedirectStandardError $script:stderrPath -PassThru
+      }finally{$env:PAV_LAUNCHER_TOKEN=$oldToken;$env:PORT=$oldPort}
+      $script:starting=$true;$script:startedAt=[DateTime]::UtcNow
+      Show-Notice 'Starting Play Box. Existing voices, content and statistics stay in place.'
+    }catch{Show-Notice "Startup failed: $($_.Exception.Message)";$script:ownerToken=$null}
+    finally{$script:busy=$false;Update-Controls}
   }
-})
-$timer=New-Object Windows.Forms.Timer
-$timer.Interval=2000
-$timer.Add_Tick({Refresh-Status;if($script:closing -and -not $script:child){$form.Close()}})
-$form.Add_Shown({Refresh-Status;if(-not $NoAutoStart -and -not $script:status){Start-Server};$timer.Start()})
-try{[void]$form.ShowDialog()}finally{$timer.Stop();$timer.Dispose();$form.Dispose();$mutex.ReleaseMutex();$mutex.Dispose()}
+  function Stop-Server([bool]$restart=$false){
+    if($script:busy -or $script:stopping -or -not (Is-OwnServer)){return $false}
+    if($restart -and $script:operatingMode -ne 'Development'){return $false}
+    $script:busy=$true
+    try{
+      $s=Invoke-RestMethod -Uri "$script:baseUrl/admin/server/stop" -Method Post -Headers @{Authorization="Bearer $script:ownerToken"} -TimeoutSec 3
+      if(-not $s.stopping){throw 'Server did not confirm safe shutdown.'}
+      $script:stopping=$true;$script:restartPending=$restart
+      Show-Notice $(if($restart){'Restart requested. Connected clients will need to rejoin.'}else{'Safe shutdown requested.'})
+      return $true
+    }catch{Show-Notice "Stop refused: $($_.Exception.Message). Finish the match or generation first.";return $false}
+    finally{$script:busy=$false;Update-Controls}
+  }
+  function Open-Folder([string]$directory){
+    try{[void](New-Item -ItemType Directory -Path $directory -Force);Start-Process explorer.exe -ArgumentList ('"'+$directory+'"')}catch{Show-Notice $_.Exception.Message}
+  }
+  $script:ui.StartButton.Add_Click({Start-Server})
+  $script:ui.StopButton.Add_Click({[void](Stop-Server $false)})
+  $script:ui.RestartButton.Add_Click({[void](Stop-Server $true)})
+  $script:ui.LobbyButton.Add_Click({Start-Process "$script:baseUrl/"})
+  $script:ui.StudioButton.Add_Click({Start-Process "$script:baseUrl/admin/voices"})
+  $script:ui.SamplesButton.Add_Click({$p=Join-Path $script:appRoot 'Voice Samples';if($env:PAV_VOICE_SAMPLES){$p=$env:PAV_VOICE_SAMPLES;if(-not [IO.Path]::IsPathRooted($p)){$p=Join-Path $script:appRoot $p}};Open-Folder $p})
+  $script:ui.DataButton.Add_Click({Open-Folder $script:appRoot})
+  $script:ui.LogsButton.Add_Click({Open-Folder $script:logDirectory})
+  $script:ui.CopyAddress.Add_Click({if($script:joinUrls.Count){try{[Windows.Clipboard]::SetText([string]$script:joinUrls[$script:joinIndex]);Show-Notice 'LAN address copied.'}catch{Show-Notice $_.Exception.Message}}})
+  $script:ui.NextAddress.Add_Click({if($script:joinUrls.Count -gt 1){$script:joinIndex=($script:joinIndex+1)%$script:joinUrls.Count;Render-Join}})
+  $script:ui.NightRadio.Add_Checked({$script:operatingMode='Games Night';Update-Controls})
+  $script:ui.DevRadio.Add_Checked({$script:operatingMode='Development';Update-Controls})
+  $script:window.Add_Closing({
+    param($sender,$e)
+    if($script:serverProcess -and -not $script:serverProcess.HasExited){
+      $e.Cancel=$true
+      if($script:stopping){return}
+      if(-not (Is-OwnServer)){Show-Notice 'Server is still starting or not responding. Check logs; launcher stays open.';return}
+      if($script:serverState.matchActive -or $script:serverState.generating){Show-Notice 'Finish the active match or voice generation before closing.';return}
+      $r=[Windows.MessageBox]::Show('Stop the server and close Play Box?','Park Ave Play Box',[Windows.MessageBoxButton]::YesNo)
+      if($r -eq [Windows.MessageBoxResult]::Yes -and (Stop-Server $false)){$script:closing=$true}
+    }
+  })
+  Update-Controls
+  if($SelfTest){
+    function Await-State([scriptblock]$predicate){
+      $deadline=[DateTime]::UtcNow.AddSeconds(25)
+      do{Refresh-Status;if(& $predicate){return};Start-Sleep -Milliseconds 300}while([DateTime]::UtcNow -lt $deadline)
+      throw "Launcher smoke test timed out: $($script:ui.Notice.Text)"
+    }
+    if($script:operatingMode -ne 'Games Night' -or $script:ui.RestartButton.IsEnabled){throw 'Default mode invalid'}
+    if(-not [IO.Path]::IsPathRooted($script:logDirectory)){throw 'Log path invalid'}
+    Start-Server;Await-State {Is-OwnServer}
+    if($script:ui.ServerValue.Text -ne 'Running' -or -not $script:ui.StopButton.IsEnabled -or $script:ui.RestartButton.IsEnabled){throw 'Running controls invalid'}
+    $script:ui.DevRadio.IsChecked=$true
+    if($script:operatingMode -ne 'Development' -or -not $script:ui.RestartButton.IsEnabled){throw 'Development mode failed'}
+    $oldPid=$script:serverProcess.Id
+    if(-not (Stop-Server $true)){throw 'Restart refused'}
+    Await-State {(Is-OwnServer) -and $script:serverProcess.Id -ne $oldPid}
+    if(-not (Stop-Server $false)){throw 'Stop refused'}
+    Await-State {-not $script:serverProcess -and -not $script:serverState}
+    if(-not $script:ui.StartButton.IsEnabled){throw 'Start control did not recover'}
+    Write-Output 'Launcher WPF construction, auto-start, mode, restart and stop smoke test passed.'
+  }else{
+    $script:pollTimer=[Windows.Threading.DispatcherTimer]::new();$script:pollTimer.Interval=[TimeSpan]::FromSeconds(2)
+    $script:pollTimer.Add_Tick({try{Refresh-Status;if($script:closing -and -not $script:serverProcess){$script:window.Close()}}catch{Show-Notice $_.Exception.Message}})
+    $script:window.Add_ContentRendered({$script:pollTimer.Start();Refresh-Status;if(-not $NoAutoStart -and -not $script:serverState){Start-Server}})
+    [void]$script:window.ShowDialog()
+  }
+}finally{
+  if($script:pollTimer){$script:pollTimer.Stop()}
+  if($SelfTest -and $script:serverProcess -and -not $script:serverProcess.HasExited){$script:serverProcess.Kill();$script:serverProcess.WaitForExit()}
+  $mutex.ReleaseMutex();$mutex.Dispose()
+}

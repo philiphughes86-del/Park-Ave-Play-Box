@@ -19,12 +19,17 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright@1.55.0
       - run: npx playwright install --with-deps chromium
       - run: node --test lan.browser.test.js
-  windows-launcher-syntax:
+  windows-launcher-smoke:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - shell: powershell
         run: |
           $tokens=$null; $errors=$null
           [void][System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'Play Box Launcher.ps1'), [ref]$tokens, [ref]$errors)
           if($errors.Count){$errors | Format-List; exit 1}
+          & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File 'Play Box Launcher.ps1' -SelfTest
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
