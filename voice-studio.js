@@ -41,7 +41,7 @@ function createStudio(root=__dirname){
   if(!b||b.confirmed!==true)fail('Confirm removal of the selected presenter.');
   const p=profile(b.id);if(!p)fail('Presenter not found.',404);
   const previous=data;data={profiles:data.profiles.filter(x=>x.id!==p.id),gameshow:data.gameshow===p.id?null:data.gameshow};
-  try{save();}catch(e){data=previous;throw e;}
+  try{save();}catch(e){data=previous;console.error('Voice library save failed:',e.code||e.message);fail('Could not save the voice library ('+(e.code||'write error')+'). Check that the folder is writable and close any other Play Box servers.',500);}
   let warning=null;try{fs.unlinkSync(path.join(folder,p.id+'.wav'));}catch(e){if(e.code!=='ENOENT')warning='Presenter removed, but its private reference file could not be deleted. Check the local private-voices folder.';}
   return {removed:p.id,name:p.name,warning,...info()};
  }

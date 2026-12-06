@@ -125,7 +125,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio)}={}
         if(req.method==='GET'&&route==='/admin/voices'){
           res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; frame-ancestors 'none'; base-uri 'none'"});return res.end(fs.readFileSync(path.join(__dirname,'voice-studio.html')));
         }
-        if(req.method==='GET'&&route==='/admin/voices/state')return json(200,{...room.studio.info(),active:room.isPlaying()});
+        if(req.method==='GET'&&route==='/admin/voices/state')return json(200,{...room.studio.info(),active:room.isPlaying(),generating:!!voice.progress?.().active});
         if(req.method==='GET'&&route==='/admin/voices/progress')return json(200,voice.progress?.()||{stage:'idle',active:false});
         if(req.method!=='POST'||!['/admin/voices/import','/admin/voices/preview','/admin/voices/assign','/admin/voices/remove'].includes(route))fail('Unknown studio action.',404);
         if(room.isPlaying())fail('Finish the current game before editing or testing voices.',409);

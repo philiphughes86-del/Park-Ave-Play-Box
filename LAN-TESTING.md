@@ -93,3 +93,7 @@ The preview panel now displays the actual Chatterbox worker stage, CPU/CUDA mode
 ### Presenter management and audio onset
 
 Voice Studio lists saved presenters with duplicate names numbered in import order and marks the assigned gameshow host. Remove requires confirmation and is blocked during gameplay or active Chatterbox generation. The selected imported reference is deleted, its assignments cleared, and its in-memory generated clips invalidated; the original WAV outside Play Box is unchanged. New Chatterbox generations include 450 ms of leading silence to help audio output wake up. This is a mitigation, not a repair for speech missing from synthesis; audition the same clip twice and check another output if onset is still cut off. Restart the server after updating; no model or Python reinstall is necessary.
+
+### MP3 references and removal feedback
+
+Voice Studio accepts WAV and MP3 files up to 8 MB. Chrome/Edge decode MP3 locally and convert it to mono 24 kHz PCM WAV (maximum converted duration 120 seconds); the server still stores WAV only. No FFmpeg or Python reinstall required. Remove confirms the server's exact removed ID and immediately renders its returned library, with status next to the removal buttons; failure messages appear there too. Removal is blocked during a match or active voice generation. Return to the lobby, then refresh the list after generation ends. The library is stored in private-voices; back up that folder before updating. The original audio file outside Play Box is untouched.
