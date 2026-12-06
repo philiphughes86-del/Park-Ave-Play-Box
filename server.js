@@ -19,7 +19,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   let results=[];
   if(historyFile)try{results=JSON.parse(fs.readFileSync(historyFile,'utf8'));if(!Array.isArray(results))results=[];}catch(e){if(e.code!=='ENOENT')console.error('History load failed',e.message);}
   const options={fast,onChange:touch,onResult:r=>{results.push(r);if(historyFile)try{fs.writeFileSync(historyFile+'.tmp',JSON.stringify(results,null,2));fs.renameSync(historyFile+'.tmp',historyFile);}catch(e){console.error('History save failed',e.message);}touch();}};
-  const survey=createEngine(options), cards=createCardsEngine(options), surveyDeck=createSurveyDeck(privatePacks,packUsageFile);let surveyMode='demo';
+  const survey=createEngine(options), cards=createCardsEngine(options), surveyDeck=createSurveyDeck(privatePacks,packUsageFile);let surveyMode=results.findLast(r=>r.gameId==='fortunes')?.contentMode||'demo';
   const current=()=>cards.active()?cards:survey;
   const engine={active:()=>survey.active()||cards.active(),view:(...a)=>current().view(...a),command:(...a)=>current().command(...a),start:(...a)=>(selectedGame==='stupidity'?cards:survey).start(...a),stop:()=>{survey.stop();cards.stop();},testState:()=>current().testState()};
   function sweep(){
@@ -42,9 +42,9 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
     return all.map(m=>({id:m.id,name:m.name,avatar:m.avatar,partyHost:m.role==='host',contestant:m.role!=='host'||hostPlays,bot:false,online:m.online}))
       .concat(Array.from({length:bots},(_,i)=>({id:'bot-'+i,name:'Bot '+(i+1),avatar:avatars[(i+1)%avatars.length],partyHost:false,contestant:true,bot:true,online:true})));
   }
-  function glory(){
+  function glory(mode='demo'){
     const by=new Map();
-    for(const r of results)for(const p of r.players||[]){
+    for(const r of results.filter(r=>(r.contentMode||'demo')===mode))for(const p of r.players||[]){
       const key=p.name.trim().toLowerCase(),row=by.get(key)||{name:p.name,avatar:p.avatar,played:0,wins:0,draws:0,cash:0,prizes:0,correct:0,top:0};
       row.played++;row.wins+=Number(r.gameId==='stupidity'?r.winnerIds?.includes(p.id):r.winner===p.team);row.draws+=Number(r.gameId==='stupidity'?!(r.winnerIds?.length):r.winner===-1);
       row.cash+=p.stats?.winningsPence||0;row.prizes+=(p.stats?.prizes||[]).reduce((sum,x)=>sum+(x.valuePence||0),0);row.correct+=p.stats?.correct||0;row.top+=p.stats?.top||0;
@@ -55,7 +55,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   function surveyStats(){const rows=results.filter(r=>r.gameId==='fortunes'&&(r.contentMode||'demo')===surveyMode),by=new Map();for(const r of rows)for(const p of r.players||[]){let key=p.name.trim().toLowerCase(),x=by.get(key)||{name:p.name,wins:0,cash:0,correct:0};x.wins+=Number(r.winner===p.team);x.cash+=p.stats?.winningsPence||0;x.correct+=p.stats?.correct||0;by.set(key,x)}let players=[...by.values()].sort((a,b)=>b.wins-a.wins||b.cash-a.cash);return {played:rows.length,players,correct:players.reduce((n,p)=>n+p.correct,0),cash:players.reduce((n,p)=>n+p.cash,0),mode:surveyMode}}
   function snapshot(m){
     const p=roster();
-    return {revision,selectedGame,hostPlays,bots,guidePage,roster:p,screenCount:[...members.values()].filter(x=>x.role==='tv'&&x.online).length,hostOnline:[...members.values()].some(x=>x.role==='host'&&x.online),votes:structuredClone(votes),reactions:Object.fromEntries(Object.entries(reactions).filter(([,v])=>now()-v.at<1800)),serverTime:now(),match:engine.view(m,[...members.values()].some(x=>x.role==='tv'&&x.online)),results:results.slice(-100),glory:glory(),cardsStats:summarizeCards(results),surveyStats:surveyStats(),surveyPacks:surveyDeck.summary(),champions:Object.fromEntries(games.map(id=>[id,results.findLast(r=>r.gameId===id&&(id!=='fortunes'||(r.contentMode||'demo')===surveyMode&&r.winner!==-1))?.winningPlayers||[]])),self:{id:m.id,role:m.role,name:m.name,avatar:m.avatar}};
+    return {revision,selectedGame,hostPlays,bots,guidePage,roster:p,screenCount:[...members.values()].filter(x=>x.role==='tv'&&x.online).length,hostOnline:[...members.values()].some(x=>x.role==='host'&&x.online),votes:structuredClone(votes),reactions:Object.fromEntries(Object.entries(reactions).filter(([,v])=>now()-v.at<1800)),serverTime:now(),match:engine.view(m,[...members.values()].some(x=>x.role==='tv'&&x.online)),results:results.slice(-100),glory:glory(),productionGlory:glory('full'),cardsStats:summarizeCards(results),surveyStats:surveyStats(),surveyPacks:surveyDeck.summary(),champions:Object.fromEntries(games.map(id=>[id,results.findLast(r=>r.gameId===id&&(id!=='fortunes'||(r.contentMode||'demo')===surveyMode&&r.winner!==-1))?.winningPlayers||[]])),self:{id:m.id,role:m.role,name:m.name,avatar:m.avatar}};
   }
   function join(data){
     sweep();
