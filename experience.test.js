@@ -92,3 +92,10 @@ test('Survey loading completes automatically and voice-off bypasses synthesis',a
  const engine=createEngine({fast:true,voiceAssignment:()=>({explicit:true,primary:'jerry',secondary:null}),prepareNames:lines=>{requests++;return pstate={total:lines.length,ready:lines.length,failed:0,active:false};},nameProgress:()=>pstate});
  try{engine.start([host,p],{voice:true});assert.equal(engine.testState().phase,'loading');const end=Date.now()+1000;while(engine.testState().phase==='loading'&&Date.now()<end)await new Promise(r=>setTimeout(r,10));assert.equal(engine.testState().phase,'intro');assert.equal(engine.testState().nameLoading.unavailable,0);engine.stop();engine.start([host,p],{voice:false});assert.equal(engine.testState().phase,'intro');assert.equal(requests,1);}finally{engine.stop();}
 });
+
+test('Survey loading times out without blocking the show and clears preparation on return',async()=>{
+ const {createEngine}=require('./survey-engine');let cancelled=0;
+ const host={id:'h',role:'host',name:'H',contestant:true,online:true,avatar:'🐼'},p={id:'p',role:'player',name:'P',contestant:true,online:true,avatar:'🐧'};
+ const engine=createEngine({fast:true,voiceAssignment:()=>({explicit:true,primary:'jerry',secondary:null}),prepareNames:()=>({total:2,ready:0,failed:0,active:true}),nameProgress:()=>({total:2,ready:0,failed:0,active:true}),cancelNames:()=>{cancelled++;}});
+ try{engine.start([host,p],{voice:true});const end=Date.now()+1500;while(engine.testState().phase==='loading'&&Date.now()<end)await new Promise(r=>setTimeout(r,10));assert.equal(engine.testState().phase,'intro');assert.equal(engine.testState().nameLoading.unavailable,2);assert.equal(cancelled,1);const a=engine.view(host,true);engine.command(host,{type:'return',matchId:a.id});assert.equal(engine.active(),false);assert.equal(cancelled,2);}finally{engine.stop();}
+});

@@ -104,7 +104,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
         const previous={role,playerIndex,viewMode};
         let html='';
         try{
-          role=m.role;playerIndex=i;viewMode='tv';draw();
+          role=m.role;playerIndex=i;viewMode='tv';if(g.phase!=='loading')draw();
           const board=$('main').innerHTML;
           if(g.phase==='loading'){
             const p=nameProgress()||{total:g.nameTotal,ready:0,failed:0},pct=p.total?Math.round(100*(p.ready+p.failed)/p.total):100;

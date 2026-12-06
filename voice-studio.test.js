@@ -103,7 +103,7 @@ test('voice banks build only chosen game, persist, and lock fallback selection',
  let calls=0;const voice={available:true,exact:async()=>{calls++;return w;}};
  const b=createBank(studio,voice);b.build('fortunes',{only:'submitted'});
  for(let i=0;i<100&&b.status('fortunes').batch.active;i++)await new Promise(r=>setTimeout(r,5));
- assert.equal(b.status('fortunes').ready,1);assert.equal(calls,1);assert.equal(b.status('stupidity').ready,0);assert.throws(()=>b.build('stupidity'),/script/);
+ assert.equal(b.status('fortunes').ready,1);assert.equal(calls,1);assert.equal(b.status('stupidity').ready,0);assert.throws(()=>b.build('stupidity'),/Save the game presenter selection first/);assert.throws(()=>b.build('journey'),/script/);
  const fallback=b.choose('fortunes','Phil says apple.',{fallback:['submitted']});assert.equal(fallback.text,'An interesting answer! Let us see what the board thinks.');assert.equal(fallback.bank,true);assert.equal(fallback.voice,'bm_george');
  const fresh=createBank(createStudio(dir),voice);assert.equal(fresh.status('fortunes').ready,1);assert.equal(fresh.choose('fortunes','unknown').bank,false);
  studio.assignGame({game:'fortunes',primary:'bf_emma',secondary:null});assert.equal(b.status('fortunes').ready,0);b.close();fresh.close();
@@ -134,5 +134,21 @@ test('sample folder, rename, draft assignments and publication are private and p
  const result=b.publish('fortunes');assert.equal(result.published,true);assert.ok(result.slots.every(x=>x.total>0&&x.ready===x.total));assert.equal(createStudio(dir).assignment('fortunes').secondary,'bf_emma');
  const noAI=createBank(createStudio(dir),{available:false});assert.equal(noAI.choose('fortunes','Welcome to Survey Says!').bank,true);assert.equal(noAI.choose('fortunes','Hello everyone! I am Emma. Good luck to both teams!',{slot:2}).bank,true);
  b.close();noAI.close();
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+
+test('match name preparation supports both speaker slots, deduplication and offline cache reuse',async()=>{
+ const {createBank}=require('./voice-bank');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-names-'));try{
+ const studio=createStudio(dir);studio.assignGame({game:'fortunes',primary:'bm_george',secondary:'bf_emma'});
+ const w=Buffer.alloc(244);w.write('RIFF');w.writeUInt32LE(236,4);w.write('WAVEfmt ',8);w.writeUInt32LE(16,16);w.writeUInt16LE(1,20);w.writeUInt16LE(1,22);w.writeUInt32LE(1000,24);w.writeUInt32LE(2000,28);w.writeUInt16LE(2,32);w.writeUInt16LE(16,34);w.write('data',36);w.writeUInt32LE(200,40);
+ const calls=[];const b=createBank(studio,{available:true,exact:async(text,id)=>{calls.push([text,id]);return w;}});
+ const lines=[{text:'Example contestant',slot:1},{text:'Example contestant',slot:2},{text:'Example contestant',slot:1}];
+ b.prepareMatch('fortunes',lines);for(let i=0;i<100&&b.preparation().active;i++)await new Promise(r=>setTimeout(r,5));
+ assert.equal(calls.length,2);assert.equal(b.preparation().ready,2);
+ assert.ok(b.choose('fortunes','Example contestant',{slot:1}).bank);assert.ok(b.choose('fortunes','Example contestant',{slot:2}).bank);
+ b.cancelPreparation('fortunes');assert.equal(b.preparation(),null);b.close();
+ const offline=createBank(studio,{available:false});offline.prepareMatch('fortunes',[...lines,{text:'New contestant',slot:2}]);
+ assert.deepEqual(offline.preparation(),{game:'fortunes',total:3,ready:2,failed:1,active:false});offline.close();
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
