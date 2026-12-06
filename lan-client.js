@@ -85,7 +85,7 @@
   }
   function apply(next){
     if(state&&next.revision<state.revision)return;
-    const redraw=!state||next.revision!==state.revision||offline;
+    const wasOffline=offline,redraw=!state||next.revision!==state.revision||offline;
     const priorMatch=state?.match;
     lastSeen=Date.now();offline=false;clockOffset=lastSeen-next.serverTime;
     state=next;joined=true;role=next.self.role;lobbyView=role;viewMode=role==='tv'?'tv':'player';
@@ -107,7 +107,8 @@
       if(heardMatch!==m.id){heardMatch=m.id;heardCue=m.phase==='intro'?m.cueSeq:Math.max(0,m.cueSeq-1);}
       if(audible){for(const cue of m.cues.filter(c=>c.id>heardCue).filter(c=>!c.speak||c.id===m.cues.filter(x=>x.id>heardCue&&x.speak).at(-1)?.id)){if(cue.kind)tone(cue.kind);if(cue.speak&&cue.text)speakLocal(cue,m);heardCue=Math.max(heardCue,cue.id);}heardCue=Math.max(heardCue,m.cueSeq||0);}
       else heardCue=m.cueSeq||heardCue;
-      if(redraw||entering){if(entering)closeModal();drawMatch(m,priorMatch);}
+      const keepHolding=!wasOffline&&m.gameId==='stupidity'&&m.phase==='loading'&&priorMatch?.id===m.id&&priorMatch.phase==='loading'&&priorMatch.mainScreen===m.mainScreen&&$('main').querySelector('[data-cos-holding-message]');
+      if((redraw||entering)&&!keepHolding){if(entering)closeModal();drawMatch(m,priorMatch);}
       alertTurn(m);syncWakeLock();syncMusic();duckMusic();setStatus();return;
     }
     if(game){stopLocalVoice();game=null;stopMusic();window.speechSynthesis?.cancel();syncWakeLock();document.body.classList.remove('noanimations');}
@@ -180,7 +181,7 @@
     document.body.dataset.game='yes';document.body.dataset.screen='game';document.body.dataset.view=viewMode;document.body.classList.toggle('noanimations',!m.settings.animations);
     $('nav').innerHTML='';$('previewbar').innerHTML='';
     const soundButton=m.mainScreen&&(m.settings.sound||(m.gameId==='stupidity'&&(m.settings.music||m.settings.voice)))&&(!audioCtx||audioCtx.state!=='running')?'<button class="chip" onclick="lanSound(this)">🔊 Enable sound on this screen</button>':'';
-    $('main').innerHTML=role==='tv'&&['fortunes','stupidity'].includes(m.gameId||'fortunes')?m.html+'<div class="'+(m.gameId==='stupidity'?'cos-tv-status':'survey-tv-status')+'">'+(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+soundButton+'</div>':(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+soundButton+m.html;surveyScreenLayout();surveyPageTick();
+    $('main').innerHTML=role==='tv'&&['fortunes','stupidity'].includes(m.gameId||'fortunes')?m.html+'<div class="'+(m.gameId==='stupidity'?'cos-tv-status':'survey-tv-status')+'">'+(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+soundButton+'</div>':(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+soundButton+m.html;const holdingLogo=$('main').querySelector('[data-cos-holding-logo]');if(holdingLogo)holdingLogo.innerHTML=cosLogo();surveyScreenLayout();surveyPageTick();
     decorateExperience(m);
     if(m.gameId!=='stupidity'&&m.phase==='intro'&&m.mainScreen&&state.voicePreparation?.game===m.gameId){const p=state.voicePreparation,notice=document.createElement('p');notice.className='notice';notice.textContent=p.active?'Preparing presenter questions: '+p.ready+' / '+p.total+' ready. The host may start with fallback audio if needed.':p.failed?'Voice preparation finished with '+p.failed+' unavailable clip(s).':'Presenter questions ready: '+p.ready+' / '+p.total+'.';$('main').append(notice);}
     if(m.gameId==='stupidity'){const key=m.id+':'+m.serial;if(key!==cosKey){cosKey=key;cosSelected=[];cosStarCard=null;}cosPaint();}
@@ -188,7 +189,8 @@
     for(const d of drafts){const el=$(d.id);if(el){el.value=d.value;if(d.focused){el.focus({preventScroll:true});try{el.setSelectionRange(d.start,d.end);}catch{}}}}
     refreshClock();
   }
-  function refreshClock(){if(!state?.match?.deadline||state.match.paused)return;const left=Math.max(0,Math.ceil((state.match.deadline+clockOffset-Date.now())/1000));document.querySelectorAll('[data-clock]').forEach(el=>{el.textContent=left+'s';el.classList.toggle('urgent',left<=5);});}
+  const holdingMessages=['Shuffling the deck…','Turning off filters…','Lowering the tone…','Removing basic decency…','Preparing terrible choices…','Warming up the host…','Ignoring better judgement…','Loading utter bollocks…','Hiding the evidence…','Pretending this is respectable…','Adding unnecessary filth…','Finalising tonight’s nonsense…'];
+  function refreshClock(){const m=state?.match;if(m?.gameId==='stupidity'&&m.phase==='loading'){const el=$('main').querySelector('[data-cos-holding-message]');if(el){const elapsed=Math.max(0,Date.now()-clockOffset-m.loadingStarted),line=holdingMessages[Math.floor(elapsed/1800)%holdingMessages.length];if(el.textContent!==line)el.textContent=line;}return;}if(!state?.match?.deadline||state.match.paused)return;const left=Math.max(0,Math.ceil((state.match.deadline+clockOffset-Date.now())/1000));document.querySelectorAll('[data-clock]').forEach(el=>{el.textContent=left+'s';el.classList.toggle('urgent',left<=5);});}
   setInterval(refreshClock,200);
   function cmd(type,value){const m=state?.match;if(!m)return;send('matchCommand',{type,value,matchId:m.id,serial:m.serial,phase:m.phase,round:m.round,finaleIndex:m.finaleIndex,revision:state.revision});}
   function cosPaint(){const m=state?.match,required=m?.phase==='submit'?m.slotTypes?.[cosSelected.length]:null;if(!cosSelected.includes(cosStarCard))cosStarCard=null;for(const el of document.querySelectorAll('[data-cos-card]')){const i=cosSelected.indexOf(Number(el.dataset.cosCard));if(el.dataset.baseDisabled===undefined)el.dataset.baseDisabled=el.disabled?'1':'0';const blocked=i<0&&!!required&&required!=='any'&&el.dataset.cosType!==required;el.disabled=el.dataset.baseDisabled==='1'||blocked;el.style.opacity=blocked?'.45':'';el.style.outline=i>=0?'3px solid #e4aa42':'';el.style.outlineOffset=i>=0?'-3px':'';el.setAttribute('aria-pressed',String(i>=0));if(!el.dataset.originalText)el.dataset.originalText=el.textContent;el.textContent=(i>=0?(i+1)+'. ':'')+(cosStarCard===Number(el.dataset.cosCard)?'★ ':'')+el.dataset.originalText;el.classList.toggle('cos-star-selected',cosStarCard===Number(el.dataset.cosCard));if(i>=0)el.dataset.order=String(i+1);else delete el.dataset.order;}const sb=$('cosStar');if(sb){sb.disabled=!!m?.paused||!m?.starsRemaining||!cosSelected.length;sb.textContent=cosStarCard!==null?'★ Star attached · tap to remove or move':'☆ Attach star to selected card';sb.setAttribute('aria-pressed',String(cosStarCard!==null));}const b=$('cosSubmit');if(b){const n=Number(document.querySelector('[data-cos-card]')?.dataset.cosLimit||1),refresh=state?.match?.phase==='result';b.disabled=!!m?.paused||(!refresh&&cosSelected.length!==n);b.textContent=refresh?(cosSelected.length?'Exchange '+cosSelected.length+' card'+(cosSelected.length===1?'':'s'):'Keep hand / ready'):cosSelected.length===n?'Lock answer':('Pick '+(cosSelected.length+1)+' / '+n+' · '+(required==='character'?'RED':required==='answer'?'WHITE':'ANY'));}}
