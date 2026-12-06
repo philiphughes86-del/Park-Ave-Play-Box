@@ -74,3 +74,10 @@ Private questions are loaded only on the server, not served as files to clients.
 ## Developer contract
 
 POST /api/join (role, name, avatar); GET /api/state (Bearer token); POST /api/action (Bearer token and typed command). The server validates actor, role, match ID, phase, serial, round, finale index, deadline and suggestion-list revision as applicable. It derives player identity from the session rather than trusting phone-supplied indexes.
+
+## Optional shared experience preview
+
+- Host: open **Presenter voice** in the lobby, select a voice, and save or preview. Defaults: Survey Says! George; Cards of Stupidity Fable. The catalogue also reserves Emma for Don't Be a Sheep, Daniel for The Traitors and Lily for The Great Journey when integrated. Overrides apply to the selected game in the current server session.
+- Optional Kokoro: install Python 3.11 or 3.12, run **Install Kokoro Voice.bat** once (downloads dependencies and the upstream model and voice files), and restart Start Play Box.bat. No Python is needed for the original browser-voice mode. Models stay on the PC; no cloud API or API key. See https://github.com/thewh1teagle/kokoro-onnx. Windows setup and actual neural audio have not yet been verified. Late or unavailable voice falls back to the browser. Cue timing remains unchanged; test audio/subtitle synchronisation and performance before release.
+- Eligible players receive a visual action banner and one brief vibration if supported. A per-device Turn vibration toggle is available in the lobby and on player screens. No vibration guaranteed during device sleep or on unsupported browsers (including ordinary iOS Safari).
+- TV gets subtle drifting particles respecting reduced motion and game animation settings. Top-right Waiting for Host is driven by actual host-controlled game phases; Cards normally auto-advances. Recheck TV layout at required sizes.

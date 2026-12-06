@@ -13,7 +13,8 @@ jobs:
           node-version: '22'
       - run: node --check server.js
       - run: node --check lan-client.js
-      - run: node --test lan.test.js
+      - run: node --check voice-engine.js
+      - run: node --test lan.test.js experience.test.js
       - run: node --check survey-engine.js
       - run: npm install --no-save --no-package-lock playwright@1.55.0
       - run: npx playwright install --with-deps chromium

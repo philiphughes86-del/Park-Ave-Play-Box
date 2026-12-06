@@ -75,7 +75,22 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false}={}){
           }
           if(i>=0)html='<div class="notice">'+esc(g.roster[i].name)+' · Team '+teamName(g.roster[i].team)+'</div>'+html;
           if(admin)html+='<details class="panel"><summary>Party host controls</summary>'+control('End match / return to lobby','lanReturn()')+'</details>';
-          return {id:matchId,gameId:'fortunes',phase:g.phase,serial:g.serial,round:g.r,finaleIndex:g.finale?.index??-1,deadline:g.deadline,html:stripPreview(html),playerIndex:i,team:i>=0?g.roster[i].team:null,mainScreen:main,cueSeq,presentationScene:g.presentation?.scene||null,settings:{sound:g.settings.sound,music:g.settings.music,voice:g.settings.voice,host:g.settings.host,backgroundMusic:g.settings.backgroundMusic,keepAwake:g.settings.keepAwake,animations:g.settings.animations},message:g.message,cues:main?cues.slice():[],done:g.done};
+          const phase=g.phase,f=g.finale;
+          let action=null;
+          if(!g.done){
+            if(isPresenter&&phase==='review')action='Review answer';
+            else if(i>=0){
+              if(phase==='buzz'&&g.nominees.includes(i))action='Get ready to buzz';
+              else if(['face1','face2','play'].includes(phase)&&g.actor===i)action='Your turn';
+              else if(phase==='choice'&&g.actor===i)action='Play or Pass';
+              else if(phase==='steal'&&person(i).team===1-g.team&&(g.conferenceStage==='suggest'||g.actor===i))action=g.conferenceStage==='suggest'?'Suggest an answer':'Choose the final answer';
+              else if(phase==='finaleSetup'&&f?.captain===i&&!f.selectionLocked)action='Choose finalists';
+              else if(phase==='finalePlay'&&f?.players.includes(i)&&!f.locked[f.players.indexOf(i)])action='Your Big Money answer';
+            }
+          }
+          const actionWindow=action?matchId+':'+g.serial+':'+g.r+':'+phase+':'+(f?.index??-1)+':'+action:null;
+          const waitingForHost=['intro','roundEnd','finaleResult','finish'].includes(phase)||(phase==='finaleSetup'&&f?.selectionLocked);
+          return {action,actionWindow,waitingForHost,id:matchId,gameId:'fortunes',phase:g.phase,serial:g.serial,round:g.r,finaleIndex:g.finale?.index??-1,deadline:g.deadline,html:stripPreview(html),playerIndex:i,team:i>=0?g.roster[i].team:null,mainScreen:main,cueSeq,presentationScene:g.presentation?.scene||null,settings:{sound:g.settings.sound,music:g.settings.music,voice:g.settings.voice,host:g.settings.host,backgroundMusic:g.settings.backgroundMusic,keepAwake:g.settings.keepAwake,animations:g.settings.animations},message:g.message,cues:main?cues.slice():[],done:g.done};
         }finally{role=previous.role;playerIndex=previous.playerIndex;viewMode=previous.viewMode;}
       }
       function start(roster,config={},privateQuestions=null){

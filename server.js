@@ -8,6 +8,7 @@ const {createEngine}=require('./survey-engine');
 const {loadSurveyPacks,createSurveyDeck}=require('./survey-content');
 const {joinOptions}=require('./lan-qr');
 const {createCardsEngine,summarizeCards}=require('./cards-engine');
+const {createVoiceEngine,voices,defaultVoices}=require('./voice-engine');
 const avatars = ['🦊','🐼','🦁','🐸','🐱','🐵','🐨','🐙','🐶','🐧','🦉','🐯','🐻','🐰','🦄','🐲','🐝','🐹','🦝','🦦','🦖','🐥','🐮','🐷'];
 const emotes = new Set(['👏','😂','❤️','🔥','🙌','😮','🎉','👍','👎','jump','wave','dance','cheer','laugh','shock','bow','spin']);
 const games = ['fortunes','stupidity','journey','bomb','undercover','above','bingo','traitors','lyrics','marble','bluff','ranking','draw','lost','escape','auction','press','one','chase','pointless','quiz','couples','reaction','musicbingo'];
@@ -15,7 +16,7 @@ function fail(message,status=400){throw Object.assign(new Error(message),{status
 function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=null, packUsageFile=null}={}){
   const members = new Map();
   let revision=0, selectedGame='fortunes', hostPlays=true, bots=0, guidePage=null;
-  const votes={}, reactions={};
+  const votes={}, reactions={}, voiceChoices={...defaultVoices};
   const touch=()=>revision++;
   let results=[];
   if(historyFile)try{results=JSON.parse(fs.readFileSync(historyFile,'utf8'));if(!Array.isArray(results))results=[];}catch(e){if(e.code!=='ENOENT')console.error('History load failed',e.message);}
@@ -59,7 +60,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   function surveyStats(){const rows=results.filter(r=>r.gameId==='fortunes'&&(r.contentMode||'demo')===surveyMode),by=new Map();for(const r of rows)for(const p of r.players||[]){let key=p.name.trim().toLowerCase(),x=by.get(key)||{name:p.name,wins:0,cash:0,correct:0};x.wins+=Number(r.winner===p.team);x.cash+=p.stats?.winningsPence||0;x.correct+=p.stats?.correct||0;by.set(key,x)}let players=[...by.values()].sort((a,b)=>b.wins-a.wins||b.cash-a.cash);return {played:rows.length,players,correct:players.reduce((n,p)=>n+p.correct,0),cash:players.reduce((n,p)=>n+p.cash,0),mode:surveyMode}}
   function snapshot(m){
     const p=roster();
-    return {revision,selectedGame,hostPlays,bots,guidePage,roster:p,screenCount:[...members.values()].filter(x=>x.role==='tv'&&x.online).length,hostOnline:[...members.values()].some(x=>x.role==='host'&&x.online),votes:structuredClone(votes),reactions:Object.fromEntries(Object.entries(reactions).filter(([,v])=>now()-v.at<1800)),serverTime:now(),match:engine.view(m,[...members.values()].some(x=>x.role==='tv'&&x.online)),results:results.slice(-100),glory:glory(),productionGlory:glory('full'),cardsStats:summarizeCards(cardRecords(activeCardsMode())),cardsFamilyStats:summarizeCards(cardRecords('family')),cardsTestStats:summarizeCards(cardRecords('test')),cardsRecordMode:activeCardsMode(),surveyStats:surveyStats(),surveyPacks:surveyDeck.summary(),champions:Object.fromEntries(games.map(id=>[id,results.findLast(r=>r.gameId===id&&(id!=='fortunes'||(r.contentMode||'demo')===surveyMode&&r.winner!==-1)&&(id!=='stupidity'||cardRecordMode(r)===activeCardsMode()))?.winningPlayers||[]])),self:{id:m.id,role:m.role,name:m.name,avatar:m.avatar}};
+    return {voiceChoices:{...voiceChoices},voices,revision,selectedGame,hostPlays,bots,guidePage,roster:p,screenCount:[...members.values()].filter(x=>x.role==='tv'&&x.online).length,hostOnline:[...members.values()].some(x=>x.role==='host'&&x.online),votes:structuredClone(votes),reactions:Object.fromEntries(Object.entries(reactions).filter(([,v])=>now()-v.at<1800)),serverTime:now(),match:engine.view(m,[...members.values()].some(x=>x.role==='tv'&&x.online)),results:results.slice(-100),glory:glory(),productionGlory:glory('full'),cardsStats:summarizeCards(cardRecords(activeCardsMode())),cardsFamilyStats:summarizeCards(cardRecords('family')),cardsTestStats:summarizeCards(cardRecords('test')),cardsRecordMode:activeCardsMode(),surveyStats:surveyStats(),surveyPacks:surveyDeck.summary(),champions:Object.fromEntries(games.map(id=>[id,results.findLast(r=>r.gameId===id&&(id!=='fortunes'||(r.contentMode||'demo')===surveyMode&&r.winner!==-1)&&(id!=='stupidity'||cardRecordMode(r)===activeCardsMode()))?.winningPlayers||[]])),self:{id:m.id,role:m.role,name:m.name,avatar:m.avatar}};
   }
   function join(data){
     sweep();
@@ -85,8 +86,10 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
     if(type==='leave'){
       members.delete(token);for(const v of Object.values(votes))delete v[m.id];delete reactions[m.id];touch();return {left:true};
     }
-    if(['game','bots','hostPlays','guide','remove'].includes(type)&&m.role!=='host')fail('Only the party host can do that.',403);
-    if(type==='game'){
+    if(['game','bots','hostPlays','guide','remove','voiceChoice'].includes(type)&&m.role!=='host')fail('Only the party host can do that.',403);
+    if(type==='voiceChoice'){
+      if(!voices.some(v=>v.id===value))fail('Unknown presenter voice.');voiceChoices[selectedGame]=value;
+    }else if(type==='game'){
       if(!games.includes(value))fail('Unknown game.');selectedGame=value;guidePage=null;
     }else if(type==='bots'){
       if(!Number.isInteger(value)||value<0||value>7||roster().filter(p=>p.contestant).length-bots+value>8)fail('Maximum eight contestants.');
@@ -111,7 +114,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   }
   return {join,action,state:token=>snapshot(identify(token)),close:()=>engine.stop(),...(fast?{testState:engine.testState}:{})};
 }
-function createServer(room=createRoom()){
+function createServer(room=createRoom(),{voice=createVoiceEngine()}={}){
   const server=http.createServer(async(req,res)=>{
     const json=(code,data)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));};
     try{
@@ -119,6 +122,23 @@ function createServer(room=createRoom()){
       if(route.startsWith('/api/')){
         const token=(req.headers.authorization||'').replace(/^Bearer /,'');
         if(req.method==='GET'&&route==='/api/state')return json(200,room.state(token));
+        if(req.method==='GET'&&route==='/api/voice'){
+          const state=room.state(token),m=state.match;
+          let text,gameId=state.selectedGame;
+          if(url.searchParams.get('preview')==='1'){
+            if(state.self.role!=='host'||m)fail('Voice preview is host-only in the lobby.',403);
+            text='Welcome to Park Avenue Play Box! Players, get ready. Let the games begin!';
+          }else{
+            if(!m||url.searchParams.get('match')!==m.id||!(state.self.role==='tv'||state.self.role==='host'&&state.screenCount===0)||!m.settings.voice||m.settings.host==='human')fail('Voice cue is not available.',403);
+            const cue=m.cues.find(c=>String(c.id)===url.searchParams.get('cue')&&c.speak&&c.text);
+            if(!cue)fail('Voice cue expired.',404);
+            text=cue.text;gameId=m.gameId;
+          }
+          if(!voice.available)fail('Optional local Kokoro voice is not installed.',503);
+          let wave;try{wave=await voice.synthesize(text,state.voiceChoices[gameId]||defaultVoices.default);}catch{fail('Local voice unavailable.',503);}
+          if(res.destroyed)return;
+          res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':wave.length,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(wave);
+        }
         if(req.method!=='POST'||!['/api/join','/api/action'].includes(route))return json(404,{error:'Unknown endpoint.'});
         if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))fail('Expected JSON.',415);
         if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)fail('Cross-origin requests are blocked.',403);
@@ -132,7 +152,7 @@ function createServer(room=createRoom()){
         let html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
         // Live clients need renderers, not the server's answer banks.
         html=html.replace(/const seed=\[[^\n]*\];/,'const seed=[];').replace(/const finaleBank=\[[\s\S]*?\n\];/,'const finaleBank=[];');
-        html=html.replace('<script src="cards-engine.js"></script><script src="cards-browser.js"></script>','').replace('</body>','<script>window.lanJoinOptions='+JSON.stringify(joinOptions(req.socket.localPort,req.socket.localAddress,os.networkInterfaces()))+';</script><script src="/lan-client.js"></script></body>');
+        html=html.replace('<script src="cards-engine.js"></script><script src="cards-browser.js"></script>','').replace('</body>','<script>window.lanJoinOptions='+JSON.stringify(joinOptions(req.socket.localPort,req.socket.localAddress,os.networkInterfaces()))+';window.lanVoiceAvailable='+JSON.stringify(voice.available)+';</script><script src="/lan-client.js"></script></body>');
         res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(html);
       }
       if(route==='/lan-client.js'){
@@ -141,7 +161,7 @@ function createServer(room=createRoom()){
       json(404,{error:'Not found.'});
     }catch(e){json(e.status||500,{error:e.status?e.message:'Server error.'});if(!e.status)console.error(e);}
   });
-  server.on('close',()=>room.close());return server;
+  server.on('close',()=>{room.close();voice.close();});return server;
 }
 if(require.main===module){
   const port=Number(process.env.PORT||8080);

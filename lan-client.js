@@ -15,6 +15,68 @@
   const storageKey='pav-lan-session';
   let token='', state=null, busy=false, offline=false, lastSeen=0, generation=0, reactionTimer=null, clockOffset=0, heardMatch='',heardCue=0, lastMatchId='';
   try{token=sessionStorage.getItem(storageKey)||'';}catch{}
+  let vibration=true,lastAlert='',voiceAudio=null,voiceUrl=null,voiceEpoch=0,voiceRequest=null;
+  try{vibration=localStorage.getItem('pav-turn-vibration')!=='off';lastAlert=sessionStorage.getItem('pav-turn-alert')||'';}catch{}
+  function stopLocalVoice(){
+    voiceEpoch++;voiceRequest?.abort();voiceRequest=null;
+    if(voiceAudio){voiceAudio.pause();voiceAudio=null;}
+    if(voiceUrl){URL.revokeObjectURL(voiceUrl);voiceUrl=null;}
+  }
+  async function speakLocal(cue,m,preview=false){
+    if(!preview&&(!game?.settings.voice||game.settings.host==='human'))return;
+    stopLocalVoice();window.speechSynthesis?.cancel();
+    const epoch=voiceEpoch;
+    const fallback=()=>{
+      if(epoch!==voiceEpoch)return;
+      if(preview){try{const u=new SpeechSynthesisUtterance('Welcome to Park Avenue Play Box! Players, get ready. Let the games begin!');u.lang='en-GB';window.speechSynthesis.speak(u);}catch{}}
+      else if(state?.match?.id===m.id&&!state.match.paused)present(cue.text,null);
+    };
+    if(!window.lanVoiceAvailable){fallback();return;}
+    try{
+      const abort=new AbortController();voiceRequest=abort;const timer=setTimeout(()=>abort.abort(),1800);
+      let response,blob;try{
+        response=await fetch('/api/voice?'+(preview?'preview=1':'match='+encodeURIComponent(m.id)+'&cue='+cue.id),{headers:{Authorization:'Bearer '+token},signal:abort.signal,cache:'no-store'});
+        if(!response.ok)throw Error('Voice unavailable');blob=await response.blob();
+      }finally{clearTimeout(timer);if(voiceRequest===abort)voiceRequest=null;}
+      if(epoch!==voiceEpoch||(!preview&&(state?.match?.id!==m.id||state.match.paused)))return;
+      voiceUrl=URL.createObjectURL(blob);voiceAudio=new Audio(voiceUrl);
+      voiceAudio.onended=()=>{if(epoch===voiceEpoch){if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=null;voiceAudio=null;}};
+      await voiceAudio.play();
+    }catch{if(epoch===voiceEpoch){stopLocalVoice();if(preview)notify('Local voice unavailable; check the voice installation.');else if(state?.match?.id===m.id&&!state.match.paused)present(cue.text,null);}}
+  }
+  function alertTurn(m){
+    if(role==='tv'||offline||!m.actionWindow||document.visibilityState==='hidden'||m.paused||lastAlert===m.actionWindow)return;
+    lastAlert=m.actionWindow;try{sessionStorage.setItem('pav-turn-alert',lastAlert);}catch{}
+    if(vibration&&typeof navigator.vibrate==='function')try{navigator.vibrate([90,60,90]);}catch{}
+  }
+  const vibrationLabel=()=>typeof navigator.vibrate==='function'?'Turn vibration: '+(vibration?'On':'Off'):'Turn vibration unavailable · visual alerts on';
+  window.lanVibration=()=>{
+    vibration=!vibration;try{localStorage.setItem('pav-turn-vibration',vibration?'on':'off');}catch{}
+    if(vibration&&typeof navigator.vibrate==='function')try{navigator.vibrate(80);}catch{}
+    notify('Turn vibration '+(vibration?'on':'off'));document.querySelectorAll('[data-vibration]').forEach(b=>b.textContent=vibrationLabel());
+  };
+  const vibrationButton=()=>'<button class="chip" data-vibration onclick="lanVibration()" '+(typeof navigator.vibrate!=='function'?'disabled':'')+'>'+vibrationLabel()+'</button>';
+  window.lanVoiceSettings=()=>{
+    if(!canChoose()||state.match)return;
+    const choice=state.voiceChoices?.[state.selectedGame]||state.voiceChoices?.default;
+    modal('<div class="eyebrow">PRESENTER VOICE</div><h2>'+esc(catalog[selectedGame][1])+'</h2><p class="small muted">'+(window.lanVoiceAvailable?'Local Kokoro voice detected.':'Optional Kokoro is not installed. Browser voice fallback is active.')+'</p><select id="lanVoiceChoice" class="field">'+(state.voices||[]).map(v=>'<option value="'+esc(v.id)+'" '+(choice===v.id?'selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select><div class="actions"><button class="chip" onclick="lanVoicePreview()">Save &amp; preview</button><button class="btn" onclick="lanVoiceSave()">Save voice</button><button class="chip" onclick="closeModal()">Close</button></div>');
+  };
+  window.lanVoiceSave=()=>{const id=$('lanVoiceChoice')?.value;if(id){send('voiceChoice',id);closeModal();}};
+  window.lanVoicePreview=async()=>{const id=$('lanVoiceChoice')?.value;if(!id||busy)return;await send('voiceChoice',id);if(state?.voiceChoices?.[state.selectedGame]===id)speakLocal(null,null,true);};
+  const style=document.createElement('style');style.textContent=
+    '.pav-ambient-stage{isolation:isolate}.pav-ambient{position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;opacity:.38;background-image:radial-gradient(circle at 16px 22px,rgba(210,225,255,.65) 0 1px,transparent 2px),radial-gradient(circle at 42px 54px,rgba(220,205,255,.4) 0 1.5px,transparent 2.5px),radial-gradient(ellipse at 30% 40%,rgba(135,160,255,.26),transparent 60%);background-size:91px 103px,137px 151px,130% 130%;animation:pav-drift 35s linear infinite}@keyframes pav-drift{from{background-position:0 0,0 0,0 0}to{background-position:91px -103px,-137px -151px,0 0}}.pav-host-wait{display:block;width:max-content;margin-left:auto;padding:6px 11px;border:1px solid rgba(255,218,135,.45);border-radius:999px;background:#18213be8;color:#ffe2a0;font-size:clamp(12px,1.35vw,20px);font-weight:700}.pav-action-alert{margin:0 0 8px;padding:9px 12px;border-radius:9px;background:#263f69;border:1px solid #79abff;color:white;font-weight:750}.pav-device-settings{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin-top:12px}.noanimations .pav-ambient{animation:none;display:none}@media(prefers-reduced-motion:reduce){.pav-ambient{animation:none;display:none}}';
+  document.head.appendChild(style);
+  function decorateExperience(m){
+    if(role==='tv'){
+      const stage=$('main').querySelector('.show,.cos-tv-stage');
+      if(stage&&m.settings.animations){stage.classList.add('pav-ambient-stage');if(getComputedStyle(stage).position==='static')stage.style.position='relative';const layer=document.createElement('div');layer.className='pav-ambient';layer.setAttribute('aria-hidden','true');stage.prepend(layer);}
+      const status=$('main').querySelector('.survey-tv-status,.cos-tv-status');
+      if(status&&m.waitingForHost&&!offline){const label=document.createElement('span');label.className='pav-host-wait';label.textContent='Waiting for Host';status.prepend(label);}
+    }else{
+      if(m.action&&!offline){const label=document.createElement('div');label.className='pav-action-alert';label.textContent=m.action;label.setAttribute('role','status');$('main').prepend(label);}
+      const holder=document.createElement('div');holder.className='pav-device-settings';holder.innerHTML=vibrationButton();$('main').append(holder);
+    }
+  }
   const stash=()=>{try{if(token)sessionStorage.setItem(storageKey,token);else sessionStorage.removeItem(storageKey);}catch{}};
   const selfIndex=()=>state?.roster.findIndex(p=>p.id===state.self.id)??-1;
   const setStatus=()=>{$('status').textContent=offline?'● CONNECTION LOST':state?'● '+state.roster.filter(p=>p.contestant&&p.online).length+' CONNECTED':'● LAN PARTY';};
@@ -25,7 +87,7 @@
     return body;
   }
   function reset(){
-    generation++;token='';stash();state=null;game=null;lastMatchId='';joined=false;offline=false;lobbyEmotes={};lobbyVotes={};guideGame=null;guidePage=0;clearTimeout(reactionTimer);joinDraft={...profile};tab='join';stopMusic();render();setStatus();
+    stopLocalVoice();window.speechSynthesis?.cancel();generation++;token='';stash();state=null;game=null;lastMatchId='';joined=false;offline=false;lobbyEmotes={};lobbyVotes={};guideGame=null;guidePage=0;clearTimeout(reactionTimer);joinDraft={...profile};tab='join';stopMusic();render();setStatus();
   }
   function apply(next){
     if(state&&next.revision<state.revision)return;
@@ -47,14 +109,14 @@
       game={gameId:m.gameId||'fortunes',paused:!!m.paused,settings:{...m.settings},phase:m.phase,done:m.done,deadline:m.deadline+clockOffset,presentation:m.presentationScene?{scene:m.presentationScene}:null};
       // Only the main TV speaks when it is present; otherwise the host device does.
       const audible=role==='tv'||(role==='host'&&next.screenCount===0);
-      if(!audible){game.settings.sound=false;game.settings.voice=false;game.settings.music=false;}if(m.paused&&!priorMatch?.paused)window.speechSynthesis?.cancel();
+      if(!audible){game.settings.sound=false;game.settings.voice=false;game.settings.music=false;}if(m.paused&&!priorMatch?.paused){stopLocalVoice();window.speechSynthesis?.cancel();}
       if(heardMatch!==m.id){heardMatch=m.id;heardCue=m.phase==='intro'?m.cueSeq:Math.max(0,m.cueSeq-1);}
-      if(audible){for(const cue of (m.gameId==='stupidity'?m.cues.filter(c=>c.id>heardCue).slice(-1):m.cues.filter(c=>c.id>heardCue))){if(cue.kind)tone(cue.kind);if(cue.speak&&cue.text)present(cue.text,null);heardCue=cue.id;}}
+      if(audible){for(const cue of (m.gameId==='stupidity'?m.cues.filter(c=>c.id>heardCue).slice(-1):m.cues.filter(c=>c.id>heardCue))){if(cue.kind)tone(cue.kind);if(cue.speak&&cue.text)speakLocal(cue,m);heardCue=cue.id;}}
       else heardCue=m.cueSeq||heardCue;
       if(redraw||entering){if(entering)closeModal();drawMatch(m,priorMatch);}
-      syncWakeLock();syncMusic();duckMusic();setStatus();return;
+      alertTurn(m);syncWakeLock();syncMusic();duckMusic();setStatus();return;
     }
-    if(game){game=null;stopMusic();window.speechSynthesis?.cancel();syncWakeLock();document.body.classList.remove('noanimations');}
+    if(game){stopLocalVoice();game=null;stopMusic();window.speechSynthesis?.cancel();syncWakeLock();document.body.classList.remove('noanimations');}
     lastMatchId='';tab='lobby';
     if(redraw){render();clearTimeout(reactionTimer);if(Object.keys(lobbyEmotes).length)reactionTimer=setTimeout(()=>{if(tab==='lobby')renderPartyLobby();},1850);}
     setStatus();
@@ -125,6 +187,7 @@
     $('nav').innerHTML='';$('previewbar').innerHTML='';
     const soundButton=m.mainScreen&&(m.settings.sound||(m.gameId==='stupidity'&&(m.settings.music||m.settings.voice)))&&(!audioCtx||audioCtx.state!=='running')?'<button class="chip" onclick="lanSound(this)">🔊 Enable sound on this screen</button>':'';
     $('main').innerHTML=role==='tv'&&['fortunes','stupidity'].includes(m.gameId||'fortunes')?m.html+'<div class="'+(m.gameId==='stupidity'?'cos-tv-status':'survey-tv-status')+'">'+(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+soundButton+'</div>':(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+soundButton+m.html;surveyScreenLayout();surveyPageTick();
+    decorateExperience(m);
     if(m.gameId==='stupidity'){const key=m.id+':'+m.serial;if(key!==cosKey){cosKey=key;cosSelected=[];cosStarCard=null;}cosPaint();}
     if(offline)$('main').querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
     for(const d of drafts){const el=$(d.id);if(el){el.value=d.value;if(d.focused){el.focus({preventScroll:true});try{el.setSelectionRange(d.start,d.end);}catch{}}}}
@@ -172,8 +235,8 @@
     let stage=guideGame?(role==='player'?'<section class="panel"><h2>How to play</h2><p>Look at the TV · Page '+(guidePage+1)+'</p></section>':guideStage()):role==='player'?'<section class="panel waitingphone"><div class="eyebrow">LIVE · WI-FI PARTY</div><div class="rolesymbol">'+profile.avatar+'</div><h1>You’re in!</h1><p>Selected game</p><div class="currentgame" style="--game-col:'+g[5]+'"><div class="rolesymbol">'+gameSymbol(g)+'</div><h2>'+esc(g[1])+'</h2><p class="muted">Waiting for the host</p></div></section>':partyStage();
     if(tv&&!guideGame){stage=stage.replace('<div class="stage-title">','<div class="lan-join-band"><div class="stage-title">').replace('<div class="stage-voting">',joinQRCard()+'</div><div class="stage-voting">');}
     // Browser-local crown history is not shared yet. Do not show inconsistent crowns.
-    const controls=host?(guideGame?guideController():'<section class="hostdeck"><div class="eyebrow">HOST CONTROLLER</div><h2>Choose tonight’s game</h2><div class="carouselcontrols"><button class="arrowbtn" onclick="moveGame(-1)">‹</button><div class="carouselcard"><strong>'+esc(g[1])+'</strong></div><button class="arrowbtn" onclick="moveGame(1)">›</button></div><div class="actions"><button class="chip" onclick="gamePicker()">All games</button>'+(gameGuides[g[0]]?'<button class="chip" onclick="openGameGuide()">How to play</button>':'')+''+(['fortunes','stupidity'].includes(g[0])?'<button class="btn" onclick="quickMatch()" '+(state.roster.filter(p=>p.contestant&&p.online).length<(g[0]==='stupidity'?3:2)?'disabled':'')+'>Quick start →</button><button class="btn secondary" onclick="showSetup()">Game settings</button>':'')+'</div><div class="row"><span>Simulated players: '+bots+'</span><div class="actions"><button class="chip" onclick="setBotCount(-1)" '+(bots===0?'disabled':'')+'>−</button><button class="chip" onclick="setBotCount(1)" '+((bots>=7||state.roster.filter(p=>p.contestant).length>=8)?'disabled':'')+'>+</button></div></div><label class="label"><input type="checkbox" '+(hostPlays?'checked':'')+' onchange="toggleHostPlays()"> Party host also plays</label></section>'):'';
-    $('main').innerHTML=tv&&['fortunes','stupidity'].includes(g[0])?stage+'<div class="'+(g[0]==='stupidity'?'cos-tv-status':'survey-tv-status')+'">'+(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+'<button class="chip" onclick="changeDevice()">Leave TV</button></div>':(offline?'<div class="notice">Connection lost. Reconnecting automatically…</div>':'')+stage+controls+(!tv&&!guideGame?idleControls():'')+roster+'<div class="lobbyfoot"><span class="small muted">Live LAN multiplayer</span><button class="chip" onclick="lanGlory()">🏆 Glory</button><button class="chip" onclick="changeDevice()">Leave party</button></div>';surveyScreenLayout();
+    const controls=host?(guideGame?guideController():'<section class="hostdeck"><div class="eyebrow">HOST CONTROLLER</div><h2>Choose tonight’s game</h2><div class="carouselcontrols"><button class="arrowbtn" onclick="moveGame(-1)">‹</button><div class="carouselcard"><strong>'+esc(g[1])+'</strong></div><button class="arrowbtn" onclick="moveGame(1)">›</button></div><div class="actions"><button class="chip" onclick="gamePicker()">All games</button><button class="chip" onclick="lanVoiceSettings()">Presenter voice</button>'+(gameGuides[g[0]]?'<button class="chip" onclick="openGameGuide()">How to play</button>':'')+''+(['fortunes','stupidity'].includes(g[0])?'<button class="btn" onclick="quickMatch()" '+(state.roster.filter(p=>p.contestant&&p.online).length<(g[0]==='stupidity'?3:2)?'disabled':'')+'>Quick start →</button><button class="btn secondary" onclick="showSetup()">Game settings</button>':'')+'</div><div class="row"><span>Simulated players: '+bots+'</span><div class="actions"><button class="chip" onclick="setBotCount(-1)" '+(bots===0?'disabled':'')+'>−</button><button class="chip" onclick="setBotCount(1)" '+((bots>=7||state.roster.filter(p=>p.contestant).length>=8)?'disabled':'')+'>+</button></div></div><label class="label"><input type="checkbox" '+(hostPlays?'checked':'')+' onchange="toggleHostPlays()"> Party host also plays</label></section>'):'';
+    $('main').innerHTML=tv&&['fortunes','stupidity'].includes(g[0])?stage+'<div class="'+(g[0]==='stupidity'?'cos-tv-status':'survey-tv-status')+'">'+(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+'<button class="chip" onclick="changeDevice()">Leave TV</button></div>':(offline?'<div class="notice">Connection lost. Reconnecting automatically…</div>':'')+stage+controls+(!tv&&!guideGame?idleControls():'')+roster+'<div class="lobbyfoot"><span class="small muted">Live LAN multiplayer</span>'+vibrationButton()+'<button class="chip" onclick="lanGlory()">🏆 Glory</button><button class="chip" onclick="changeDevice()">Leave party</button></div>';surveyScreenLayout();
     
     if(offline)$('main').querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
     animateVotes(oldVotes);

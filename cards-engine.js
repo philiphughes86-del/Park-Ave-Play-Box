@@ -154,7 +154,14 @@ function createCardsEngine({onChange=()=>{},onResult=()=>{},fast=false,bank,now=
   if(p&&result&&!g.done){phone+=Object.hasOwn(g.swapped,p.id)?'<p>Hand ready · waiting for next round.</p>':'<h3>Refresh your hand</h3><p>Discard up to two cards, or keep your hand. Newly dealt cards are marked NEW. Replacements are always the same card type.</p><div class="cos-phone-actions"><button class="btn" id="cosSubmit" onclick="cosSubmit()">Keep hand / ready</button></div>'+handHTML(p.hand,2);}
   if(host)phone+='<div class="actions" style="margin-top:14px">'+(!g.done?'<button class="chip" onclick="cosPause()">'+(g.paused?'Resume':'Pause')+'</button><button class="btn secondary" onclick="cosAdvance()">'+(result?'Next round':g.phase==='draw'?'Reveal question':g.phase==='reveal'?'Next answer':'Close '+(g.phase==='submit'?'submissions':'voting'))+'</button>':'')+(result&&!g.done&&Object.keys(g.swapped).length<g.players.length?'<button class="chip" onclick="cosSkip()">Skip remaining exchanges</button>':'')+'<button class="chip" onclick="lanReturn()">Return to lobby</button></div>';
   if(!main&&!phone)phone='<p>Watch the TV for the shared results.</p>';if(main&&g.settings.subtitles&&g.caption&&['vote','result'].includes(g.phase))board+='<div class="cos-caption" aria-live="polite">'+esc(g.caption)+'</div>';
-  return {gameId:'stupidity',id:g.id,phase:g.phase,slotTypes:g.slotTypes.slice(),starsRemaining:p?p.stars:0,serial:g.serial,round:g.round,finaleIndex:-1,deadline:g.deadline,paused:g.paused,html:title+board+phone+'</section>',playerIndex:g.players.findIndex(x=>x.id===m.id),mainScreen:main,cueSeq:g.cueSeq,cues:main?g.cues.slice():[],settings:{...g.settings},done:g.done};
+  let action=null;
+  if(p&&!g.done&&!g.paused&&!p.bot){
+    if(g.phase==='submit'&&!submissionReady(ids))action='Choose your cards';
+    else if(g.phase==='vote'&&!Object.hasOwn(g.votes,p.id))action='Your vote';
+    else if(result&&!Object.hasOwn(g.swapped,p.id))action='Refresh your hand';
+  }
+  const actionWindow=action?g.id+':'+g.serial+':'+g.round+':'+action:null;
+  return {action,actionWindow,waitingForHost:!!(g.paused||g.done),gameId:'stupidity',id:g.id,phase:g.phase,slotTypes:g.slotTypes.slice(),starsRemaining:p?p.stars:0,serial:g.serial,round:g.round,finaleIndex:-1,deadline:g.deadline,paused:g.paused,html:title+board+phone+'</section>',playerIndex:g.players.findIndex(x=>x.id===m.id),mainScreen:main,cueSeq:g.cueSeq,cues:main?g.cues.slice():[],settings:{...g.settings},done:g.done};
  }
  return {start,command,view,active:()=>!!g,stop:()=>{disarm();g=null},tick,testState:()=>g};
 }
