@@ -1,4 +1,4 @@
-# Park Ave Play Box — Game Build Standard v1.2
+# Park Ave Play Box — Game Build Standard v1.3
 
 **Purpose:** Every game has its own identity and mechanics, but feels like a natural part of one family games night. This is the mandatory design, implementation and sign-off checklist for new games and the retrospective review standard for existing games. Use UK English and family-friendly content.
 
@@ -60,6 +60,16 @@ Every content-driven game must explicitly define two separate content inventorie
 
 Choose a suitable full-content size based on expected consumption and replay frequency (rather than forcing one count on all genres). For Survey Says!, the initial target is at least 100 main questions and 100 Big Money questions across packs, with the six main/five Big Money fixtures retained for testing. A standard 5-round game with a five-question finale consumes five of each; an extended game consumes seven main questions (eight with optional duel). A specialist seasonal pack may be smaller; disclose its shorter repeat-free lifespan. Record how many questions a match can consume even when abandoned. Use a persisted non-repeat rotation where practical. If a game has no authored consumable content, mark this section not applicable with reason.
 
+## 2C. Shared multiplayer experience contract — mandatory for every applicable game
+
+- **Player/team identity:** use the same authoritative assigned team or individual-player colour on the TV, phone controller, scoreboards and results; make the local identity and team visibly clear. Use consistent accents on relevant buttons and turn states without overriding semantic success/error colours; never rely on colour alone. Do not reveal secret teams, roles or hidden information.
+- **Keep screen awake:** expose a per-device, clearly labelled keep-awake/battery-saving setting, defaulting to on during active play where supported. Save that device's preference; release the wake lock when disabled or no longer needed and reacquire it when the page becomes visible if appropriate. Show when the browser cannot provide it (ordinary HTTP LAN phone URLs may be unsupported; secure context/browser permissions may be needed). Turning the setting off must not voluntarily leave the room or clear the player's identity. Device sleep may suspend network activity; reconnect and restore the same player/team/current permitted controls on wake without duplicate players or actions. Do not promise uninterrupted sockets while the OS sleeps or use deceptive media workarounds.
+- **Full screen:** provide an explicit TV full-screen/exit-full-screen control (with keyboard/browser fallback, e.g. F11); optionally expose a compact phone full-screen control where supported. Keep controls accessible and unobtrusive, honour browser/user gesture requirements, and preserve safe areas and responsive layout on entering/exiting full screen.
+- **Shared stage status:** where host input is required to progress, TV shows a discreet, legible waiting-for-host status (prefer top right inside the safe inset) until the authoritative phase changes. Host sees the matching actionable control; other devices show appropriate waiting states. Never imply players can act if waiting for the host.
+- **TV visual life:** give the shared stage a subtle, game-themed ambient animation (e.g. slow particles, swirls, soft light drift) where appropriate. It sits behind content, is not an input target, does not imply gameplay state, respects reduced motion and animation settings, and must not cause clipping, layout shifts or distracting movement. Foreground reveal animation remains game-specific.
+- **Presenter quality:** when narration is used, choose a natural, intelligible UK-English voice suited to the game's character. Provide a voice preview and independent speech/music/effects settings. Prefer optional local neural TTS for private household use; cache reusable lines where practical and retain a browser-voice or subtitle-only fallback. Fixed cues and live names/answers must be handled without revealing private inputs. Narration completion or a bounded fallback controls transitions; no stuck game if audio fails. Any cloud TTS is opt-in, with cost, data and connectivity implications explained before enabling; no secrets or private production questions transmitted by default. Verify audio on the designated TV/host output, not duplicate playback on every phone.
+- **Solo physical testing:** authorised host can add/remove clearly labelled simulated players in development/test lobbies before launch, within the game's player limits, while real phones retain their own player controls. Test mixed human/bot play; bots and developer shortcuts are not silently enabled in a family-facing release.
+
 ## 3. Integrate with shared Play Box systems
 
 - [ ] Register the game in its category/library and lobby; display its logo, slogan, colour and available settings.
@@ -86,12 +96,24 @@ Run simulations and targeted edge-case tests before requesting approval. Record 
 - [ ] Production content reviewed for correctness, variety, family suitability and accepted alternatives; test fixtures remain separate. Pass the content size and replayability contract in section 2B where applicable. Keep unseen questions/answers private for contestants.
 - [ ] Remove or disable development/admin shortcuts and simulated controls in the family-facing release; test builds remain available separately.
 
+### Physical multiplayer acceptance — required before release
+
+Record the exact LAN build, TV/host configuration and actual phone/browser devices used. Do not equate CI, headless browsers or bots with real-device sign-off. Use explicit Passed / Failed / Not yet tested / Not applicable (reason) outcomes; unchecked items are not automatically failures. Test PC/TV plus a real phone as a minimum, then multiple independent human phones and the supported player-count range where practical. Simulated players supplement but do not replace physical testing. Check, as applicable:
+
+- Connection and QR/manual joining; unique identities and correct player/team colours across TV and phones; host game selection, votes, emotes, How to Play and bot controls.
+- Correct individual actions, first valid buzzer arrival, answer input, touch/keyboard, timers, bots, team-specific/secret views, host-only actions, host-wait label, scores and complete game/finale.
+- TV no-scroll layout, fullscreen entry/exit, phone portrait layout, ambient/foreground motion and reduced motion, real presenter voice quality, subtitle synchronisation, music/effects and audio fallback.
+- Device-level keep-awake toggle and unsupported-browser feedback; refresh, short Wi-Fi interruption, screen lock/wake and restoration of same identity/team/phase; no duplicate actions or awards.
+- Complete match, return to lobby, shared stats, previous-winner crowns, replay and persistence across server restart.
+
+Keep shared platform issues separate from game-specific feedback and assign ownership; do not approve a title as release ready while relevant checks remain unverified or failed.
+
 ### Status gates
 
 1. **Concept agreed** — identity, rules, scoring, settings and role design agreed.
 2. **Playable prototype** — core loop and outcomes work in local simulation; iterate with Phil.
 3. **Feature complete** — mechanics, presentation, How to Play, shared integration and gameplay sign-off complete; freeze features unless a genuine issue is found. Record any pending platform/release work explicitly.
-4. **Release ready** — production content, scenario and commentary audit, real multi-device testing, regression and private deployment complete, development controls excluded; user approval recorded.
+4. **Release ready** — production content, scenario and commentary audit, physical multiplayer acceptance (above), regression and private deployment complete, development controls excluded; user approval recorded.
 
 Feature completeness is not the same as release readiness. If a shared platform capability is not yet available, mark it as pending rather than claiming it is complete. Not-applicable items must have a reason. A new game a day is an aspiration for playable prototypes, not a requirement to rush sign-off.
 
@@ -103,10 +125,11 @@ Feature completeness is not the same as release readiness. If a shared platform 
 - Defaults / game settings:
 - Scoring / fictional cash / prizes / shared reward policy:
 - Presenter / voice / subtitles / audio cues / theme:
-- TV and phone screen states / layout matrix / no-scroll and clipping evidence:
+- TV and phone screen states / layout matrix / no-scroll and clipping evidence / team and player colour mapping / fullscreen and ambient motion:
+- Shared experience: keep-awake and battery-saving behaviour / waiting-for-host / presenter quality and fallback:
 - How to Play steps:
 - Lobby integration / crowns / special markers / stats / avatar interactions:
-- Test plan / simulation evidence / physical-device evidence:
+- Test plan / simulation evidence / physical-device evidence (build, devices, passed/failed/not yet tested/not applicable, shared vs game-specific issues):
 - Demo and full content counts by pack / consumption per match / repeat-free match capacity / validation / privacy:
 - Content readiness / multiplayer readiness / release restrictions:
 - Status / version / approved decisions / remaining issues / approval date:
