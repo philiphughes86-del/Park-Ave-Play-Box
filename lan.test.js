@@ -258,3 +258,23 @@ test('completed local history is restored on server restart and Glory totals are
     }finally{restarted.close();}
   }finally{room.close();fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('Survey private pack draws do not repeat or expose unrevealed content',()=>{
+  const {createSurveyDeck}=require('./survey-content');
+  const make=(kind,n)=>Array.from({length:n},(_,i)=>({id:kind+i,q:'PRIVATE_SYNTHETIC_'+kind+'_'+i,a:[['Token A',40,''],['Token B',25,''],['Token C',15,''],['Token D',12,''],['Token E',8,'']]}));
+  const packs=[{id:'test-pack',label:'Synthetic pack',main:make('main',20),finale:make('finale',20)}];
+  const deck=createSurveyDeck(packs);
+  const one=deck.prepare('test-pack',5),twoQuestions=new Set(one.main.map(q=>q.q));one.commit();
+  const two=deck.prepare('test-pack',5);assert.equal(two.main.length,5);assert.ok(two.main.every(q=>!twoQuestions.has(q.q)));two.commit();
+  const noFinale=deck.prepare('test-pack',3,false);assert.equal(noFinale.finale.length,0);assert.equal(deck.prepare('demo',3),null);
+  const room=createRoom(Date.now,{fast:true,privatePacks:packs});
+  try{
+    const host=room.join({role:'host',name:'Pack host'}),tv=room.join({role:'tv',name:'Pack TV'});
+    room.action(host.token,{type:'bots',value:1});
+    const snap=room.action(host.token,{type:'matchStart',value:{pack:'test-pack',length:'quick',pacing:false,sound:false,voice:false}});
+    assert.equal(room.testState().questions.length,3);assert.equal(room.testState().selectedFinaleQuestions.length,5);
+    assert.ok(room.testState().questions.every(q=>q.q.startsWith('PRIVATE_SYNTHETIC_')));
+    assert.ok(!JSON.stringify(snap).includes('PRIVATE_SYNTHETIC_'));assert.ok(!JSON.stringify(room.state(tv.token)).includes('Token A'));
+    assert.equal(snap.surveyPacks.find(x=>x.id==='test-pack').main,20);
+  }finally{room.close();}
+});
