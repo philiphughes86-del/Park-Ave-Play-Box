@@ -1,6 +1,6 @@
 # Park Ave Play Box — LAN multiplayer test build
 
-Updated Survey Says! v0.21.0 preview, with a shared Survey Says! server and independent TV, host and player devices. Use the LAN branch for independent-device testing; GitHub Pages is the separate offline simulation.
+Updated Survey Says! v0.21.1 preview, with a shared Survey Says! server and independent TV, host and player devices. Use the LAN branch for independent-device testing; GitHub Pages is the separate offline simulation.
 
 ## Quick start on a Windows PC
 
@@ -8,7 +8,7 @@ Updated Survey Says! v0.21.0 preview, with a shared Survey Says! server and inde
 2. Download the **multiplayer-lan** branch as a ZIP: https://github.com/philiphughes86-del/Park-Ave-Play-Box/archive/refs/heads/multiplayer-lan.zip . Extract the folder.
 3. Double-click **Start Play Box.bat**. Alternatively open a terminal in the folder and run `node server.js`. No npm install or external packages are required to play.
 4. In a browser on the PC, open **http://localhost:8080**.
-5. On your phone, connect to the same home Wi-Fi and open the LAN URL printed in the server window (e.g. http://192.168.1.25:8080 — use your own printed address).
+5. On your phone, connect to the same home Wi-Fi and scan the QR code displayed in the TV lobby with your camera. Alternatively, open the printed LAN URL. If the PC has several local network adapters, use Other network on the TV to switch the QR address or enter the correct printed address manually. The QR is generated locally, contains only the LAN address, and disappears during play and How to Play.
 
 If Windows Firewall asks, allow Node.js on private networks only. Guest Wi-Fi, AP isolation, VPNs and public-network firewall profiles can block local connections. Keep the terminal running. Ctrl+C stops the server. Do not port-forward or expose the preview to the internet.
 
@@ -31,7 +31,7 @@ To use the PC as a **display-only TV**, choose TV display there instead. On the 
 
 The lobby supports up to eight contestants (including the host if they play), plus a non-playing party host and up to three TVs. Bots occupy contestant slots. TV devices cannot submit answers or change game state.
 
-## Survey Says! v0.21.0 physical test (PC as TV, phone as host/contestant)
+## Survey Says! v0.21.1 physical test (PC as TV, phone as host/contestant)
 
 - Download a fresh LAN ZIP, extract to a new folder, and start the BAT file. Preserve any existing local history file if desired. Keep the PC and phone on the same home Wi-Fi.
 - PC: open localhost:8080, choose TV display, join, use F11 full screen at the normal 2560×1440 resolution. Enable sound on the TV if prompted. Phone: open printed LAN URL, select Party host, leave host also plays checked, add three bots for four contestants (or one bot for quick 1 vs 1).

@@ -6,6 +6,7 @@ const os = require('node:os');
 const {randomBytes} = require('node:crypto');
 const {createEngine}=require('./survey-engine');
 const {loadSurveyPacks,createSurveyDeck}=require('./survey-content');
+const {joinOptions}=require('./lan-qr');
 const {createCardsEngine,summarizeCards}=require('./cards-engine');
 const avatars = ['🦊','🐼','🦁','🐸','🐱','🐵','🐨','🐙','🐶','🐧','🦉','🐯','🐻','🐰','🦄','🐲','🐝','🐹','🦝','🦦','🦖','🐥','🐮','🐷'];
 const emotes = new Set(['👏','😂','❤️','🔥','🙌','😮','🎉','👍','👎','jump','wave','dance','cheer','laugh','shock','bow','spin']);
@@ -128,7 +129,7 @@ function createServer(room=createRoom()){
         let html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
         // Live clients need renderers, not the server's answer banks.
         html=html.replace(/const seed=\[[^\n]*\];/,'const seed=[];').replace(/const finaleBank=\[[\s\S]*?\n\];/,'const finaleBank=[];');
-        html=html.replace('<script src="cards-engine.js"></script><script src="cards-browser.js"></script>','').replace('</body>','<script src="/lan-client.js"></script></body>');
+        html=html.replace('<script src="cards-engine.js"></script><script src="cards-browser.js"></script>','').replace('</body>','<script>window.lanJoinOptions='+JSON.stringify(joinOptions(req.socket.localPort,req.socket.localAddress,os.networkInterfaces()))+';</script><script src="/lan-client.js"></script></body>');
         res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(html);
       }
       if(route==='/lan-client.js'){

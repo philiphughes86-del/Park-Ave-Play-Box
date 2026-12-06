@@ -278,3 +278,17 @@ test('Survey private pack draws do not repeat or expose unrevealed content',()=>
     assert.equal(snap.surveyPacks.find(x=>x.id==='test-pack').main,20);
   }finally{room.close();}
 });
+
+test('LAN join QR matches independent reference matrices and prefers the home network',()=>{
+  const {qrMatrix,joinOptions}=require('./lan-qr'),{createHash}=require('node:crypto');
+  const hash=url=>createHash('sha256').update(qrMatrix(url).flat().map(Number).join('')).digest('hex');
+  assert.equal(hash('http://192.168.1.25:8080'),'d99a22b1b1d32f4a634b28c6a189f8b47a7cb9760344d6d1190a4694e56e5190');
+  assert.equal(hash('http://192.168.100.100:65535'),'55a81420d8d61176d2031a6bddce79120a096b3ec0b5565136ddcb5f50fa4326');
+  const nic=(address,internal=false)=>({family:'IPv4',address,internal});
+  const networks={loopback:[nic('127.0.0.1',true)],'vEthernet (WSL)':[nic('172.20.1.2')],'Wi-Fi':[nic('192.168.1.25')],Ethernet:[nic('10.0.0.5')],Other:[nic('8.8.8.8')]};
+  const opts=joinOptions(8080,'127.0.0.1',networks);
+  assert.equal(opts[0].url,'http://192.168.1.25:8080');
+  assert.equal(opts.length,3);assert.ok(opts[0].image.startsWith('data:image/svg+xml,'));
+  assert.equal(joinOptions(8080,'::ffff:10.0.0.5',networks)[0].url,'http://10.0.0.5:8080');
+  assert.deepEqual(joinOptions(8080,'127.0.0.1',{lo:networks.loopback}),[]);
+});
