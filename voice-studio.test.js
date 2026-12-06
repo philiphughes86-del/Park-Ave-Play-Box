@@ -109,3 +109,15 @@ test('voice banks build only chosen game, persist, and lock fallback selection',
  studio.assignGame({game:'fortunes',primary:'bf_emma',secondary:null});assert.equal(b.status('fortunes').ready,0);b.close();fresh.close();
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('match question preparation counts ready clips without exposing question text',async()=>{
+ const {createBank}=require('./voice-bank');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-prep-'));try{
+ const s=createStudio(dir);s.assignGame({game:'fortunes',primary:'bm_george',secondary:null});
+ const w=Buffer.alloc(244);w.write('RIFF');w.writeUInt32LE(236,4);w.write('WAVEfmt ',8);w.writeUInt32LE(16,16);w.writeUInt16LE(1,20);w.writeUInt16LE(1,22);w.writeUInt32LE(1000,24);w.writeUInt32LE(2000,28);w.writeUInt16LE(2,32);w.writeUInt16LE(16,34);w.write('data',36);w.writeUInt32LE(200,40);
+ const b=createBank(s,{available:true,exact:async()=>w});b.prepareMatch('fortunes',['Private test question?','Private test question?']);
+ for(let i=0;i<100&&b.preparation().active;i++)await new Promise(r=>setTimeout(r,5));
+ assert.deepEqual(b.preparation(),{game:'fortunes',total:1,ready:1,failed:0,active:false});
+ assert.equal(b.choose('fortunes','Private test question?').bank,true);b.close();
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});

@@ -147,11 +147,12 @@ test('Voice Studio import conversion and remove duplicate in actual browser',asy
  // Test PCM conversion and valid WAV upload without a live AI runtime.
  const wav=Buffer.from(await page.evaluate(async()=>{const audio=new AudioBuffer({length:2400,sampleRate:24000,numberOfChannels:2});audio.getChannelData(0).fill(.5);audio.getChannelData(1).fill(.25);return [...new Uint8Array(await toMonoWav(audio).arrayBuffer())];}));
  assert.equal(wav.toString('ascii',0,4),'RIFF');assert.equal(wav.readUInt16LE(22),1);assert.equal(wav.readUInt32LE(24),24000);assert.equal(wav.readInt16LE(44),12288);
- for(let i=0;i<2;i++){await page.locator('#name').fill('Jerry');await page.locator('#clip').setInputFiles({name:'sample.wav',mimeType:'audio/wav',buffer:wav});await page.locator('#permitted').check();await page.locator('#add').click();await page.waitForFunction(n=>document.querySelectorAll('.voice-row').length===n,i+1);}
- await page.locator('.voice-row').filter({hasText:'copy 2'}).getByRole('button',{name:'Remove'}).click();
- await page.waitForFunction(()=>document.querySelectorAll('.voice-row').length===1);
+ for(let i=0;i<2;i++){await page.locator('#name').fill('Jerry');await page.locator('#clip').setInputFiles({name:'sample.wav',mimeType:'audio/wav',buffer:wav});await page.locator('#permitted').check();await page.locator('#add').click();await page.waitForFunction(n=>document.querySelectorAll('#savedVoices .voice-row').length===n&&!document.getElementById('add').disabled,i+1);}
+ await page.locator('#savedVoices .voice-row').filter({hasText:'copy 2'}).getByRole('button',{name:'Remove'}).click();
+ await page.waitForFunction(()=>document.querySelectorAll('#savedVoices .voice-row').length===1);
  assert.match(await page.locator('#manageStatus').textContent(),/Removed Jerry/);
  assert.equal(studio.info().profiles.length,1);
- await page.reload();await page.locator('.voice-row').waitFor();assert.equal(await page.locator('.voice-row').count(),1);
+ await page.reload();await page.locator('#savedVoices .voice-row').waitFor();assert.equal(await page.locator('#savedVoices .voice-row').count(),1);
+ await page.locator('#primary').selectOption('bm_george');await page.locator('#secondary').selectOption('bf_emma');await page.locator('#saveGameVoices').click();await page.waitForFunction(()=>!document.getElementById('buildBank').disabled);assert.equal(studio.assignment('fortunes').secondary,'bf_emma');assert.ok(await page.locator('#bankLines .voice-row').filter({hasText:'cohost-intro'}).count());
  assert.deepEqual(errors,[]);
 });
