@@ -74,7 +74,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
       if(m.role!=='host')fail('Only the party host can start.',403);
       if(!['fortunes','stupidity'].includes(selectedGame))fail('Choose a playable game first.');
       if(engine.active())fail('A match is already running.',409);
-      if(selectedGame==='fortunes'){const config=value&&typeof value==='object'?value:{},count=(config.length==='quick'?3:config.length==='extended'?7:5)+(config.duel===true?1:0);const draw=surveyDeck.prepare(config.pack||'demo',count);survey.start(roster(),config,draw);surveyMode=draw?'full':'demo';if(draw)try{draw.commit()}catch(e){console.error('Private content usage save failed',e.message);}}else engine.start(roster(),value||{});guidePage=null;touch();return snapshot(m);
+      if(selectedGame==='fortunes'){const config=value&&typeof value==='object'?value:{},count=(config.length==='quick'?3:config.length==='extended'?7:5)+(config.duel===true?1:0);const draw=surveyDeck.prepare(config.pack||'demo',count,config.finale!==false);survey.start(roster(),config,draw);surveyMode=draw?'full':'demo';if(draw)try{draw.commit()}catch(e){console.error('Private content usage save failed',e.message);}}else engine.start(roster(),value||{});guidePage=null;touch();return snapshot(m);
     }
     if(type==='matchCommand'){if(['lock','retract'].includes(value?.type)&&value.revision!==revision)fail('The suggestion list changed. Please choose again.',409);engine.command(m,value||{});touch();return snapshot(m);}
     if(engine.active())fail('Wait for the match to end.',409);
