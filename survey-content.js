@@ -32,7 +32,7 @@ function createSurveyDeck(packs,usageFile=null){
  const all=packs||[];let used={main:[],finale:[]};
  if(usageFile&&fs.existsSync(usageFile)){try{let old=JSON.parse(fs.readFileSync(usageFile,'utf8'));for(const k of ['main','finale'])if(Array.isArray(old[k]))used[k]=old[k].filter(x=>typeof x==='string');}catch{}}
  const summary=()=>[{id:'demo',label:'Demo · repeatable test questions',main:6,finale:5},...all.map(p=>({id:p.id,label:p.label,main:p.main.length,finale:p.finale.length})),...(all.length>1?[{id:'mixed',label:'Mixed · all private packs',main:all.reduce((n,p)=>n+p.main.length,0),finale:all.reduce((n,p)=>n+p.finale.length,0)}]:[])];
- function prepare(id,count){
+ function prepare(id,count,includeFinale=true){
   if(!id||id==='demo')return null;
   const chosen=id==='mixed'?all:all.filter(p=>p.id===id);
   if(!chosen.length)throw Object.assign(Error('That private content pack is unavailable.'),{status:400});
@@ -42,12 +42,12 @@ function createSurveyDeck(packs,usageFile=null){
    if(pool.length<n)throw Error('Not enough private questions');
    while(selected.length<n){
     let available=pool.filter(q=>!taken.has(q.id)&&!selected.some(x=>x.id===q.id));
-    if(!available.length){const scope=new Set(pool.map(q=>q.id));next[kind]=next[kind].filter(x=>!scope.has(x));taken=new Set(next[kind]);available=pool.filter(q=>!selected.some(x=>x.id===q.id));}
+    if(!available.length){const scope=new Set(pool.map(q=>q.id));next[kind]=next[kind].filter(x=>!scope.has(x)).concat(selected.map(q=>q.id));taken=new Set(next[kind]);available=pool.filter(q=>!selected.some(x=>x.id===q.id));}
     let q=available[Math.floor(Math.random()*available.length)];selected.push(q);taken.add(q.id);next[kind].push(q.id);
    }
    return selected.map(q=>({q:q.q,a:q.a.map(a=>a.slice())}));
   }
-  const main=pick('main',count),finale=pick('finale',5);
+  const main=pick('main',count),finale=includeFinale?pick('finale',5):[];
   return {main,finale,commit(){used=next;if(usageFile){fs.writeFileSync(usageFile+'.tmp',JSON.stringify(used));fs.renameSync(usageFile+'.tmp',usageFile);}}};
  }
  return {summary,prepare};
