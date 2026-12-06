@@ -41,24 +41,37 @@ function createStudio(root=__dirname){
  function info(){return {profiles:data.profiles.slice(),gameshow:data.gameshow,installed:installed()};}
  return {folder,python,cache,installed,add,assign,profile,choices,info,catalog:()=>[...voices,...data.profiles],wavPath:id=>profile(id)?path.join(folder,id+'.wav'):null};
 }
-function createVoiceStack(studio=createStudio(),{kokoro=createVoiceEngine(),liveWait=1000}={}){
- let child=null,job=null,sequence=0,closed=false;const cache=new Map();
- function finish(err,buf){if(!job)return;const j=job;job=null;clearTimeout(j.timer);if(err)j.reject(err);else{cache.set(j.key,buf);while(cache.size>64)cache.delete(cache.keys().next().value);j.resolve(buf);}}
+function createVoiceStack(studio=createStudio(),{kokoro=createVoiceEngine(),liveWait=1000,spawnWorker=spawn,previewTimeout=300000}={}){
+ let child=null,job=null,sequence=0,closed=false,ready=false,device=null;const cache=new Map();
+ let stage='idle',startedAt=null,endedAt=null,stageAt=null,lastError=null;
+ function mark(next){stage=next;stageAt=Date.now();}
+ function progress(){return {stage,device,ready,active:!!job,startedAt,endedAt,stageAt,timeoutMs:previewTimeout,error:lastError};}
+ function finish(err,buf){if(!job)return;const j=job;job=null;clearTimeout(j.timer);endedAt=Date.now();lastError=err?err.message:null;mark(err?'error':'complete');if(err)j.reject(err);else{cache.set(j.key,buf);while(cache.size>64)cache.delete(cache.keys().next().value);j.resolve(buf);}}
  function start(){
   if(child||closed||!studio.installed())return;
-  const p=spawn(studio.python,['-u',path.join(__dirname,'chatterbox-worker.py')],{cwd:__dirname,windowsHide:true,env:{...process.env,HF_HOME:studio.cache,HF_HUB_OFFLINE:'1',TRANSFORMERS_OFFLINE:'1'},stdio:['pipe','pipe','pipe']});child=p;
+  ready=false;device=null;const p=spawnWorker(studio.python,['-u',path.join(__dirname,'chatterbox-worker.py')],{cwd:__dirname,windowsHide:true,env:{...process.env,HF_HOME:studio.cache,HF_HUB_OFFLINE:'1',TRANSFORMERS_OFFLINE:'1'},stdio:['pipe','pipe','pipe']});child=p;
   p.stderr.on('data',()=>{});p.stdin.on('error',()=>{if(child===p)finish(Error('Worker pipe failed'));});
-  readline.createInterface({input:p.stdout}).on('line',line=>{if(child!==p)return;let r;try{r=JSON.parse(line);}catch{return;}if(!job||r.id!==job.id)return;
+  readline.createInterface({input:p.stdout}).on('line',line=>{if(child!==p)return;let r;try{r=JSON.parse(line);}catch{return;}
+   if(r.event==='progress'){
+    if(['cpu','cuda'].includes(r.device))device=r.device;
+    if(r.stage==='ready'){ready=true;if(job)mark('preparing');return;}
+    if(!job)return;
+    if(['starting','loading'].includes(r.stage)&&r.id==null&&!ready){mark(r.stage);return;}
+    if(r.id===job.id&&['preparing','generating','encoding'].includes(r.stage))mark(r.stage);
+    return;
+   }
+   if(!job||r.id!==job.id)return;
    if(!r.wav){finish(Error(r.error||'Generation failed'));return;}const wav=Buffer.from(r.wav,'base64');if(wav.length<44||wav.length>MAX||wav.toString('ascii',0,4)!=='RIFF'){finish(Error('Invalid generated WAV'));return;}finish(null,wav);
   });
-  const ended=()=>{if(child===p){child=null;finish(Error('Chatterbox worker stopped'));}};p.on('exit',ended);p.on('error',ended);
+  const ended=()=>{if(child===p){child=null;ready=false;finish(Error('Chatterbox worker stopped'));}};p.on('exit',ended);p.on('error',ended);
  }
  function preview(text,id){
   if(closed||!studio.installed()||!studio.profile(id)||typeof text!=='string'||!text.trim()||text.length>1000)return Promise.reject(Error('Install Chatterbox and import an authorised WAV first.'));
   const key=id+':'+text;if(cache.has(key))return Promise.resolve(cache.get(key));if(job)return job.key===key?job.promise:Promise.reject(Error('Chatterbox is busy; try again.'));
+  startedAt=Date.now();endedAt=null;lastError=null;mark(ready?'preparing':'starting');
   start();if(!child)return Promise.reject(Error('Chatterbox unavailable.'));
   let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});const idNum=++sequence;
-  const timer=setTimeout(()=>{finish(Error('Generation timed out'));const old=child;child=null;old?.kill();},120000);
+  const timer=setTimeout(()=>{finish(Error('Generation timed out. Try a shorter script.'));const old=child;child=null;ready=false;old?.kill();},previewTimeout);
   job={id:idNum,key,promise,resolve,reject,timer};child.stdin.write(JSON.stringify({id:idNum,text,reference:studio.wavPath(id)})+'\n');return promise;
  }
  async function synthesize(text,id,fallback=defaultVoices.default){
@@ -68,6 +81,6 @@ function createVoiceStack(studio=createStudio(),{kokoro=createVoiceEngine(),live
   catch{return kokoro.synthesize(text,fallback);}
   finally{clearTimeout(timer);}
  }
- return {get available(){return kokoro.available||studio.installed();},preview,synthesize,close(){closed=true;finish(Error('Voice stack closed'));const old=child;child=null;old?.kill();kokoro.close();cache.clear();}};
+ return {get available(){return kokoro.available||studio.installed();},preview,progress,synthesize,close(){closed=true;finish(Error('Voice stack closed'));const old=child;child=null;old?.kill();kokoro.close();cache.clear();}};
 }
 module.exports={createStudio,createVoiceStack,localAdmin};

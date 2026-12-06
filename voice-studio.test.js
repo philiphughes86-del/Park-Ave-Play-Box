@@ -25,6 +25,33 @@ test('studio endpoint rejects foreign origin, never serves private directory',as
  await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>{server.closeAllConnections();return new Promise(r=>server.close(()=>{fs.rmSync(dir,{recursive:true,force:true});r();}));});
  const base='http://127.0.0.1:'+server.address().port;
  assert.equal((await fetch(base+'/admin/voices/state')).status,200);
+ assert.equal((await fetch(base+'/admin/voices/progress')).status,200);
+ assert.equal((await fetch(base+'/admin/voices/progress',{headers:{Origin:'https://example.com'}})).status,403);
  assert.equal((await fetch(base+'/admin/voices/state',{headers:{Origin:'https://example.com'}})).status,403);
  assert.equal((await fetch(base+'/private-voices/profiles.json')).status,404);
+});
+
+test('voice preview reports real worker stages, hardware and completion',async()=>{
+ const {EventEmitter}=require('node:events'),{PassThrough}=require('node:stream');
+ const child=new EventEmitter();child.stdout=new PassThrough();child.stderr=new PassThrough();child.stdin=new PassThrough();child.kill=()=>{};
+ const studio={installed:()=>true,profile:()=>({id:'cb_test'}),python:'fake',cache:'fake',wavPath:()=>'/fake.wav'};
+ const stack=createVoiceStack(studio,{kokoro:{available:true,close(){}},spawnWorker:()=>child,previewTimeout:1000});
+ const emit=r=>child.stdout.write(JSON.stringify(r)+'\n');
+ const p=stack.preview('hello','cb_test');
+ try{
+ assert.equal(stack.progress().stage,'starting');assert.equal(stack.progress().active,true);
+ emit({event:'progress',stage:'loading',device:'cpu'});assert.equal(stack.progress().stage,'loading');assert.equal(stack.progress().device,'cpu');
+ emit({event:'progress',stage:'ready',device:'cpu'});assert.equal(stack.progress().ready,true);
+ emit({event:'progress',stage:'generating',id:99});assert.equal(stack.progress().stage,'preparing');
+ emit({event:'progress',stage:'generating',id:1});assert.equal(stack.progress().stage,'generating');
+ emit({event:'progress',stage:'encoding',id:1});assert.equal(stack.progress().stage,'encoding');
+ const wav=Buffer.alloc(44);wav.write('RIFF');emit({id:1,wav:wav.toString('base64')});
+ assert.deepEqual(await p,wav);assert.equal(stack.progress().stage,'complete');assert.equal(stack.progress().active,false);
+ }finally{stack.close();}
+});
+test('preview timeout reports failure and resets worker',async()=>{
+ const {EventEmitter}=require('node:events'),{PassThrough}=require('node:stream');
+ const child=new EventEmitter();child.stdout=new PassThrough();child.stderr=new PassThrough();child.stdin=new PassThrough();let killed=false;child.kill=()=>{killed=true;};
+ const stack=createVoiceStack({installed:()=>true,profile:()=>({}),python:'fake',cache:'fake',wavPath:()=>'/fake.wav'},{kokoro:{available:true,close(){}},spawnWorker:()=>child,previewTimeout:10});
+ try{await assert.rejects(stack.preview('hello','cb_test'),/timed out/);assert.equal(stack.progress().stage,'error');assert.equal(stack.progress().active,false);assert.equal(killed,true);}finally{stack.close();}
 });

@@ -7,12 +7,21 @@ import contextlib
 import time
 
 out = sys.stdout
+setup = '--setup' in sys.argv
+
+def report(stage, job_id=None, device=None):
+    if not setup:
+        print(json.dumps({'event': 'progress', 'stage': stage, 'id': job_id, 'device': device}), file=out, flush=True)
+
+report('starting')
 with contextlib.redirect_stdout(sys.stderr):
     import torch
     import torchaudio
     from chatterbox.tts_turbo import ChatterboxTurboTTS
     device = "cuda" if torch.cuda.is_available() else "cpu"
+    report('loading', device=device)
     model = ChatterboxTurboTTS.from_pretrained(device=device)
+report('ready', device=device)
 
 if "--setup" in sys.argv:
     print("Chatterbox model loaded on " + device, file=out, flush=True)
@@ -22,8 +31,11 @@ for line in sys.stdin:
     job = {}
     try:
         job = json.loads(line)
+        report('preparing', job['id'], device)
         with contextlib.redirect_stdout(sys.stderr):
+            report('generating', job['id'], device)
             wav = model.generate(job["text"], audio_prompt_path=job["reference"])
+            report('encoding', job['id'], device)
             buf = io.BytesIO()
             torchaudio.save(buf, wav.detach().cpu(), model.sr, format="wav", encoding="PCM_S", bits_per_sample=16)
         result = {"id": job["id"], "wav": base64.b64encode(buf.getvalue()).decode("ascii")}
