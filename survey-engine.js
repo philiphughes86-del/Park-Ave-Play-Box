@@ -7,7 +7,7 @@ const path=require('node:path');
 const {randomBytes}=require('node:crypto');
 const dialogue=require('./dialogue/fortunes');
 const source=fs.readFileSync(path.join(__dirname,'index.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1].replace(/render\(\);\s*$/,'');
-function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=()=>{},prepareMatchVoice=()=>{},chooseVoice=()=>null,voiceAssignment=()=>({explicit:false}),prepareNames=null,nameProgress=()=>null,cancelNames=()=>{}}={}){
+function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=()=>{},prepareMatchVoice=()=>{},chooseVoice=()=>null,voiceAssignment=()=>({explicit:false}),prepareNames=null,nameProgress=()=>null,cancelNames=()=>{},autoStart=!fast}={}){
   const elements=new Map(), noop=()=>{};
   const node=()=>({innerHTML:'',textContent:'',value:'',hidden:false,dataset:{},classList:{toggle:noop,remove:noop,add:noop},addEventListener:noop,querySelectorAll:()=>[]});
   const document={getElementById:id=>{if(!elements.has(id))elements.set(id,node());return elements.get(id);},querySelectorAll:()=>[],addEventListener:noop,body:node(),visibilityState:'visible'};
@@ -16,7 +16,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
   function cancel(id){clearTimeout(id);timers.delete(id);}
   const context=vm.createContext({document,window:{scrollTo:noop},localStorage:{getItem:()=>null,setItem:noop},setTimeout:later,clearTimeout:cancel,console});
   vm.runInContext(source,context,{filename:'survey-original.js'});
-  context.surveyScript=dialogue;context.prepareNames=prepareNames;context.nameProgress=nameProgress;context.cancelNames=cancelNames;context.fastPreparation=fast;
+  context.surveyScript=dialogue;context.prepareNames=prepareNames;context.nameProgress=nameProgress;context.cancelNames=cancelNames;context.fastPreparation=fast;context.autoStartSurvey=autoStart;
   context.changed=onChange;context.result=onResult;context.prepareVoice=prepareVoice;context.prepareMatchVoice=prepareMatchVoice;context.chooseVoice=chooseVoice;context.voiceAssignment=voiceAssignment;context.newId=()=>randomBytes(12).toString('hex');
   const engine=vm.runInContext(`
     (() => {
@@ -39,7 +39,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
             else if(label==='STEAL WARNING')fallback=['steal-warning'];
           }
           chosen=chooseVoice(text,{slot,fallback});
-          if(chosen){text=chosen.text;game.message=text;game.speaker=chosen.speaker;if(game.phase==='finish')game.awardMessage=text;if(game.presentation){game.presentation.text=text;game.presentation.label=chosen.speaker;}}
+          if(chosen){text=chosen.text;game.message=text;game.speaker=chosen.speaker;game.speakerSlot=slot;if(game.phase==='finish')game.awardMessage=text;if(game.presentation){game.presentation.text=text;game.presentation.label=chosen.speaker;}}
         }
         const cue={id:++cueSeq,text:text||'',kind:kind||null,speak,...(chosen||{})};
         cues.push(cue);if(cues.length>24)cues.shift();return cue;
@@ -49,7 +49,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
       tone=kind=>emit('',kind,false);
       present=(text,kind,line={})=>emit(text,kind,true,line);
       const originalSpeak=speakStep;
-      speakStep=(line,done)=>{const cue=emit(line.silent?'':line.text,null,!line.silent,line);if(cue?.bank&&cue.duration&&!line.silent){if(line.kind)tone(line.kind);const g=game,serial=g.serial;autoTimer=setTimeout(()=>{if(game===g&&g.serial===serial)done();},cue.duration+(line.pause??350)+650);changed();}else{originalSpeak(cue?.text?{...line,text:cue.text}:line,done);changed();}};
+      speakStep=(line,done)=>{if(line.kind)tone(line.kind);const cue=emit(line.silent?'':line.text,null,!line.silent,line);if(cue?.bank&&cue.duration&&!line.silent){const g=game,serial=g.serial;autoTimer=setTimeout(()=>{if(game===g&&g.serial===serial)done();},cue.duration+Math.min(line.pause??80,400)+160);changed();}else{originalSpeak({...line,kind:null,text:cue?.text||line.text,pause:Math.min(line.pause??80,400)},done);changed();}};
       partyRoster=()=>roomRoster;
       // Only the LAN voice bridge enables the authored dual-host bank.
       const lineById=id=>surveyScript.lines.find(l=>l.id===id);
@@ -65,7 +65,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
       ssNamedTurn=i=>{let text=ssSafe(who(i))+', over to you.';return chooseVoice(text,{slot:1,fallback:[]})?.bank?text:null;};
       ssCaptainName=i=>{let text=ssSafe(who(i))+', you are your team’s captain.';return chooseVoice(text,{slot:ssDual()?2:1,fallback:[]})?.bank?text:null;};
       const originalBeginShow=beginShow;
-      beginShow=()=>{if(game?.phase==='intro'&&ssEnabled()){if(paced()&&game.settings.sound&&game.settings.music!==false)say('Survey Says!','intro',{label:'WELCOME TO SURVEY SAYS!',scene:'theme',silent:true,duration:3500});ssLine('intro-jerry');if(ssDual()){ssLine('intro-janine');ssBanter('opening');}ssLine('intro-teams');for(const t of [0,1])say(teamIntro(t),null,{noFallback:true});newRound();return;}originalBeginShow();};
+      beginShow=()=>{if(game?.phase==='intro'&&ssEnabled()&&paced()){game.opening=true;if(game.settings.sound&&game.settings.music!==false)say('Survey Says!','intro',{label:'WELCOME TO SURVEY SAYS!',scene:'theme',silent:true,duration:1800});ssLine('intro-jerry');if(ssDual()){ssLine('intro-janine');ssBanter('opening');}ssLine('intro-teams');for(const t of [0,1])say(teamIntro(t),null,{noFallback:true});let lines=game.lines;game.lines=[];runPresentation(lines,null,()=>{game.opening=false;newRound()});return;}originalBeginShow();};
       const originalFinish=finishMatch;
       finishMatch=()=>{
         if(!game||game.done)return;
@@ -85,16 +85,17 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
       function finishLoading(skipped=false){
         let g=game;if(!g||g.phase!=='loading')return;
         clearTimeout(autoTimer);const p=nameProgress()||{total:g.nameTotal,ready:0,failed:g.nameTotal};g.nameLoading={total:p.total,ready:p.ready,failed:p.failed,skipped:!!skipped,unavailable:Math.max(0,p.total-p.ready)};
-        cancelNames();g.phase='intro';g.serial++;g.deadline=0;g.message='Waiting for the party host to start.';changed();
+        cancelNames();g.phase='intro';g.serial++;g.deadline=0;g.message='Waiting for the party host to start.';if(autoStartSurvey)beginShow();changed();
       }
       function beginLoading(){
-        const g=game;if(!prepareNames||!ssEnabled())return;
+        const g=game;if(!prepareNames||!ssEnabled()){if(autoStartSurvey){g.phase='loading';g.serial++;g.deadline=0;g.loadingStarted=Date.now();g.nameTotal=0;autoTimer=setTimeout(()=>{if(game===g&&g.phase==='loading')finishLoading()},fastPreparation?10:1200);}return;}
         const lines=[{text:teamIntro(0),slot:1},{text:teamIntro(1),slot:1}];
         // Actual dialogue text is cached; no questions or hidden answers are generated here.
         for(let i=0;i<g.roster.length;i++){const n=ssSafe(who(i));lines.push({text:n+', over to you.',slot:1});lines.push({text:n+', you are your team’s captain.',slot:ssDual()?2:1});}
-        for(let i=0;i<g.roster.length;i++){const n=ssSafe(who(i));lines.push({text:n,slot:1});if(ssDual())lines.push({text:n,slot:2});}
-        const p=prepareNames(lines);if(!p)return;
-        g.phase='loading';g.serial++;g.deadline=0;g.nameTotal=p.total;g.loadingStarted=Date.now();const min=fastPreparation?0:2400,limit=fastPreparation?180:30000;
+        // Only prepare full lines actually consumed by this game. Standalone names are not spoken independently.
+        if(!autoStartSurvey)for(let i=0;i<g.roster.length;i++){const n=ssSafe(who(i));lines.push({text:n,slot:1});if(ssDual())lines.push({text:n,slot:2});}
+        const p=prepareNames(lines);if(!p){if(autoStartSurvey)beginShow();return;}
+        g.phase='loading';g.serial++;g.deadline=0;g.nameTotal=p.total;g.loadingStarted=Date.now();const min=fastPreparation?0:1200,limit=fastPreparation?180:12000;
         const tick=()=>{if(game!==g||g.phase!=='loading')return;const progress=nameProgress();let elapsed=Date.now()-g.loadingStarted;if(elapsed>=limit||elapsed>=min&&!progress?.active){finishLoading(elapsed>=limit&&!!progress?.active);return;}autoTimer=setTimeout(tick,150);};
         autoTimer=setTimeout(tick,150);
       }
@@ -108,6 +109,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
           const board=$('main').innerHTML;
           if(g.phase==='loading'){
             html='<section class="show introshow survey-loading"><div class="eyebrow">SURVEY SAYS! · GETTING READY</div><div class="intro-logo">'+surveyLogo()+'</div><div class="survey-loading-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><h1 data-survey-holding-message role="status">Warming up the buzzers…</h1><p class="muted">Preparing tonight’s show</p>'+(admin?control('Continue to the show','lanSkipSurveyLoading()'):'')+'</section>';
+          }else if(g.opening){html=main?board:'<section class="panel"><h2>Welcome to Survey Says!</h2><p>Watch the show. Your controls will appear when the round starts.</p></section>';
           }else if(g.phase==='intro'){
             html=main?board.replace(/<button class="btn" onclick="beginShow\\(\\)">[\\s\\S]*?<\\/button>/,''):'<section class="panel"><h2>Ready to play!</h2><p>Waiting for the host to start the show.</p></section>';
             if(admin)html+=control('Start show →','beginShow()');
@@ -190,7 +192,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
           case 'skipLoading':hostOnly();check(g.phase==='loading');finishLoading(true);break;
           case 'beginShow':hostOnly();check(g.phase==='intro');beginShow();break;
           case 'buzz':check(i>=0&&g.phase==='buzz'&&g.nominees.includes(i),'You are not an active buzzer.',403);buzzPlayer(i);break;
-          case 'guess':actorOnly();check(['face1','face2','play'].includes(g.phase));{const value=answer();if(g.settings.voice&&g.settings.host!=='human')prepareVoice(ssSafe(who(i))+' says '+ssSafe(value)+'.',1,100);handleGuess(value);}break;
+          case 'guess':actorOnly();check(['face1','face2','play'].includes(g.phase));{const value=answer();if(g.settings.voice&&g.settings.host!=='human')prepareVoice(ssSafe(who(i))+' says '+ssSafe(value)+'. Our survey says…',1,100);handleGuess(value);}break;
           case 'choice':actorOnly();check(g.phase==='choice'&&typeof v==='boolean');choice(v);break;
           case 'suggest':check(i>=0&&g.phase==='steal'&&g.conferenceStage==='suggest'&&person(i).team===1-g.team,'You cannot suggest now.',403);check(conferenceAdd(i,answer()),'Already suggested.');break;
           case 'retract':check(i>=0&&g.phase==='steal'&&Number.isInteger(v)&&removeSuggestion(v,i),'Not your suggestion.',403);break;
