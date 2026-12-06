@@ -278,7 +278,7 @@ body[data-survey-tv=yes] .lan-join-card .chip{font-size:16px}
 .cos-hand-grid,.cos-phone-votes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .cos-hand-grid>button,.cos-phone-votes>button{min-width:0;white-space:normal;overflow-wrap:anywhere;min-height:44px!important;height:auto;text-align:left}
 .cos-show .cos-hand-grid>[data-cos-card]{font-size:14px;padding:10px!important;min-height:52px!important;line-height:1.2}
-.cos-phone-stage{overflow:visible;min-width:0}
+.cos-phone-stage,.cos-combined-stage{overflow:visible;min-width:0}
 .cos-phone-actions{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:7px;padding:7px;background:#231d29;border:1px solid #a88153;border-radius:10px;margin:6px 0;box-shadow:0 4px 10px #0006}
 .cos-phone-actions .cos-star-tools{margin:0;padding:0;background:none;border:0;display:grid;gap:4px}
 .cos-phone-actions .cos-star-tools>div{font-size:11px;gap:4px;flex-wrap:wrap}
@@ -427,7 +427,7 @@ function cardsStatsData(){return {played:0,champions:[],players:[],totalCash:0};
 function cardsStatsHTML(stats,compact=false){
  const a=stats||cardsStatsData(),top=a.players[0],names=a.champions.map(p=>esc(p.name)).join(' &amp; '),label=compact?'':'<h2>🃏 Cards of Stupidity</h2>';
  const summary='<div class="cos-stat-summary"><div><small>GAMES PLAYED</small><b>'+a.played+'</b></div><div><small>REIGNING CHAMPION'+(a.champions.length>1?'S':'')+'</small><b>'+(names?'👑 '+names:'Not yet crowned')+'</b></div><div><small>ALL-TIME WINS LEADER</small><b>'+(top?esc(top.name)+' · '+top.wins:'—')+'</b></div></div>';
- if(compact)return '<div class="cos-lobby-stats">'+summary+'</div>';
+ if(compact)return '<div class="cos-lobby-stats">'+(a.mode?'<div class="cos-card-kicker">'+(a.mode==='family'?'FAMILY RECORDS':'TEST RECORDS')+'</div>':'')+summary+'</div>';
  return '<section class="panel cos-glory-stats">'+label+summary+'<p class="small muted">All-time fictional winnings: '+cash(a.totalCash)+' · Ranked by game wins, then cash</p>'+(!a.players.length?'<p class="muted">Complete a game to start the records.</p>':a.players.map((p,i)=>'<div class="cos-stat-player"><div class="row"><strong>'+(i+1)+'. '+esc(p.avatar||'')+' '+esc(p.name)+(a.champions.some(w=>w.name.trim().toLowerCase()===p.name.trim().toLowerCase()&&!!w.bot===p.bot)?' 👑':'')+'</strong><strong>'+cash(p.cash)+'</strong></div><div class="cos-stat-detail"><span>'+p.played+' played · '+p.wins+' wins · '+(p.ties||0)+' joint wins · '+(p.losses||0)+' losses · '+Math.round(100*p.wins/p.played)+'% win rate</span><span>'+p.roundWins+' round wins · '+p.votes+' votes received</span><span>'+p.cleanSweeps+' clean sweeps · '+p.starWins+'/'+p.starsUsed+' successful stars'+(p.starsUsed?' ('+Math.round(100*p.starWins/p.starsUsed)+'%)':'')+'</span><span>Best game '+cash(p.bestGame)+(p.bestRound?' · Best round '+cash(p.bestRound):'')+'</span></div></div>').join(''))+'</section>';
 }
 function surveyLobbyData(){let rows=history.filter(h=>(h.gameId||'fortunes')==='fortunes'),by=new Map();for(let r of rows){if(!r.profileName)continue;let p=by.get(r.profileName)||{name:r.profileName,wins:0,cash:0,correct:0};p.wins+=Number(r.winner===r.team);p.cash+=r.stats?.winningsPence||0;p.correct+=r.stats?.correct||0;by.set(r.profileName,p)}let players=[...by.values()].sort((a,b)=>b.wins-a.wins||b.cash-a.cash);return {played:rows.length,players,correct:players.reduce((n,p)=>n+p.correct,0),cash:players.reduce((n,p)=>n+p.cash,0)}}
