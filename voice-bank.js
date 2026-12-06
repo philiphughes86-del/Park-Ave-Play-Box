@@ -67,7 +67,16 @@ function createBank(studio,voice,{isPlaying=()=>false,onChange=()=>{},contentLin
   // An incomplete bank must not invent dialogue or switch voices after playback starts.
   return {text,slot,voice:id,speaker:name(id),bank:false,duration:0};
  }
+ // Concatenate only compatible prepared PCM clips. No synthesis is performed here.
+ function sequence(game,texts){const a=assignment(game);if(!a.explicit||!a.primary||!Array.isArray(texts)||!texts.length||texts.length>32)return null;const parts=texts.map(t=>read(game,1,a.primary,t));if(parts.some(x=>!x))return null;
+  const chunks=parts.map(buf=>{let fmt=null,data=null;for(let p=12;p+8<=buf.length;){const tag=buf.toString('ascii',p,p+4),n=buf.readUInt32LE(p+4);if(n>buf.length-p-8)return null;if(tag==='fmt ')fmt=buf.subarray(p+8,p+8+n);if(tag==='data')data=buf.subarray(p+8,p+8+n);p+=8+n+(n%2);}return fmt&&fmt.length>=16&&fmt.readUInt16LE(0)===1&&data?{fmt,data}:null;});if(chunks.some(x=>!x)||chunks.some(x=>!x.fmt.equals(chunks[0].fmt)))return null;
+  const fmt=chunks[0].fmt,align=fmt.readUInt16LE(12),rate=fmt.readUInt32LE(8),bits=fmt.readUInt16LE(14);if(!align||!rate)return null;
+  const data=Buffer.concat(chunks.map((x,i)=>{if(i===chunks.length-1||bits!==16)return x.data;let end=x.data.length-x.data.length%align;const min=Math.max(0,end-Math.floor(rate*.95/align)*align);while(end>min){let quiet=true;for(let q=end-align;q<end;q+=2)if(Math.abs(x.data.readInt16LE(q))>64){quiet=false;break;}if(!quiet)break;end-=align;}const pad=Math.min(x.data.length-end,Math.floor(rate*.10/align)*align);return x.data.subarray(0,end+pad);}));
+  const fp=fmt.length%2,dp=data.length%2,out=Buffer.alloc(12+8+fmt.length+fp+8+data.length+dp);out.write('RIFF',0);out.writeUInt32LE(out.length-8,4);out.write('WAVEfmt ',8);out.writeUInt32LE(fmt.length,16);fmt.copy(out,20);const pos=20+fmt.length+fp;out.write('data',pos);out.writeUInt32LE(data.length,pos+4);data.copy(out,pos+8);return out;
+ }
+ function chooseSequence(game,texts){const a=assignment(game);if(!a.explicit||!a.primary)return null;const wave=sequence(game,texts);return wave?{voice:a.primary,slot:1,parts:texts.slice(),bank:true,duration:wavDuration(wave)}:null;}
+ function cancelPreparation(game){if(matchPrep?.game!==game)return;const p=matchPrep;matchPrep=null;const removed=queue.filter(j=>j.game===game&&j.priority===30);queue=queue.filter(j=>!removed.includes(j));for(const j of removed){pending.delete(j.k);j.reject(Error('Match preparation ended'));}}
  function removeVoice(id){if(running?.id===id||queue.some(j=>j.id===id))fail('Voice generation is active.',409);for(const game of Object.keys(titles))fs.rmSync(path.join(root,game,id),{recursive:true,force:true});}
- return {games,status,build,publish,stop,prepare,prepareMatch,preparation,choose,read,removeVoice,batchActive:()=>!!batch?.active,active:()=>!!running||!!batch?.active||queue.length>0,close(){closed=true;for(const j of queue)j.reject(Error('Voice bank closed'));queue=[];}};
+ return {games,status,build,publish,stop,prepare,prepareMatch,preparation,cancelPreparation,chooseSequence,sequence,choose,read,removeVoice,batchActive:()=>!!batch?.active,active:()=>!!running||!!batch?.active||queue.length>0,close(){closed=true;for(const j of queue)j.reject(Error('Voice bank closed'));queue=[];}};
 }
 module.exports={createBank,wavDuration,titles,manifestFor};
