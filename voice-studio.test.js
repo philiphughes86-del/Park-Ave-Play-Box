@@ -85,3 +85,27 @@ test('admin removal route rejects foreign origins and generation in progress',as
  assert.equal((await remove()).status,409);assert.ok(studio.profile(p.id));
  active=false;assert.equal((await remove()).status,200);assert.equal(studio.profile(p.id),undefined);assert.equal(forgot,p.id);
 });
+
+test('game-scoped assignment persists and optional second voice is independent',()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-game-voices-'));try{
+ const s=createStudio(dir);assert.throws(()=>s.assignGame({game:'fortunes',primary:null,secondary:null}),/primary/);
+ s.assignGame({game:'fortunes',primary:'bm_george',secondary:'bf_emma'});
+ assert.throws(()=>s.assignGame({game:'fortunes',primary:'bm_george',secondary:'bm_george'}),/different/);
+ const a=createStudio(dir);assert.deepEqual(a.assignment('fortunes'),{primary:'bm_george',secondary:'bf_emma',explicit:true});assert.equal(a.assignment('stupidity').explicit,false);assert.equal(a.choices({fortunes:'bf_emma'}).fortunes,'bm_george');
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+test('voice banks build only chosen game, persist, and lock fallback selection',async()=>{
+ const {createBank,wavDuration}=require('./voice-bank');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-bank-'));try{
+ const studio=createStudio(dir);studio.assignGame({game:'fortunes',primary:'bm_george',secondary:null});
+ const w=Buffer.alloc(244);w.write('RIFF');w.writeUInt32LE(236,4);w.write('WAVEfmt ',8);w.writeUInt32LE(16,16);w.writeUInt16LE(1,20);w.writeUInt16LE(1,22);w.writeUInt32LE(1000,24);w.writeUInt32LE(2000,28);w.writeUInt16LE(2,32);w.writeUInt16LE(16,34);w.write('data',36);w.writeUInt32LE(200,40);
+ assert.equal(wavDuration(w),100);
+ let calls=0;const voice={available:true,exact:async()=>{calls++;return w;}};
+ const b=createBank(studio,voice);b.build('fortunes',{only:'submitted'});
+ for(let i=0;i<100&&b.status('fortunes').batch.active;i++)await new Promise(r=>setTimeout(r,5));
+ assert.equal(b.status('fortunes').ready,1);assert.equal(calls,1);assert.equal(b.status('stupidity').ready,0);assert.throws(()=>b.build('stupidity'),/script/);
+ const fallback=b.choose('fortunes','Phil says apple.',{fallback:['submitted']});assert.equal(fallback.text,'An interesting answer! Let us see what the board thinks.');assert.equal(fallback.bank,true);assert.equal(fallback.voice,'bm_george');
+ const fresh=createBank(createStudio(dir),voice);assert.equal(fresh.status('fortunes').ready,1);assert.equal(fresh.choose('fortunes','unknown').bank,false);
+ studio.assignGame({game:'fortunes',primary:'bf_emma',secondary:null});assert.equal(b.status('fortunes').ready,0);b.close();fresh.close();
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});

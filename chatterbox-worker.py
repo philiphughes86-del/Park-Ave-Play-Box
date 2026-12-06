@@ -37,7 +37,7 @@ for line in sys.stdin:
             wav = model.generate(job["text"], audio_prompt_path=job["reference"])
             # Give the browser/HDMI/speakers time to open the audio output.
             # Padding cannot restore words missing from the model output itself.
-            wav = torch.nn.functional.pad(wav, (int(model.sr * 0.45), 0))
+            wav = torch.nn.functional.pad(wav, (int(model.sr * 1.0), 0))
             report('encoding', job['id'], device)
             buf = io.BytesIO()
             torchaudio.save(buf, wav.detach().cpu(), model.sr, format="wav", encoding="PCM_S", bits_per_sample=16)

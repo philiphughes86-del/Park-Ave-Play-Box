@@ -17,8 +17,8 @@ function createStudio(root=__dirname){
  const folder=path.join(root,'private-voices'),file=path.join(folder,'profiles.json');
  const python=path.join(root,'.chatterbox-venv',process.platform==='win32'?'Scripts':'bin',process.platform==='win32'?'python.exe':'python');
  const cache=path.join(root,'chatterbox-models'),ready=path.join(cache,'ready.txt');
- let data={profiles:[],gameshow:null};
- try{const x=JSON.parse(fs.readFileSync(file,'utf8'));if(Array.isArray(x.profiles)){data.profiles=x.profiles.filter(p=>/^cb_[a-f0-9]{24}$/.test(p.id)&&typeof p.name==='string'&&fs.existsSync(path.join(folder,p.id+'.wav')));data.gameshow=data.profiles.some(p=>p.id===x.gameshow)?x.gameshow:null;}}catch{}
+ let data={profiles:[],gameshow:null,assignments:{}};
+ try{const x=JSON.parse(fs.readFileSync(file,'utf8'));if(Array.isArray(x.profiles)){data.profiles=x.profiles.filter(p=>/^cb_[a-f0-9]{24}$/.test(p.id)&&typeof p.name==='string'&&fs.existsSync(path.join(folder,p.id+'.wav')));data.gameshow=data.profiles.some(p=>p.id===x.gameshow)?x.gameshow:null;const valid=id=>voices.some(v=>v.id===id)||data.profiles.some(p=>p.id===id);if(x.assignments&&typeof x.assignments==='object')for(const [g,a] of Object.entries(x.assignments))if(/^[a-z0-9]+$/.test(g)&&a&&valid(a.primary))data.assignments[g]={primary:a.primary,secondary:valid(a.secondary)&&a.secondary!==a.primary?a.secondary:null};}}catch{}
  const installed=()=>fs.existsSync(python)&&fs.existsSync(ready);
  function save(){fs.mkdirSync(folder,{recursive:true});fs.writeFileSync(file+'.tmp',JSON.stringify(data,null,2));fs.renameSync(file+'.tmp',file);}
  function add(b){
@@ -40,14 +40,16 @@ function createStudio(root=__dirname){
  function remove(b){
   if(!b||b.confirmed!==true)fail('Confirm removal of the selected presenter.');
   const p=profile(b.id);if(!p)fail('Presenter not found.',404);
-  const previous=data;data={profiles:data.profiles.filter(x=>x.id!==p.id),gameshow:data.gameshow===p.id?null:data.gameshow};
+  const previous=data;const assignments={};for(const [g,a] of Object.entries(data.assignments))if(a.primary!==p.id)assignments[g]={...a,secondary:a.secondary===p.id?null:a.secondary};data={profiles:data.profiles.filter(x=>x.id!==p.id),gameshow:data.gameshow===p.id?null:data.gameshow,assignments};
   try{save();}catch(e){data=previous;console.error('Voice library save failed:',e.code||e.message);fail('Could not save the voice library ('+(e.code||'write error')+'). Check that the folder is writable and close any other Play Box servers.',500);}
   let warning=null;try{fs.unlinkSync(path.join(folder,p.id+'.wav'));}catch(e){if(e.code!=='ENOENT')warning='Presenter removed, but its private reference file could not be deleted. Check the local private-voices folder.';}
   return {removed:p.id,name:p.name,warning,...info()};
  }
- function choices(overrides={}){const result={...defaultVoices};if(data.gameshow)for(const id of SHOWS)result[id]=data.gameshow;return {...result,...Object.fromEntries(Object.entries(overrides).filter(([,id])=>voices.some(v=>v.id===id)||profile(id)))};}
- function info(){return {profiles:data.profiles.slice(),gameshow:data.gameshow,installed:installed()};}
- return {folder,python,cache,installed,add,assign,remove,profile,choices,info,catalog:()=>[...voices,...data.profiles],wavPath:id=>profile(id)?path.join(folder,id+'.wav'):null};
+ function assignment(game){const a=data.assignments[game];return a?{...a,explicit:true}:{primary:(SHOWS.includes(game)&&data.gameshow)||defaultVoices[game]||defaultVoices.default,secondary:null,explicit:false};}
+ function assignGame(b){const valid=id=>voices.some(v=>v.id===id)||profile(id);if(!b||!Object.hasOwn(require('./voice-bank').titles,b.game)||!valid(b.primary)||b.secondary!==null&&(!valid(b.secondary)||b.secondary===b.primary))fail('Choose a primary presenter and an optional different secondary presenter.');const old=data.assignments;data.assignments={...old,[b.game]:{primary:b.primary,secondary:b.secondary}};try{save();}catch(e){data.assignments=old;throw e;}return info();}
+ function choices(overrides={}){const result={...defaultVoices};if(data.gameshow)for(const id of SHOWS)result[id]=data.gameshow;return {...result,...Object.fromEntries(Object.entries(overrides).filter(([,id])=>voices.some(v=>v.id===id)||profile(id))),...Object.fromEntries(Object.entries(data.assignments).map(([g,a])=>[g,a.primary]))};}
+ function info(){return {profiles:data.profiles.slice(),gameshow:data.gameshow,assignments:structuredClone(data.assignments),installed:installed()};}
+ return {folder,python,cache,installed,add,assign,assignGame,assignment,remove,profile,choices,info,catalog:()=>[...voices,...data.profiles],wavPath:id=>profile(id)?path.join(folder,id+'.wav'):null};
 }
 function createVoiceStack(studio=createStudio(),{kokoro=createVoiceEngine(),liveWait=1000,spawnWorker=spawn,previewTimeout=300000}={}){
  let child=null,job=null,sequence=0,closed=false,ready=false,device=null;const cache=new Map();
@@ -73,9 +75,9 @@ function createVoiceStack(studio=createStudio(),{kokoro=createVoiceEngine(),live
   });
   const ended=()=>{if(child===p){child=null;ready=false;finish(Error('Chatterbox worker stopped'));}};p.on('exit',ended);p.on('error',ended);
  }
- function preview(text,id){
+ function preview(text,id,{force=false}={}){
   if(closed||!studio.installed()||!studio.profile(id)||typeof text!=='string'||!text.trim()||text.length>1000)return Promise.reject(Error('Install Chatterbox and import an authorised WAV first.'));
-  const key=id+':'+text;if(cache.has(key))return Promise.resolve(cache.get(key));if(job)return job.key===key?job.promise:Promise.reject(Error('Chatterbox is busy; try again.'));
+  const key=id+':'+text;if(cache.has(key)&&!force)return Promise.resolve(cache.get(key));if(job)return job.key===key?job.promise:Promise.reject(Error('Chatterbox is busy; try again.'));
   startedAt=Date.now();endedAt=null;lastError=null;mark(ready?'preparing':'starting');
   start();if(!child)return Promise.reject(Error('Chatterbox unavailable.'));
   let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});const idNum=++sequence;
@@ -89,6 +91,6 @@ function createVoiceStack(studio=createStudio(),{kokoro=createVoiceEngine(),live
   catch{return kokoro.synthesize(text,fallback);}
   finally{clearTimeout(timer);}
  }
- return {get available(){return kokoro.available||studio.installed();},preview,progress,synthesize,forget(id){for(const key of cache.keys())if(key.startsWith(id+':'))cache.delete(key);},close(){closed=true;finish(Error('Voice stack closed'));const old=child;child=null;old?.kill();kokoro.close();cache.clear();}};
+ return {get available(){return kokoro.available||studio.installed();},preview,progress,synthesize,exact:(text,id)=>studio.profile(id)?preview(text,id):kokoro.synthesize(text,id),forget(id){for(const key of cache.keys())if(key.startsWith(id+':'))cache.delete(key);},close(){closed=true;finish(Error('Voice stack closed'));const old=child;child=null;old?.kill();kokoro.close();cache.clear();}};
 }
 module.exports={createStudio,createVoiceStack,localAdmin};

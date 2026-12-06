@@ -31,7 +31,7 @@
       if(preview){try{const u=new SpeechSynthesisUtterance('Welcome to Park Avenue Play Box! Players, get ready. Let the games begin!');u.lang='en-GB';window.speechSynthesis.speak(u);}catch{}}
       else if(state?.match?.id===m.id&&!state.match.paused)present(cue.text,null);
     };
-    if(!window.lanVoiceAvailable){fallback();return;}
+    if(!window.lanVoiceAvailable||(!preview&&cue.voice&&!cue.bank)){fallback();return;}
     try{
       const abort=new AbortController();voiceRequest=abort;const timer=setTimeout(()=>abort.abort(),1800);
       let response,blob;try{
@@ -39,7 +39,7 @@
         if(!response.ok)throw Error('Voice unavailable');blob=await response.blob();
       }finally{clearTimeout(timer);if(voiceRequest===abort)voiceRequest=null;}
       if(epoch!==voiceEpoch||(!preview&&(state?.match?.id!==m.id||state.match.paused)))return;
-      voiceUrl=URL.createObjectURL(blob);voiceAudio=new Audio(voiceUrl);
+      voiceUrl=URL.createObjectURL(blob);voiceAudio=new Audio(voiceUrl);voiceAudio.preload='auto';
       voiceAudio.onended=()=>{if(epoch===voiceEpoch){if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=null;voiceAudio=null;}};
       await voiceAudio.play();
     }catch{if(epoch===voiceEpoch){stopLocalVoice();if(preview)notify('Local voice unavailable; check the voice installation.');else if(state?.match?.id===m.id&&!state.match.paused)present(cue.text,null);}}
@@ -111,7 +111,7 @@
       const audible=role==='tv'||(role==='host'&&next.screenCount===0);
       if(!audible){game.settings.sound=false;game.settings.voice=false;game.settings.music=false;}if(m.paused&&!priorMatch?.paused){stopLocalVoice();window.speechSynthesis?.cancel();}
       if(heardMatch!==m.id){heardMatch=m.id;heardCue=m.phase==='intro'?m.cueSeq:Math.max(0,m.cueSeq-1);}
-      if(audible){for(const cue of (m.gameId==='stupidity'?m.cues.filter(c=>c.id>heardCue).slice(-1):m.cues.filter(c=>c.id>heardCue))){if(cue.kind)tone(cue.kind);if(cue.speak&&cue.text)speakLocal(cue,m);heardCue=cue.id;}}
+      if(audible){for(const cue of m.cues.filter(c=>c.id>heardCue).filter(c=>!c.speak||c.id===m.cues.filter(x=>x.id>heardCue&&x.speak).at(-1)?.id)){if(cue.kind)tone(cue.kind);if(cue.speak&&cue.text)speakLocal(cue,m);heardCue=Math.max(heardCue,cue.id);}heardCue=Math.max(heardCue,m.cueSeq||0);}
       else heardCue=m.cueSeq||heardCue;
       if(redraw||entering){if(entering)closeModal();drawMatch(m,priorMatch);}
       alertTurn(m);syncWakeLock();syncMusic();duckMusic();setStatus();return;

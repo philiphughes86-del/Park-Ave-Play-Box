@@ -6,7 +6,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {randomBytes}=require('node:crypto');
 const source=fs.readFileSync(path.join(__dirname,'index.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1].replace(/render\(\);\s*$/,'');
-function createEngine({onChange=()=>{},onResult=()=>{},fast=false}={}){
+function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=()=>{},chooseVoice=()=>null,voiceAssignment=()=>({explicit:false})}={}){
   const elements=new Map(), noop=()=>{};
   const node=()=>({innerHTML:'',textContent:'',value:'',hidden:false,dataset:{},classList:{toggle:noop,remove:noop,add:noop},addEventListener:noop,querySelectorAll:()=>[]});
   const document={getElementById:id=>{if(!elements.has(id))elements.set(id,node());return elements.get(id);},querySelectorAll:()=>[],addEventListener:noop,body:node(),visibilityState:'visible'};
@@ -15,19 +15,38 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false}={}){
   function cancel(id){clearTimeout(id);timers.delete(id);}
   const context=vm.createContext({document,window:{scrollTo:noop},localStorage:{getItem:()=>null,setItem:noop},setTimeout:later,clearTimeout:cancel,console});
   vm.runInContext(source,context,{filename:'survey-original.js'});
-  context.changed=onChange;context.result=onResult;context.newId=()=>randomBytes(12).toString('hex');
+  context.changed=onChange;context.result=onResult;context.prepareVoice=prepareVoice;context.chooseVoice=chooseVoice;context.voiceAssignment=voiceAssignment;context.newId=()=>randomBytes(12).toString('hex');
   const engine=vm.runInContext(`
     (() => {
       const draw=renderGame;
       let matchId=null, cueSeq=0, cues=[], saved=false, roomRoster=[];
-      const emit=(text,kind,speak=true)=>{if(!text&&!kind)return;cues.push({id:++cueSeq,text:text||'',kind:kind||null,speak});if(cues.length>24)cues.shift();};
+      const emit=(text,kind,speak=true,line={})=>{
+        if(!text&&!kind)return null;
+        let chosen=null;
+        if(speak&&text&&game?.settings.voice&&game.settings.host!=='human'){
+          const label=line.label||'', slot=line.slot===2?2:1;
+          let fallback=line.fallback||[];
+          if(!fallback.length){
+            if(label==='ANSWER SUBMITTED')fallback=['submitted','submitted-alt'];
+            else if(kind==='suspense')fallback=['suspense','suspense-alt','suspense-2'];
+            else if(label==='CORRECT ANSWER')fallback=['correct','correct-alt'];
+            else if(label==='HEAD TO HEAD')fallback=['head-to-head'];
+          }
+          chosen=chooseVoice(text,{slot,fallback});
+          if(chosen){text=chosen.text;game.message=text;if(game.presentation){game.presentation.text=text;game.presentation.label=chosen.speaker;} }
+        }
+        const cue={id:++cueSeq,text:text||'',kind:kind||null,speak,...(chosen||{})};
+        cues.push(cue);if(cues.length>24)cues.shift();return cue;
+      };
       render=renderGame=()=>{changed();};
       syncMusic=duckMusic=syncWakeLock=unlockAudio=()=>{};
       tone=kind=>emit('',kind,false);
       present=(text,kind)=>emit(text,kind,true);
       const originalSpeak=speakStep;
-      speakStep=(line,done)=>{emit(line.silent?'':line.text,null,!line.silent);originalSpeak(line,done);};
+      speakStep=(line,done)=>{const cue=emit(line.silent?'':line.text,null,!line.silent,line);if(cue?.bank&&cue.duration&&!line.silent){if(line.kind)tone(line.kind);const g=game,serial=g.serial;autoTimer=setTimeout(()=>{if(game===g&&g.serial===serial)done();},cue.duration+(line.pause||350)+650);changed();}else originalSpeak(cue?.text?{...line,text:cue.text}:line,done);};
       partyRoster=()=>roomRoster;
+      const originalBeginShow=beginShow;
+      beginShow=()=>{if(game?.phase==='intro'&&game.settings.voice&&game.settings.host!=='human'&&voiceAssignment().explicit){const a=voiceAssignment(),intro=chooseVoice('Welcome to Survey Says!',{slot:1});if(intro?.speaker){say('Hello everybody! I am '+intro.speaker+', and welcome to Survey Says!',null,{slot:1,fallback:['welcome']});if(a.secondary){const second=chooseVoice('Hello everyone!',{slot:2});say('Hello everyone! I am '+second.speaker+'. Good luck to both teams!',null,{slot:2});}}}originalBeginShow();};
       const originalFinish=finishMatch;
       finishMatch=()=>{
         if(!game||game.done)return;
@@ -116,7 +135,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false}={}){
           check(lineup.every(p=>p.team===0||p.team===1)&&lineup.some(p=>p.team===0)&&lineup.some(p=>p.team===1),'Choose two non-empty teams.');
         }else lineup=shuffle(ps).map((p,i)=>({...p,team:i%2}));
         matchId=newId();cues=[];cueSeq=0;saved=false;
-        let previousBank=bank;try{if(privateQuestions)bank=privateQuestions.main;beginMatch(d,lineup,host);if(privateQuestions)game.selectedFinaleQuestions=privateQuestions.finale.slice();game.contentMode=privateQuestions?'full':'demo';}finally{bank=previousBank;}changed();
+        let previousBank=bank;try{if(privateQuestions)bank=privateQuestions.main;beginMatch(d,lineup,host);if(privateQuestions)game.selectedFinaleQuestions=privateQuestions.finale.slice();game.contentMode=privateQuestions?'full':'demo';}finally{bank=previousBank;}if(d.voice&&d.host!=='human'&&voiceAssignment().explicit){for(const q of [...game.questions,...(d.finale?(game.selectedFinaleQuestions||finaleBank):[])])prepareVoice(q.q,1,30);for(const p of game.roster)prepareVoice(p.name,1,5);}changed();
       }
       function command(m,data){
         check(game&&data.matchId===matchId,'This match has changed.');
@@ -133,7 +152,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false}={}){
         switch(type){
           case 'beginShow':hostOnly();check(g.phase==='intro');beginShow();break;
           case 'buzz':check(i>=0&&g.phase==='buzz'&&g.nominees.includes(i),'You are not an active buzzer.',403);buzzPlayer(i);break;
-          case 'guess':actorOnly();check(['face1','face2','play'].includes(g.phase));handleGuess(answer());break;
+          case 'guess':actorOnly();check(['face1','face2','play'].includes(g.phase));{const value=answer();if(g.settings.voice&&g.settings.host!=='human')prepareVoice(who(i)+' says '+value+'.',1,100);handleGuess(value);}break;
           case 'choice':actorOnly();check(g.phase==='choice'&&typeof v==='boolean');choice(v);break;
           case 'suggest':check(i>=0&&g.phase==='steal'&&g.conferenceStage==='suggest'&&person(i).team===1-g.team,'You cannot suggest now.',403);check(conferenceAdd(i,answer()),'Already suggested.');break;
           case 'retract':check(i>=0&&g.phase==='steal'&&Number.isInteger(v)&&removeSuggestion(v,i),'Not your suggestion.',403);break;
@@ -145,7 +164,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false}={}){
           case 'finalePick':check(i>=0&&g.phase==='finaleSetup'&&g.finale.captain===i,'Only the captain can choose finalists.',403);check(Array.isArray(v)&&v.length===2&&v.every(Number.isInteger));playerIndex=i;check(finalePick(v[0],v[1]));break;
           case 'confirmFinalists':check(i>=0&&g.phase==='finaleSetup'&&g.finale.captain===i,'Only the captain can confirm.',403);playerIndex=i;check(confirmFinalists(i));break;
           case 'beginFinale':hostOnly();check(g.phase==='finaleSetup'&&g.finale.selectionLocked);beginFinale();break;
-          case 'finaleAnswer':check(i>=0&&g.phase==='finalePlay'&&g.finale.players.includes(i),'You are not a finalist.',403);check(typeof v==='string'&&v.length<=120&&finaleSubmit(v,i),'Answer already locked.');break;
+          case 'finaleAnswer':check(i>=0&&g.phase==='finalePlay'&&g.finale.players.includes(i),'You are not a finalist.',403);check(typeof v==='string'&&v.length<=120&&finaleSubmit(v,i),'Answer already locked.');if(g.settings.voice&&g.settings.host!=='human'&&v.trim())prepareVoice(v.trim(),1,80);break;
           case 'finishMatch':hostOnly();check(g.phase==='finaleResult');finishMatch();break;
           default:fail('Unknown game action.',400);
         }
