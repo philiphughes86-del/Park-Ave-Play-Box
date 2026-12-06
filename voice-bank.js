@@ -53,7 +53,7 @@ function createBank(studio,voice,{isPlaying=()=>false,onChange=()=>{},contentLin
  }
  function stop(){if(batch?.active)batch.stopping=true;return batch;}
  function prepare(game,text,slot=1,priority=10){const a=assignment(game),id=slot===2?a.secondary:a.primary;if(!studio.liveEnabled(game)||!a.explicit||!id||!voice.available)return;enqueue(game,slot,id,text,{priority}).catch(()=>{});}
- function prepareMatch(game,lines){const a=assignment(game);if(!a.explicit||!voice.available){matchPrep=null;return;}const texts=[...new Set(lines.filter(t=>typeof t==='string'&&t.trim()&&t.length<=500))];const p=matchPrep={game,total:texts.length,ready:0,failed:0};for(const text of texts){if(read(game,1,a.primary,text)){p.ready++;continue;}enqueue(game,1,a.primary,text,{priority:30}).then(()=>{p.ready++;onChange();},()=>{p.failed++;onChange();});}}
+ function prepareMatch(game,lines){const a=assignment(game);if(!a.explicit){matchPrep=null;return;}const requests=new Map();for(const entry of lines||[]){const text=typeof entry==='string'?entry:entry?.text,slot=entry?.slot===2?2:1,id=slot===2?a.secondary:a.primary;if(id&&typeof text==='string'&&text.trim()&&text.length<=500)requests.set(slot+':'+text,{text,slot,id});}const p=matchPrep={game,total:requests.size,ready:0,failed:0};for(const {text,slot,id} of requests.values()){if(read(game,slot,id,text)){p.ready++;continue;}if(!voice.available){p.failed++;continue;}enqueue(game,slot,id,text,{priority:30}).then(()=>{p.ready++;if(matchPrep===p)onChange();},()=>{p.failed++;if(matchPrep===p)onChange();});}return preparation();}
  function preparation(){return matchPrep?{...matchPrep,active:matchPrep.ready+matchPrep.failed<matchPrep.total}:null;}
  let recent=new Map();
  function choose(game,text,{slot=1,fallback=[]}={}){

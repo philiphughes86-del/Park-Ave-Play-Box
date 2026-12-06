@@ -7,7 +7,7 @@ const path=require('node:path');
 const {randomBytes}=require('node:crypto');
 const dialogue=require('./dialogue/fortunes');
 const source=fs.readFileSync(path.join(__dirname,'index.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1].replace(/render\(\);\s*$/,'');
-function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=()=>{},prepareMatchVoice=()=>{},chooseVoice=()=>null,voiceAssignment=()=>({explicit:false})}={}){
+function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=()=>{},prepareMatchVoice=()=>{},chooseVoice=()=>null,voiceAssignment=()=>({explicit:false}),prepareNames=null,nameProgress=()=>null,cancelNames=()=>{}}={}){
   const elements=new Map(), noop=()=>{};
   const node=()=>({innerHTML:'',textContent:'',value:'',hidden:false,dataset:{},classList:{toggle:noop,remove:noop,add:noop},addEventListener:noop,querySelectorAll:()=>[]});
   const document={getElementById:id=>{if(!elements.has(id))elements.set(id,node());return elements.get(id);},querySelectorAll:()=>[],addEventListener:noop,body:node(),visibilityState:'visible'};
@@ -16,7 +16,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
   function cancel(id){clearTimeout(id);timers.delete(id);}
   const context=vm.createContext({document,window:{scrollTo:noop},localStorage:{getItem:()=>null,setItem:noop},setTimeout:later,clearTimeout:cancel,console});
   vm.runInContext(source,context,{filename:'survey-original.js'});
-  context.surveyScript=dialogue;
+  context.surveyScript=dialogue;context.prepareNames=prepareNames;context.nameProgress=nameProgress;context.cancelNames=cancelNames;context.fastPreparation=fast;
   context.changed=onChange;context.result=onResult;context.prepareVoice=prepareVoice;context.prepareMatchVoice=prepareMatchVoice;context.chooseVoice=chooseVoice;context.voiceAssignment=voiceAssignment;context.newId=()=>randomBytes(12).toString('hex');
   const engine=vm.runInContext(`
     (() => {
@@ -61,8 +61,11 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
       ssBanterLines=scene=>{if(!ssDual()||!paced())return [];let g=game,b=g.dialogueBanter??={count:0,used:[],rounds:[]};if(b.count>=4||b.rounds.includes(g.r)&&!['opening','close'].includes(scene)||b.used.includes(scene))return [];let candidates=surveyScript.exchanges.filter(x=>x.scene===scene).map(x=>x.cues.map(resolveLine)).filter(seq=>seq.every(l=>l&&chooseVoice(l.text,{slot:l.slot,fallback:[]})?.bank));if(!candidates.length)return [];let chosen=candidates[Math.floor(Math.random()*candidates.length)];b.count++;b.used.push(scene);if(!['opening','close'].includes(scene))b.rounds.push(g.r);return chosen.map(l=>({...l,pause:120}));};
       ssBanter=scene=>ssBanterLines(scene).forEach(l=>say(l.text,null,l));
       ssClosing=()=>{if(!ssEnabled()||!paced())return [];const banter=ssBanterLines('close');return banter.length?banter:(ssDual()?['close-janine','close-jerry']:['close-jerry']).map(resolveLine);};
+      const teamIntro=t=>'Team '+teamName(t)+': '+members(t).map(i=>ssSafe(who(i))).join(', ')+'.';
+      ssNamedTurn=i=>{let text=ssSafe(who(i))+', over to you.';return chooseVoice(text,{slot:1,fallback:[]})?.bank?text:null;};
+      ssCaptainName=i=>{let text=ssSafe(who(i))+', you are your team’s captain.';return chooseVoice(text,{slot:ssDual()?2:1,fallback:[]})?.bank?text:null;};
       const originalBeginShow=beginShow;
-      beginShow=()=>{if(game?.phase==='intro'&&ssEnabled()){if(paced()&&game.settings.sound&&game.settings.music!==false)say('Survey Says!','intro',{label:'WELCOME TO SURVEY SAYS!',scene:'theme',silent:true,duration:3500});ssLine('intro-jerry');if(ssDual()){ssLine('intro-janine');ssBanter('opening');}ssLine('intro-teams');for(const t of [0,1])say('Team '+teamName(t)+': '+members(t).map(i=>ssSafe(who(i))).join(', ')+'.',null,{noFallback:true});newRound();return;}originalBeginShow();};
+      beginShow=()=>{if(game?.phase==='intro'&&ssEnabled()){if(paced()&&game.settings.sound&&game.settings.music!==false)say('Survey Says!','intro',{label:'WELCOME TO SURVEY SAYS!',scene:'theme',silent:true,duration:3500});ssLine('intro-jerry');if(ssDual()){ssLine('intro-janine');ssBanter('opening');}ssLine('intro-teams');for(const t of [0,1])say(teamIntro(t),null,{noFallback:true});newRound();return;}originalBeginShow();};
       const originalFinish=finishMatch;
       finishMatch=()=>{
         if(!game||game.done)return;
@@ -79,6 +82,22 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
       const presenter=m=>game?.host?.id===m.id;
       const stripPreview=html=>html.replace(/<label class="label"(?: for="previewPlayer")?>Test as player<\\/label><select[^>]*>[\\s\\S]*?<\\/select>/g,'').replace(/PHONE CONTROLLER · SIMULATED/g,'YOUR PHONE CONTROLLER').replace(/ · Local simulation/g,' · Live Wi-Fi').replace(/TEST MATCH COMPLETE/g,'MATCH COMPLETE').replace(/Test records/g,'Glory records');
       const control=(text,call)=>'<button class="btn" onclick="'+call+'">'+text+'</button>';
+      function finishLoading(skipped=false){
+        let g=game;if(!g||g.phase!=='loading')return;
+        clearTimeout(autoTimer);const p=nameProgress()||{total:g.nameTotal,ready:0,failed:g.nameTotal};g.nameLoading={total:p.total,ready:p.ready,failed:p.failed,skipped:!!skipped,unavailable:Math.max(0,p.total-p.ready)};
+        cancelNames();g.phase='intro';g.serial++;g.deadline=0;g.message='Waiting for the party host to start.';changed();
+      }
+      function beginLoading(){
+        const g=game;if(!prepareNames||!ssEnabled())return;
+        const lines=[{text:teamIntro(0),slot:1},{text:teamIntro(1),slot:1}];
+        // Actual dialogue text is cached; no questions or hidden answers are generated here.
+        for(let i=0;i<g.roster.length;i++){const n=ssSafe(who(i));lines.push({text:n+', over to you.',slot:1});lines.push({text:n+', you are your team’s captain.',slot:ssDual()?2:1});}
+        for(let i=0;i<g.roster.length;i++){const n=ssSafe(who(i));lines.push({text:n,slot:1});if(ssDual())lines.push({text:n,slot:2});}
+        const p=prepareNames(lines);if(!p)return;
+        g.phase='loading';g.serial++;g.deadline=0;g.nameTotal=p.total;g.loadingStarted=Date.now();const min=fastPreparation?0:2400,limit=fastPreparation?180:30000;
+        const tick=()=>{if(game!==g||g.phase!=='loading')return;const progress=nameProgress();let elapsed=Date.now()-g.loadingStarted;if(elapsed>=limit||elapsed>=min&&!progress?.active){finishLoading(elapsed>=limit&&!!progress?.active);return;}autoTimer=setTimeout(tick,150);};
+        autoTimer=setTimeout(tick,150);
+      }
       function view(m,hasTV=false){
         if(!game)return null;
         const g=game,i=index(m),admin=m.role==='host',tv=m.role==='tv',main=tv||(admin&&!hasTV),isPresenter=presenter(m);
@@ -87,9 +106,12 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
         try{
           role=m.role;playerIndex=i;viewMode='tv';draw();
           const board=$('main').innerHTML;
-          if(g.phase==='intro'){
+          if(g.phase==='loading'){
+            const p=nameProgress()||{total:g.nameTotal,ready:0,failed:0},pct=p.total?Math.round(100*(p.ready+p.failed)/p.total):100;
+            html='<section class="show introshow survey-loading"><div class="eyebrow">SURVEY SAYS! · GETTING READY</div><div class="intro-logo">'+surveyLogo()+'</div><div class="survey-loading-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><h1>Preparing tonight’s show…</h1><p class="question">'+esc(ssName(1))+(ssDual()?' and '+esc(ssName(2)):'')+' are learning your names.</p><div class="survey-loading-meter" role="progressbar" aria-label="Presenter preparation" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+pct+'%"></i></div><p class="survey-loading-count">'+p.ready+' / '+p.total+' voice clips ready'+(p.failed?' · '+p.failed+' unavailable':'')+'</p><p class="muted">No game timer has started.</p>'+(admin?control('Continue with available voices','lanSkipSurveyLoading()'):'')+'</section>';
+          }else if(g.phase==='intro'){
             html=main?board.replace(/<button class="btn" onclick="beginShow\\(\\)">[\\s\\S]*?<\\/button>/,''):'<section class="panel"><h2>Ready to play!</h2><p>Waiting for the host to start the show.</p></section>';
-            if(admin)html+=control('Start show →','beginShow()');
+            if(g.nameLoading?.unavailable&&admin)html+='<p class="notice">Some personalised clips were unavailable. The show will use prepared alternatives or fallback narration.</p>';if(admin)html+=control('Start show →','beginShow()');
           }else if(g.done){
             html=board.replace(/<div class="actions" style="justify-content:center">[\\s\\S]*?<\\/div><\\/section>$/,'</section>');
             if(admin)html+=control('Return everyone to lobby','lanReturn()');
@@ -151,14 +173,14 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
           check(lineup.every(p=>p.team===0||p.team===1)&&lineup.some(p=>p.team===0)&&lineup.some(p=>p.team===1),'Choose two non-empty teams.');
         }else lineup=shuffle(ps).map((p,i)=>({...p,team:i%2}));
         matchId=newId();cues=[];cueSeq=0;saved=false;
-        let previousBank=bank;try{if(privateQuestions)bank=privateQuestions.main;beginMatch(d,lineup,host);if(privateQuestions)game.selectedFinaleQuestions=privateQuestions.finale.slice();game.contentMode=privateQuestions?'full':'demo';}finally{bank=previousBank;}changed();
+        let previousBank=bank;try{if(privateQuestions)bank=privateQuestions.main;beginMatch(d,lineup,host);if(privateQuestions)game.selectedFinaleQuestions=privateQuestions.finale.slice();game.contentMode=privateQuestions?'full':'demo';}finally{bank=previousBank;}beginLoading();changed();
       }
       function command(m,data){
         check(game&&data.matchId===matchId,'This match has changed.');
         const g=game,i=index(m),admin=m.role==='host',type=data.type,v=data.value;
         check(m.role!=='tv','The TV is display only.',403);
         check(type==='return'||(data.serial===g.serial&&data.phase===g.phase&&data.round===g.r&&data.finaleIndex===(g.finale?.index??-1)),'The game has moved on.');
-        if(type==='return'){check(admin,'Only the party host can end the match.',403);stopClocks();game=null;changed();return;}
+        if(type==='return'){check(admin,'Only the party host can end the match.',403);cancelNames();stopClocks();game=null;changed();return;}
         if(type==='gameReact'){check(i>=0&&g.phase!=='intro','Only contestants can react.',403);check(Object.hasOwn(avatarActions,v)||reactions.includes(v),'Unknown reaction.');g.emotes[i]={kind:v,at:Date.now()};changed();return;}
         check(!g.done,'Match has finished.');
         if(g.deadline&&Date.now()>=g.deadline){timeoutPhase();fail('Time has expired.');}
@@ -166,6 +188,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
         const actorOnly=()=>check(i>=0&&i===g.actor,'It is not your turn.',403);
         const answer=()=>{check(typeof v==='string'&&v.trim()&&v.length<=120,'Enter an answer.');return v.trim();};
         switch(type){
+          case 'skipLoading':hostOnly();check(g.phase==='loading');finishLoading(true);break;
           case 'beginShow':hostOnly();check(g.phase==='intro');beginShow();break;
           case 'buzz':check(i>=0&&g.phase==='buzz'&&g.nominees.includes(i),'You are not an active buzzer.',403);buzzPlayer(i);break;
           case 'guess':actorOnly();check(['face1','face2','play'].includes(g.phase));{const value=answer();if(g.settings.voice&&g.settings.host!=='human')prepareVoice(ssSafe(who(i))+' says '+ssSafe(value)+'.',1,100);handleGuess(value);}break;
@@ -186,7 +209,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
         }
         changed();
       }
-      return {content:()=>[...seed,...finaleBank].map(q=>({q:q.q,a:q.a.map(a=>a[0]),points:q.a.map(a=>a[1])})),start,command,view,active:()=>!!game,stop:()=>{stopClocks();game=null;},testState:()=>game};
+      return {content:()=>[...seed,...finaleBank].map(q=>({q:q.q,a:q.a.map(a=>a[0]),points:q.a.map(a=>a[1])})),start,command,view,active:()=>!!game,stop:()=>{cancelNames();stopClocks();game=null;},testState:()=>game};
     })()
   `,context,{filename:'survey-lan-bridge.js'});
   return {content:engine.content,start:engine.start,command:engine.command,view:engine.view,active:engine.active,stop(){engine.stop();for(const id of timers)cancel(id);},...(fast?{testState:engine.testState}:{})};
