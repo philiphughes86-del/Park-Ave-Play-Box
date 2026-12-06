@@ -15,7 +15,7 @@ const {createBank}=require('./voice-bank');
 const avatarColours=require('./avatars/legacy-bridge');
 const avatars = ['🦊','🐼','🦁','🐸','🐱','🐵','🐨','🐙','🐶','🐧','🦉','🐯','🐻','🐰','🦄','🐲','🐝','🐹','🦝','🦦','🦖','🐥','🐮','🐷'];
 const emotes = new Set(['👏','😂','❤️','🔥','🙌','😮','🎉','👍','👎','😡','jump','wave','dance','cheer','laugh','shock','bow','spin']);
-const games = ['fortunes','stupidity','journey','bomb','undercover','above','bingo','traitors','lyrics','marble','bluff','ranking','draw','lost','escape','auction','press','one','chase','pointless','quiz','couples','reaction','musicbingo'];
+const games = ['fortunes','avalie','stupidity','journey','bomb','undercover','above','bingo','traitors','lyrics','marble','bluff','ranking','draw','lost','escape','auction','press','one','chase','pointless','quiz','couples','reaction','musicbingo'];
 function fail(message,status=400){throw Object.assign(new Error(message),{status});}
 function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=null, packUsageFile=null, studio=createStudio()}={}){
   const members = new Map();
