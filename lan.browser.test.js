@@ -70,3 +70,65 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   await a.getByRole('button',{name:'🔔 BUZZ!',exact:true}).waitFor();
   assert.deepEqual(errors,[]);
 });
+
+test('Survey Says TV worst-case scenes and portrait player input fit the viewport',async t=>{
+ const browser=await chromium.launch({headless:true});
+ t.after(()=>browser.close());
+ const page=await browser.newPage({viewport:{width:2560,height:1440}});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(require('node:url').pathToFileURL(require('node:path').join(__dirname,'index.html')).href);
+ await page.evaluate(()=>{
+  role='host';joined=true;selectedGame=0;lobbyView='tv';viewMode='tv';tab='lobby';bots=7;
+  render();
+ });
+ async function fit(label){
+  for(const [width,height] of [[1280,720],[2560,1440],[3840,2160]]){
+   await page.setViewportSize({width,height});await page.waitForTimeout(160);
+   const d=await page.evaluate(()=>{
+    const stage=document.querySelector('#main>.show,#main>.party-stage'),r=stage.getBoundingClientRect();
+    return {sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,r:[r.left,r.top,r.right,r.bottom],fit:stage.dataset.fitScale,stageW:stage.scrollWidth,stageH:stage.scrollHeight,clientW:stage.clientWidth,clientH:stage.clientHeight};
+   });
+   assert.ok(d.fit&&d.sw<=width+1&&d.sh<=height+1&&d.r[0]>=-1&&d.r[1]>=-1&&d.r[2]<=width+1&&d.r[3]<=height+1,label+' '+width+'×'+height+': '+JSON.stringify(d));
+   assert.ok(d.stageW<=d.clientW+2&&d.stageH<=d.clientH+2,label+' stage content overflows: '+JSON.stringify(d));
+  }
+ }
+ await fit('eight-player lobby');
+ for(let i=0;i<7;i++){
+  await page.evaluate(i=>{guideGame='fortunes';guidePage=i;renderLobby();},i);
+  await fit('guide '+i);
+ }
+ await page.evaluate(()=>{
+  guideGame=null;
+  const roster=Array.from({length:8},(_,i)=>({name:'Contestant '+i+' Long Name',avatar:avatars[i],team:i%2,bot:false}));
+  beginMatch({...defaults,pacing:false,voice:false,sound:false,animations:false},roster,null);game.autoBots=false;stopClocks();viewMode='tv';render();
+ });
+ await fit('intro');
+ await page.evaluate(()=>{
+  newRound();stopClocks();game.questions[0]={q:'A deliberately long synthetic question for checking the layout on television screens and the readability of the question and answers from a distance.',a:Array.from({length:10},(_,i)=>['Synthetic answer '+i+' with extra words',20-i*2,''])};
+  game.phase='play';game.team=0;game.actor=0;game.opened=[0,1,2,3,4,5,6,7,8];game.boardVisible=true;game.questionVisible=true;game.strikes=2;game.activeSubmission={actor:0,value:'Long submitted answer for testing the size of the board and subtitle panel',status:'correct',canonical:'Synthetic answer'};game.message='A longer presenter caption should stay readable and must not be clipped even when the board has ten possible answers.';renderGame();
+ });
+ await fit('ten-answer board');
+ await page.evaluate(()=>{
+  game.phase='steal';game.actor=1;game.team=0;game.conferenceStage='suggest';
+  game.suggestions=Array.from({length:28},(_,i)=>({value:'Synthetic suggestion '+i+' with more words for the rotation check',key:'x'+i,authors:[1,3,5,7]}));renderGame();
+ });
+ await fit('many steal suggestions');
+ assert.equal(await page.locator('.survey-steal-page').count(),7);
+ assert.equal(await page.locator('.survey-steal-page:visible').count(),1);
+ await page.evaluate(()=>{
+  game.phase='play';game.team=0;game.actor=0;playerIndex=0;viewMode='player';render();
+ });
+ for(const [width,height] of [[360,640],[390,844],[430,932]]){
+  await page.setViewportSize({width,height});await page.waitForTimeout(150);
+  const d=await page.evaluate(()=>{const r=document.querySelector('#guess').getBoundingClientRect(),b=document.querySelector('form:has(#guess) button').getBoundingClientRect();return {sw:document.documentElement.scrollWidth,inputBottom:r.bottom,buttonBottom:b.bottom};});
+  assert.ok(d.sw<=width+1&&d.inputBottom<=height&&d.buttonBottom<=height,JSON.stringify(d));
+ }
+ await page.setViewportSize({width:2560,height:1440});
+ await page.evaluate(()=>{
+  viewMode='tv';game.scores=[500,0];startFinale();stopClocks();let f=game.finale;f.players=[0,2];f.selectionLocked=true;f.revealCount=5;f.total=240;f.topCount=5;f.bonus=1500;f.revealStep='complete';f.answers=f.players.map((id,j)=>f.questions.map((q,i)=>({value:'Illustrative long answer for player '+j+' question '+i,points:j?12:40,top:!j,j:j})));game.phase='finaleResult';render();
+ });
+ await fit('Big Money full results');
+ await page.evaluate(()=>{finishMatch();stopClocks();game.awardsShown=game.awards.length;renderGame();});
+ await fit('eight-player awards');
+ assert.deepEqual(errors,[]);
+});
