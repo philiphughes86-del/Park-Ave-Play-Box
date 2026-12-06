@@ -25,6 +25,8 @@ $script:startedAt=[DateTime]::MinValue
 $script:busy=$false
 $script:restartPending=$false
 $script:closing=$false
+$script:updateSha=$null
+$script:checkedDevelopment=$false
 $script:operatingMode='Games Night'
 $script:logDirectory=Join-Path $script:appRoot 'launcher-logs'
 $script:stdoutPath=Join-Path $script:logDirectory 'server.log'
@@ -39,7 +41,7 @@ try{
   $reader=[Xml.XmlReader]::Create((Join-Path $script:appRoot 'launcher.xaml'))
   try{$script:window=[Windows.Markup.XamlReader]::Load($reader)}finally{$reader.Dispose()}
   $script:ui=@{}
-  foreach($name in @('ModePill','ServerValue','ServerDetail','DeviceValue','DeviceDetail','VoiceValue','VoiceDetail','AddressValue','CopyAddress','NextAddress','AddressCount','JoinQR','QrLabel','StartButton','RestartButton','StopButton','EndAllButton','ActivityDetail','LobbyButton','StudioButton','SamplesButton','DataButton','NightRadio','DevRadio','ModeDetail','LogsButton','Notice')){
+  foreach($name in @('ModePill','ServerValue','ServerDetail','DeviceValue','DeviceDetail','VoiceValue','VoiceDetail','AddressValue','CopyAddress','NextAddress','AddressCount','JoinQR','QrLabel','StartButton','RestartButton','StopButton','EndAllButton','ActivityDetail','LobbyButton','StudioButton','SamplesButton','DataButton','NightRadio','DevRadio','ModeDetail','LogsButton','UpdateButton','Notice')){
     $control=$script:window.FindName($name);if(-not $control){throw "Launcher control missing: $name"};$script:ui[$name]=$control
   }
   function Read-BrandImage([string]$filename){
@@ -86,8 +88,9 @@ try{
   }
   function Update-Controls{
     $s=$script:serverState;$own=Is-OwnServer;$blocked=[bool]($s -and ($s.matchActive -or $s.generating))
-    $script:ui.StartButton.IsEnabled=(-not $s -and -not $script:starting -and -not $script:busy -and -not $script:restartPending -and -not $script:serverProcess)
-    $script:ui.EndAllButton.IsEnabled=(-not $script:busy)
+    $script:ui.StartButton.IsEnabled=(-not $script:updateSha -and -not $s -and -not $script:starting -and -not $script:busy -and -not $script:restartPending -and -not $script:serverProcess)
+    $script:ui.EndAllButton.IsEnabled=(-not $script:busy -and -not $script:updateSha)
+    $script:ui.UpdateButton.IsEnabled=(-not $script:busy -and -not $script:starting -and -not $script:stopping -and -not $script:updateSha -and (-not $s -and -not $script:serverProcess -or $own -and -not $blocked -and ($s.players+$s.displays -eq 0)))
     $script:ui.StopButton.IsEnabled=($own -and -not $blocked -and -not $script:busy -and -not $script:stopping)
     $script:ui.RestartButton.IsEnabled=($script:ui.StopButton.IsEnabled -and $script:operatingMode -eq 'Development')
     $script:ui.LobbyButton.IsEnabled=($null -ne $s -and -not $script:stopping)
@@ -124,6 +127,7 @@ try{
     $script:serverState=Read-Status
     if($script:serverProcess -and $script:serverProcess.HasExited){
       $script:serverProcess.WaitForExit();$code=$script:serverProcess.ExitCode;$script:serverProcess.Dispose();$script:serverProcess=$null;$script:ownerToken=$null;$script:starting=$false;$script:stopping=$false
+      if($script:updateSha){Begin-Update;return}
       if($script:restartPending){$script:restartPending=$false;Start-Server;return}
       $detail='';if(Test-Path -LiteralPath $script:stderrPath){$detail=(Get-Content -LiteralPath $script:stderrPath -Tail 8 | Where-Object {$_ -match 'Error:|EADDRINUSE|ENOENT|MODULE_NOT_FOUND'} | Select-Object -First 1)}
       Show-Notice $(if($code -eq 0){'Server stopped safely.'}elseif($detail){"Startup error: $detail"}else{"Server exited (code $code). Open logs for details."})
@@ -156,7 +160,7 @@ try{
     Render-Join;Update-Controls
   }
   function Start-Server{
-    if($script:busy -or $script:serverProcess -or $script:closing){return}
+    if($script:busy -or $script:serverProcess -or $script:closing -or $script:updateSha){return}
     if(Read-Status){Refresh-Status;return}
     if(-not (Test-ServerPortFree)){Show-Notice "Port $script:serverPort is still occupied. Wait for shutdown to complete, then press Start. END ALL only stops identified Play Box processes.";return}
     $script:busy=$true
@@ -237,6 +241,114 @@ try{
     finally{$script:busy=$false}
     Refresh-Status
     if(Test-ServerPortFree){Show-Notice "Emergency shutdown: $ended stopped, $failed failed. Start to open a fresh server."}else{Show-Notice "Emergency shutdown: $ended stopped, $failed failed. Port $script:serverPort is still occupied; wait briefly before Start."}
+  }
+  function Check-Update([switch]$Quiet){
+    if($script:busy -or -not $script:ui.UpdateButton.IsEnabled){return}
+    $script:busy=$true
+    $approved=$false
+    try{
+      $headers=@{'User-Agent'='Park-Ave-Play-Box-Launcher';Accept='application/vnd.github+json'}
+      $api='https://api.github.com/repos/philiphughes86-del/Park-Ave-Play-Box'
+      $branch=Invoke-RestMethod -Uri "$api/branches/multiplayer-lan" -Headers $headers -TimeoutSec 6
+      $sha=[string]$branch.commit.sha
+      if($sha -notmatch '^[a-f0-9]{40}
+    try{[void](New-Item -ItemType Directory -Path $directory -Force);Start-Process explorer.exe -ArgumentList ('"'+$directory+'"')}catch{Show-Notice $_.Exception.Message}
+  }
+  $script:ui.UpdateButton.Add_Click({Check-Update})
+  $script:ui.EndAllButton.Add_Click({End-AllServers})
+  $script:ui.StartButton.Add_Click({Start-Server})
+  $script:ui.StopButton.Add_Click({[void](Stop-Server $false)})
+  $script:ui.RestartButton.Add_Click({[void](Stop-Server $true)})
+  $script:ui.LobbyButton.Add_Click({Start-Process "$script:baseUrl/"})
+  $script:ui.StudioButton.Add_Click({Start-Process "$script:baseUrl/admin/voices"})
+  $script:ui.SamplesButton.Add_Click({$p=Join-Path $script:appRoot 'Voice Samples';if($env:PAV_VOICE_SAMPLES){$p=$env:PAV_VOICE_SAMPLES;if(-not [IO.Path]::IsPathRooted($p)){$p=Join-Path $script:appRoot $p}};Open-Folder $p})
+  $script:ui.DataButton.Add_Click({Open-Folder $script:appRoot})
+  $script:ui.LogsButton.Add_Click({Open-Folder $script:logDirectory})
+  $script:ui.CopyAddress.Add_Click({if($script:joinUrls.Count){try{[Windows.Clipboard]::SetText([string]$script:joinUrls[$script:joinIndex]);Show-Notice 'LAN address copied.'}catch{Show-Notice $_.Exception.Message}}})
+  $script:ui.NextAddress.Add_Click({if($script:joinUrls.Count -gt 1){$script:joinIndex=($script:joinIndex+1)%$script:joinUrls.Count;Render-Join}})
+  $script:ui.NightRadio.Add_Checked({$script:operatingMode='Games Night';Update-Controls})
+  $script:ui.DevRadio.Add_Checked({$script:operatingMode='Development';Update-Controls;if(-not $SelfTest -and -not $script:checkedDevelopment){$script:checkedDevelopment=$true;Check-Update -Quiet}})
+  $script:window.Add_Closing({
+    param($sender,$e)
+    if($script:serverProcess -and -not $script:serverProcess.HasExited){
+      $e.Cancel=$true
+      if($script:stopping){return}
+      if(-not (Is-OwnServer)){Show-Notice 'Server is still starting or not responding. Check logs; launcher stays open.';return}
+      if($script:serverState.matchActive -or $script:serverState.generating){Show-Notice 'Finish the active match or voice generation before closing.';return}
+      $r=[Windows.MessageBox]::Show('Stop the server and close Play Box?','Park Ave Play Box',[Windows.MessageBoxButton]::YesNo)
+      if($r -eq [Windows.MessageBoxResult]::Yes -and (Stop-Server $false)){$script:closing=$true}
+    }
+  })
+  Update-Controls
+  if($SelfTest){
+    function Await-State([scriptblock]$predicate){
+      $deadline=[DateTime]::UtcNow.AddSeconds(25)
+      do{Refresh-Status;if(& $predicate){return};Start-Sleep -Milliseconds 300}while([DateTime]::UtcNow -lt $deadline)
+      if(Test-Path -LiteralPath $script:stdoutPath){Get-Content -LiteralPath $script:stdoutPath -Tail 15 | Write-Host};if(Test-Path -LiteralPath $script:stderrPath){Get-Content -LiteralPath $script:stderrPath -Tail 15 | Write-Host};throw "Launcher smoke test timed out: $($script:ui.Notice.Text) | $script:lastStatusError"
+    }
+    if($script:window.MinWidth -ne 640 -or $script:window.MinHeight -ne 320 -or -not $script:window.FindName('Dashboard')){throw 'Compact layout invalid'}
+    if($script:operatingMode -ne 'Games Night' -or $script:ui.RestartButton.IsEnabled){throw 'Default mode invalid'}
+    if(-not [IO.Path]::IsPathRooted($script:logDirectory)){throw 'Log path invalid'}
+    if(-not (Test-Path -LiteralPath (Join-Path $script:appRoot 'Park Ave Play Box.lnk') -PathType Leaf)){throw 'Launcher shortcut was not created'}
+    Start-Server;Await-State {Is-OwnServer}
+    if($script:ui.ServerValue.Text -ne 'Running' -or -not $script:ui.StopButton.IsEnabled -or $script:ui.RestartButton.IsEnabled){throw 'Running controls invalid'}
+    $script:ui.DevRadio.IsChecked=$true
+    if($script:operatingMode -ne 'Development' -or -not $script:ui.RestartButton.IsEnabled){throw 'Development mode failed'}
+    $oldPid=$script:serverProcess.Id
+    if(-not (Stop-Server $true)){throw 'Restart refused'}
+    Await-State {(Is-OwnServer) -and $script:serverProcess.Id -ne $oldPid}
+    if(-not (Stop-Server $false)){throw 'Stop refused'}
+    Await-State {-not $script:serverProcess -and -not $script:serverState}
+    if(-not $script:ui.StartButton.IsEnabled){throw 'Start control did not recover'}
+    Start-Server;Await-State {Is-OwnServer}
+    if(-not (@(Find-PlayBoxServers) | Where-Object {$_.ProcessId -eq $script:serverProcess.Id})){throw 'Managed process was not identified'}
+    End-AllServers -Confirmed;Await-State {-not $script:serverProcess -and -not $script:serverState}
+    Start-Server;Await-State {Is-OwnServer}
+    if(-not (Stop-Server $false)){throw 'Stop after emergency restart refused'}
+    Await-State {-not $script:serverProcess -and -not $script:serverState}
+    Write-Output 'Launcher WPF construction, shortcut creation, auto-start, mode, restart, stop, emergency shutdown and fresh start smoke test passed.'
+  }else{
+    $script:pollTimer=[Windows.Threading.DispatcherTimer]::new();$script:pollTimer.Interval=[TimeSpan]::FromSeconds(2)
+    $script:pollTimer.Add_Tick({try{Refresh-Status;if($script:closing -and -not $script:serverProcess){$script:window.Close()}}catch{Show-Notice $_.Exception.Message}})
+    $script:window.Add_ContentRendered({$script:pollTimer.Start();Refresh-Status;if(-not $NoAutoStart -and -not $script:serverState){Start-Server}})
+    [void]$script:window.ShowDialog()
+  }
+}finally{
+  if($script:pollTimer){$script:pollTimer.Stop()}
+  if($SelfTest -and $script:serverProcess -and -not $script:serverProcess.HasExited){$script:serverProcess.Kill();$script:serverProcess.WaitForExit()}
+  $mutex.ReleaseMutex();$mutex.Dispose()
+}
+){throw 'Invalid LAN branch revision.'}
+      $marker=Join-Path $script:appRoot '.playbox-installed.json'
+      $installed=$null
+      if(Test-Path -LiteralPath $marker){try{$installed=(Get-Content -LiteralPath $marker -Raw | ConvertFrom-Json).sha}catch{}}
+      if($sha -eq $installed){if(-not $Quiet){Show-Notice "Up to date ($($sha.Substring(0,8)))."};return}
+      $runs=Invoke-RestMethod -Uri "$api/actions/workflows/lan-tests.yml/runs?branch=multiplayer-lan&head_sha=$sha&event=push&status=completed&per_page=10" -Headers $headers -TimeoutSec 6
+      if(-not (@($runs.workflow_runs | Where-Object {$_.head_sha -eq $sha -and $_.conclusion -eq 'success'}).Count)){Show-Notice 'Latest LAN revision has not passed all automated checks. Keep your current build.';return}
+      if($Quiet){$script:ui.UpdateButton.Content='Update ready';Show-Notice "Verified update $($sha.Substring(0,8)) available. Select Updates to install.";return}
+      $reply=[Windows.MessageBox]::Show("Install verified LAN build $($sha.Substring(0,8))? The launcher will close, back up application files, update and reopen. Your saved voices, logos, game data and AI installations will be kept.",'Play Box update',[Windows.MessageBoxButton]::YesNo)
+      if($reply -eq [Windows.MessageBoxResult]::Yes){$script:updateSha=$sha;$approved=$true}
+    }catch{if(-not $Quiet){Show-Notice "Update check failed: $($_.Exception.Message)"}}
+    finally{$script:busy=$false;Update-Controls}
+    if($approved){
+      $script:serverState=Read-Status
+      if($script:serverState){
+        if(-not (Is-OwnServer) -or $script:serverState.matchActive -or $script:serverState.generating -or ($script:serverState.players+$script:serverState.displays -gt 0)){$script:updateSha=$null;Show-Notice 'Update cancelled: server is external or in use.';Update-Controls;return}
+        if(-not (Stop-Server $false)){$script:updateSha=$null;Update-Controls}
+      }elseif($script:serverProcess -or -not (Test-ServerPortFree)){$script:updateSha=$null;Show-Notice 'Update cancelled: local server has not stopped.';Update-Controls}
+      else{Begin-Update}
+    }
+  }
+  function Begin-Update{
+    if(-not $script:updateSha){return}
+    try{
+      if(-not (Test-ServerPortFree)){throw 'The configured server port is still occupied.'}
+      $helper=Join-Path ([IO.Path]::GetTempPath()) ('PAV-update-'+[Guid]::NewGuid().ToString('N')+'.ps1')
+      Copy-Item -LiteralPath (Join-Path $script:appRoot 'Update Play Box.ps1') -Destination $helper -ErrorAction Stop
+      $arg='-NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File "'+$helper+'" -Root "'+$script:appRoot+'" -Sha '+$script:updateSha+' -ParentPid '+$PID+' -Port '+$script:serverPort
+      Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList $arg -WindowStyle Hidden
+      $script:updateSha=$null;$script:window.Close()
+    }catch{$script:updateSha=$null;Show-Notice "Cannot start update: $($_.Exception.Message)";Update-Controls}
   }
   function Open-Folder([string]$directory){
     try{[void](New-Item -ItemType Directory -Path $directory -Force);Start-Process explorer.exe -ArgumentList ('"'+$directory+'"')}catch{Show-Notice $_.Exception.Message}
