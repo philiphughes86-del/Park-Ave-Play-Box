@@ -65,7 +65,7 @@
   function decorateExperience(m){
     if(role==='tv'){
       const stage=$('main').querySelector('.show,.cos-tv-stage');
-      if(stage&&m.settings.animations){stage.classList.add('pav-ambient-stage');if(getComputedStyle(stage).position==='static')stage.style.position='relative';const layer=document.createElement('div');layer.className=m.gameId==='fortunes'?'survey-bokeh':'pav-ambient';layer.setAttribute('aria-hidden','true');if(m.gameId==='fortunes'){for(let i=0;i<32;i++){const dot=document.createElement('i'),size=4+Math.random()*25;dot.style.cssText='--y:'+(3+Math.random()*94)+'%;--size:'+size+'px;--duration:'+(28+Math.random()*40)+'s;--delay:-'+(Math.random()*68)+'s;--alpha:'+(0.08+Math.random()*.19)+';--blur:'+(1+Math.random()*5)+'px;--drift:'+(-35+Math.random()*70)+'px';layer.append(dot);}}stage.prepend(layer);}
+      if(stage&&m.settings.animations){stage.classList.add('pav-ambient-stage');if(getComputedStyle(stage).position==='static')stage.style.position='relative';const layer=document.createElement('div');layer.className=m.gameId==='fortunes'?'survey-bokeh':'pav-ambient';layer.setAttribute('aria-hidden','true');if(m.gameId==='fortunes'){let seed=0;for(const ch of m.id)seed=(Math.imul(seed,31)+ch.charCodeAt(0))>>>0;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;},elapsed=Date.now()/1000;for(let i=0;i<32;i++){const dot=document.createElement('i'),size=4+rand()*25,y=3+rand()*94,duration=28+rand()*40,offset=rand()*duration;dot.style.cssText='--y:'+y+'%;--size:'+size+'px;--duration:'+duration+'s;--delay:-'+((elapsed+offset)%duration)+'s;--alpha:'+(0.08+rand()*.19)+';--blur:'+(1+rand()*5)+'px;--drift:'+(-35+rand()*70)+'px';layer.append(dot);}}stage.prepend(layer);}
       const status=$('main').querySelector('.survey-tv-status,.cos-tv-status');if(stage&&status&&m.gameId==='fortunes')stage.append(status);
       if(status&&m.waitingForHost&&!offline){const label=document.createElement('span');label.className='pav-host-wait';label.textContent='Waiting for Host';status.prepend(label);}
     }else{
@@ -181,7 +181,7 @@
   showSetup=settingsDialog;
   quickMatch=()=>{if(state?.selectedGame==='stupidity'){settingsDialog();if($('cosLimit'))$('cosLimit').value='5';}else send('matchStart',{length:'quick'});};
   function drawMatch(m,previous){
-    const previousAmbient=$('main').querySelector('.survey-bokeh'),previousCaption=$('main').querySelector('.survey-presenter'),active=document.activeElement, draftIds=['guess','suggestion','finaleInput'];
+    const previousTeams=$('main').querySelector('.survey-team-reveal.revealed'),previousCaption=$('main').querySelector('.survey-presenter'),active=document.activeElement, draftIds=['guess','suggestion','finaleInput'];
     const same=previous?.id===m.id&&previous.serial===m.serial&&previous.phase===m.phase&&previous.finaleIndex===m.finaleIndex;
     const drafts=same?draftIds.map(id=>({id,value:$(id)?.value,focused:active?.id===id,start:$(id)?.selectionStart,end:$(id)?.selectionEnd})).filter(d=>d.value!==undefined):[];
     document.body.dataset.game='yes';if(m.gameId==='fortunes'&&m.playerIndex>=0&&role!=='tv'){document.body.dataset.surveyTeam=m.teamsRevealed?(m.team===1?'red':'blue'):'avatar';const palette=['#ffbca2','#e5ecf4','#f8d762','#80d5a2','#ee9ccf','#b88b64','#aab4be','#b79af5','#78b7f6','#83d7e4','#e6b3f9','#ffc18d'];const idx=avatars.indexOf(profile.avatar);document.body.style.setProperty('--survey-blob',palette[Math.max(0,idx)%palette.length]);}else delete document.body.dataset.surveyTeam;document.body.dataset.screen='game';document.body.dataset.view=viewMode;document.body.classList.toggle('noanimations',!m.settings.animations);
@@ -189,7 +189,7 @@
     const soundButton=m.mainScreen&&(m.settings.sound||m.settings.music||m.settings.voice)&&(!audioCtx||audioCtx.state!=='running')?'<button class="chip" onclick="lanSound(this)">🔊 Enable sound on this screen</button>':'';
     $('main').innerHTML=role==='tv'&&['fortunes','stupidity'].includes(m.gameId||'fortunes')?m.html+'<div class="'+(m.gameId==='stupidity'?'cos-tv-status':'survey-tv-status')+'">'+(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+soundButton+'</div>':(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+soundButton+m.html;const holdingLogo=$('main').querySelector('[data-cos-holding-logo]');if(holdingLogo)holdingLogo.innerHTML=cosLogo();surveyScreenLayout();surveyPageTick();
     decorateExperience(m);
-    const nextAmbient=$('main').querySelector('.survey-bokeh');if(previousAmbient&&nextAmbient&&previous?.id===m.id)nextAmbient.replaceWith(previousAmbient);
+    const nextTeams=$('main').querySelector('.survey-team-reveal.revealed');if(previousTeams&&nextTeams&&previous?.id===m.id)nextTeams.style.animation='none';
     const nextCaption=$('main').querySelector('.survey-presenter');if(previousCaption&&nextCaption&&previousCaption.textContent===nextCaption.textContent)nextCaption.replaceWith(previousCaption);
     surveyScreenLayout();
 

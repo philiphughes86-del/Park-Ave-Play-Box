@@ -131,7 +131,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
               if(g.phase==='finaleResult')html+=control('Tonight’s Stars →','finishMatch()');
             }
           }
-          if(i>=0)html='<div class="notice">'+esc(g.roster[i].name)+(g.teamsRevealed?' · TEAM '+teamName(g.roster[i].team).toUpperCase():'')+'</div>'+html;if(admin&&g.phase==='presentation'&&g.skipPresentation)html+=control(g.opening?'⏩ Skip to face-off':'⏩ Skip commentary','lanSkipSurveyScene()');
+          if(i>=0)html='<div class="notice">'+esc(g.roster[i].name)+(g.teamsRevealed?' · TEAM '+teamName(g.roster[i].team).toUpperCase():'')+'</div>'+html;if(admin&&g.phase==='presentation'&&g.skipPresentation)html+=control(g.opening?'⏩ Skip to face-off':g.roundAwarded&&!g.finale?'⏩ Skip to next round / results':'⏩ Skip commentary','lanSkipSurveyScene()');if(admin&&g.phase==='finaleReveal'&&g.skipFinaleNarration)html+=control('⏩ Next reveal','lanSkipSurveyScene()');
           if(admin)html+='<details class="panel"><summary>Party host controls</summary>'+control('End match / return to lobby','lanReturn()')+'</details>';
           const phase=g.phase,f=g.finale;
           let action=null;
@@ -183,7 +183,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
         check(type==='return'||(data.serial===g.serial&&data.phase===g.phase&&data.round===g.r&&data.finaleIndex===(g.finale?.index??-1)),'The game has moved on.');
         if(type==='return'){check(admin,'Only the party host can end the match.',403);cancelNames();stopClocks();game=null;changed();return;}
         if(type==='gameReact'){check(i>=0&&g.phase!=='intro','Only contestants can react.',403);check(Object.hasOwn(avatarActions,v)||reactions.includes(v),'Unknown reaction.');g.emotes[i]={kind:v,at:Date.now()};changed();return;}
-        if(type==='skipScene'){check(admin,'Only the party host can do that.',403);check((g.phase==='presentation'&&g.skipPresentation)||(g.done&&g.skipAwards),'No presentation to skip.');emit('', 'stopSpeech',false);if(g.done)g.skipAwards();else{if(g.opening)g.skipOpeningToBuzz=true;g.skipPresentation();}changed();return;}
+        if(type==='skipScene'){check(admin,'Only the party host can do that.',403);check((g.phase==='presentation'&&g.skipPresentation)||(g.done&&g.skipAwards)||(g.phase==='finaleReveal'&&g.skipFinaleNarration),'No presentation to skip.');emit('', 'stopSpeech',false);if(g.done)g.skipAwards();else if(g.phase==='finaleReveal')g.skipFinaleNarration();else{if(g.opening)g.skipOpeningToBuzz=true;const advance=g.roundAwarded&&!g.finale;g.skipPresentation();if(advance&&g.phase==='roundEnd')nextRound();}changed();return;}
         check(!g.done,'Match has finished.');
         if(g.deadline&&Date.now()>=g.deadline){timeoutPhase();fail('Time has expired.');}
         const hostOnly=()=>check(admin,'Only the party host can do that.',403);
@@ -201,7 +201,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
           case 'review':check(presenter(m),'Only the designated presenter can review.',403);check(g.phase==='review'&&Number.isInteger(v)&&v>=-1&&(v===-1||current().a[v]&&!g.opened.includes(v)));resolveReview(v);break;
           case 'revealNext':hostOnly();check(g.phase==='roundEnd');revealNext();break;
           case 'revealRest':hostOnly();check(g.phase==='roundEnd');revealRest();break;
-          case 'nextRound':hostOnly();check(g.phase==='roundEnd');nextRound();break;
+          case 'nextRound':hostOnly();check(g.phase==='roundEnd');emit('', 'stopSpeech',false);nextRound();break;
           case 'finalePick':check(i>=0&&g.phase==='finaleSetup'&&g.finale.captain===i,'Only the captain can choose finalists.',403);check(Array.isArray(v)&&v.length===2&&v.every(Number.isInteger));playerIndex=i;check(finalePick(v[0],v[1]));break;
           case 'confirmFinalists':check(i>=0&&g.phase==='finaleSetup'&&g.finale.captain===i,'Only the captain can confirm.',403);playerIndex=i;check(confirmFinalists(i));break;
           case 'beginFinale':hostOnly();check(g.phase==='finaleSetup'&&g.finale.selectionLocked);beginFinale();break;

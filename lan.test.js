@@ -95,11 +95,13 @@ for(const n of [2,4,6,8])test('complete main game with '+n+' independent control
     room.action(host.token,{type:'matchStart',value:{length:'quick',pacing:false,sound:false,voice:false,finale:false,teams:'manual',teamById:teams}});
     const g=room.testState(),byIndex=i=>ps.find(p=>p.state.self.id===g.roster[i].id);
     assert.equal(room.state(tv.token).match.playerIndex,-1);
-    assert.equal(room.state(ps[0].token).match.team,0);
-    assert.equal(room.state(ps[1].token).match.team,1);
+    assert.equal(room.state(ps[0].token).match.team,null);
+    assert.equal(room.state(ps[1].token).match.team,null);
     assert.doesNotMatch(room.state(ps[0].token).match.html,/Test as player/);
     assert.throws(()=>gameCmd(room,tv,'beginShow'),/display only/);
     gameCmd(room,host,'beginShow');
+    assert.equal(room.state(ps[0].token).match.team,0);
+    assert.equal(room.state(ps[1].token).match.team,1);
     for(let r=0;r<3;r++){
       assert.equal(g.phase,'buzz');
       const first=g.nominees[0],other=g.nominees[1];
