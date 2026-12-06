@@ -2,9 +2,10 @@
 (function(root){const api=(function adventureFactory(){
  const boards={
  classic:{name:"Classic Original",size:48,shape:"square",rainbows:[5,11,13,15,22,25,30,36,42,45],jumps:{4:28,14:31,41:18,44:17},provisional:true},
- demon:{name:"Demon Hunter Adventure",size:72,shape:"hexagon",rainbows:[5,10,16,21,27,33,39,45,51,57,63,67],jumps:{9:19,24:36,43:54,31:20,48:37,65:55}},
- capybara:{name:"Capybara Paradise",size:60,shape:"circle",rainbows:[5,11,16,21,26,31,36,41,46,51,55],jumps:{12:22,28:39,45:52,19:13,34:25,53:44}},
- unicorn:{name:"Unicorn Kingdom",size:64,shape:"cloud",rainbows:[5,12,17,22,27,32,37,42,47,52,57,60],jumps:{10:20,25:35,44:54,21:14,40:30,58:49}}
+ demon:{name:"Demon Hunter Adventure",size:61,shape:"hexagon",rainbows:[5,10,16,21,27,33,39,45,51,57],jumps:{9:19,24:36,43:54,31:20,48:37,59:49}},
+ capybara:{name:"Capybara Paradise",size:61,shape:"circle",rainbows:[5,11,16,21,26,31,36,41,46,51,55],jumps:{12:22,28:39,45:52,19:13,34:25,53:44}},
+ unicorn:{name:"Unicorn Kingdom",size:61,shape:"cloud",rainbows:[5,12,17,22,27,32,37,42,47,52,57],jumps:{10:20,25:35,44:54,21:14,40:30,58:49}},
+ duck:{name:"Duck Splash!",size:49,shape:"triangle",rainbows:[5,11,15,21,26,31,36,42,46],jumps:{4:14,18:29,34:43,23:13,38:27,45:35}}
  };
  const cards=[
  ["forward3","Lucky Three","Move forward 3 spaces",7],["forward5","High Five","Move forward 5 spaces",5],["forward7","Lucky Seven","Move forward 7 spaces",3],["back3","Wrong Way","Move back 3 spaces",6],["back5","Bad Luck","Move back 5 spaces",4],["back10","Disaster","Move back 10 spaces",2],["express","Rainbow Express","Move to the next rainbow space",3],["previous","Take Me Back","Return to your previous position",3],["catchup","Catch Up","Move to the player immediately ahead",3],["follow","Follow the Leader","Move up to five spaces behind the leader",2],
