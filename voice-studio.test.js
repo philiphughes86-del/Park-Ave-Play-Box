@@ -152,3 +152,33 @@ test('match name preparation supports both speaker slots, deduplication and offl
  assert.deepEqual(offline.preparation(),{game:'fortunes',total:3,ready:2,failed:1,active:false});offline.close();
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('pronunciation rules match whole words, curly contractions, scoped precedence, no cascade',()=>{
+ const {speakText}=require('./speech-text');
+ const rules=[{word:'Avalie',spoken:'Eh-Va-Lee',voice:null},{word:'Avalie',spoken:'Special',voice:'a'},{word:"let's",spoken:'let us',voice:null},{word:'Special',spoken:'changed',voice:null}];
+ assert.equal(speakText('Avalie, Let’s go! Avalies Special.','a',rules),'Special, let us go! Avalies changed.');
+ assert.equal(speakText('AVALIE.','b',rules),'Eh-Va-Lee.');
+});
+test('sample fingerprints survive rename and removal',()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-source-'));try{
+ const s=createStudio(dir),w=Buffer.alloc(44);w.write('RIFF');w.write('WAVE',8);s.samples();fs.writeFileSync(path.join(s.samplesFolder,'a.wav'),w);
+ const before=s.samples()[0];assert.equal(before.used,false);
+ const p=s.add({name:'Sample',permitted:true,wav:w.toString('base64'),sampleName:'a.wav',sourceHash:before.fingerprint});
+ fs.renameSync(path.join(s.samplesFolder,'a.wav'),path.join(s.samplesFolder,'b.wav'));assert.equal(createStudio(dir).samples()[0].used,true);
+ s.remove({id:p.id,confirmed:true});assert.equal(s.samples()[0].used,false);assert.equal(fs.existsSync(path.join(s.samplesFolder,'b.wav')),true);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+test('pronunciation edits preserve active WAV until publish and survive restart',async()=>{
+ const {createBank}=require('./voice-bank');const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-speech-'));try{
+ const s=createStudio(dir);s.saveDraft({game:'fortunes',primary:'bm_george',secondary:null,live:false});
+ const wav=Buffer.alloc(244);wav.write('RIFF');wav.writeUInt32LE(236,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(1000,24);wav.writeUInt32LE(2000,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(200,40);
+ const calls=[],voice={available:true,exact:async text=>{calls.push(text);return wav;}},b=createBank(s,voice);
+ async function build(opts){b.build('fortunes',opts);for(let i=0;i<300&&b.status('fortunes').batch.active;i++)await new Promise(r=>setTimeout(r,5));}
+ await build();b.publish('fortunes');const line=b.status('fortunes').lines.find(l=>l.id==='intro-named'),n=calls.length;
+ s.editRule({word:'George',spoken:'Jorj',voice:'bm_george'});assert.equal(b.status('fortunes').lines.find(l=>l.id===line.id).stale,true);assert.ok(b.read('fortunes',1,line.voice,line.text));
+ await build();assert.equal(calls.length,n+1);assert.match(calls.at(-1),/Jorj/);assert.equal(b.status('fortunes').published,false);assert.ok(b.readDraft('fortunes',1,line.voice,line.text));b.publish('fortunes');
+ const fresh=createStudio(dir);assert.match(fresh.speech('fortunes',1,line.voice,line.text,true),/Jorj/);assert.ok(createBank(fresh,{available:false}).read('fortunes',1,line.voice,line.text));
+ b.override('fortunes',line.id,'A different greeting.');assert.equal(b.status('fortunes').lines.find(l=>l.id===line.id).stale,true);b.override('fortunes',line.id,null);assert.equal(b.status('fortunes').lines.find(l=>l.id===line.id).ready,true);
+ b.close();
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});

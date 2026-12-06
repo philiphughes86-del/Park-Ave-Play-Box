@@ -16,29 +16,31 @@ function createBank(studio,voice,{isPlaying=()=>false,onChange=()=>{},contentLin
  const name=id=>studio.catalog().find(p=>p.id===id)?.name||'Presenter';
  const assignment=game=>studio.assignment(game);
  const render=(line,a)=>line.text.replace(/\{\{voice1\}\}/g,name(a.primary)).replace(/\{\{voice2\}\}/g,name(a.secondary));
- function key(game,slot,id,text){return crypto.createHash('sha256').update(JSON.stringify(['v2-1000ms',game,slot,id,text])).digest('hex');}
- function location(game,slot,id,text){if(!Object.hasOwn(titles,game)||![1,2].includes(slot)||!studio.catalog().some(v=>v.id===id))return null;return path.join(root,game,id,key(game,slot,id,text)+'.wav');}
- function read(game,slot,id,text){const file=location(game,slot,id,text);if(!file)return null;try{const b=fs.readFileSync(file);return wavDuration(b)?b:null;}catch{return null;}}
- function catalog(game){const a=studio.draft(game),m=manifestFor(game);return (m?[...m.lines,...contentLines(game)]:[]).filter(l=>l.slot===1||a.secondary).map(l=>{const id=l.slot===2?a.secondary:a.primary,text=render(l,a),b=read(game,l.slot,id,text);return {...l,text,voice:id,ready:!!b,bytes:b?.length||0};});}
- function fingerprint(game,lines=catalog(game)){const a=studio.draft(game);return crypto.createHash('sha256').update(JSON.stringify([a.primary,a.secondary,!!a.live,lines.map(l=>[l.id,l.slot,l.voice,l.text])])).digest('hex');}
- function publish(game){if(isPlaying()||running||batch?.active||queue.length)fail('Finish generation or the current game first.',409);const s=status(game);if(!s.scriptAvailable||!s.assignment.explicit||!s.total||s.ready!==s.total)fail('Generate all missing dialogue for both assigned presenters before saving to game.',409);studio.publish(game,fingerprint(game,s.lines));onChange();return status(game);}
+ function key(game,slot,id,text,spoken=text){return crypto.createHash('sha256').update(JSON.stringify(spoken===text?['v2-1000ms',game,slot,id,text]:['v2-1000ms',game,slot,id,text,'speech',spoken])).digest('hex');}
+ function location(game,slot,id,text,spoken=text){if(!Object.hasOwn(titles,game)||![1,2].includes(slot)||!studio.catalog().some(v=>v.id===id))return null;return path.join(root,game,id,key(game,slot,id,text,spoken)+'.wav');}
+ function readVersion(game,slot,id,text,spoken){const file=location(game,slot,id,text,spoken);if(!file)return null;try{const b=fs.readFileSync(file);return wavDuration(b)?b:null;}catch{return null;}}
+ function read(game,slot,id,text){return readVersion(game,slot,id,text,studio.speech(game,slot,id,text,true));}
+ function readDraft(game,slot,id,text){return readVersion(game,slot,id,text,studio.speech(game,slot,id,text));}
+ function catalog(game){const a=studio.draft(game),m=manifestFor(game);return (m?[...m.lines,...contentLines(game)]:[]).filter(l=>l.slot===1||a.secondary).map(l=>{const id=l.slot===2?a.secondary:a.primary,text=render(l,a),spoken=studio.speech(game,l.slot,id,text),b=readDraft(game,l.slot,id,text),previous=read(game,l.slot,id,text);return {...l,text,spoken,override:studio.hasOverride(game,l.slot,id,text),voice:id,ready:!!b,stale:!b&&!!previous,previous:!!previous,bytes:b?.length||0};});}
+ function fingerprint(game,lines=catalog(game)){const a=studio.draft(game);return crypto.createHash('sha256').update(JSON.stringify([a.primary,a.secondary,!!a.live,lines.map(l=>[l.id,l.slot,l.voice,l.text,l.spoken])])).digest('hex');}
+ function publish(game){if(isPlaying()||running||batch?.active||queue.length)fail('Finish generation or the current game first.',409);const s=status(game);if(!s.scriptAvailable||!s.assignment.explicit||!s.total||s.ready!==s.total)fail('Generate all missing dialogue for both assigned presenters before saving to game.',409);studio.publish(game,fingerprint(game,s.lines),s.lines);onChange();return status(game);}
  function status(game){if(!Object.hasOwn(titles,game))fail('Unknown game.');const lines=catalog(game);return {game,title:titles[game],assignment:studio.draft(game),activeAssignment:assignment(game),published:studio.published(game)===fingerprint(game,lines)&&lines.length>0&&lines.every(l=>l.ready),slots:[1,2].map(slot=>({slot,total:lines.filter(l=>l.slot===slot).length,ready:lines.filter(l=>l.slot===slot&&l.ready).length})),scriptAvailable:!!manifestFor(game),lines,total:lines.length,ready:lines.filter(l=>l.ready).length,bytes:lines.reduce((n,l)=>n+l.bytes,0),batch:batch?{...batch}:null,busy:!!running,queued:queue.length,error:lastError};}
  function games(){return Object.entries(titles).map(([id,title])=>({id,title,scriptAvailable:!!manifestFor(id)}));}
- function enqueue(game,slot,id,text,{priority=0,force=false}={}){
-  if(closed||typeof text!=='string'||!text.trim()||text.length>500||!location(game,slot,id,text))return Promise.reject(Error('Invalid voice bank request.'));
-  const k=key(game,slot,id,text),old=read(game,slot,id,text);if(old&&!force)return Promise.resolve(old);
+ function enqueue(game,slot,id,text,{priority=0,force=false,spoken=studio.speech(game,slot,id,text,true)}={}){
+  if(closed||typeof text!=='string'||!text.trim()||text.length>500||typeof spoken!=='string'||!spoken.trim()||spoken.length>1000||!location(game,slot,id,text,spoken))return Promise.reject(Error('Invalid voice bank request.'));
+  const k=key(game,slot,id,text,spoken),old=readVersion(game,slot,id,text,spoken);if(old&&!force)return Promise.resolve(old);
   if(pending.has(k))return pending.get(k).promise;
   if(queue.length>=256)return Promise.reject(Error('Voice generation queue is full.'));
-  let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});const job={game,slot,id,text,k,priority,force,resolve,reject,promise};pending.set(k,job);queue.push(job);queue.sort((a,b)=>b.priority-a.priority);pump();return promise;
+  let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});const job={game,slot,id,text,spoken,k,priority,force,resolve,reject,promise};pending.set(k,job);queue.push(job);queue.sort((a,b)=>b.priority-a.priority);pump();return promise;
  }
  async function pump(){
   if(closed||running||!queue.length)return;
   if(voice.progress?.().active){const t=setTimeout(pump,250);t.unref?.();return;}
   const j=running=queue.shift();try{
    if(!studio.catalog().some(p=>p.id===j.id))throw Error('Presenter no longer exists.');
-   const b=studio.profile(j.id)?await voice.preview(j.text,j.id,{force:j.force}):await voice.exact(j.text,j.id);
+   const b=studio.profile(j.id)?await voice.preview(j.spoken,j.id,{force:j.force}):await voice.exact(j.spoken,j.id);
    if(!wavDuration(b))throw Error('Generated audio is not a valid WAV.');
-   const file=location(j.game,j.slot,j.id,j.text);if(!file)throw Error('Presenter removed.');
+   const file=location(j.game,j.slot,j.id,j.text,j.spoken);if(!file)throw Error('Presenter removed.');
    fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file+'.tmp',b);fs.renameSync(file+'.tmp',file);j.resolve(b);
   }catch(e){lastError=e.message;j.reject(e);}finally{pending.delete(j.k);running=null;onChange();pump();}
  }
@@ -48,9 +50,10 @@ function createBank(studio,voice,{isPlaying=()=>false,onChange=()=>{},contentLin
   const a=studio.draft(game);if(!a.explicit)fail('Save the game presenter selection first.');
   const lines=catalog(game).filter(l=>(!only||l.id===only)&&(force||!l.ready));if(only&&!catalog(game).some(l=>l.id===only))fail('Unknown dialogue line.');
   batch={game,active:!!lines.length,total:lines.length,done:0,failed:0,current:null,currentSlot:null,stopping:false,error:null};lastError=null;
-  if(lines.length)(async()=>{for(const l of lines){if(batch.stopping||closed)break;batch.current=l.id;batch.currentSlot=l.slot;try{await enqueue(game,l.slot,l.voice,l.text,{force});batch.done++;}catch(e){batch.failed++;batch.error=e.message;}}batch.active=false;batch.current=null;batch.currentSlot=null;})();
+  if(lines.length)(async()=>{for(const l of lines){if(batch.stopping||closed)break;batch.current=l.id;batch.currentSlot=l.slot;try{await enqueue(game,l.slot,l.voice,l.text,{force,spoken:l.spoken});batch.done++;}catch(e){batch.failed++;batch.error=e.message;}}batch.active=false;batch.current=null;batch.currentSlot=null;})();
   return status(game);
  }
+ function override(game,id,spoken){if(isPlaying()||running||batch?.active||queue.length||voice.progress?.().active)fail('Finish generation or the game first.',409);const l=catalog(game).find(x=>x.id===id);if(!l)fail('Unknown dialogue line.',404);studio.editOverride(game,l.slot,l.voice,l.text,spoken);return status(game);}
  function stop(){if(batch?.active)batch.stopping=true;return batch;}
  function prepare(game,text,slot=1,priority=10){const a=assignment(game),id=slot===2?a.secondary:a.primary;if(!studio.liveEnabled(game)||!a.explicit||!id||!voice.available)return;enqueue(game,slot,id,text,{priority}).catch(()=>{});}
  function prepareMatch(game,lines){const a=assignment(game);if(!a.explicit){matchPrep=null;return;}const requests=new Map();for(const entry of lines||[]){const text=typeof entry==='string'?entry:entry?.text,slot=entry?.slot===2?2:1,id=slot===2?a.secondary:a.primary;if(id&&typeof text==='string'&&text.trim()&&text.length<=500)requests.set(slot+':'+text,{text,slot,id});}const p=matchPrep={game,total:requests.size,ready:0,failed:0};for(const {text,slot,id} of requests.values()){if(read(game,slot,id,text)){p.ready++;continue;}if(!voice.available){p.failed++;continue;}enqueue(game,slot,id,text,{priority:30}).then(()=>{p.ready++;if(matchPrep===p)onChange();},()=>{p.failed++;if(matchPrep===p)onChange();});}return preparation();}
@@ -77,6 +80,6 @@ function createBank(studio,voice,{isPlaying=()=>false,onChange=()=>{},contentLin
  function chooseSequence(game,texts){const a=assignment(game);if(!a.explicit||!a.primary)return null;const wave=sequence(game,texts);return wave?{voice:a.primary,slot:1,parts:texts.slice(),bank:true,duration:wavDuration(wave)}:null;}
  function cancelPreparation(game){if(matchPrep?.game!==game)return;const p=matchPrep;matchPrep=null;const removed=queue.filter(j=>j.game===game&&j.priority===30);queue=queue.filter(j=>!removed.includes(j));for(const j of removed){pending.delete(j.k);j.reject(Error('Match preparation ended'));}}
  function removeVoice(id){if(running?.id===id||queue.some(j=>j.id===id))fail('Voice generation is active.',409);for(const game of Object.keys(titles))fs.rmSync(path.join(root,game,id),{recursive:true,force:true});}
- return {games,status,build,publish,stop,prepare,prepareMatch,preparation,cancelPreparation,chooseSequence,sequence,choose,read,removeVoice,batchActive:()=>!!batch?.active,active:()=>!!running||!!batch?.active||queue.length>0,close(){closed=true;for(const j of queue)j.reject(Error('Voice bank closed'));queue=[];}};
+ return {games,status,build,publish,override,readDraft,stop,prepare,prepareMatch,preparation,cancelPreparation,chooseSequence,sequence,choose,read,removeVoice,batchActive:()=>!!batch?.active,active:()=>!!running||!!batch?.active||queue.length>0,close(){closed=true;for(const j of queue)j.reject(Error('Voice bank closed'));queue=[];}};
 }
 module.exports={createBank,wavDuration,titles,manifestFor};
