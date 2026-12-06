@@ -110,6 +110,9 @@ test('Survey Says TV worst-case scenes and portrait player input fit the viewpor
   game.phase='play';game.team=0;game.actor=0;game.opened=[0,1,2,3,4,5,6,7,8];game.boardVisible=true;game.questionVisible=true;game.strikes=2;game.activeSubmission={actor:0,value:'Long submitted answer for testing the size of the board and subtitle panel',status:'correct',canonical:'Synthetic answer'};game.message='A longer presenter caption should stay readable and must not be clipped even when the board has ten possible answers.';renderGame();
  });
  await fit('ten-answer board');
+ assert.equal(await page.locator('.survey-p2.stage-show').count(),1);
+ assert.equal(await page.locator('.survey-p2 .showteam').count(),2);
+ assert.equal(await page.locator('.survey-p2 .p2-logo').count(),1);
  await page.evaluate(()=>{
   game.phase='steal';game.actor=1;game.team=0;game.conferenceStage='suggest';
   game.suggestions=Array.from({length:28},(_,i)=>({value:'Synthetic suggestion '+i+' with more words for the rotation check',key:'x'+i,authors:[1,3,5,7]}));renderGame();
@@ -130,6 +133,9 @@ test('Survey Says TV worst-case scenes and portrait player input fit the viewpor
   viewMode='tv';game.scores=[500,0];startFinale();stopClocks();let f=game.finale;f.players=[0,2];f.selectionLocked=true;f.revealCount=5;f.total=240;f.topCount=5;f.bonus=1500;f.revealStep='complete';f.answers=f.players.map((id,j)=>f.questions.map((q,i)=>({value:'Illustrative long answer for player '+j+' question '+i,points:j?12:40,top:!j,j:j})));game.phase='finaleResult';render();
  });
  await fit('Big Money full results');
+ assert.equal(await page.locator('.p2-audience-player').count(),6);
+ await page.evaluate(()=>{playerIndex=1;gameReact(reactions[0],1);});
+ assert.ok(await page.locator('.p2-audience [data-game-avatar="1"] .floatingemote').count());
  await page.evaluate(()=>{finishMatch();stopClocks();game.awardsShown=game.awards.length;renderGame();});
  await fit('eight-player awards');
  assert.deepEqual(errors,[]);

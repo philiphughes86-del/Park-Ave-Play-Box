@@ -173,7 +173,14 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio)}={}
         // Live clients need renderers, not the server's answer banks.
         html=html.replace(/const seed=\[[^\n]*\];/,'const seed=[];').replace(/const finaleBank=\[[\s\S]*?\n\];/,'const finaleBank=[];');
         html=html.replace('<script src="cards-engine.js"></script><script src="cards-browser.js"></script>','').replace('</body>','<script>window.lanJoinOptions='+JSON.stringify(joinOptions(req.socket.localPort,req.socket.localAddress,os.networkInterfaces()))+';window.lanVoiceAvailable='+JSON.stringify(voice.available)+';</script><script src="/lan-client.js"></script></body>');
+        // Optional high-resolution generated marquee artwork; vector logo is the built-in fallback.
+        if(fs.existsSync(path.join(__dirname,'survey-p2-logo.webp')))html=html.replace('</head>','<style>svg.p2-logo{background:url("/survey-p2-logo.webp") center/contain no-repeat}svg.p2-logo>*{visibility:hidden}</style></head>');
         res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(html);
+      }
+      if(route==='/survey-p2-logo.webp'){
+        const file=path.join(__dirname,'survey-p2-logo.webp');
+        if(!fs.existsSync(file))return json(404,{error:'Optional logo not installed.'});
+        res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(file));
       }
       if(route==='/lan-client.js'){
         res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(__dirname,'lan-client.js')));

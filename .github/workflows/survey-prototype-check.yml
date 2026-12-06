@@ -1,0 +1,21 @@
+name: Survey Says Prototype 2 check
+on:
+  push:
+    branches: [survey-says-prototype-2]
+    paths: [index.html, server.js, lan.browser.test.js, .github/workflows/survey-prototype-check.yml]
+concurrency:
+  group: survey-prototype-2
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check server.js
+      - run: node --test lan.test.js
+      - run: npm install --no-save --no-package-lock playwright@1.55.0
+      - run: npx playwright install --with-deps chromium
+      - run: node --test lan.browser.test.js
