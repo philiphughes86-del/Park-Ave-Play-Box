@@ -1,6 +1,6 @@
 # Park Ave Play Box — LAN multiplayer test build
 
-Based on the v0.17.5 offline preview, with a shared Survey Says! server and independent TV, host and player devices. The GitHub Pages preview on the main branch is unchanged.
+Updated Survey Says! v0.21.0 preview, with a shared Survey Says! server and independent TV, host and player devices. Use the LAN branch for independent-device testing; GitHub Pages is the separate offline simulation.
 
 ## Quick start on a Windows PC
 
@@ -31,6 +31,22 @@ To use the PC as a **display-only TV**, choose TV display there instead. On the 
 
 The lobby supports up to eight contestants (including the host if they play), plus a non-playing party host and up to three TVs. Bots occupy contestant slots. TV devices cannot submit answers or change game state.
 
+## Survey Says! v0.21.0 physical test (PC as TV, phone as host/contestant)
+
+- Download a fresh LAN ZIP, extract to a new folder, and start the BAT file. Preserve any existing local history file if desired. Keep the PC and phone on the same home Wi-Fi.
+- PC: open localhost:8080, choose TV display, join, use F11 full screen at the normal 2560×1440 resolution. Enable sound on the TV if prompted. Phone: open printed LAN URL, select Party host, leave host also plays checked, add three bots for four contestants (or one bot for quick 1 vs 1).
+- Select Survey Says!, check lobby logo, votes/emotes and demo stats. Open How to Play on the phone; change pages and close, checking shared TV.
+- Start with Demo pack, quick three-round match, automatic presenter. Turn pacing/voice/sound ON for the presentation pass; test first/second face-off, play/pass, timeout, duplicate strikes, steal, longest suggestion list, mystery prize if found, Double Up and last-round narration.
+- Check TV never scrolls and all essential content fits including the full answer board, score rails, subtitles, suggestion pages, prize reel, Big Money grid, awards and lobby. Check smaller browser-window heights, if possible; note any text that is too small or clipped. On phone, check input/submit/countdown with keyboard showing; no horizontal scrolling or player switching.
+- Refresh the phone mid-turn, then reconnect Wi-Fi briefly and check identity/team/turn. Try a deliberately late answer; should be rejected. Finish the match and check shared demo cash, awards, lobby stats and crown. Restart server and verify saved history persists.
+- For a larger team, add five or seven bots; check highest scorer is captain and default finalists auto-confirm if the captain does not respond in 30 seconds. No production content needed for these checks.
+
+## Private Survey Says! content packs (optional; do not open the JSON if playing)
+
+The production pack ZIP is delivered separately and never committed to this public repository. Extract its **survey-private-packs.json** into the same folder as server.js on the PC; restart the server. Game settings shows Everyday, Christmas and Mixed once the file validates. The default is Demo (small repeatable test questions); Quick Start also remains Demo. Do not use private packs for the functional test if you want to preserve the surprises. Values are authored fictional survey scores, not survey research.
+
+Private questions are loaded only on the server, not served as files to clients. Only pack labels/counts and required role-specific game output leave the server. The local **survey-pack-usage.json** file tracks reserved question IDs across restarts, so the next match draws unused questions until a pack cycle is exhausted. Abandoned matches also reserve selected questions. Keep both private files out of public repositories; anyone with access to the laptop files can inspect them. Demo/production Survey Says! lobby records are filtered by the last selected content mode. Account-level secure identity and fully unified production Glory remain release work.
+
 ## Additional acceptance checks
 
 - Real phones receive different controls depending on team, player, phase and role.
@@ -50,7 +66,7 @@ The lobby supports up to eight contestants (including the host if they play), pl
 
 - Private, trusted home LAN only. One in-memory party, with stable session tokens, server-authoritative rules, and revisioned polling (approximately 0.5 seconds in the lobby and 0.18 seconds in matches, plus network/processing time). Buzzer order uses first valid server arrival, not a client-supplied timestamp. No port forwarding.
 - The server runs the existing Survey Says! rules in a browser-free context and sends rendered, role-specific HTML and public metadata rather than the full match object. Live HTML does not include the server's question/answer banks. The offline browser-only preview is still available separately and contains its existing fixtures.
-- Live mode currently uses the built-in question bank; locally edited offline Create questions are not automatically imported. The LAN Glory screen is shared and simplified; records are aggregated by display name (case-insensitive), not authenticated accounts. Use consistent unique names. The latest game's winner crowns use saved winning-team records. `lan-history.json` is excluded from Git.
+- Live mode uses built-in demo questions unless a valid private Survey Says! pack is installed and selected; locally edited offline Create questions are not automatically imported. The LAN Glory screen is shared and simplified; records are aggregated by display name (case-insensitive), not authenticated accounts. Use consistent unique names. The latest game's winner crowns use saved winning-team records. `lan-history.json` is excluded from Git.
 - Host/TV audio cues are played on the TV if present, otherwise the host. Exact narration duration, browser audio permissions and screen-awake support vary by device; verify them physically. Multiple TVs may play audio independently.
 - The server is not intended for untrusted or public networks. No accounts or PIN/room code. A player joining while a match is in progress must wait in the lobby after the match, or reconnect with an existing session.
 - The active match is not persisted across host server restarts. If a player disappears during a no-time-limit action, reconnect that player or use the host's End match control. The full Glory UI, reusable abstraction for future games, and polish are still follow-up tasks.
