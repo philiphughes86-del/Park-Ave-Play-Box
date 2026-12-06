@@ -7,7 +7,7 @@ const {randomBytes} = require('node:crypto');
 const {createEngine}=require('./survey-engine');
 const {loadSurveyPacks,createSurveyDeck}=require('./survey-content');
 const {joinOptions}=require('./lan-qr');
-const {createCardsEngine,summarizeCards}=require('./cards-engine');
+const {createCardsEngine,summarizeCards,cardsVoiceContent}=require('./cards-engine');
 const {voices,defaultVoices}=require('./voice-engine');
 const {createStudio,createVoiceStack,localAdmin}=require('./voice-studio');
 const {createBank}=require('./voice-bank');
@@ -115,7 +115,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
     }else fail('Unknown action.');
     touch();return snapshot(m);
   }
-  return {studio,setVoiceBank:b=>{voiceBank=b;},isPlaying:()=>engine.active(),voicesChanged:touch,voiceContent:game=>{if(game!=='fortunes')return [];const qs=[...survey.content(),...(privatePacks||[]).flatMap(p=>[...p.main,...p.finale].map(q=>({q:q.q,a:q.a.map(a=>a[0])})))];const seen=new Set(),lines=[];for(const q of qs){for(const [text,kind] of [[q.q,'question'],...q.a.map(a=>[a+'!','answer'])]){if(seen.has(text))continue;seen.add(text);lines.push({id:'content-'+require('node:crypto').createHash('sha256').update(text).digest('hex').slice(0,20),slot:1,text,kind});}}const points=new Set();for(const q of qs)for(const p of q.points||[])points.add(p);for(const p of (privatePacks||[]))for(const q of [...p.main,...p.finale])for(const a of q.a)points.add(a[1]);for(let p=1;p<=100;p++)if(points.has(p)){for(const text of [p+' points!',p+' points.','Top answer! '+p+' points.',...(p>=25?['A very nice '+p+' points!']:p<=10?['Ooh, just '+p+' points.']:[])]){if(!seen.has(text)){seen.add(text);lines.push({id:'content-'+require('node:crypto').createHash('sha256').update(text).digest('hex').slice(0,20),slot:1,text,kind:'score'});}}}return lines;},join,action,state:token=>snapshot(identify(token)),close:()=>engine.stop(),...(fast?{testState:engine.testState}:{})};
+  return {studio,setVoiceBank:b=>{voiceBank=b;},isPlaying:()=>engine.active(),voicesChanged:touch,voiceContent:game=>{if(game==='stupidity')return cardsVoiceContent();if(game!=='fortunes')return [];const qs=[...survey.content(),...(privatePacks||[]).flatMap(p=>[...p.main,...p.finale].map(q=>({q:q.q,a:q.a.map(a=>a[0])})))];const seen=new Set(),lines=[];for(const q of qs){for(const [text,kind] of [[q.q,'question'],...q.a.map(a=>[a+'!','answer'])]){if(seen.has(text))continue;seen.add(text);lines.push({id:'content-'+require('node:crypto').createHash('sha256').update(text).digest('hex').slice(0,20),slot:1,text,kind});}}const points=new Set();for(const q of qs)for(const p of q.points||[])points.add(p);for(const p of (privatePacks||[]))for(const q of [...p.main,...p.finale])for(const a of q.a)points.add(a[1]);for(let p=1;p<=100;p++)if(points.has(p)){for(const text of [p+' points!',p+' points.','Top answer! '+p+' points.',...(p>=25?['A very nice '+p+' points!']:p<=10?['Ooh, just '+p+' points.']:[])]){if(!seen.has(text)){seen.add(text);lines.push({id:'content-'+require('node:crypto').createHash('sha256').update(text).digest('hex').slice(0,20),slot:1,text,kind:'score'});}}}return lines;},join,action,state:token=>snapshot(identify(token)),close:()=>engine.stop(),...(fast?{testState:engine.testState}:{})};
 }
 function createServer(room=createRoom(),{voice=createVoiceStack(room.studio)}={}){
   const bank=createBank(room.studio,voice,{isPlaying:room.isPlaying,onChange:room.voicesChanged,contentLines:room.voiceContent});room.setVoiceBank(bank);
