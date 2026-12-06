@@ -107,11 +107,10 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
           role=m.role;playerIndex=i;viewMode='tv';if(g.phase!=='loading')draw();
           const board=$('main').innerHTML;
           if(g.phase==='loading'){
-            const p=nameProgress()||{total:g.nameTotal,ready:0,failed:0},pct=p.total?Math.round(100*(p.ready+p.failed)/p.total):100;
-            html='<section class="show introshow survey-loading"><div class="eyebrow">SURVEY SAYS! · GETTING READY</div><div class="intro-logo">'+surveyLogo()+'</div><div class="survey-loading-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><h1>Preparing tonight’s show…</h1><p class="question">'+esc(ssName(1))+(ssDual()?' and '+esc(ssName(2)):'')+' are learning your names.</p><div class="survey-loading-meter" role="progressbar" aria-label="Presenter preparation" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+pct+'%"></i></div><p class="survey-loading-count">'+p.ready+' / '+p.total+' voice clips ready'+(p.failed?' · '+p.failed+' unavailable':'')+'</p><p class="muted">No game timer has started.</p>'+(admin?control('Continue with available voices','lanSkipSurveyLoading()'):'')+'</section>';
+            html='<section class="show introshow survey-loading"><div class="eyebrow">SURVEY SAYS! · GETTING READY</div><div class="intro-logo">'+surveyLogo()+'</div><div class="survey-loading-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><h1 data-survey-holding-message role="status">Warming up the buzzers…</h1><p class="muted">Preparing tonight’s show</p>'+(admin?control('Continue to the show','lanSkipSurveyLoading()'):'')+'</section>';
           }else if(g.phase==='intro'){
             html=main?board.replace(/<button class="btn" onclick="beginShow\\(\\)">[\\s\\S]*?<\\/button>/,''):'<section class="panel"><h2>Ready to play!</h2><p>Waiting for the host to start the show.</p></section>';
-            if(g.nameLoading?.unavailable&&admin)html+='<p class="notice">Some personalised clips were unavailable. The show will use prepared alternatives or fallback narration.</p>';if(admin)html+=control('Start show →','beginShow()');
+            if(admin)html+=control('Start show →','beginShow()');
           }else if(g.done){
             html=board.replace(/<div class="actions" style="justify-content:center">[\\s\\S]*?<\\/div><\\/section>$/,'</section>');
             if(admin)html+=control('Return everyone to lobby','lanReturn()');
@@ -147,7 +146,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
           }
           const actionWindow=action?matchId+':'+g.serial+':'+g.r+':'+phase+':'+(f?.index??-1)+':'+action:null;
           const waitingForHost=['intro','roundEnd','finaleResult','finish'].includes(phase)||(phase==='finaleSetup'&&f?.selectionLocked);
-          return {action,actionWindow,waitingForHost,id:matchId,gameId:'fortunes',phase:g.phase,serial:g.serial,round:g.r,finaleIndex:g.finale?.index??-1,deadline:g.deadline,html:stripPreview(html),playerIndex:i,team:i>=0?g.roster[i].team:null,mainScreen:main,cueSeq,presentationScene:g.presentation?.scene||null,settings:{sound:g.settings.sound,music:g.settings.music,voice:g.settings.voice,host:g.settings.host,backgroundMusic:g.settings.backgroundMusic,keepAwake:g.settings.keepAwake,animations:g.settings.animations},message:g.message,cues:main?cues.slice():[],done:g.done};
+          return {action,actionWindow,waitingForHost,id:matchId,gameId:'fortunes',phase:g.phase,loadingStarted:g.phase==='loading'?g.loadingStarted:undefined,serial:g.serial,round:g.r,finaleIndex:g.finale?.index??-1,deadline:g.deadline,html:stripPreview(html),playerIndex:i,team:i>=0?g.roster[i].team:null,mainScreen:main,cueSeq,presentationScene:g.presentation?.scene||null,settings:{sound:g.settings.sound,music:g.settings.music,voice:g.settings.voice,host:g.settings.host,backgroundMusic:g.settings.backgroundMusic,keepAwake:g.settings.keepAwake,animations:g.settings.animations},message:g.message,cues:main?cues.slice():[],done:g.done};
         }finally{role=previous.role;playerIndex=previous.playerIndex;viewMode=previous.viewMode;}
       }
       function start(roster,config={},privateQuestions=null){

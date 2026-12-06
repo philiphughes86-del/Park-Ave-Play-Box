@@ -385,20 +385,16 @@ body[data-cos-tv=yes] .cos-holding-intro{font-size:30px}
 /* Survey Says pre-show holding screen; existing game visuals stay intact. */
 .survey-loading{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;min-width:0}
 .survey-loading .intro-logo{width:min(70%,310px);margin:0 auto}
-.survey-loading h1{font-size:clamp(24px,4vw,48px);margin:0;color:#ffdb83}
+.survey-loading h1{font-size:clamp(24px,4vw,48px);margin:0;color:#ffdb83;max-width:95%;min-height:2.5em;display:grid;place-items:center;overflow-wrap:anywhere}
 .survey-loading .question{margin:0;max-width:90%;overflow-wrap:anywhere}
 .survey-loading-lights{display:flex;gap:12px;justify-content:center}
 .survey-loading-lights i{width:22px;height:22px;border:2px solid #ffce6a;border-radius:50%;background:#153f83;animation:surveyLoadingPulse 1.5s infinite alternate}
 .survey-loading-lights i:nth-child(2){animation-delay:.15s}.survey-loading-lights i:nth-child(3){animation-delay:.3s}.survey-loading-lights i:nth-child(4){animation-delay:.45s}.survey-loading-lights i:nth-child(5){animation-delay:.6s}
 @keyframes surveyLoadingPulse{0%,25%{background:#153f83;box-shadow:none}80%,100%{background:#ffe29a;box-shadow:0 0 18px #ffd36a}}
-.survey-loading-meter{width:min(78%,640px);height:16px;border:1px solid #ffda86;border-radius:999px;background:#071832;overflow:hidden}
-.survey-loading-meter i{display:block;height:100%;background:linear-gradient(90deg,#d59a28,#ffe5a1);transition:width .25s}
-.survey-loading-count{font-variant-numeric:tabular-nums;color:#fff0c9;font-weight:700;margin:0}
 body[data-survey-tv=yes] .survey-loading .intro-logo{width:420px}
 body[data-survey-tv=yes] .survey-loading h1{font-size:48px}
-body[data-survey-tv=yes] .survey-loading-count{font-size:26px}
 .noanimations .survey-loading-lights i{animation:none}
-@media(prefers-reduced-motion:reduce){.survey-loading-lights i{animation:none}.survey-loading-meter i{transition:none}}
+@media(prefers-reduced-motion:reduce){.survey-loading-lights i{animation:none}}
 </style></head><body><header><div class="brand"><div class="logo">✦</div><div><div class="wordmark">PARK AVE <span>PLAY BOX</span></div><div class="eyebrow">Family games • v0.21.2</div></div></div><span class="status" id="status">● DEMO</span></header><div id="previewbar" class="previewwrap"></div><main id="main"></main><nav class="nav" id="nav"></nav><div id="modal" class="modal" hidden><div class="dialog" id="dialog" role="dialog" aria-modal="true"></div></div><div id="toast" class="toast" role="status" hidden></div><script>
 'use strict';
 const $=id=>document.getElementById(id), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
