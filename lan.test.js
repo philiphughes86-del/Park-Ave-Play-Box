@@ -308,3 +308,20 @@ test('automatic first player host, display exclusion, transfer and reconnect gra
  room.action(c.token,{type:'leave'});assert.equal(room.state(a.token).self.role,'host');
  room.close();
 });
+
+test('Blob avatars are restored: unique starter colours, legacy migration and reconnect',()=>{
+ const room=createRoom();
+ try{
+ const host=room.join({role:'player',name:'Peach',avatar:'colour:peach'});
+ assert.equal(host.state.self.avatar,'colour:peach');
+ assert.equal(host.state.self.role,'host');
+ assert.throws(()=>room.join({role:'player',name:'Duplicate',avatar:'colour:peach'}),/already taken/);
+ const player=room.join({role:'player',name:'Legacy',avatar:'🦊'});
+ assert.equal(player.state.self.avatar,'colour:ginger');
+ room.action(host.token,{type:'bots',value:5});
+ const roster=room.state(host.token).roster;
+ assert.equal(new Set(roster.map(p=>p.avatar)).size,roster.length);
+ assert.equal(room.state(host.token).self.avatar,'colour:peach');
+ assert.ok(room.avatarAvailability().taken.includes('colour:peach'));
+ }finally{room.close();}
+});

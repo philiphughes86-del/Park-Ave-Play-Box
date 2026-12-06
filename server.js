@@ -12,6 +12,7 @@ const cardsDialogue=require('./dialogue/stupidity');
 const {voices,defaultVoices}=require('./voice-engine');
 const {createStudio,createVoiceStack,localAdmin}=require('./voice-studio');
 const {createBank}=require('./voice-bank');
+const avatarColours=require('./avatars/legacy-bridge');
 const avatars = ['🦊','🐼','🦁','🐸','🐱','🐵','🐨','🐙','🐶','🐧','🦉','🐯','🐻','🐰','🦄','🐲','🐝','🐹','🦝','🦦','🦖','🐥','🐮','🐷'];
 const emotes = new Set(['👏','😂','❤️','🔥','🙌','😮','🎉','👍','👎','jump','wave','dance','cheer','laugh','shock','bow','spin']);
 const games = ['fortunes','stupidity','journey','bomb','undercover','above','bingo','traitors','lyrics','marble','bluff','ranking','draw','lost','escape','auction','press','one','chase','pointless','quiz','couples','reaction','musicbingo'];
@@ -66,7 +67,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
     const all=[...members.values()].filter(m=>m.role!=='tv');
     all.sort((a,b)=>Number(b.role==='host')-Number(a.role==='host'));
     return all.map(m=>({id:m.id,name:m.name,avatar:m.avatar,partyHost:m.role==='host',contestant:m.role!=='host'||hostPlays,bot:false,online:m.online}))
-      .concat(Array.from({length:bots},(_,i)=>({id:'bot-'+i,name:'Bot '+(i+1),avatar:avatars[(i+1)%avatars.length],partyHost:false,contestant:true,bot:true,online:true})));
+      .concat(Array.from({length:bots},(_,i)=>({id:'bot-'+i,name:'Bot '+(i+1),avatar:avatarColours.palette.filter(id=>!all.some(m=>avatarColours.colourId(m.avatar)===id))[i],partyHost:false,contestant:true,bot:true,online:true})));
   }
   function glory(mode='demo'){
     const by=new Map();
@@ -93,7 +94,10 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
     if(role==='host')hostPlays=true;
     if(role!=='tv'&&!(role==='host'&&!hostPlays)&&roster().filter(p=>p.contestant).length>=8)fail('The lobby is full. Ask the host to remove a bot.',409);
     if(role==='tv'&&[...members.values()].filter(m=>m.role==='tv').length>=3)fail('TV limit reached.',409);
-    const token=randomBytes(24).toString('hex'),m={id:randomBytes(10).toString('hex'),name,role,avatar:avatars.includes(data.avatar)?data.avatar:avatars[0],online:true,lastSeen:now()};
+    const used=roster().map(p=>avatarColours.colourId(p.avatar));
+    const colour=role==='tv'?avatarColours.colourId(data.avatar):avatarColours.allocate(data.avatar,used,true);
+    if(!colour)fail('That colour is already taken. Choose another blob colour.',409);
+    const token=randomBytes(24).toString('hex'),m={id:randomBytes(10).toString('hex'),name,role,avatar:colour,online:true,lastSeen:now()};
     members.set(token,m);electHost();touch();return {token,state:snapshot(m)};
   }
   function action(token,data){
@@ -138,7 +142,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
     }else fail('Unknown action.');
     touch();return snapshot(m);
   }
-  return {studio,serverStatus:()=>{sweep();return {players:[...members.values()].filter(m=>m.role!=='tv'&&m.online).length,displays:[...members.values()].filter(m=>m.role==='tv'&&m.online).length,selectedGame,matchActive:engine.active()};},setVoiceBank:b=>{voiceBank=b;},isPlaying:()=>engine.active(),voicesChanged:touch,voiceContent:game=>{if(game==='stupidity')return cardsVoiceContent();if(game!=='fortunes')return [];const qs=[...survey.content(),...(privatePacks||[]).flatMap(p=>[...p.main,...p.finale].map(q=>({q:q.q,a:q.a.map(a=>a[0])})))];const seen=new Set(),lines=[];for(const q of qs){for(const [text,kind] of [[q.q,'question'],...q.a.map(a=>[a+'!','answer'])]){if(seen.has(text))continue;seen.add(text);lines.push({id:'content-'+require('node:crypto').createHash('sha256').update(text).digest('hex').slice(0,20),slot:1,text,kind});}}const points=new Set();for(const q of qs)for(const p of q.points||[])points.add(p);for(const p of (privatePacks||[]))for(const q of [...p.main,...p.finale])for(const a of q.a)points.add(a[1]);for(let p=1;p<=100;p++)if(points.has(p)){for(const text of [p+' points!',p+' points.','Top answer! '+p+' points.',...(p>=25?['A very nice '+p+' points!']:p<=10?['Ooh, just '+p+' points.']:[])]){if(!seen.has(text)){seen.add(text);lines.push({id:'content-'+require('node:crypto').createHash('sha256').update(text).digest('hex').slice(0,20),slot:1,text,kind:'score'});}}}return lines;},join,action,state:token=>snapshot(identify(token)),close:()=>engine.stop(),...(fast?{testState:engine.testState}:{})};
+  return {studio,avatarAvailability:()=>{sweep();return {taken:roster().map(p=>avatarColours.colourId(p.avatar))};},serverStatus:()=>{sweep();return {players:[...members.values()].filter(m=>m.role!=='tv'&&m.online).length,displays:[...members.values()].filter(m=>m.role==='tv'&&m.online).length,selectedGame,matchActive:engine.active()};},setVoiceBank:b=>{voiceBank=b;},isPlaying:()=>engine.active(),voicesChanged:touch,voiceContent:game=>{if(game==='stupidity')return cardsVoiceContent();if(game!=='fortunes')return [];const qs=[...survey.content(),...(privatePacks||[]).flatMap(p=>[...p.main,...p.finale].map(q=>({q:q.q,a:q.a.map(a=>a[0])})))];const seen=new Set(),lines=[];for(const q of qs){for(const [text,kind] of [[q.q,'question'],...q.a.map(a=>[a+'!','answer'])]){if(seen.has(text))continue;seen.add(text);lines.push({id:'content-'+require('node:crypto').createHash('sha256').update(text).digest('hex').slice(0,20),slot:1,text,kind});}}const points=new Set();for(const q of qs)for(const p of q.points||[])points.add(p);for(const p of (privatePacks||[]))for(const q of [...p.main,...p.finale])for(const a of q.a)points.add(a[1]);for(let p=1;p<=100;p++)if(points.has(p)){for(const text of [p+' points!',p+' points.','Top answer! '+p+' points.',...(p>=25?['A very nice '+p+' points!']:p<=10?['Ooh, just '+p+' points.']:[])]){if(!seen.has(text)){seen.add(text);lines.push({id:'content-'+require('node:crypto').createHash('sha256').update(text).digest('hex').slice(0,20),slot:1,text,kind:'score'});}}}return lines;},join,action,state:token=>snapshot(identify(token)),close:()=>engine.stop(),...(fast?{testState:engine.testState}:{})};
 }
 function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),launcherToken=null}={}){
   let shuttingDown=false;const instance=randomBytes(16).toString('hex');
@@ -202,6 +206,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
       }
       if(route.startsWith('/api/')){
         const token=(req.headers.authorization||'').replace(/^Bearer /,'');
+        if(req.method==='GET'&&route==='/api/avatar-colours')return json(200,room.avatarAvailability());
         if(req.method==='GET'&&route==='/api/state')return json(200,room.state(token));
         if(req.method==='GET'&&route==='/api/voice'){
           const state=room.state(token),m=state.match;
@@ -245,6 +250,9 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         html=html.replace(/const seed=\[[^\n]*\];/,'const seed=[];').replace(/const finaleBank=\[[\s\S]*?\n\];/,'const finaleBank=[];');
         html=html.replace('<script src="cards-engine.js"></script><script src="cards-browser.js"></script>','').replace('</body>','<script>window.lanJoinOptions='+JSON.stringify(joinOptions(req.socket.localPort,req.socket.localAddress,os.networkInterfaces()))+';window.lanVoiceAvailable='+JSON.stringify(voice.available)+';</script><script src="/lan-client.js"></script></body>');
         res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(html);
+      }
+      if(['/avatars/cosmetics.js','/avatars/blob-renderer.js','/avatars/legacy-bridge.js','/avatars/blob.css'].includes(route)){
+        res.writeHead(200,{'Content-Type':route.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(path.join(__dirname,'avatars',path.basename(route))));
       }
       if(route==='/lan-client.js'){
         res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(__dirname,'lan-client.js')));

@@ -14,7 +14,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
   const timers=new Set();
   function later(fn,ms){let id=setTimeout(()=>{timers.delete(id);fn();},fast?Math.min(ms,10):ms);timers.add(id);id.unref?.();return id;}
   function cancel(id){clearTimeout(id);timers.delete(id);}
-  const context=vm.createContext({document,window:{scrollTo:noop},localStorage:{getItem:()=>null,setItem:noop},setTimeout:later,clearTimeout:cancel,console});
+  const context=vm.createContext({document,window:{scrollTo:noop},localStorage:{getItem:()=>null,setItem:noop},setTimeout:later,clearTimeout:cancel,console,PAPBAvatar:require('./avatars/legacy-bridge')});
   vm.runInContext(source,context,{filename:'survey-original.js'});
   context.surveyScript=dialogue;context.prepareNames=prepareNames;context.nameProgress=nameProgress;context.cancelNames=cancelNames;context.fastPreparation=fast;context.autoStartSurvey=autoStart;
   context.changed=onChange;context.result=onResult;context.prepareVoice=prepareVoice;context.prepareMatchVoice=prepareMatchVoice;context.chooseVoice=chooseVoice;context.voiceAssignment=voiceAssignment;context.newId=()=>randomBytes(12).toString('hex');
@@ -101,7 +101,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
       }
       function view(m,hasTV=false){
         if(!game)return null;
-        const g=game,i=index(m),admin=m.role==='host',tv=m.role==='tv',main=tv||(admin&&!hasTV),isPresenter=presenter(m);
+        const g=game,i=index(m),admin=m.role==='host',tv=m.role==='tv',main=tv,audible=tv||(admin&&!hasTV),isPresenter=presenter(m);
         const previous={role,playerIndex,viewMode};
         let html='';
         try{
@@ -148,7 +148,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
           }
           const actionWindow=action?matchId+':'+g.serial+':'+g.r+':'+phase+':'+(f?.index??-1)+':'+action:null;
           const waitingForHost=['intro','roundEnd','finaleResult'].includes(phase)||(phase==='finish'&&g.awardsComplete)||(phase==='finaleSetup'&&f?.selectionLocked);
-          return {action,actionWindow,waitingForHost,id:matchId,gameId:'fortunes',phase:g.phase,loadingStarted:g.phase==='loading'?g.loadingStarted:undefined,serial:g.serial,round:g.r,finaleIndex:g.finale?.index??-1,deadline:g.deadline,html:stripPreview(html),playerIndex:i,team:i>=0&&g.teamsRevealed?g.roster[i].team:null,teamsRevealed:!!g.teamsRevealed,mainScreen:main,cueSeq,presentationScene:g.presentation?.scene||null,settings:{sound:g.settings.sound,music:g.settings.music,voice:g.settings.voice,host:g.settings.host,backgroundMusic:g.settings.backgroundMusic,keepAwake:g.settings.keepAwake,animations:g.settings.animations},message:g.message,cues:main?cues.slice():[],done:g.done};
+          return {action,actionWindow,waitingForHost,id:matchId,gameId:'fortunes',phase:g.phase,loadingStarted:g.phase==='loading'?g.loadingStarted:undefined,serial:g.serial,round:g.r,finaleIndex:g.finale?.index??-1,deadline:g.deadline,html:stripPreview(html),playerIndex:i,team:i>=0&&g.teamsRevealed?g.roster[i].team:null,teamsRevealed:!!g.teamsRevealed,mainScreen:main,cueSeq,presentationScene:g.presentation?.scene||null,settings:{sound:g.settings.sound,music:g.settings.music,voice:g.settings.voice,host:g.settings.host,backgroundMusic:g.settings.backgroundMusic,keepAwake:g.settings.keepAwake,animations:g.settings.animations},message:g.message,cues:audible?cues.slice():[],done:g.done};
         }finally{role=previous.role;playerIndex=previous.playerIndex;viewMode=previous.viewMode;}
       }
       function start(roster,config={},privateQuestions=null){
