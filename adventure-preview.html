@@ -27,15 +27,16 @@ html{ -webkit-text-size-adjust:100%;text-size-adjust:100% }body{font-family:var(
 .world-tile{grid-column:span 2;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.world-tile:nth-child(4){grid-column:2/span 2}.world-tile:nth-child(5){grid-column:4/span 2}.world-tile svg{height:100%;width:100%;object-fit:cover}.world-meta{padding:2% 4%;gap:.2cqw}.world-meta strong{font-size:1.45cqw}.world-meta>span{font-size:.95cqw}.world-tags span{font-size:.83cqw}.duck-theme{background:radial-gradient(ellipse at top,#275b86,#101d31 75%)}.duck-theme .primary{background:linear-gradient(135deg,#ffe37d,#65daf5);color:#273651;box-shadow:0 3px 0 #426d9c}.duck-theme .rainbow-front{background:linear-gradient(140deg,#216a95,#273855)}@media(min-width:1000px){.world-buttons{grid-template-columns:repeat(5,minmax(0,1fr))}}
 
 .starter-overlay{background:radial-gradient(ellipse at center,#38234eeb,#100c22f5);display:grid;place-items:center;z-index:6}.starter-overlay[hidden]{display:none!important}.starter-show{width:72%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1.15cqw}.starter-kicker{font-size:1.12cqw;letter-spacing:.18em;font-weight:var(--weight-bold);color:#d4b4f5}.starter-show h2{font-size:3.2cqw;color:#fff1ba;font-weight:var(--weight-heavy);margin:0}.starter-show p{font-size:1.6cqw;color:#e1d0f6;margin:0}.starter-reel{width:48%;height:11.5cqw;overflow:hidden;border:2px solid #ffe1a0;border-radius:1.3cqw;background:linear-gradient(180deg,#161128,#302044,#161128);box-shadow:0 0 2cqw #ffcf7455;position:relative}.starter-strip{animation:starterSpin 2.4s cubic-bezier(.18,.72,.35,1) both;display:flex;flex-direction:column;will-change:transform}.starter-entry{height:var(--entry-height,100%);flex:none;display:flex;align-items:center;justify-content:center;gap:1.1cqw;padding:.7cqw}.starter-entry svg{width:8.7cqw;height:8.7cqw;flex:none}.starter-entry strong{font-size:2.05cqw;line-height:1.1;color:white;overflow-wrap:anywhere;min-width:0}.winner-reel{border-color:#fff1bb;box-shadow:0 0 2.5cqw #e9a9e766}.starter-winner{animation:pop .28s ease-out}.starter-sparkles{animation:pulse 1.3s ease-in-out infinite alternate}@keyframes starterSpin{from{transform:translateY(0)}to{transform:translateY(var(--reel-end))}}@media(prefers-reduced-motion:reduce){.starter-strip{transform:translateY(var(--reel-end))}}
+ .bot-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:7px 9px;background:#19172d;border:1px solid #54456e;border-radius:12px;font-size:12px}.bot-bar[hidden]{display:none!important}.bot-bar span{margin-right:auto;font-weight:800;color:#b9f3cd}.bot-bar .quiet{min-height:34px;padding:5px 9px}.bot-option{display:flex;align-items:center;gap:6px;color:#e3d4fa;font-weight:700}.bot-option input{accent-color:#a886f1;min-width:16px;min-height:16px}.remote-only .bot-bar{display:none!important}
 </style></head><body>
 <main id="shell" class="shell hostmode">
-<header class="dev"><a href="index.html">← Park Ave Play Box</a><span><span id="boardName">Classic Original</span> · visual test v1.5</span><div class="modes"><button class="pill on" data-mode="host">Host</button><button class="pill" data-mode="tv">TV</button><button class="pill" data-mode="player">Player</button></div><button id="fs" class="quiet">⛶ TV</button></header>
+<header class="dev"><a href="index.html">← Park Ave Play Box</a><span><span id="boardName">Classic Original</span> · visual test v1.6</span><div class="modes"><button class="pill on" data-mode="host">Host</button><button class="pill" data-mode="tv">TV</button><button class="pill" data-mode="player">Player</button></div><button id="fs" class="quiet">⛶ TV</button></header><div id="botBar" class="bot-bar" hidden><span id="botState" aria-live="polite">Autoplay running</span><button id="botPause" class="quiet">Pause bots</button><button id="botStep" class="quiet">Next action</button><button id="botNew" class="quiet">New demo</button><button id="botWorld" class="quiet">Choose world</button></div>
 <section class="stage fullstage" id="stage" aria-label="Shared TV stage">
 <svg id="scene" class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Classic Original neon game board"></svg><div id="diceBay" class="dice-bay" aria-label="Spinner result"></div><div id="tvOverlay" class="tv-overlay" hidden></div><div id="worldStage" class="world-stage" hidden></div>
 </section>
-<section id="worldControls" class="panel world-controls" hidden><div class="label">HOST · CHOOSE AN ADVENTURE</div><div id="worldButtons" class="world-buttons"></div><div class="setup"><label>Players <select id="worldCount" aria-label="Players"></select></label><label><input id="worldTreats" type="checkbox" checked> Treats</label></div><button id="launchWorld" class="primary">Start adventure</button><p class="small">The TV preview highlights your choice. Players wait for the host.</p></section><section class="panel" id="controller" aria-label="Game controller">
+<section id="worldControls" class="panel world-controls" hidden><div class="label">HOST · CHOOSE AN ADVENTURE</div><div id="worldButtons" class="world-buttons"></div><div class="setup"><label>Players <select id="worldCount" aria-label="Players"></select></label><label><input id="worldTreats" type="checkbox" checked> Treats</label></div><label class="bot-option"><input id="worldBotToggle" type="checkbox"> Autoplay demo · all players are bots</label><button id="launchWorld" class="primary">Start adventure</button><p class="small">The TV preview highlights your choice. Players wait for the host.</p></section><section class="panel" id="controller" aria-label="Game controller">
 <div class="panel-head"><div><div class="label" id="roleLabel">HOST · LOCAL SIMULATION</div><strong id="controllerBoard">Classic Original</strong></div><span id="turnFlag" class="turnflag">READY</span></div>
-<div class="setup" id="setup"><label>Players <select id="count" aria-label="Number of players"></select></label><label><input id="treats" type="checkbox" checked> Treats</label><button class="quiet" id="restart">New game</button><button id="chooseBoard" class="quiet">Choose board</button><a id="playerLink" target="_blank" rel="noopener" class="small">Open separate player tab ↗</a></div>
+<div class="setup" id="setup"><label>Players <select id="count" aria-label="Number of players"></select></label><label><input id="treats" type="checkbox" checked> Treats</label><label class="bot-option"><input id="botToggle" type="checkbox"> Autoplay bots</label><button class="quiet" id="restart">New game</button><button id="chooseBoard" class="quiet">Choose board</button><a id="playerLink" target="_blank" rel="noopener" class="small">Open separate player tab ↗</a></div>
 <div class="setup" id="playerPick" hidden><label>Play as <select id="identity" aria-label="Simulated player"></select></label><button class="quiet" id="followTurn">Select current player (test)</button></div>
 <div class="identity"><div class="avatar" id="ownAvatar"></div><div><h2 id="ownName"></h2><p id="ownStatus" aria-live="polite"></p></div></div>
 <div class="actions" id="actions"></div><div class="effect" id="effect"></div><div class="remote-note" id="remoteNote"></div>
@@ -113,6 +114,43 @@ function project(p,pose){let x=p[0]-pose.x,y=p[1]-pose.y,a=pose.angle,u=x*Math.c
 const kind=n=>n===7?'treat':n===N?'finish':B.jumps[n]!=null?(B.jumps[n]>n?'ladder':'snake'):B.rainbows.includes(n)?'rainbow':'normal';
 let game,mode='host',selected='0',view,positions={},camera=focus(0),busy=false,epoch=0,notice='Ready to spin',lastRoll=null,activeId='',overlayId=0,diceValues=[],diceTotal=null,pendingCard=null; const query=new URLSearchParams(location.search),remote=query.get('role')==='player',room=query.get('room')||Math.random().toString(36).slice(2,10),channel=typeof BroadcastChannel==='function'?new BroadcastChannel('papb-adventure-'+room):null; const peer=Math.random().toString(36).slice(2);
 let starting=false,revealed=false,tokenSerial=0;
+let botMode=!remote&&query.get('demo')==='1',botRunning=botMode,botTimer=null;
+function botDecision(v,random=Math.random){
+ if(!v||v.phase==='done')return null;
+ if(v.phase==='roll')return {action:'roll',actor:v.actor};
+ if(v.phase==='target'&&v.targets.length)return {action:'target',actor:v.actor,value:v.targets[Math.min(v.targets.length-1,Math.floor(random()*v.targets.length))]};
+ return null;
+}
+function cancelBot(){if(botTimer!==null){clearTimeout(botTimer);botTimer=null}}
+function scheduleBot(){
+ if(remote||!botMode||!botRunning||busy||choosing||!game||!view||view.phase==='done'){cancelBot();return}
+ if(botTimer!==null)return;
+ const e=epoch,revision=view.revision;
+ botTimer=setTimeout(()=>{botTimer=null;if(e!==epoch||revision!==view?.revision||remote||!botMode||!botRunning||busy||choosing)return;runBotStep()},650);
+}
+function runBotStep(){
+ if(remote||!botMode||busy||choosing||!game||!view)return;
+ cancelBot();
+ const next=botDecision(view);if(next)act(next.action,next.value,next.actor,true);
+}
+function syncBotUI(){
+ if(remote){$('botBar').hidden=true;return}
+ $('botBar').hidden=choosing||!botMode;
+ $('botPause').textContent=botRunning?'Pause bots':'Resume bots';
+ $('botPause').disabled=!view||view.phase==='done';
+ $('botStep').disabled=botRunning||busy||!view||view.phase==='done';$('botWorld').disabled=busy;$('botNew').disabled=busy;
+ $('botState').textContent=view?.phase==='done'?'Demo complete':botRunning?'Autoplay running':busy?'Pausing after this action':'Autoplay paused';
+ $('botToggle').checked=botMode;$('worldBotToggle').checked=botMode;$('playerLink').hidden=botMode||!channel;
+}
+function setBotMode(enabled){
+ if(remote)return;
+ cancelBot();botMode=!!enabled;botRunning=botMode;
+ syncBotUI();if(!choosing&&view)controls();else if(choosing)broadcast();
+}
+function setBotRunning(enabled){
+ if(remote||!botMode)return;
+ botRunning=!!enabled;cancelBot();syncBotUI();if(!choosing&&view)controls();
+}
 function playerColour(p){try{return PAPBCosmetics.appearance(p.cosmetics||{equipped:{colour:PAPBAvatar.colourId(p.avatar)}}).colour||'#a78aef'}catch(_){return PAPBCosmetics.catalogue.find(q=>q.id===p.avatar)?.colour||'#a78aef'}}
 const avatar=(p,size=76,rainbow=false)=>PAPBAvatar.render(p,{size,rainbow:rainbow&&revealed,reducedMotion:reduced});
 function themedPiece(p,size=86,rainbow=false,force=false){
@@ -398,25 +436,27 @@ function spinCopy(s){return String(s).replace(/triple dice/gi,'Triple Spin').rep
 
 async function revealCard(ev){let id=++overlayId;$('tvOverlay').classList.add('card-overlay');$('tvOverlay').innerHTML='<div class="rainbow-scene"><div class="rainbow-aura"></div><div class="rainbow-flip"><div class="rainbow-face rainbow-back"><span>✦</span><strong>RAINBOW<br>CARD</strong></div><div class="rainbow-face rainbow-front"><div class="card-symbol">🌈</div><small>RAINBOW ACTION</small><h2>'+safe(spinCopy(ev.card[1]))+'</h2><p>'+safe(spinCopy(ev.card[2]))+'</p></div></div></div>';$('tvOverlay').hidden=false;await sleep(TIMING.card+1050);if(id===overlayId){$('tvOverlay').hidden=true;$('tvOverlay').classList.remove('card-overlay')}}
 function flash(n){let tile=$('tile-'+n);if(tile){tile.classList.remove('flash');void tile.getBoundingClientRect();tile.classList.add('flash')}}
-function broadcast(){if(!remote&&channel)channel.postMessage({type:'state',view,busy:busy||choosing,starting,revealed,pendingCard,notice,choosing,choice,boardKey})}
+function broadcast(){if(!remote&&channel)channel.postMessage({type:'state',view,busy:busy||choosing,starting,revealed,pendingCard,notice,choosing,choice,boardKey,botMode,botRunning})}
 function controls(){
- if(!view||choosing)return;
- let isHost=mode==='host'&&!remote,me=player(selected)||view.players[0],eligible=!busy&&view.phase!=='done'&&me.id===view.actor&&mode!=='tv',done=view.phase==='done';
- $('setup').hidden=!isHost;$('playerPick').hidden=mode==='tv';$('followTurn').hidden=!isHost;$('roleLabel').textContent=isHost?'HOST · SELECT A TEST PLAYER':remote?'PLAYER · CONNECTED TAB':'PLAYER · LOCAL SIMULATION';
+ syncBotUI();if(!view||choosing){cancelBot();return}
+ let isHost=mode==='host'&&!remote,me=player(selected)||view.players[0],eligible=!botMode&&!busy&&view.phase!=='done'&&me.id===view.actor&&mode!=='tv',done=view.phase==='done';
+ $('setup').hidden=!isHost;$('playerPick').hidden=mode==='tv'||botMode;$('followTurn').hidden=!isHost;$('roleLabel').textContent=isHost?'HOST · SELECT A TEST PLAYER':remote?'PLAYER · CONNECTED TAB':'PLAYER · LOCAL SIMULATION';
  $('ownAvatar').innerHTML=themedPiece(me,85,me.id===view.starter);$('ownName').textContent=me.name;
  $('ownStatus').textContent=done?'Adventure complete!':starting?'Watch the TV — choosing who goes first…':busy?'Watch the TV…':eligible?(view.phase==='target'?(pendingCard?spinCopy(pendingCard[1])+': '+spinCopy(pendingCard[2]):'Choose another player'):'You are on space '+me.pos+'. Ready to spin!'):'Space '+me.pos+' · Waiting for '+player(view.actor).name;
  $('turnFlag').textContent=done?'FINISHED':eligible?'YOUR TURN':busy?'WATCH TV':'WAITING';$('turnFlag').classList.toggle('yes',eligible);
  $('effect').textContent=Object.keys(me.effects).length?'Active effects: '+Object.keys(me.effects).map(k=>({dice:'Extra spins',mult:'Spin multiplier',fixed:'Fixed spin',boost:'Spin boost',deduct:'Spin deduction',copy:'Copycat',shield:'Shield',escape:'Lucky escape',skip:'Skip next turn',opposite:'Opposite spin',reroll:'Reroll'}[k]||k)).join(' · '):'';
  $('remoteNote').textContent=remote?'Connected to a host tab on this browser. Choose your own test identity.':isHost?'Select the acting player to roll or choose. Separate tabs work on this browser only; LAN devices come later.':'Only the selected player can act.';
  $('actions').replaceChildren();function add(label,fn,cls='primary'){let b=document.createElement('button');b.className=cls;b.textContent=label;b.onclick=fn;$('actions').append(b);return b}
+ if(botMode){$('roleLabel').textContent=isHost?'HOST · SPECTATOR DEMO':'AUTOPLAY · SPECTATOR';$('ownAvatar').innerHTML='';$('ownName').textContent=done?'Adventure complete':'Watching '+player(view.actor).name;$('ownStatus').textContent=done?'All podium places decided.':busy?'Watch the TV — action in progress.':botRunning?'Bots are playing automatically.':'Paused between actions.';$('turnFlag').textContent=done?'FINISHED':botRunning?'AUTOPLAY':'PAUSED';$('turnFlag').classList.remove('yes');$('effect').textContent='';$('remoteNote').textContent='Simulated game only. The host is not a contestant.';if(isHost&&done)add('Play again',start);syncBotUI();broadcast();scheduleBot();return}
  if(done){if(isHost)add('Play again',start);broadcast();return}
  if(eligible&&view.phase==='target'){view.targets.forEach(id=>add(player(id).name,()=>act('target',id),'quiet'));broadcast();return}
  let p=add(eligible?(me.effects.dice?'Spin '+me.effects.dice+' times':'Spin the wheel'):starting?'Choosing first player…':'Waiting for '+player(view.actor).name,()=>act('roll'));p.disabled=!eligible;broadcast()
 }
 
-async function act(action,value,remoteActor=null){
+async function act(action,value,remoteActor=null,fromBot=false){
+ if(botMode&&!fromBot)return;
  if(remote){if(channel&&view&&!busy&&selected===view.actor)channel.postMessage({type:'action',peer,actor:selected,action,value,revision:view.revision});return}
- if(choosing||busy||(!remoteActor&&mode==='tv')||!game)return;
+ if(choosing||busy||(!remoteActor&&mode==='tv')||!game)return;cancelBot();
  let before=view,who=before.actor,e=epoch;if((remoteActor??selected)!==who)return;busy=true;activeId=who;controls();
  if(!game.command(who,action,value,before.revision)){busy=false;controls();return}
  let next=game.view();view=next;let firstMove=true;
@@ -448,12 +488,12 @@ async function act(action,value,remoteActor=null){
  positions=Object.fromEntries(next.players.map(p=>[p.id,p.pos]));
  if(next.phase==='done'){busy=false;notice='Congratulations!';hudState();controls();overlay('🏆','Adventure complete!',next.podium.map((id,i)=>['1st','2nd','3rd'][i]+' '+player(id).name).join('  ·  '),3500);return}
  let changed=activeId!==next.actor;activeId=next.actor;setCamera(player(activeId).pos);
- notice=changed?'Next up: '+player(activeId).name:next.phase==='target'?'Choose a player on your phone':'Ready to spin';hudState();
+ notice=changed?'Next up: '+player(activeId).name:next.phase==='target'?(botMode?'Bot is choosing a player':'Choose a player on your phone'):'Ready to spin';hudState();
  await sleep(renderPieces(null,changed?'handover':'normal')+(changed?280:45));if(e!==epoch)return;
- notice=next.phase==='target'?'Choose a player on your phone':'Ready to spin';if(next.phase!=='target')pendingCard=null;busy=false;hudState();controls();
+ notice=next.phase==='target'?(botMode?'Bot is choosing a player':'Choose a player on your phone'):'Ready to spin';if(next.phase!=='target')pendingCard=null;busy=false;hudState();controls();
 }
 
-async function start(){if(remote)return;choosing=false;showWorldUI();applyTheme();$('playerLink').href=location.pathname+'?role=player&board='+boardKey+'&room='+encodeURIComponent(room)+'&v=13';epoch++;const e=epoch;cancelAnimationFrame(raf);painted=false;overlayId++;busy=true;starting=true;revealed=false;$('tvOverlay').hidden=true;$('tvOverlay').classList.remove('card-overlay','starter-overlay');lastRoll=null;pendingCard=null;let n=+$('count').value;game=A.create({board:boardKey,players:Array.from({length:n},(_,i)=>({id:String(i),name:'Player '+(i+1),avatar:PAPBAvatar.palette[i]})),treats:$('treats').checked});view=game.view();positions=Object.fromEntries(view.players.map(p=>[p.id,p.pos]));activeId=view.actor;notice='Selecting the first player…';selected=view.players[0].id;$('identity').replaceChildren(...view.players.map(p=>new Option(p.name,p.id)));$('identity').value=selected;initScene();spinnerDisplay();setCamera(0,true);renderPieces();hudState();controls();await starterReveal(e)}
+async function start(){if(remote)return;cancelBot();choosing=false;showWorldUI();applyTheme();$('playerLink').href=location.pathname+'?role=player&board='+boardKey+'&room='+encodeURIComponent(room)+'&v=16';epoch++;const e=epoch;cancelAnimationFrame(raf);painted=false;overlayId++;busy=true;starting=true;revealed=false;$('tvOverlay').hidden=true;$('tvOverlay').classList.remove('card-overlay','starter-overlay');lastRoll=null;pendingCard=null;let n=+$('count').value;game=A.create({board:boardKey,players:Array.from({length:n},(_,i)=>({id:String(i),name:(botMode?'Bot ':'Player ')+(i+1),avatar:PAPBAvatar.palette[i]})),treats:$('treats').checked});view=game.view();positions=Object.fromEntries(view.players.map(p=>[p.id,p.pos]));activeId=view.actor;notice='Selecting the first player…';selected=view.players[0].id;$('identity').replaceChildren(...view.players.map(p=>new Option(p.name,p.id)));$('identity').value=selected;initScene();spinnerDisplay();setCamera(0,true);renderPieces();hudState();controls();await starterReveal(e)}
 const STARTER_SPIN_MS=2400,STARTER_HOLD_MS=1800;
 function reelRoster(players,winner){let i=players.findIndex(p=>p.id===winner);if(i<0)throw Error('Unknown starting player');let count=players.length*3+i+1;return Array.from({length:count},(_,j)=>players[j%players.length])}
 async function starterReveal(e){
@@ -492,31 +532,32 @@ function previewArt(key){
 }
 function worldCards(){return Object.entries(THEMES).map(([key,t])=>'<div class="world-tile '+(key===choice?'chosen':'')+'" style="--world-accent:'+t.palette[0]+'">'+previewArt(key)+'<div class="world-meta"><strong>'+safe(A.boards[key].name)+'</strong><span>'+safe(t.desc)+'</span><div class="world-tags"><span>'+A.boards[key].size+' tiles</span><span>'+safe(t.shape)+'</span><span>'+safe(t.tag)+'</span></div></div></div>').join('')}
 function showWorldUI(){
- $('worldStage').hidden=!choosing;$('worldControls').hidden=!choosing||mode!=='host'||remote;$('controller').hidden=choosing&&mode!=='player'&&!remote;$('diceBay').hidden=choosing;
+ syncBotUI();$('worldStage').hidden=!choosing;$('worldControls').hidden=!choosing||mode!=='host'||remote;$('controller').hidden=choosing&&mode!=='player'&&!remote;$('diceBay').hidden=choosing;
  if(!choosing){$('controller').classList.remove('waiting-world');return;}
  if(mode==='player')showWaiting(choice);
  $('worldStage').innerHTML='<div class="world-heading"><span>AVALIE’S ADVENTURE</span><h2>Choose your adventure</h2></div><div class="world-grid">'+worldCards()+'</div><div class="world-footer">Selected: '+safe(A.boards[choice].name)+' · Waiting for the host to start</div>';
  $('worldButtons').innerHTML=Object.entries(THEMES).map(([key,t])=>'<button class="world-option '+(choice===key?'chosen':'')+'" data-board="'+key+'" aria-pressed="'+(choice===key)+'">'+previewArt(key)+'<strong>'+safe(A.boards[key].name)+'</strong><small>'+A.boards[key].size+' tiles · '+safe(t.tag)+'</small></button>').join('');
  $('worldButtons').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(remote||mode!=='host')return;choice=b.dataset.board;showWorldUI();broadcast()});
- $('launchWorld').textContent='Start '+A.boards[choice].name;
+ $('launchWorld').textContent=(botMode?'Watch ':'Start ')+A.boards[choice].name;
  $('boardName').textContent='Choose an adventure';
 }
 function showWaiting(key){$('controller').classList.add('waiting-world');$('ownName').textContent='Waiting for host';$('ownStatus').textContent='Selected: '+A.boards[key].name;$('turnFlag').textContent='WAITING';$('turnFlag').classList.remove('yes');$('controllerBoard').textContent=A.boards[key].name;$('actions').replaceChildren();$('effect').textContent='';$('remoteNote').textContent='The host will choose and start the adventure.';}
-function openWorlds(){if(remote||busy)return;choosing=true;choice=boardKey;$('worldCount').value=$('count').value;$('worldTreats').checked=$('treats').checked;showWorldUI();broadcast()}
+function openWorlds(){if(remote||busy)return;cancelBot();choosing=true;choice=boardKey;$('worldCount').value=$('count').value;$('worldTreats').checked=$('treats').checked;showWorldUI();broadcast()}
 function launchWorld(){if(remote||mode!=='host')return;configure(choice);applyTheme();$('count').value=$('worldCount').value;$('treats').checked=$('worldTreats').checked;start()}
 $('chooseBoard').onclick=openWorlds;$('launchWorld').onclick=launchWorld;
+$('botToggle').onchange=()=>setBotMode($('botToggle').checked);$('worldBotToggle').onchange=()=>{setBotMode($('worldBotToggle').checked);showWorldUI()};$('botPause').onclick=()=>setBotRunning(!botRunning);$('botStep').onclick=runBotStep;$('botNew').onclick=()=>{botRunning=true;start()};$('botWorld').onclick=()=>{if(busy)return;setMode('host');openWorlds()};
 applyTheme();
 for(let n=2;n<=8;n++){ $('count').add(new Option(n+' players',n));$('worldCount').add(new Option(n+' players',n)); }$('count').value=4;$('worldCount').value=4;
 $('restart').onclick=start;$('identity').onchange=()=>{selected=$('identity').value;controls()};$('followTurn').onclick=()=>{if(view){selected=view.actor;$('identity').value=selected;controls()}};
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));$('fs').onclick=()=>{setMode('tv');if(document.fullscreenElement)document.exitFullscreen?.();else $('stage').requestFullscreen?.().catch(()=>{})};
-$('playerLink').href=location.pathname+'?role=player&board='+boardKey+'&room='+encodeURIComponent(room)+'&v=13';
+$('playerLink').href=location.pathname+'?role=player&board='+boardKey+'&room='+encodeURIComponent(room)+'&v=16';
 if(channel)channel.onmessage=({data:m})=>{if(!m||typeof m!=='object')return;
- if(remote&&m.type==='state'){if(m.choosing){busy=true;choosing=true;choice=m.choice;showWaiting(choice);return}if(!m.view)return;choosing=false;$('controller').classList.remove('waiting-world');if(m.boardKey!==boardKey){configure(m.boardKey);applyTheme()}let changed=!view||view.players.map(p=>p.id).join()!==m.view.players.map(p=>p.id).join();view=m.view;busy=m.busy;starting=!!m.starting;revealed=!!m.revealed;pendingCard=m.pendingCard;notice=m.notice;if(changed){if(!view.players.some(p=>p.id===selected))selected=view.players[0].id;$('identity').replaceChildren(...view.players.map(p=>new Option(p.name,p.id)));$('identity').value=selected}controls()}
+ if(remote&&m.type==='state'){botMode=!!m.botMode;botRunning=!!m.botRunning;if(m.choosing){busy=true;choosing=true;choice=m.choice;showWaiting(choice);return}if(!m.view)return;choosing=false;$('controller').classList.remove('waiting-world');if(m.boardKey!==boardKey){configure(m.boardKey);applyTheme()}let changed=!view||view.players.map(p=>p.id).join()!==m.view.players.map(p=>p.id).join();view=m.view;busy=m.busy;starting=!!m.starting;revealed=!!m.revealed;pendingCard=m.pendingCard;notice=m.notice;if(changed){if(!view.players.some(p=>p.id===selected))selected=view.players[0].id;$('identity').replaceChildren(...view.players.map(p=>new Option(p.name,p.id)));$('identity').value=selected}controls()}
  else if(!remote&&m.type==='hello')broadcast();
- else if(!remote&&m.type==='action'&&view&&!busy&&!choosing&&m.revision===view.revision&&m.actor===view.actor)act(m.action,m.value,m.actor);
+ else if(!remote&&!botMode&&m.type==='action'&&view&&!busy&&!choosing&&m.revision===view.revision&&m.actor===view.actor)act(m.action,m.value,m.actor);
 };
 if(remote){mode='player';$('shell').className='shell playermode remote-only';$('setup').hidden=true;$('followTurn').hidden=true;$('ownName').textContent='Connecting to host…';$('ownStatus').textContent=channel?'Keep the original host tab open.':'This browser does not support connected tabs.';$('remoteNote').textContent='Local same-browser test only.';if(channel)channel.postMessage({type:'hello',peer})}
-else{if(!channel)$('playerLink').hidden=true;if(choosing){showWorldUI();broadcast()}else start()}
+else{if(!channel)$('playerLink').hidden=true;if(choosing){showWorldUI();broadcast()}else{if(botMode&&query.get('watch')==='1')setMode('tv');start()}}
 loadWorldArtwork();
 
 })();
