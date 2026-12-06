@@ -1,0 +1,73 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),{spawn}=require('node:child_process'),readline=require('node:readline');
+const {createVoiceEngine,voices,defaultVoices}=require('./voice-engine');
+const SHOWS=['fortunes','above','bingo','lyrics','ranking','one','chase','pointless','quiz','reaction','musicbingo'];
+const MAX=8*1024*1024;
+function fail(message,status=400){throw Object.assign(Error(message),{status});}
+function localAdmin(req){
+ const ip=req.socket.remoteAddress;
+ if(!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(ip))return false;
+ const host=req.headers.host||'';
+ if(!/^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host))return false;
+ if(req.headers.origin&&req.headers.origin!=='http://'+host)return false;
+ if(req.headers['sec-fetch-site']==='cross-site')return false;
+ return true;
+}
+function createStudio(root=__dirname){
+ const folder=path.join(root,'private-voices'),file=path.join(folder,'profiles.json');
+ const python=path.join(root,'.chatterbox-venv',process.platform==='win32'?'Scripts':'bin',process.platform==='win32'?'python.exe':'python');
+ const cache=path.join(root,'chatterbox-models'),ready=path.join(cache,'ready.txt');
+ let data={profiles:[],gameshow:null};
+ try{const x=JSON.parse(fs.readFileSync(file,'utf8'));if(Array.isArray(x.profiles)){data.profiles=x.profiles.filter(p=>/^cb_[a-f0-9]{24}$/.test(p.id)&&typeof p.name==='string'&&fs.existsSync(path.join(folder,p.id+'.wav')));data.gameshow=data.profiles.some(p=>p.id===x.gameshow)?x.gameshow:null;}}catch{}
+ const installed=()=>fs.existsSync(python)&&fs.existsSync(ready);
+ function save(){fs.mkdirSync(folder,{recursive:true});fs.writeFileSync(file+'.tmp',JSON.stringify(data,null,2));fs.renameSync(file+'.tmp',file);}
+ function add(b){
+  if(!b||b.permitted!==true)fail('Confirm that you have permission to use this recording.');
+  const name=typeof b.name==='string'?b.name.trim().slice(0,40):'';
+  if(!name||typeof b.wav!=='string'||b.wav.length>Math.ceil(MAX*4/3)+4)fail('Provide a presenter name and a WAV recording (max 8 MB).');
+  const wav=Buffer.from(b.wav,'base64');
+  if(wav.length<44||wav.length>MAX||wav.toString('ascii',0,4)!=='RIFF'||wav.toString('ascii',8,12)!=='WAVE')fail('A valid WAV recording is required.');
+  if(data.profiles.length>=64)fail('Voice library limit reached.');
+  const id='cb_'+crypto.randomBytes(12).toString('hex');
+  fs.mkdirSync(folder,{recursive:true});fs.writeFileSync(path.join(folder,id+'.wav'),wav,{flag:'wx'});
+  const p={id,name,engine:'chatterbox'};data.profiles.push(p);save();return p;
+ }
+ function assign(b){
+  if(!b||b.category!=='gameshows'||(b.id!==null&&!profile(b.id)))fail('Choose a saved presenter or restore the default.');
+  data.gameshow=b.id;save();return info();
+ }
+ function profile(id){return data.profiles.find(p=>p.id===id);}
+ function choices(overrides={}){const result={...defaultVoices};if(data.gameshow)for(const id of SHOWS)result[id]=data.gameshow;return {...result,...overrides};}
+ function info(){return {profiles:data.profiles.slice(),gameshow:data.gameshow,installed:installed()};}
+ return {folder,python,cache,installed,add,assign,profile,choices,info,catalog:()=>[...voices,...data.profiles],wavPath:id=>profile(id)?path.join(folder,id+'.wav'):null};
+}
+function createVoiceStack(studio=createStudio(),{kokoro=createVoiceEngine(),liveWait=1000}={}){
+ let child=null,job=null,sequence=0,closed=false;const cache=new Map();
+ function finish(err,buf){if(!job)return;const j=job;job=null;clearTimeout(j.timer);if(err)j.reject(err);else{cache.set(j.key,buf);while(cache.size>64)cache.delete(cache.keys().next().value);j.resolve(buf);}}
+ function start(){
+  if(child||closed||!studio.installed())return;
+  const p=spawn(studio.python,['-u',path.join(__dirname,'chatterbox-worker.py')],{cwd:__dirname,windowsHide:true,env:{...process.env,HF_HOME:studio.cache,HF_HUB_OFFLINE:'1',TRANSFORMERS_OFFLINE:'1'},stdio:['pipe','pipe','pipe']});child=p;
+  p.stderr.on('data',()=>{});p.stdin.on('error',()=>{if(child===p)finish(Error('Worker pipe failed'));});
+  readline.createInterface({input:p.stdout}).on('line',line=>{if(child!==p)return;let r;try{r=JSON.parse(line);}catch{return;}if(!job||r.id!==job.id)return;
+   if(!r.wav){finish(Error(r.error||'Generation failed'));return;}const wav=Buffer.from(r.wav,'base64');if(wav.length<44||wav.length>MAX||wav.toString('ascii',0,4)!=='RIFF'){finish(Error('Invalid generated WAV'));return;}finish(null,wav);
+  });
+  const ended=()=>{if(child===p){child=null;finish(Error('Chatterbox worker stopped'));}};p.on('exit',ended);p.on('error',ended);
+ }
+ function preview(text,id){
+  if(closed||!studio.installed()||!studio.profile(id)||typeof text!=='string'||!text.trim()||text.length>1000)return Promise.reject(Error('Install Chatterbox and import an authorised WAV first.'));
+  const key=id+':'+text;if(cache.has(key))return Promise.resolve(cache.get(key));if(job)return job.key===key?job.promise:Promise.reject(Error('Chatterbox is busy; try again.'));
+  start();if(!child)return Promise.reject(Error('Chatterbox unavailable.'));
+  let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});const idNum=++sequence;
+  const timer=setTimeout(()=>{finish(Error('Generation timed out'));const old=child;child=null;old?.kill();},120000);
+  job={id:idNum,key,promise,resolve,reject,timer};child.stdin.write(JSON.stringify({id:idNum,text,reference:studio.wavPath(id)})+'\n');return promise;
+ }
+ async function synthesize(text,id,fallback=defaultVoices.default){
+  if(!studio.profile(id))return kokoro.synthesize(text,id);
+  let timer;
+  try{return await Promise.race([preview(text,id),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Live generation too slow')),liveWait);})]);}
+  catch{return kokoro.synthesize(text,fallback);}
+  finally{clearTimeout(timer);}
+ }
+ return {get available(){return kokoro.available||studio.installed();},preview,synthesize,close(){closed=true;finish(Error('Voice stack closed'));const old=child;child=null;old?.kill();kokoro.close();cache.clear();}};
+}
+module.exports={createStudio,createVoiceStack,localAdmin};

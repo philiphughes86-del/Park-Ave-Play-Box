@@ -13,3 +13,7 @@ survey-pack-usage.json.tmp
 .voice-venv/
 voice-models/
 __pycache__/
+
+.chatterbox-venv/
+chatterbox-models/
+private-voices/
