@@ -29,7 +29,7 @@ html{ -webkit-text-size-adjust:100%;text-size-adjust:100% }body{font-family:var(
 .starter-overlay{background:radial-gradient(ellipse at center,#38234eeb,#100c22f5);display:grid;place-items:center;z-index:6}.starter-overlay[hidden]{display:none!important}.starter-show{width:72%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1.15cqw}.starter-kicker{font-size:1.12cqw;letter-spacing:.18em;font-weight:var(--weight-bold);color:#d4b4f5}.starter-show h2{font-size:3.2cqw;color:#fff1ba;font-weight:var(--weight-heavy);margin:0}.starter-show p{font-size:1.6cqw;color:#e1d0f6;margin:0}.starter-reel{width:48%;height:11.5cqw;overflow:hidden;border:2px solid #ffe1a0;border-radius:1.3cqw;background:linear-gradient(180deg,#161128,#302044,#161128);box-shadow:0 0 2cqw #ffcf7455;position:relative}.starter-strip{animation:starterSpin 2.4s cubic-bezier(.18,.72,.35,1) both;display:flex;flex-direction:column;will-change:transform}.starter-entry{height:var(--entry-height,100%);flex:none;display:flex;align-items:center;justify-content:center;gap:1.1cqw;padding:.7cqw}.starter-entry svg{width:8.7cqw;height:8.7cqw;flex:none}.starter-entry strong{font-size:2.05cqw;line-height:1.1;color:white;overflow-wrap:anywhere;min-width:0}.winner-reel{border-color:#fff1bb;box-shadow:0 0 2.5cqw #e9a9e766}.starter-winner{animation:pop .28s ease-out}.starter-sparkles{animation:pulse 1.3s ease-in-out infinite alternate}@keyframes starterSpin{from{transform:translateY(0)}to{transform:translateY(var(--reel-end))}}@media(prefers-reduced-motion:reduce){.starter-strip{transform:translateY(var(--reel-end))}}
 </style></head><body>
 <main id="shell" class="shell hostmode">
-<header class="dev"><a href="index.html">← Park Ave Play Box</a><span><span id="boardName">Classic Original</span> · visual test v1.2</span><div class="modes"><button class="pill on" data-mode="host">Host</button><button class="pill" data-mode="tv">TV</button><button class="pill" data-mode="player">Player</button></div><button id="fs" class="quiet">⛶ TV</button></header>
+<header class="dev"><a href="index.html">← Park Ave Play Box</a><span><span id="boardName">Classic Original</span> · visual test v1.3</span><div class="modes"><button class="pill on" data-mode="host">Host</button><button class="pill" data-mode="tv">TV</button><button class="pill" data-mode="player">Player</button></div><button id="fs" class="quiet">⛶ TV</button></header>
 <section class="stage fullstage" id="stage" aria-label="Shared TV stage">
 <svg id="scene" class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Classic Original neon game board"></svg><div id="diceBay" class="dice-bay" aria-label="Spinner result"></div><div id="tvOverlay" class="tv-overlay" hidden></div><div id="worldStage" class="world-stage" hidden></div>
 </section>
@@ -220,7 +220,26 @@ function unicornSky(){
 }
 function duckArt(x,y,s=1){return el('g',{transform:'translate('+x+' '+y+') scale('+s+')'},el('ellipse',{cx:0,cy:24,rx:53,ry:11,fill:'#236b9c',opacity:.4})+el('path',{d:'M-48 -4Q-60 20 -34 32Q1 51 42 24Q54 14 38 1Q11 -10 -13 0Q-32 6 -48 -4Z',fill:'#ffd64f',stroke:'#e8a339','stroke-width':2})+circ(26,-20,25,'#ffe268',{stroke:'#e8a339','stroke-width':2})+el('path',{d:'M43 -23Q68 -19 61 -9Q51 -3 42 -10Z',fill:'#ff9c3b',stroke:'#e08735','stroke-width':1.5})+circ(32,-25,3.5,'#3e3448')+el('path',{d:'M-25 11Q-5 -3 13 12Q0 31 -24 23Z',fill:'#f8bd42'})+circ(25,-13,4,'#ffb66c',{opacity:.65}))}
 function duckSky(){let a=r(32,140,1022,604,'#194a72')+el('ellipse',{cx:550,cy:265,rx:570,ry:220,fill:'#65d4e3',opacity:.35,filter:'url(#soft)'})+el('path',{d:'M32 384Q280 330 520 382T1054 354V744H32Z',fill:'#3298bd',opacity:.65})+el('path',{d:'M32 470Q290 420 550 470T1054 435V744H32Z',fill:'#2b8fbb',opacity:.65});for(let i=0;i<8;i++)a+=line('M42 '+(450+i*39)+'Q270 '+(410+i*39)+' 520 '+(450+i*39)+'T1050 '+(450+i*39),'#b7f5ff',2,{opacity:.24});a+=r(60,238,230,111,'#b9e7f1',{rx:35,stroke:'#e7faff','stroke-width':5})+el('ellipse',{cx:175,cy:242,rx:115,ry:35,fill:'#6fceef',stroke:'#e7faff','stroke-width':5})+duckArt(164,222,.76)+duckArt(912,288,1.15)+duckArt(165,638,.95)+duckArt(927,658,.8);for(let i=0;i<12;i++){let x=60+(i*137)%960,y=175+(i*113)%520,rad=12+(i*7)%25;a+=el('g',{transform:'translate('+x+' '+y+')'},el('g',{class:'sky-bokeh',style:'--dx:15px;--dy:-52px;animation-duration:'+(5+i%4)+'s;animation-delay:-'+i+'s'},circ(0,0,rad,'#c3f7ff',{opacity:.14,stroke:'#d8faff','stroke-width':2})+circ(-rad*.33,-rad*.42,rad*.19,'#fff',{opacity:.55})))}return el('g',{'clip-path':'url(#cameraClip)'},a)}
-function worldSky(){return duck?duckSky():demon?demonSky():capy?capySky():unicorn?unicornSky():rainbowSky()}
+// Full-world artwork is separate from the playable camera and tile layers.
+const worldArtworkLoaded=new Set();
+const worldArtworkPath=key=>'assets/adventure/worlds/'+key+'.webp';
+const worldArtworkTint={classic:'#201337',demon:'#100b25',capybara:'#122c29',unicorn:'#2e1b4c',duck:'#102d49'};
+const worldArtworkFade={classic:.40,demon:.29,capybara:.43,unicorn:.43,duck:.40};
+function worldSky(){
+ if(!worldArtworkLoaded.has(boardKey))return duck?duckSky():demon?demonSky():capy?capySky():unicorn?unicornSky():rainbowSky();
+ return el('g',{'clip-path':'url(#cameraClip)','pointer-events':'none'},
+  el('image',{href:worldArtworkPath(boardKey),x:32,y:140,width:1022,height:604,preserveAspectRatio:'xMidYMid slice'})+
+  r(32,140,1022,604,worldArtworkTint[boardKey],{opacity:worldArtworkFade[boardKey]})+
+  el('g',{opacity:.48},bokeh(C)));
+}
+function loadWorldArtwork(){
+ return Promise.all(Object.keys(THEMES).map(key=>new Promise(resolve=>{
+  const img=new Image();img.onload=()=>{worldArtworkLoaded.add(key);resolve()};img.onerror=()=>resolve();img.src=worldArtworkPath(key);
+ }))).then(()=>{
+  const layer=$('worldSkyLayer');if(layer)layer.innerHTML=worldSky();
+  if(choosing&&!remote)showWorldUI();
+ });
+}
 function rainbowSky(){
  let a=el('ellipse',{cx:510,cy:295,rx:440,ry:205,fill:'#8157c6',opacity:.12,filter:'url(#soft)'});
  const arc='M-165 720 C22 84 618 -4 1120 530';
@@ -232,7 +251,7 @@ function rainbowSky(){
  return el('g',{'clip-path':'url(#cameraClip)'},a+bokeh());
 }
 function backdrop(){let a=r(0,0,1600,900,'url(#back)')+el('ellipse',{cx:630,cy:440,rx:690,ry:280,fill:'#452779',opacity:.14,filter:'url(#soft)'})+line('M0 720Q500 460 1600 670','#634da2',1.5,{opacity:.21})+line('M0 766Q600 500 1600 729','#7651bb',1.2,{opacity:.15});for(let i=0;i<52;i++)a+=circ((i*173+31)%1600,(i*89+77)%900,i%7===0?2.6:1.2,i%3?'#ba9cf5':'#70dbff',{opacity:.24,class:'stars'});return a}
-function boardBase(){return r(32,141,1022,603,'#161127',{rx:20,opacity:.55,stroke:'#5d4378','stroke-width':1.5})+worldSky()+el('g',{'clip-path':'url(#cameraClip)'},el('g',{id:'cameraWorld'},el('g',{id:'tiles'},Object.keys(pts).map(Number).map(tile).join(''))+el('g',{id:'startMark'},el('path',{d:'M-53 -23 L30 -47 L54 28 L-29 52Z',fill:'#252035',stroke:'#f6d48c','stroke-width':2,'stroke-dasharray':'5 4'})+tx(0,12,'START',15,'#ffe5a3',{'text-anchor':'middle'}))+el('g',{id:'bendLink'})+el('g',{id:'pieces'})))}
+function boardBase(){return r(32,141,1022,603,'#161127',{rx:20,opacity:.55,stroke:'#5d4378','stroke-width':1.5})+el('g',{id:'worldSkyLayer'},worldSky())+el('g',{'clip-path':'url(#cameraClip)'},el('g',{id:'cameraWorld'},el('g',{id:'tiles'},Object.keys(pts).map(Number).map(tile).join(''))+el('g',{id:'startMark'},el('path',{d:'M-53 -23 L30 -47 L54 28 L-29 52Z',fill:'#252035',stroke:'#f6d48c','stroke-width':2,'stroke-dasharray':'5 4'})+tx(0,12,'START',15,'#ffe5a3',{'text-anchor':'middle'}))+el('g',{id:'bendLink'})+el('g',{id:'pieces'})))}
 
 function minimap(){if(boardKey!=='classic')return naturalMinimap();let a=tx(1302,600,'FULL BOARD',20,'#d8c4fa',{'letter-spacing':2})+tx(1539,600,N,18,'#c4addd',{'text-anchor':'end'});for(let n=1;n<=N;n++){let [x,y]=pts[n],mx=MAPX+x*MAPSTEP,my=MAPY+y*MAPSTEP;a+=r(mx,my,MAPCELL,MAPCELL,kind(n)==='rainbow'?'url(#rain)':C[tileColour(n)],{rx:demon?5:3,id:'mini-'+n,opacity:.8,stroke:'#f8eaff50','stroke-width':.8})+el('text',{x:mx+MAPCELL/2,y:my+MAPCELL*.70,fill:'#1b1430','text-anchor':'middle','font-weight':800,'font-size':demon?10:12},n)}a+=r(MAPX-4,MAPY-4,COLS*MAPSTEP+4,MAPSTEP*3+4,'none',{id:'mapWindow',rx:7,stroke:'#fff2ad','stroke-width':2})+r(MAPX-4,MAPY-4,COLS*MAPSTEP+4,MAPSTEP+4,'none',{id:'mapLane',rx:5,stroke:'#fff2ad','stroke-width':2.5})+el('g',{id:'mapPlayers'})+tx(1303,808,'Gold: next corner tile',14,'#bfaed8')+r(0,0,MAPCELL,MAPCELL,'none',{id:'mapBend',rx:4,stroke:'#fff2ad','stroke-width':2.8,visibility:'hidden'});return a}
 function mapPoint(p){let m=mapBounds,scale=Math.min(224/(m.maxX-m.minX),174/(m.maxY-m.minY));return [1420+(p[0]-(m.minX+m.maxX)/2)*scale,705+(p[1]-(m.minY+m.maxY)/2)*scale,scale]}
@@ -378,6 +397,7 @@ function applyTheme(){
  document.title="Avalie's Adventure | "+B.name;
 }
 function previewArt(key){
+ if(worldArtworkLoaded.has(key))return '<svg viewBox="0 0 320 145" aria-hidden="true">'+el('image',{href:worldArtworkPath(key),x:0,y:0,width:320,height:145,preserveAspectRatio:'xMidYMid slice'})+'</svg>';
  const t=THEMES[key],p=t.palette;
  // Independent small artwork thumbnail uses original board scenery motifs, no shared SVG IDs.
  let a=r(0,0,320,145,key==='duck'?'#246c96':key==='capybara'?'#24545a':key==='unicorn'?'#5a477e':'#201435');
@@ -416,6 +436,7 @@ if(channel)channel.onmessage=({data:m})=>{if(!m||typeof m!=='object')return;
 };
 if(remote){mode='player';$('shell').className='shell playermode remote-only';$('setup').hidden=true;$('followTurn').hidden=true;$('ownName').textContent='Connecting to host…';$('ownStatus').textContent=channel?'Keep the original host tab open.':'This browser does not support connected tabs.';$('remoteNote').textContent='Local same-browser test only.';if(channel)channel.postMessage({type:'hello',peer})}
 else{if(!channel)$('playerLink').hidden=true;if(choosing){showWorldUI();broadcast()}else start()}
+loadWorldArtwork();
 
 })();
 </script></body></html>
