@@ -116,14 +116,30 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
     }else fail('Unknown action.');
     touch();return snapshot(m);
   }
-  return {studio,setVoiceBank:b=>{voiceBank=b;},isPlaying:()=>engine.active(),voicesChanged:touch,voiceContent:game=>{if(game==='stupidity')return cardsVoiceContent();if(game!=='fortunes')return [];const qs=[...survey.content(),...(privatePacks||[]).flatMap(p=>[...p.main,...p.finale].map(q=>({q:q.q,a:q.a.map(a=>a[0])})))];const seen=new Set(),lines=[];for(const q of qs){for(const [text,kind] of [[q.q,'question'],...q.a.map(a=>[a+'!','answer'])]){if(seen.has(text))continue;seen.add(text);lines.push({id:'content-'+require('node:crypto').createHash('sha256').update(text).digest('hex').slice(0,20),slot:1,text,kind});}}const points=new Set();for(const q of qs)for(const p of q.points||[])points.add(p);for(const p of (privatePacks||[]))for(const q of [...p.main,...p.finale])for(const a of q.a)points.add(a[1]);for(let p=1;p<=100;p++)if(points.has(p)){for(const text of [p+' points!',p+' points.','Top answer! '+p+' points.',...(p>=25?['A very nice '+p+' points!']:p<=10?['Ooh, just '+p+' points.']:[])]){if(!seen.has(text)){seen.add(text);lines.push({id:'content-'+require('node:crypto').createHash('sha256').update(text).digest('hex').slice(0,20),slot:1,text,kind:'score'});}}}return lines;},join,action,state:token=>snapshot(identify(token)),close:()=>engine.stop(),...(fast?{testState:engine.testState}:{})};
+  return {studio,serverStatus:()=>{sweep();return {players:[...members.values()].filter(m=>m.role!=='tv'&&m.online).length,displays:[...members.values()].filter(m=>m.role==='tv'&&m.online).length,selectedGame,matchActive:engine.active()};},setVoiceBank:b=>{voiceBank=b;},isPlaying:()=>engine.active(),voicesChanged:touch,voiceContent:game=>{if(game==='stupidity')return cardsVoiceContent();if(game!=='fortunes')return [];const qs=[...survey.content(),...(privatePacks||[]).flatMap(p=>[...p.main,...p.finale].map(q=>({q:q.q,a:q.a.map(a=>a[0])})))];const seen=new Set(),lines=[];for(const q of qs){for(const [text,kind] of [[q.q,'question'],...q.a.map(a=>[a+'!','answer'])]){if(seen.has(text))continue;seen.add(text);lines.push({id:'content-'+require('node:crypto').createHash('sha256').update(text).digest('hex').slice(0,20),slot:1,text,kind});}}const points=new Set();for(const q of qs)for(const p of q.points||[])points.add(p);for(const p of (privatePacks||[]))for(const q of [...p.main,...p.finale])for(const a of q.a)points.add(a[1]);for(let p=1;p<=100;p++)if(points.has(p)){for(const text of [p+' points!',p+' points.','Top answer! '+p+' points.',...(p>=25?['A very nice '+p+' points!']:p<=10?['Ooh, just '+p+' points.']:[])]){if(!seen.has(text)){seen.add(text);lines.push({id:'content-'+require('node:crypto').createHash('sha256').update(text).digest('hex').slice(0,20),slot:1,text,kind:'score'});}}}return lines;},join,action,state:token=>snapshot(identify(token)),close:()=>engine.stop(),...(fast?{testState:engine.testState}:{})};
 }
-function createServer(room=createRoom(),{voice=createVoiceStack(room.studio)}={}){
+function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),launcherToken=null}={}){
+  let shuttingDown=false;const instance=randomBytes(16).toString('hex');
   const bank=createBank(room.studio,voice,{isPlaying:room.isPlaying,onChange:room.voicesChanged,contentLines:room.voiceContent});room.setVoiceBank(bank);
   const server=http.createServer(async(req,res)=>{
     const json=(code,data)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));};
     try{
       const url=new URL(req.url,'http://localhost'),route=url.pathname;
+      if(shuttingDown)fail('Server is shutting down.',503);
+      if(route==='/admin/server/status'||route==='/admin/server/stop'){
+        if(!localAdmin(req))fail('Server control is available only on the desktop via localhost.',403);
+        const generating=bank.active()||!!voice.progress?.().active;
+        if(route.endsWith('/status')&&req.method==='GET'){
+          const port=req.socket.localPort,lan=[...new Set(Object.values(os.networkInterfaces()).flat().filter(n=>n&&n.family==='IPv4'&&!n.internal).map(n=>'http://'+n.address+':'+port))];
+          const progress=voice.progress?.()||{};return json(200,{app:'Park Ave Play Box',instance,pid:process.pid,...room.serverStatus(),generating,voiceInstalled:!!voice.available,chatterboxInstalled:room.studio.installed(),device:progress.device||null,lan,managed:!!launcherToken});
+        }
+        if(route.endsWith('/stop')&&req.method==='POST'){
+          if(!launcherToken||req.headers.authorization!=='Bearer '+launcherToken)fail('Only the launcher that started this server can stop it.',403);
+          if(room.isPlaying()||generating)fail('Finish the game and voice generation before stopping the server.',409);
+          shuttingDown=true;res.setHeader('Connection','close');res.once('finish',()=>{server.close();server.closeIdleConnections?.();});return json(200,{stopping:true});
+        }
+        fail('Unknown server control action.',405);
+      }
       if(route==='/admin/voices'||route.startsWith('/admin/voices/')){
         if(!localAdmin(req))fail('Voice Studio is only available on the host PC via localhost.',403);
         if(req.method==='GET'&&route==='/admin/voices'){
@@ -206,7 +222,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio)}={}
 }
 if(require.main===module){
   const port=Number(process.env.PORT||8080);
-  createServer(createRoom(Date.now,{historyFile:path.join(__dirname,'lan-history.json'),privatePacks:loadSurveyPacks(),packUsageFile:path.join(__dirname,'survey-pack-usage.json')})).listen(port,'0.0.0.0',()=>{
+  createServer(createRoom(Date.now,{historyFile:path.join(__dirname,'lan-history.json'),privatePacks:loadSurveyPacks(),packUsageFile:path.join(__dirname,'survey-pack-usage.json')}),{launcherToken:process.env.PAV_LAUNCHER_TOKEN||null}).listen(port,'0.0.0.0',()=>{
     console.log('Park Ave Play Box LAN lobby: http://localhost:'+port);
     for(const list of Object.values(os.networkInterfaces()))for(const n of list||[])if(n.family==='IPv4'&&!n.internal)console.log('On your phone: http://'+n.address+':'+port);
   });
