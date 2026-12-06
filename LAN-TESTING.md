@@ -123,3 +123,7 @@ The native WPF dashboard replaces the first WinForms utility. The original start
 ### Launcher v3
 
 Compact no-scroll dashboard, 640 x 320 minimum logical window size, proportional scaling. The managed server uses a dedicated Node entry point with explicit process environment and file logging, no child console, IPv4 localhost status polling and retained process handle. Startup failures appear in the footer and launcher-logs/server-error.log. Full status message is available on hover. Windows smoke test prints logs on timeout. Verify real desktop launch and QR legibility at minimum size.
+
+### Local branding assets
+
+Place `PAPB.png`, `APP.png` and optionally `APP.ico` in the existing installation's `Logo` folder. These are optional local files and are not overwritten by this code update. The full logo appears in the browser header and the TV/host lobby stage; the original individual game art stays unchanged. The launcher header uses the full logo, its title bar uses the ICO (PNG fallback), and browser pages use the app favicon. Missing files fall back to existing text branding. Only the exact named branding files can be requested via HTTP. Test both installed and missing assets, TV fit, and launcher title bar after restart.

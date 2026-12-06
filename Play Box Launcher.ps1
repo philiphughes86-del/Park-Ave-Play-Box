@@ -42,6 +42,17 @@ try{
   foreach($name in @('ModePill','ServerValue','ServerDetail','DeviceValue','DeviceDetail','VoiceValue','VoiceDetail','AddressValue','CopyAddress','NextAddress','AddressCount','JoinQR','QrLabel','StartButton','RestartButton','StopButton','ActivityDetail','LobbyButton','StudioButton','SamplesButton','DataButton','NightRadio','DevRadio','ModeDetail','LogsButton','Notice')){
     $control=$script:window.FindName($name);if(-not $control){throw "Launcher control missing: $name"};$script:ui[$name]=$control
   }
+  function Read-BrandImage([string]$filename){
+    $p=Join-Path $script:appRoot ('Logo\'+$filename)
+    if(-not (Test-Path -LiteralPath $p -PathType Leaf)){return $null}
+    try{$stream=[IO.File]::OpenRead($p);try{$frame=[Windows.Media.Imaging.BitmapFrame]::Create($stream,[Windows.Media.Imaging.BitmapCreateOptions]::PreservePixelFormat,[Windows.Media.Imaging.BitmapCacheOption]::OnLoad);$frame.Freeze();return $frame}finally{$stream.Dispose()}}catch{return $null}
+  }
+  $logo=Read-BrandImage 'PAPB.png'
+  if(-not $logo){$logo=Read-BrandImage 'APP.png'}
+  if($logo){$script:window.FindName('BrandLogo').Source=$logo;$script:window.FindName('BrandLogo').Visibility='Visible';$script:window.FindName('BrandFallback').Visibility='Collapsed'}
+  $appIcon=Read-BrandImage 'APP.ico'
+  if(-not $appIcon){$appIcon=Read-BrandImage 'APP.png'}
+  if($appIcon){$script:window.Icon=$appIcon}
   function Show-Notice([string]$message){$script:ui.Notice.Text=$message}
   function Brush([string]$colour){return [Windows.Media.BrushConverter]::new().ConvertFromString($colour)}
   function Read-Status{

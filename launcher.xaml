@@ -19,7 +19,7 @@
  <Grid x:Name="Dashboard" Width="600" Height="254">
   <Grid.RowDefinitions><RowDefinition Height="30"/><RowDefinition Height="55"/><RowDefinition Height="105"/><RowDefinition Height="39"/><RowDefinition Height="25"/></Grid.RowDefinitions>
   <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-   <StackPanel Orientation="Horizontal" VerticalAlignment="Top"><Border Width="27" Height="27" CornerRadius="7" Background="#4779D4" Margin="0,0,7,0"><TextBlock Text="PA" FontSize="12" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><StackPanel><TextBlock Text="PARK AVE PLAY BOX" FontSize="15" FontWeight="Bold"/><TextBlock Text="SERVER CONTROL CENTRE" Foreground="#9DAEC9" FontSize="8"/></StackPanel></StackPanel>
+   <StackPanel Orientation="Horizontal" VerticalAlignment="Top"><Grid Width="39" Height="29" Margin="0,0,7,0"><Border x:Name="BrandFallback" Width="27" Height="27" CornerRadius="7" Background="#4779D4"><TextBlock Text="PA" FontSize="12" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><Image x:Name="BrandLogo" Stretch="Uniform" Visibility="Collapsed" ToolTip="Park Ave Play Box"/></Grid><StackPanel><TextBlock Text="PARK AVE PLAY BOX" FontSize="15" FontWeight="Bold"/><TextBlock Text="SERVER CONTROL CENTRE" Foreground="#9DAEC9" FontSize="8"/></StackPanel></StackPanel>
    <Border Grid.Column="1" Background="#202D44" CornerRadius="10" Padding="8,4" VerticalAlignment="Top"><TextBlock x:Name="ModePill" Text="GAMES NIGHT" Foreground="#B8CFFD" FontSize="9" FontWeight="SemiBold"/></Border>
   </Grid>
   <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,5">

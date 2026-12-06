@@ -143,7 +143,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
       if(route==='/admin/voices'||route.startsWith('/admin/voices/')){
         if(!localAdmin(req))fail('Voice Studio is only available on the host PC via localhost.',403);
         if(req.method==='GET'&&route==='/admin/voices'){
-          res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'"});return res.end(fs.readFileSync(path.join(__dirname,'voice-studio.html')));
+          res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'"});const studioHtml=fs.readFileSync(path.join(__dirname,'voice-studio.html'),'utf8');const favicon=fs.existsSync(path.join(__dirname,'Logo','APP.png'))?'<link rel="icon" type="image/png" href="/Logo/APP.png">':fs.existsSync(path.join(__dirname,'Logo','APP.ico'))?'<link rel="icon" href="/Logo/APP.ico">':'';return res.end(studioHtml.replace('<style>',favicon+'<style>'));
         }
         if(req.method==='GET'&&route==='/admin/voices/state')return json(200,{...room.studio.info(),active:room.isPlaying(),generating:!!voice.progress?.().active||bank.active()});
         if(req.method==='GET'&&route==='/admin/voices/samples')return json(200,{folder:room.studio.samplesFolder,files:room.studio.samples()});
@@ -205,8 +205,18 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         return json(200,route==='/api/join'?room.join(body):room.action(token,body));
       }
       if(req.method!=='GET')return json(405,{error:'Method not allowed.'});
+      // Only the three public branding assets are exposed; no arbitrary local files.
+      const brandFile={'/Logo/PAPB.png':'PAPB.png','/Logo/APP.png':'APP.png','/Logo/APP.ico':'APP.ico','/favicon.ico':'APP.ico'};
+      if(Object.hasOwn(brandFile,route)){
+        const filename=brandFile[route],file=path.join(__dirname,'Logo',filename);let bytes;
+        try{bytes=fs.readFileSync(file);}catch(e){if(e.code==='ENOENT')return json(404,{error:'Brand asset not installed.'});throw e;}
+        res.writeHead(200,{'Content-Type':filename.endsWith('.ico')?'image/x-icon':'image/png','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(bytes);
+      }
       if(route==='/'||route==='/index.html'){
         let html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
+        // Discover optional local brand assets on every page load.
+        const brand={logo:fs.existsSync(path.join(__dirname,'Logo','PAPB.png')),icon:fs.existsSync(path.join(__dirname,'Logo','APP.png')),ico:fs.existsSync(path.join(__dirname,'Logo','APP.ico'))};
+        html=html.replace('</head>',(brand.icon?'<link rel="icon" type="image/png" href="/Logo/APP.png">':brand.ico?'<link rel="icon" href="/Logo/APP.ico">':'')+'<script>window.pavBrand='+JSON.stringify(brand)+';</script></head>');
         // Live clients need renderers, not the server's answer banks.
         html=html.replace(/const seed=\[[^\n]*\];/,'const seed=[];').replace(/const finaleBank=\[[\s\S]*?\n\];/,'const finaleBank=[];');
         html=html.replace('<script src="cards-engine.js"></script><script src="cards-browser.js"></script>','').replace('</body>','<script>window.lanJoinOptions='+JSON.stringify(joinOptions(req.socket.localPort,req.socket.localAddress,os.networkInterfaces()))+';window.lanVoiceAvailable='+JSON.stringify(voice.available)+';</script><script src="/lan-client.js"></script></body>');
