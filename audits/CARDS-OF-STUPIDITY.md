@@ -117,3 +117,42 @@ No approved mechanics, scoring, card content or visual direction were altered. F
 | Release readiness | Feature complete, not release ready. Full viewport matrix, real network and physical-device test, stable IDs, private adult-only deployment and production/test content split remain blockers. |
 
 No gameplay or content approval is being reopened. The presentation changes require a normal playtest and the full screen-design acceptance matrix before sign-off.
+
+---
+
+## Voice Engine 2.0 — dialogue preparation (6 December 2026)
+
+**Standard:** v1.9. **Manifest:** [dialogue/stupidity.js](../dialogue/stupidity.js), version 1.0. Present on main and multiplayer-lan.
+
+**Creative direction:** one facilitator only (Voice 1), working character name Malcolm: dry British humour, understated, slightly weary, reads the absurd content straight. Not a gameshow announcer. Natural conversational pace, approximately 0.95–1.0× as an audition starting point; allow a beat before punchlines and room laughter. Never rate an anonymous entry or encourage a particular vote. Use the chosen local profile's display name in the opening via `{{voice1}}`. No Voice 2, no co-host exchanges. Existing Kokoro default for this game is bm_fable; final profile ID, name, speed and authorised reference are not yet selected or published. No third-party voice reference has been imported.
+
+### Script inventory
+
+| Type | Count |
+|---|---:|
+| Fixed facilitator lines (9 scene groups) | 101 |
+| Personalised runtime templates (not batch generated) | 18 |
+| Full question readings, with spoken blanks | 276 |
+| White answers | 467 |
+| Red characters | 151 |
+| Unique spoken question fragments | 303 |
+| Voice Builder preparable entries (all Voice 1) | 1,298 |
+
+The known-content catalogue reuses existing deck strings via a read-only export. Stable content IDs are hashes of exact text. The LAN server registers it only for this game's Voice Builder catalogue. No additional card content or audio assets were created; this covers the current test deck, not a future private production inventory.
+
+### Runtime direction (not implemented in this script-only pass)
+
+- Play one named opening per match; choose the Christmas/mixed version according to pack, then introduce rules briefly and progress to the first draw.
+- Pick one round transition and only necessary instructions. Waiting reminders should be infrequent, not tied to polls or redraws.
+- Reveal anonymous completed answers in their shuffled order. Read straight, allow laughter, do not add subjective reactions before voting. For prepared playback, use a full known question plus individual card/fragment clips as appropriate; a completed sentence is a runtime combination, not a separately pre-generated asset for every permutation. Preserve punctuation, pacing and subtitle meaning; use exact visual answer with a neutral same-speaker fallback when a complete reading cannot be played.
+- Read the voting prompt before the 20-second action window starts when narration is wired. Distinguish all-voted, timeout and host-close endings. Five-second warning is optional and must not overlap narration.
+- Announce the actual scoring branch once: sole winner, tie, clean sweep, successful star, or clean sweep plus star. The plain £100 fallback applies ONLY to an unboosted, non-sweep sole win. For a tie with successful stars, use the tie-star lines instead of the ordinary win line. Never imply every tied player used a star. A no-vote round with spent stars has a dedicated line.
+- Losing stars: use singular/plural and anonymous-safe branches; never speak an anonymous losing player's name, star balance or other identifying information. Only use named spent-star templates when author reveals are enabled.
+- Explain card exchange briefly, wait for confirmations and move on. End with actual cash winner(s), or no champion if all cash totals are zero. For target mode, use target-reached cue only if achieved; final-round cue only in fixed-round mode. Do not repeat rule explanations each round. Abort and host-pause lines are separate from ordinary endings.
+- Runtime templates use single-brace live values and ordered same-speaker fallbacks. Prepared fixed lines use double-brace presenter-name tokens consistent with Survey Says. Actual clip choice, timing, no-overlap, publication and offline playback still need runtime integration and acceptance.
+
+### Evidence
+
+Manifest validation passed 412 checks (unique cue IDs/texts, valid single speaker, bounded text length, named openings, valid fallback references). Mock Voice Builder catalogue checks passed 8 assertions, discovering 1,298 entries for Voice 1 and zero for Voice 2, resolving the presenter token, excluding dynamic templates and showing zero prepared clips. Existing engine audit passed 108 matches, 468 rounds, 45,649 assertions, zero failures after adding the catalogue export. These were source/in-process tests, not audio or local UI tests.
+
+**Script-ready, not audio-ready:** zero generated or auditioned clips in this pass. No TTS request made, no voice assignment changed, no audio published and no playback adapter added. Current game narration continues to use its existing implementation until integration. User/local administrator selects an authorised reference and profile; actual pack generation, audition, publication, runtime cue routing, private full content and real-device audio checks remain open. No gameplay, scoring, card text or other-game presenter assignment changed.
