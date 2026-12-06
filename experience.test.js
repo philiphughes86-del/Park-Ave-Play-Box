@@ -1,14 +1,14 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {createRoom,createServer}=require('./server'),{defaultVoices,voices}=require('./voice-engine');
-test('per-game voice assignments and host-only override',()=>{
+test('presenter assignments are local-admin only',()=>{
  const room=createRoom(Date.now,{fast:true});
  try{const h=room.join({role:'host',name:'H'}),p=room.join({role:'player',name:'P'});
  assert.notEqual(defaultVoices.fortunes,defaultVoices.stupidity);assert.ok(voices.some(v=>v.id===defaultVoices.fortunes));
  assert.throws(()=>room.action(p.token,{type:'voiceChoice',value:'bf_emma'}),/Only the party host/);
- room.action(h.token,{type:'voiceChoice',value:'bf_emma'});
- assert.equal(room.state(p.token).voiceChoices.fortunes,'bf_emma');assert.equal(room.state(p.token).voiceChoices.stupidity,defaultVoices.stupidity);
- assert.throws(()=>room.action(h.token,{type:'voiceChoice',value:'invalid'}),/Unknown presenter/);
+ assert.throws(()=>room.action(h.token,{type:'voiceChoice',value:'bf_emma'}),/local Voice Studio only/);
+ assert.equal(room.state(p.token).voiceChoices.fortunes,defaultVoices.fortunes);assert.equal(room.state(p.token).voiceChoices.stupidity,defaultVoices.stupidity);
+ assert.throws(()=>room.action(h.token,{type:'voiceChoice',value:'invalid'}),/local Voice Studio only/);
  }finally{room.close();}
 });
 test('Survey host wait and one authoritative action window for the active player',()=>{
