@@ -1,4 +1,4 @@
-# Park Ave Play Box — Game Build Standard v1.4
+# Park Ave Play Box — Game Build Standard v1.5
 
 **Purpose:** Every game has its own identity and mechanics, but feels like a natural part of one family games night. This is the mandatory design, implementation and sign-off checklist for new games and the retrospective review standard for existing games. Use UK English and family-friendly content.
 
@@ -109,12 +109,20 @@ Record the exact LAN build, TV/host configuration and actual phone/browser devic
 
 Keep shared platform issues separate from game-specific feedback and assign ownership; do not approve a title as release ready while relevant checks remain unverified or failed.
 
+### Christmas deployment package — shared platform release requirement
+
+- Provide a single Windows installer or self-contained private distribution for the actual playing laptop, with a one-click Park Ave Play Box shortcut. Bundle or automatically provision compatible, tested Node.js, Python and local Kokoro runtime/model dependencies. Do not require separate development-tool installation by the family.
+- The normal launch starts the local server, checks readiness and opens the TV lobby full-screen (or with a clear fullscreen control if browser restrictions require it). Display the join QR code and LAN URL. Prevent duplicate server instances; provide a clear stop/restart and useful local error messages.
+- Provide a private transfer path for production question/card packs and existing Glory history. Never commit private content, family data or credentials to public source. Keep mutable records separate from replaceable application files; upgrades must preserve history and voice preferences.
+- Include a concise Windows setup and troubleshooting guide: one-time installation, HDMI/TV resolution and audio, trusted private-network firewall access, joining phones, backup/restore and offline operation. No cloud voice dependency during play; initial downloads may require internet. Document the browser-voice fallback.
+- Validate the distribution on the target laptop without assuming developer runtimes are already installed. Test first launch, repeat launch, shutdown, updates, voice playback, QR joining, TV presentation and several real phones. Rehearse with internet disconnected but the home LAN operating. Record exact package version and remaining blockers. A ZIP of source plus manual dependency installs does not meet the final one-click deployment gate.
+
 ### Status gates
 
 1. **Concept agreed** — identity, rules, scoring, settings and role design agreed.
 2. **Playable prototype** — core loop and outcomes work in local simulation; iterate with Phil.
 3. **Feature complete** — mechanics, presentation, How to Play, shared integration and gameplay sign-off complete; freeze features unless a genuine issue is found. Record any pending platform/release work explicitly.
-4. **Release ready** — production content, scenario and commentary audit, physical multiplayer acceptance (above), regression and private deployment complete, development controls excluded; user approval recorded.
+4. **Release ready** — production content, scenario and commentary audit, physical multiplayer acceptance (above), regression and private deployment complete (including the shared deployment package gate), development controls excluded; user approval recorded.
 
 Feature completeness is not the same as release readiness. If a shared platform capability is not yet available, mark it as pending rather than claiming it is complete. Not-applicable items must have a reason. A new game a day is an aspiration for playable prototypes, not a requirement to rush sign-off.
 
