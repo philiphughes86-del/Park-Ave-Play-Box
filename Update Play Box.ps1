@@ -95,6 +95,7 @@ if($SelfTest){
 }
 if($Sha -notmatch '^[a-f0-9]{40}$' -or -not (Test-Path -LiteralPath (Join-Path $Root 'launcher.xaml'))){throw 'Invalid update request.'}
 $Root=[IO.Path]::GetFullPath($Root)
+Guard-Destination $Root '.playbox-installed.json'
 Add-Type -AssemblyName System.Windows.Forms,System.Drawing
 $form=New-Object Windows.Forms.Form
 $form.Text='Park Ave Play Box | Updating';$form.Size=[Drawing.Size]::new(440,140);$form.StartPosition='CenterScreen';$form.ControlBox=$false

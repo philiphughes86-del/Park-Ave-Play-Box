@@ -158,6 +158,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         if(route.endsWith('/stop')&&req.method==='POST'){
           if(!launcherToken||req.headers.authorization!=='Bearer '+launcherToken)fail('Only the launcher that started this server can stop it.',403);
           if(room.isPlaying()||generating)fail('Finish the game and voice generation before stopping the server.',409);
+          if(req.headers['x-pav-update']==='1'){const s=room.serverStatus();if(s.players||s.displays)fail('Disconnect all players and displays before updating.',409);}
           shuttingDown=true;res.setHeader('Connection','close');res.once('finish',()=>{server.close();server.closeIdleConnections?.();});return json(200,{stopping:true});
         }
         fail('Unknown server control action.',405);
