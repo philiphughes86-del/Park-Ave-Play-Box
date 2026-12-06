@@ -8,7 +8,7 @@ if($SelfTest){
   $listener=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
   $listener.Start();$script:serverPort=$listener.LocalEndpoint.Port;$listener.Stop()
 }
-$script:baseUrl="http://localhost:$script:serverPort"
+$script:baseUrl="http://127.0.0.1:$script:serverPort"
 $sha=[Security.Cryptography.SHA256]::Create()
 $mutexKey=[BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($script:appRoot.ToLowerInvariant()))).Replace('-','').Substring(0,24)
 $sha.Dispose()
@@ -32,6 +32,7 @@ $script:stderrPath=Join-Path $script:logDirectory 'server-error.log'
 $script:joinUrls=@()
 $script:joinIndex=0
 $script:renderedQR=''
+$script:lastStatusError=''
 $script:window=$null
 $script:pollTimer=$null
 try{
@@ -44,7 +45,7 @@ try{
   function Show-Notice([string]$message){$script:ui.Notice.Text=$message}
   function Brush([string]$colour){return [Windows.Media.BrushConverter]::new().ConvertFromString($colour)}
   function Read-Status{
-    try{$s=Invoke-RestMethod -Uri "$script:baseUrl/admin/server/status" -TimeoutSec 1;if($s.app -eq 'Park Ave Play Box' -and $s.instance){return $s}}catch{}
+    try{$s=Invoke-RestMethod -Uri "$script:baseUrl/admin/server/status" -TimeoutSec 1;if($s.app -eq 'Park Ave Play Box' -and $s.instance){$script:lastStatusError='';return $s};$script:lastStatusError='Unexpected response on configured port.'}catch{$script:lastStatusError=$_.Exception.Message}
     return $null
   }
   function Is-OwnServer{
@@ -61,7 +62,7 @@ try{
     $script:ui.CopyAddress.IsEnabled=($script:joinUrls.Count -gt 0)
     $script:ui.NextAddress.IsEnabled=($script:joinUrls.Count -gt 1)
     $script:ui.ModePill.Text=$script:operatingMode.ToUpperInvariant()
-    $script:ui.ModeDetail.Text=if($script:operatingMode -eq 'Games Night'){'Manual restart disabled. Stop safely when idle.'}else{'Restart is available only when no match or generation is running.'}
+    $script:ui.ModeDetail.Text=if($script:operatingMode -eq 'Games Night'){'Restart locked'}else{'Restart when idle'}
   }
   function Render-Join{
     if($script:joinUrls.Count -eq 0){
@@ -89,9 +90,10 @@ try{
     if($script:busy){return}
     $script:serverState=Read-Status
     if($script:serverProcess -and $script:serverProcess.HasExited){
-      $code=$script:serverProcess.ExitCode;$script:serverProcess.Dispose();$script:serverProcess=$null;$script:ownerToken=$null;$script:starting=$false;$script:stopping=$false
+      $script:serverProcess.WaitForExit();$code=$script:serverProcess.ExitCode;$script:serverProcess.Dispose();$script:serverProcess=$null;$script:ownerToken=$null;$script:starting=$false;$script:stopping=$false
       if($script:restartPending){$script:restartPending=$false;Start-Server;return}
-      Show-Notice $(if($code -eq 0){'Server stopped safely.'}else{"Server exited (code $code). Open Server logs for details."})
+      $detail='';if(Test-Path -LiteralPath $script:stderrPath){$detail=(Get-Content -LiteralPath $script:stderrPath -Tail 8 | Where-Object {$_ -match 'Error:|EADDRINUSE|ENOENT|MODULE_NOT_FOUND'} | Select-Object -First 1)}
+      Show-Notice $(if($code -eq 0){'Server stopped safely.'}elseif($detail){"Startup error: $detail"}else{"Server exited (code $code). Open logs for details."})
     }
     $s=$script:serverState
     if($s){
@@ -116,7 +118,7 @@ try{
       $script:ui.DeviceValue.Text='--';$script:ui.DeviceDetail.Text='Players and displays'
       $script:ui.VoiceValue.Text='--';$script:ui.VoiceDetail.Text='Saved audio stays local'
       $script:ui.ActivityDetail.Text='No active status connection'
-      if($script:starting -and ([DateTime]::UtcNow-$script:startedAt).TotalSeconds -gt 20){$script:starting=$false;Show-Notice 'Startup has not responded. Check Server logs and the configured port.'}
+      if($script:starting -and ([DateTime]::UtcNow-$script:startedAt).TotalSeconds -gt 20){$script:starting=$false;Show-Notice "Startup not responding: $script:lastStatusError. Open logs for details."}
     }
     Render-Join;Update-Controls
   }
@@ -130,11 +132,17 @@ try{
       if($version -notmatch '^v(\d+)' -or [int]$Matches[1] -lt 22){throw 'Node.js 22 or newer is required.'}
       [void](New-Item -ItemType Directory -Path $script:logDirectory -Force)
       $script:ownerToken=[Guid]::NewGuid().ToString('N')+[Guid]::NewGuid().ToString('N')
-      $oldToken=$env:PAV_LAUNCHER_TOKEN;$oldPort=$env:PORT
-      try{
-        $env:PAV_LAUNCHER_TOKEN=$script:ownerToken;$env:PORT=[string]$script:serverPort
-        $script:serverProcess=Start-Process -FilePath $node.Source -ArgumentList 'server.js' -WorkingDirectory $script:appRoot -WindowStyle Hidden -RedirectStandardOutput $script:stdoutPath -RedirectStandardError $script:stderrPath -PassThru
-      }finally{$env:PAV_LAUNCHER_TOKEN=$oldToken;$env:PORT=$oldPort}
+      $psi=[Diagnostics.ProcessStartInfo]::new()
+      $psi.FileName=$node.Source
+      $psi.Arguments='launcher-server.js'
+      $psi.WorkingDirectory=$script:appRoot
+      $psi.UseShellExecute=$false
+      $psi.CreateNoWindow=$true
+      $psi.EnvironmentVariables['PAV_LAUNCHER_TOKEN']=$script:ownerToken
+      $psi.EnvironmentVariables['PORT']=[string]$script:serverPort
+      $script:serverProcess=[Diagnostics.Process]::Start($psi)
+      if(-not $script:serverProcess){throw 'Node process could not be started.'}
+      $null=$script:serverProcess.Handle
       $script:starting=$true;$script:startedAt=[DateTime]::UtcNow
       Show-Notice 'Starting Play Box. Existing voices, content and statistics stay in place.'
     }catch{Show-Notice "Startup failed: $($_.Exception.Message)";$script:ownerToken=$null}
@@ -184,8 +192,9 @@ try{
     function Await-State([scriptblock]$predicate){
       $deadline=[DateTime]::UtcNow.AddSeconds(25)
       do{Refresh-Status;if(& $predicate){return};Start-Sleep -Milliseconds 300}while([DateTime]::UtcNow -lt $deadline)
-      throw "Launcher smoke test timed out: $($script:ui.Notice.Text)"
+      if(Test-Path -LiteralPath $script:stdoutPath){Get-Content -LiteralPath $script:stdoutPath -Tail 15 | Write-Host};if(Test-Path -LiteralPath $script:stderrPath){Get-Content -LiteralPath $script:stderrPath -Tail 15 | Write-Host};throw "Launcher smoke test timed out: $($script:ui.Notice.Text) | $script:lastStatusError"
     }
+    if($script:window.MinWidth -ne 640 -or $script:window.MinHeight -ne 320 -or -not $script:window.FindName('Dashboard')){throw 'Compact layout invalid'}
     if($script:operatingMode -ne 'Games Night' -or $script:ui.RestartButton.IsEnabled){throw 'Default mode invalid'}
     if(-not [IO.Path]::IsPathRooted($script:logDirectory)){throw 'Log path invalid'}
     Start-Server;Await-State {Is-OwnServer}

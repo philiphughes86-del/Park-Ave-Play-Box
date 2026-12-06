@@ -220,11 +220,12 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
   });
   server.on('close',()=>{bank.close();room.close();voice.close();});return server;
 }
-if(require.main===module){
+function startServer(){
   const port=Number(process.env.PORT||8080);
-  createServer(createRoom(Date.now,{historyFile:path.join(__dirname,'lan-history.json'),privatePacks:loadSurveyPacks(),packUsageFile:path.join(__dirname,'survey-pack-usage.json')}),{launcherToken:process.env.PAV_LAUNCHER_TOKEN||null}).listen(port,'0.0.0.0',()=>{
+  return createServer(createRoom(Date.now,{historyFile:path.join(__dirname,'lan-history.json'),privatePacks:loadSurveyPacks(),packUsageFile:path.join(__dirname,'survey-pack-usage.json')}),{launcherToken:process.env.PAV_LAUNCHER_TOKEN||null}).listen(port,'0.0.0.0',()=>{
     console.log('Park Ave Play Box LAN lobby: http://localhost:'+port);
     for(const list of Object.values(os.networkInterfaces()))for(const n of list||[])if(n.family==='IPv4'&&!n.internal)console.log('On your phone: http://'+n.address+':'+port);
   });
 }
-module.exports={createRoom,createServer};
+if(require.main===module)startServer();
+module.exports={createRoom,createServer,startServer};

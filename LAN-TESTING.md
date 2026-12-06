@@ -119,3 +119,7 @@ Double-click `Launch Play Box.bat` from the existing application folder on the d
 ### Launcher v2
 
 The native WPF dashboard replaces the first WinForms utility. The original startup error was caused by script-scope state names being reused for UI controls (`$logs` and `$mode`), overwriting a filesystem path and mode value. V2 separates all UI controls into a dedicated map and all state into distinctly named variables. It shows server, device and voice status, private LAN URLs and a locally generated QR (no external service), grouped tools and mode controls. The Windows CI smoke test constructs the actual XAML interface, launches a real Node server on a temporary port, exercises Games Night and Development mode, restarts, then safely stops. No packaged executable or in-app updates yet. Check physical scaling, firewall and phone QR access on your own PC.
+
+### Launcher v3
+
+Compact no-scroll dashboard, 640 x 320 minimum logical window size, proportional scaling. The managed server uses a dedicated Node entry point with explicit process environment and file logging, no child console, IPv4 localhost status polling and retained process handle. Startup failures appear in the footer and launcher-logs/server-error.log. Full status message is available on hover. Windows smoke test prints logs on timeout. Verify real desktop launch and QR legibility at minimum size.
