@@ -165,8 +165,22 @@ function createCardsEngine({onChange=()=>{},onResult=()=>{},fast=false,bank,now=
  }
  return {start,command,view,active:()=>!!g,stop:()=>{disarm();g=null},tick,testState:()=>g};
 }
+// Script catalogue only: no synthesis, playback or gameplay state.
+ function cardsVoiceContent(){
+  const {createHash}=require('node:crypto'),seen=new Set(),lines=[];
+  const add=(text,kind)=>{if(!text.trim()||seen.has(text))return;seen.add(text);lines.push({id:'content-'+createHash('sha256').update(text).digest('hex').slice(0,20),slot:1,text,scene:'content',kind});};
+  for(const pack of Object.values(demo)){
+   for(const q of pack.questions)add(q.replace(/____/g,' blank '),'question');
+   for(const a of pack.answers)add(a,'answer');
+   for(const c of pack.characters)add(c,'character');
+  }
+  // Separate pieces allow a later playback adapter to assemble a revealed sentence.
+  // Punctuation-only pieces have no spoken asset; the full on-screen sentence stays intact.
+  for(const pack of Object.values(demo))for(const q of pack.questions)for(const part of q.split(/____/)){const text=part.trim();if(/[\p{L}\p{N}]/u.test(text))add(text,'question-fragment');}
+  return lines;
+ }
 if(typeof module==='object'&&module.exports){
  const {randomBytes}=require('node:crypto');
- module.exports={summarizeCards,createCardsEngine:options=>createCardsEngine({...options,bank:demo,idFactory:()=>randomBytes(12).toString('hex')})};
+ module.exports={summarizeCards,cardsVoiceContent,createCardsEngine:options=>createCardsEngine({...options,bank:demo,idFactory:()=>randomBytes(12).toString('hex')})};
 }else {root.createDemoCardsEngine=options=>createCardsEngine({...options,bank:demo});root.summarizeCards=summarizeCards;}
 })(typeof globalThis!=='undefined'?globalThis:this);
