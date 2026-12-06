@@ -15,9 +15,9 @@
  const targets=new Set(["copy","swap","start","bothBack","help","sabotage","freeze","friends","race"]);
  function create({board="classic",players,rng=Math.random,treats=true,exactFinish=false,demo=false}={}){
   if(!boards[board]||!Array.isArray(players)||players.length<2||players.length>8||new Set(players.map(p=>p.id)).size!==players.length||players.some(p=>!p.id))throw Error("Invalid board or roster");
-  const b=boards[board],rand=n=>Math.min(n-1,Math.floor(rng()*n)),die=()=>1+rand(6),ps=players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bot:!!p.bot||!!demo,pos:0,effects:{},rolls:0,treats:0})); let turn=rand(ps.length),starter=ps[turn].id,dir=1,phase="roll",podium=[],events=[],pending=null,previous=0,extra=0,revision=0,cardActor=null,rainbowQueue=[],bonusRolls=[];const golden={space:1+rand(b.size-1),claimedBy:null};
+  const b=boards[board],rand=n=>Math.min(n-1,Math.floor(rng()*n)),die=()=>1+rand(6),ps=players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bot:!!p.bot||!!demo,pos:0,effects:{},rolls:0,treats:0,stats:{distance:0,forward:0,backward:0,ladders:0,snakes:0,ladderSpaces:0,snakeSpaces:0,rainbows:0,chains:0,chocolates:0,skips:0,overshoots:0}})); let turn=rand(ps.length),starter=ps[turn].id,dir=1,phase="roll",podium=[],events=[],pending=null,previous=0,extra=0,revision=0,cardActor=null,rainbowQueue=[],bonusRolls=[];const golden={space:1+rand(b.size-1),claimedBy:null};
   const active=()=>ps.filter(p=>!podium.includes(p.id)), actor=()=>cardActor||ps[turn], others=()=>active().filter(p=>p!==actor());
-  function emit(type,detail={}){events.push({type,...detail});}
+  function emit(type,detail={}){events.push({type,...detail});const p=ps.find(x=>x.id===detail.id);if(!p)return;const s=p.stats;if(type==="move"){const d=detail.to-detail.from;s.distance+=Math.abs(d);s.forward+=Math.max(0,d);s.backward+=Math.max(0,-d)}else if(type==="jump"){if(detail.to>detail.from){s.ladders++;s.ladderSpaces+=detail.to-detail.from}else{s.snakes++;s.snakeSpaces+=detail.from-detail.to}}else if(type==="card"){s.rainbows++;if(detail.chain)s.chains++}else if(type==="treat"&&!detail.winner)s.chocolates++;else if(type==="skip")s.skips++;else if(type==="overshoot")s.overshoots++}
   function block(p,k="shield"){if(p.effects[k]){delete p.effects[k];emit("blocked",{id:p.id});return true}return false}
   function move(p,to,landing=false){if(phase==="done"||podium.includes(p.id))return;const from=p.pos;if(exactFinish&&to>b.size){emit("overshoot",{id:p.id,from,attempted:to,remaining:b.size-from});return}if(to<from&&block(p))return;p.pos=Math.max(0,Math.min(b.size,to));emit("move",{id:p.id,from,to:p.pos});if(from!==p.pos&&p.pos===golden.space&&golden.claimedBy===null){golden.claimedBy=p.id;emit("golden",{id:p.id,space:p.pos,reward:"cosmetic",demo:!!demo||p.bot,previewOnly:true})}if(p.pos===b.size){podium.push(p.id);emit("finish",{id:p.id,rank:podium.length});if(podium.length===1&&treats){p.treats++;emit("treat",{id:p.id,winner:true})}if(podium.length===Math.min(3,ps.length)){phase="done";pending=null;}return}if(landing&&p.pos===7&&treats){p.treats++;emit("treat",{id:p.id,winner:false})}}
   function advance(){if(phase==="done")return;extra=0;pending=null;cardActor=null;rainbowQueue=[];bonusRolls=[];do{turn=(turn+dir+ps.length)%ps.length}while(podium.includes(actor().id));phase="roll";emit("turn",{id:actor().id})}
@@ -58,5 +58,13 @@
   const view=()=>JSON.parse(JSON.stringify({gameId:"avalie",board,b,exactFinish,golden,players:ps,actor:actor().id,starter,phase,podium,events,pending,targets:phase==="target"?others().map(p=>p.id):[],revision}));
   emit("spinner",{id:starter});return {view,command};
  }
- return {boards,cards,create};
+ function awards(v){
+ const result=[],ps=v.players;
+ const best=(title,field,unit)=>{const high=Math.max(...ps.map(p=>p.stats[field]||0));if(high>0)result.push({title,ids:ps.filter(p=>p.stats[field]===high).map(p=>p.id),value:high,unit})};
+ best("Shortcut Superstar","ladders","advances");best("Disaster Magnet","snakeSpaces","spaces lost");best("Rainbow Collector","rainbows","cards");best("Globetrotter","distance","spaces travelled");best("Chocoholic","chocolates","treat tiles");
+ if(v.golden.claimedBy!==null)result.unshift({title:"Treasure Hunter",ids:[v.golden.claimedBy],value:v.golden.space,unit:"golden tile"});
+ const finishers=ps.filter(p=>v.podium.includes(p.id));if(finishers.length){const min=Math.min(...finishers.map(p=>p.rolls));result.push({title:"Speed Runner",ids:finishers.filter(p=>p.rolls===min).map(p=>p.id),value:min,unit:"spins to finish"})}
+ return result;
+}
+ return {boards,cards,create,awards};
 })();if(typeof module==='object'&&module.exports)module.exports=api;else root.PAPBAdventure=api;})(typeof globalThis!=='undefined'?globalThis:this);
