@@ -1,3 +1,3 @@
 # Avalie's Adventure world artwork
 
-Upload the five WebP background assets here: `classic.webp`, `demon.webp`, `capybara.webp`, `unicorn.webp`, `duck.webp`. The v1.3 preview loads them by these exact filenames. The artwork is independent of the animated bokeh, board tiles and pieces.
+Five optimised WebP backgrounds are active in the v1.3 preview. Original PNG uploads and the ZIP are retained for reference. The board renderer layers a world-specific tint and animated bokeh over the image, independently of the game tiles and pieces.
