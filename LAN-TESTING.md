@@ -135,3 +135,7 @@ END ALL is a local, confirmed emergency action. It identifies the managed child,
 ### Branded launch shortcut
 
 The launcher creates `Park Ave Play Box.lnk` beside the batch file automatically when opened. Use that shortcut thereafter; it uses local `Logo/APP.ico` when available. The batch file remains a fallback. The shortcut may be copied to the desktop; it references the current installation's absolute paths. After END ALL, Start checks that the configured port can be bound before spawning Node, and reports a busy port rather than immediately launching a conflicting server. CI checks shortcut creation and a fresh start following emergency shutdown. The local server log showing only the launch line does not establish the cause of any earlier exit.
+
+### Automatic party host
+
+LAN joins show Player and TV display only. First real player becomes host (TVs and bots cannot). Host controls are authoritative server roles; a brief disconnection retains the role for 45 seconds. When the host leaves or stays offline beyond the grace, the earliest connected player takes over. The old host can reconnect as a player. A host can pass control in the lobby; non-hosts cannot transfer it. The old host role request is retained for legacy clients/tests, but only the first can use it. Active match participant identities remain frozen and admin authority follows the role. Verify mid-match recovery and full-capacity transfers physically. The offline GitHub Pages demo keeps its existing simulated roles.

@@ -18,13 +18,14 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
     const context=await browser.newContext({viewport:phone?{width:390,height:844}:{width:1440,height:900},isMobile:phone,hasTouch:phone});
     const page=await context.newPage();page.on('pageerror',e=>errors.push(name+': '+e.message));
     await page.goto(base);
+    assert.equal(await page.locator('.rolecard').count(),2);
     await page.locator('.rolecard').filter({hasText:role}).click();
     await page.locator('#joinName').fill(name);
     await page.locator('button.joinbtn').click();
     await page.locator(role==='TV display'?'.survey-tv-status':'.lobbyfoot').waitFor();
     return page;
   }
-  const host=await connect('Party host','Host PC',false);
+  const host=await connect('Player','Host PC',false);
   await host.locator('input[type=checkbox]').filter({visible:true}).first().uncheck();
   const tv=await connect('TV display','TV',false);
   await tv.locator('.lan-join-card').waitFor();

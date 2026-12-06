@@ -30,19 +30,37 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   const cardRecords=mode=>results.filter(r=>r.gameId==='stupidity'&&cardRecordMode(r)===mode);
   const current=()=>cards.active()?cards:survey;
   const engine={active:()=>survey.active()||cards.active(),view:(...a)=>current().view(...a),command:(...a)=>current().command(...a),start:(...a)=>(selectedGame==='stupidity'?cards:survey).start(...a),stop:()=>{survey.stop();cards.stop();},testState:()=>current().testState()};
+  const HOST_GRACE=45000;
+  function promote(next){
+    const old=[...members.values()].find(x=>x.role==='host');
+    if(!next||next.role==='tv'||next===old)return;
+    if(old)old.role='player';
+    next.role='host';
+    // A transferred host should play by default unless the lobby is already at capacity.
+    if(!engine.active())hostPlays=[...members.values()].filter(x=>x.role!=='tv').length+bots<=8;
+    if(!hostPlays)for(const v of Object.values(votes))delete v[next.id];
+    touch();
+  }
+  function electHost(){
+    const host=[...members.values()].find(m=>m.role==='host');
+    if(host&&(host.online||now()-host.lastSeen<HOST_GRACE))return;
+    const next=[...members.values()].find(m=>m.role==='player'&&m.online);
+    if(next)promote(next);
+  }
   function sweep(){
     for(const [token,m] of members){
       const online=now()-m.lastSeen<15000;
       if(m.online!==online){m.online=online;touch();}
       if(!engine.active()&&now()-m.lastSeen>=600000){members.delete(token);for(const v of Object.values(votes))delete v[m.id];delete reactions[m.id];touch();}
     }
+    electHost();
   }
   function identify(token){
     sweep();
     const m=members.get(token);
     if(!m)fail('Session expired. Join the party again.',401);
     if(!m.online){m.online=true;touch();}
-    m.lastSeen=now();return m;
+    m.lastSeen=now();electHost();return m;
   }
   function roster(){
     const all=[...members.values()].filter(m=>m.role!=='tv');
@@ -67,14 +85,16 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   }
   function join(data){
     sweep();
-    const {role}=data, name=typeof data.name==='string'?data.name.trim().slice(0,24):'';
-    if(!['host','player','tv'].includes(role)||!name)fail('Choose a valid role and name.');
-    if(engine.active()&&role!=='tv')fail('A match is in progress. Rejoin using your existing device or wait for the lobby.',409);
-    if(role==='host'&&[...members.values()].some(m=>m.role==='host'))fail('A party host already exists. Reconnect on that device.',409);
+    const requested=data.role, name=typeof data.name==='string'?data.name.trim().slice(0,24):'';
+    if(!['host','player','tv'].includes(requested)||!name)fail('Choose a valid role and name.');
+    if(engine.active()&&requested!=='tv')fail('A match is in progress. Rejoin using your existing device or wait for the lobby.',409);
+    if(requested==='host'&&[...members.values()].some(m=>m.role==='host'))fail('A party host already exists. Join as a player.',409);
+    const role=requested==='tv'?'tv':[...members.values()].some(m=>m.role==='host')?'player':'host';
+    if(role==='host')hostPlays=true;
     if(role!=='tv'&&!(role==='host'&&!hostPlays)&&roster().filter(p=>p.contestant).length>=8)fail('The lobby is full. Ask the host to remove a bot.',409);
     if(role==='tv'&&[...members.values()].filter(m=>m.role==='tv').length>=3)fail('TV limit reached.',409);
     const token=randomBytes(24).toString('hex'),m={id:randomBytes(10).toString('hex'),name,role,avatar:avatars.includes(data.avatar)?data.avatar:avatars[0],online:true,lastSeen:now()};
-    members.set(token,m);touch();return {token,state:snapshot(m)};
+    members.set(token,m);electHost();touch();return {token,state:snapshot(m)};
   }
   function action(token,data){
     const m=identify(token),type=data.type,value=data.value;
@@ -88,10 +108,12 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
     if(type==='matchCommand'){if(['lock','retract'].includes(value?.type)&&value.revision!==revision)fail('The suggestion list changed. Please choose again.',409);engine.command(m,value||{});touch();return snapshot(m);}
     if(engine.active())fail('Wait for the match to end.',409);
     if(type==='leave'){
-      members.delete(token);for(const v of Object.values(votes))delete v[m.id];delete reactions[m.id];touch();return {left:true};
+      members.delete(token);for(const v of Object.values(votes))delete v[m.id];delete reactions[m.id];electHost();touch();return {left:true};
     }
-    if(['game','bots','hostPlays','guide','remove','voiceChoice'].includes(type)&&m.role!=='host')fail('Only the party host can do that.',403);
-    if(type==='voiceChoice'){
+    if(['game','bots','hostPlays','guide','remove','voiceChoice','transferHost'].includes(type)&&m.role!=='host')fail('Only the party host can do that.',403);
+    if(type==='transferHost'){
+      const next=[...members.values()].find(x=>x.id===value&&x.role==='player'&&x.online);if(!next)fail('Choose a connected player.');promote(next);
+    }else if(type==='voiceChoice'){
       fail('Presenter voices are assigned in local Voice Studio only.',403);
     }else if(type==='game'){
       if(!games.includes(value))fail('Unknown game.');selectedGame=value;guidePage=null;

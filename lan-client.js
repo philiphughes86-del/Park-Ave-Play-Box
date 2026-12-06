@@ -88,9 +88,10 @@
   function apply(next){
     if(state&&next.revision<state.revision)return;
     const wasOffline=offline,redraw=!state||next.revision!==state.revision||offline;
-    const priorMatch=state?.match;
+    const priorMatch=state?.match,priorRole=state?.self.role;
     lastSeen=Date.now();offline=false;clockOffset=lastSeen-next.serverTime;
     state=next;joined=true;role=next.self.role;lobbyView=role;viewMode=role==='tv'?'tv':'player';
+    if(priorRole&&priorRole!==role){closeModal();notify(role==='host'?'You are now the party host.':'Party host transferred.');}
     profile={name:next.self.name,avatar:next.self.avatar};
     if(role==='tv')tvName=next.self.name;
     selectedGame=Math.max(0,catalog.findIndex(g=>g[0]===next.selectedGame));
@@ -109,7 +110,7 @@
       if(heardMatch!==m.id){heardMatch=m.id;heardCue=m.phase==='intro'?m.cueSeq:Math.max(0,m.cueSeq-1);}
       if(audible){for(const cue of m.cues.filter(c=>c.id>heardCue).filter(c=>!c.speak||c.id===m.cues.filter(x=>x.id>heardCue&&x.speak).at(-1)?.id)){if(cue.kind)tone(cue.kind);if(cue.speak&&cue.text)speakLocal(cue,m);heardCue=Math.max(heardCue,cue.id);}heardCue=Math.max(heardCue,m.cueSeq||0);}
       else heardCue=m.cueSeq||heardCue;
-      const keepHolding=!wasOffline&&['stupidity','fortunes'].includes(m.gameId)&&m.phase==='loading'&&priorMatch?.id===m.id&&priorMatch.phase==='loading'&&priorMatch.mainScreen===m.mainScreen&&$('main').querySelector(m.gameId==='stupidity'?'[data-cos-holding-message]':'[data-survey-holding-message]');
+      const keepHolding=priorRole===role&&!wasOffline&&['stupidity','fortunes'].includes(m.gameId)&&m.phase==='loading'&&priorMatch?.id===m.id&&priorMatch.phase==='loading'&&priorMatch.mainScreen===m.mainScreen&&$('main').querySelector(m.gameId==='stupidity'?'[data-cos-holding-message]':'[data-survey-holding-message]');
       if((redraw||entering)&&!keepHolding){if(entering)closeModal();drawMatch(m,priorMatch);}
       alertTurn(m);syncWakeLock();syncMusic();duckMusic();setStatus();return;
     }
@@ -136,14 +137,17 @@
   partyRoster=()=>state?.roster||[];
   canChoose=()=>!!(state&&role==='host'&&!offline);
   renderJoin=function(){
+    if(role!=='tv')role='player';
     originalJoin();
-    const note=$('main').querySelector('.notice');if(note)note.textContent='Live local Wi-Fi party. Choose one host, one TV display and a player on each additional device.';
+    const legacy=$('main').querySelector('.rolecard[onclick="selectRole(\'host\')"]');if(legacy)legacy.remove();
+    const grid=$('main').querySelector('.rolegrid');if(grid)grid.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';
+    const note=$('main').querySelector('.notice');if(note)note.textContent='Choose Player or TV display. The first player automatically becomes party host.';
     setStatus();
   };
   joinParty=async function(){
     if(busy)return;captureJoin();const name=String(joinDraft.name||'').trim().slice(0,24);if(!name){notify('Enter a display name first.');return;}
     busy=true;generation++;
-    try{const result=await request('join',{role,name,avatar:joinDraft.avatar},'');token=result.token;stash();unlockAudio();apply(result.state);if(role!=='tv')save('profile',profile);window.scrollTo(0,0);}
+    try{const result=await request('join',{role:role==='tv'?'tv':'player',name,avatar:joinDraft.avatar},'');token=result.token;stash();unlockAudio();apply(result.state);if(role!=='tv')save('profile',profile);window.scrollTo(0,0);}
     catch(e){notify(e.message);}finally{busy=false;}
   };
   changeDevice=()=>send('leave');
@@ -223,6 +227,8 @@
     return '<section class="panel idlepanel"><div class="row"><div><div class="eyebrow">WAITING ROOM</div><h2>Make some noise!</h2></div><div class="avatarwrap" id="phoneavatar"><div'+avatarStyle(i)+'>'+p.avatar+'</div>'+reactHTML(i)+'</div></div><div class="emotegrid">'+reactions.map(e=>'<button class="chip" onclick="lobbyReact(\''+e+'\')">'+e+'</button>').join('')+'</div><div class="actiongrid">'+Object.entries(avatarActions).map(([k,a])=>'<button class="chip" onclick="lobbyReact(\''+k+'\')">'+a.icon+' '+a.label+'</button>').join('')+'</div>'+(p.contestant?'<label class="label">Fancy this game?</label><div class="votegrid">'+[['yes','👍 Yes'],['undecided','🤔 Undecided'],['no','👎 No']].map(([k,label])=>'<button class="btn '+(v===k?'votemaybe':'secondary')+'" onclick="castVote(\''+k+'\')">'+label+'</button>').join('')+'</div>':'')+'</section>';
   };
   window.lanRemove=id=>send('remove',id);
+  window.lanTransferHost=()=>{if(!canChoose()||state.match)return;const eligible=state.roster.filter(p=>p.online&&!p.bot&&!p.partyHost);modal('<h2>Pass the host controls</h2><p class="muted">Choose a connected player.</p>'+eligible.map(p=>'<button class="directoryrow" onclick="lanConfirmTransfer(\''+p.id+'\')">'+esc(p.name)+'</button>').join('')+(!eligible.length?'<p>No other connected players.</p>':'')+'<button class="btn secondary" onclick="closeModal()">Cancel</button>');};
+  window.lanConfirmTransfer=id=>{closeModal();send('transferHost',id);};
   cardsStatsData=()=>({...state?.cardsStats||{played:0,champions:[],players:[],totalCash:0},mode:state?.cardsRecordMode||'test'});
   window.lanGlory=()=>{
     const rows=state?.glory||[],production=state?.productionGlory||[],money=n=>(n/100).toLocaleString('en-GB',{style:'currency',currency:'GBP'});
@@ -237,7 +243,7 @@
     if(brand.logo&&!guideGame){const logo='<img class="pav-brand-image" src="/Logo/PAPB.png" alt="Park Ave Play Box" onerror="this.remove()">';if(role==='player')stage=stage.replace('<section class="panel waitingphone">','<section class="panel waitingphone"><div class="pav-phone-brand">'+logo+'</div>');else stage=stage.replace('<span class="lobby-pill">● PARTY LOBBY</span>','<div class="pav-lobby-brand">'+logo+'<span class="lobby-pill">● PARTY LOBBY</span></div>');}
     if(tv&&!guideGame){stage=stage.replace('<div class="stage-title">','<div class="lan-join-band"><div class="stage-title">').replace('<div class="stage-voting">',joinQRCard()+'</div><div class="stage-voting">');}
     // Browser-local crown history is not shared yet. Do not show inconsistent crowns.
-    const controls=host?(guideGame?guideController():'<section class="hostdeck"><div class="eyebrow">HOST CONTROLLER</div><h2>Choose tonight’s game</h2><div class="carouselcontrols"><button class="arrowbtn" onclick="moveGame(-1)">‹</button><div class="carouselcard"><strong>'+esc(g[1])+'</strong></div><button class="arrowbtn" onclick="moveGame(1)">›</button></div><div class="actions"><button class="chip" onclick="gamePicker()">All games</button>'+(location.hostname==='localhost'||location.hostname==='127.0.0.1'?'<a class="chip" href="/admin/voices" target="_blank" rel="noopener">Voice Studio</a>':'')+''+(gameGuides[g[0]]?'<button class="chip" onclick="openGameGuide()">How to play</button>':'')+''+(['fortunes','stupidity'].includes(g[0])?'<button class="btn" onclick="quickMatch()" '+(state.roster.filter(p=>p.contestant&&p.online).length<(g[0]==='stupidity'?3:2)?'disabled':'')+'>Quick start →</button><button class="btn secondary" onclick="showSetup()">Game settings</button>':'')+'</div><div class="row"><span>Simulated players: '+bots+'</span><div class="actions"><button class="chip" onclick="setBotCount(-1)" '+(bots===0?'disabled':'')+'>−</button><button class="chip" onclick="setBotCount(1)" '+((bots>=7||state.roster.filter(p=>p.contestant).length>=8)?'disabled':'')+'>+</button></div></div><label class="label"><input type="checkbox" '+(hostPlays?'checked':'')+' onchange="toggleHostPlays()"> Party host also plays</label></section>'):'';
+    const controls=host?(guideGame?guideController():'<section class="hostdeck"><div class="eyebrow">HOST CONTROLLER</div><h2>Choose tonight’s game</h2><button class="chip" onclick="lanTransferHost()">Pass host controls</button><div class="carouselcontrols"><button class="arrowbtn" onclick="moveGame(-1)">‹</button><div class="carouselcard"><strong>'+esc(g[1])+'</strong></div><button class="arrowbtn" onclick="moveGame(1)">›</button></div><div class="actions"><button class="chip" onclick="gamePicker()">All games</button>'+(location.hostname==='localhost'||location.hostname==='127.0.0.1'?'<a class="chip" href="/admin/voices" target="_blank" rel="noopener">Voice Studio</a>':'')+''+(gameGuides[g[0]]?'<button class="chip" onclick="openGameGuide()">How to play</button>':'')+''+(['fortunes','stupidity'].includes(g[0])?'<button class="btn" onclick="quickMatch()" '+(state.roster.filter(p=>p.contestant&&p.online).length<(g[0]==='stupidity'?3:2)?'disabled':'')+'>Quick start →</button><button class="btn secondary" onclick="showSetup()">Game settings</button>':'')+'</div><div class="row"><span>Simulated players: '+bots+'</span><div class="actions"><button class="chip" onclick="setBotCount(-1)" '+(bots===0?'disabled':'')+'>−</button><button class="chip" onclick="setBotCount(1)" '+((bots>=7||state.roster.filter(p=>p.contestant).length>=8)?'disabled':'')+'>+</button></div></div><label class="label"><input type="checkbox" '+(hostPlays?'checked':'')+' onchange="toggleHostPlays()"> Party host also plays</label></section>'):'';
     $('main').innerHTML=tv&&['fortunes','stupidity'].includes(g[0])?stage+'<div class="'+(g[0]==='stupidity'?'cos-tv-status':'survey-tv-status')+'">'+(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+'<button class="chip" onclick="changeDevice()">Leave TV</button></div>':(offline?'<div class="notice">Connection lost. Reconnecting automatically…</div>':'')+stage+controls+(!tv&&!guideGame?idleControls():'')+roster+'<div class="lobbyfoot"><span class="small muted">Live LAN multiplayer</span>'+vibrationButton()+'<button class="chip" onclick="lanGlory()">🏆 Glory</button><button class="chip" onclick="changeDevice()">Leave party</button></div>';surveyScreenLayout();
     
     if(offline)$('main').querySelectorAll('button,input,select').forEach(el=>el.disabled=true);

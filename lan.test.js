@@ -292,3 +292,17 @@ test('LAN join QR matches independent reference matrices and prefers the home ne
   assert.equal(joinOptions(8080,'::ffff:10.0.0.5',networks)[0].url,'http://10.0.0.5:8080');
   assert.deepEqual(joinOptions(8080,'127.0.0.1',{lo:networks.loopback}),[]);
 });
+
+test('automatic first player host, display exclusion, transfer and reconnect grace',()=>{
+ let time=1000;const room=createRoom(()=>time);
+ const tv=room.join({role:'tv',name:'Display'});assert.equal(tv.state.hostOnline,false);
+ const a=room.join({role:'player',name:'First'}),b=room.join({role:'player',name:'Second'}),c=room.join({role:'player',name:'Third'});
+ assert.equal(a.state.self.role,'host');assert.equal(b.state.self.role,'player');assert.equal(tv.state.self.role,'tv');
+ assert.throws(()=>room.action(b.token,{type:'transferHost',value:c.state.self.id}),/Only the party host/);
+ time+=20000;room.state(b.token);assert.equal(room.state(tv.token).hostOnline,false);
+ assert.equal(room.state(a.token).self.role,'host');
+ time+=46000;room.state(b.token);assert.equal(room.state(b.token).self.role,'host');assert.equal(room.state(a.token).self.role,'player');
+ room.state(c.token);room.action(b.token,{type:'transferHost',value:c.state.self.id});assert.equal(room.state(c.token).self.role,'host');
+ room.action(c.token,{type:'leave'});assert.equal(room.state(a.token).self.role,'host');
+ room.close();
+});
