@@ -58,7 +58,9 @@
   const view=()=>JSON.parse(JSON.stringify({gameId:"avalie",board,b,exactFinish,golden,players:ps,actor:actor().id,starter,phase,podium,events,pending,targets:phase==="target"?others().map(p=>p.id):[],revision}));
   emit("spinner",{id:starter});return {view,command};
  }
- function awards(v){
+ const PRIZES=[300,200,100];
+function results(v){if(v.phase!=='done')return [];return v.players.map(p=>{const rank=v.podium.indexOf(p.id)+1;return {id:p.id,name:p.name,bot:!!p.bot,played:1,finished:rank>0?1:0,unfinished:rank>0?0:1,rank:rank||null,cash:rank?PRIZES[rank-1]:0,rolls:p.rolls,position:p.pos,stats:{...p.stats},golden:v.golden.claimedBy===p.id}})}
+function awards(v){
  const result=[],ps=v.players;
  const best=(title,field,unit)=>{const high=Math.max(...ps.map(p=>p.stats[field]||0));if(high>0)result.push({title,ids:ps.filter(p=>p.stats[field]===high).map(p=>p.id),value:high,unit})};
  best("Shortcut Superstar","ladders","advances");best("Disaster Magnet","snakeSpaces","spaces lost");best("Rainbow Collector","rainbows","cards");best("Globetrotter","distance","spaces travelled");best("Chocoholic","chocolates","treat tiles");
@@ -66,5 +68,5 @@
  const finishers=ps.filter(p=>v.podium.includes(p.id));if(finishers.length){const min=Math.min(...finishers.map(p=>p.rolls));result.push({title:"Speed Runner",ids:finishers.filter(p=>p.rolls===min).map(p=>p.id),value:min,unit:"spins to finish"})}
  return result;
 }
- return {boards,cards,create,awards};
+ return {boards,cards,create,awards,results,prizes:PRIZES.slice()};
 })();if(typeof module==='object'&&module.exports)module.exports=api;else root.PAPBAdventure=api;})(typeof globalThis!=='undefined'?globalThis:this);
