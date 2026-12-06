@@ -8,6 +8,7 @@ const {createEngine}=require('./survey-engine');
 const {loadSurveyPacks,createSurveyDeck}=require('./survey-content');
 const {joinOptions}=require('./lan-qr');
 const {createCardsEngine,summarizeCards,cardsVoiceContent}=require('./cards-engine');
+const cardsDialogue=require('./dialogue/stupidity');
 const {voices,defaultVoices}=require('./voice-engine');
 const {createStudio,createVoiceStack,localAdmin}=require('./voice-studio');
 const {createBank}=require('./voice-bank');
@@ -23,7 +24,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   let results=[];
   if(historyFile)try{results=JSON.parse(fs.readFileSync(historyFile,'utf8'));if(!Array.isArray(results))results=[];}catch(e){if(e.code!=='ENOENT')console.error('History load failed',e.message);}
   let voiceBank=null;const options={fast,onChange:touch,prepareVoice:(text,slot,priority)=>voiceBank?.prepare('fortunes',text,slot,priority),prepareMatchVoice:lines=>voiceBank?.prepareMatch('fortunes',lines),chooseVoice:(text,opts)=>voiceBank?.choose('fortunes',text,opts),voiceAssignment:()=>studio.assignment('fortunes'),onResult:r=>{if(r.matchId&&results.some(x=>x.gameId===r.gameId&&x.matchId===r.matchId))return;results.push(r);if(historyFile)try{fs.writeFileSync(historyFile+'.tmp',JSON.stringify(results,null,2));fs.renameSync(historyFile+'.tmp',historyFile);}catch(e){console.error('History save failed',e.message);}touch();}};
-  const survey=createEngine(options), cards=createCardsEngine(options), surveyDeck=createSurveyDeck(privatePacks,packUsageFile);let surveyMode=results.findLast(r=>r.gameId==='fortunes')?.contentMode||'demo',cardsMode=results.findLast(r=>r.gameId==='stupidity')?.recordMode||'family';
+  const survey=createEngine(options), cards=createCardsEngine({...options,script:cardsDialogue,prepareNames:names=>voiceBank?.prepareMatch('stupidity',names),nameProgress:()=>{const p=voiceBank?.preparation();return p?.game==='stupidity'?p:null;},cancelNames:()=>voiceBank?.cancelPreparation('stupidity'),choosePrepared:texts=>voiceBank?.chooseSequence('stupidity',texts),presenterName:()=>{const a=studio.assignment('stupidity');return studio.catalog().find(p=>p.id===a.primary)?.name||'Malcolm';}}), surveyDeck=createSurveyDeck(privatePacks,packUsageFile);let surveyMode=results.findLast(r=>r.gameId==='fortunes')?.contentMode||'demo',cardsMode=results.findLast(r=>r.gameId==='stupidity')?.recordMode||'family';
   const cardRecordMode=r=>r.recordMode==='family'?'family':'test';
   const activeCardsMode=()=>bots>0?'test':cardsMode;
   const cardRecords=mode=>results.filter(r=>r.gameId==='stupidity'&&cardRecordMode(r)===mode);
@@ -171,9 +172,9 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio)}={}
             if(!m||url.searchParams.get('match')!==m.id||!(state.self.role==='tv'||state.self.role==='host'&&state.screenCount===0)||!m.settings.voice||m.settings.host==='human')fail('Voice cue is not available.',403);
             const cue=m.cues.find(c=>String(c.id)===url.searchParams.get('cue')&&c.speak&&c.text);
             if(!cue)fail('Voice cue expired.',404);
-            text=cue.text;gameId=m.gameId;chosen=cue.voice?cue:null;
+            text=cue.text;gameId=m.gameId;chosen=cue.voice||cue.preparedOnly?cue:null;
           }
-          let wave;if(chosen){if(chosen.bank)wave=bank.read(gameId,chosen.slot,chosen.voice,text);if(!wave)fail('Matching prepared audio unavailable.',404);}else if(url.searchParams.get('preview')==='1'&&voice.available){try{wave=await voice.synthesize(text,state.voiceChoices[gameId]||defaultVoices.default,defaultVoices[gameId]||defaultVoices.default);}catch{fail('Local voice unavailable.',503);}}else{wave=bank.read(gameId,1,state.voiceChoices[gameId]||defaultVoices.default,text);if(!wave)fail('Matching prepared audio unavailable.',404);}
+          let wave;if(chosen){if(chosen.bank)wave=chosen.preparedOnly&&Array.isArray(chosen.parts)?bank.sequence(gameId,chosen.parts):bank.read(gameId,chosen.slot,chosen.voice,text);if(!wave)fail('Matching prepared audio unavailable.',404);}else if(url.searchParams.get('preview')==='1'&&voice.available){try{wave=await voice.synthesize(text,state.voiceChoices[gameId]||defaultVoices.default,defaultVoices[gameId]||defaultVoices.default);}catch{fail('Local voice unavailable.',503);}}else{wave=bank.read(gameId,1,state.voiceChoices[gameId]||defaultVoices.default,text);if(!wave)fail('Matching prepared audio unavailable.',404);}
           if(res.destroyed)return;
           res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':wave.length,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(wave);
         }
