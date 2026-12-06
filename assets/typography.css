@@ -1,0 +1,99 @@
+/* Park Ave Play Box — shared typography, v0.21.6.
+   Inter is bundled under the SIL Open Font License (assets/fonts/OFL.txt).
+   Use the UI scale for real text; game logos, emoji and avatar art are independent. */
+@font-face {
+  font-family: 'PAPB Inter';
+  src: url('./fonts/InterVariable.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  --papb-font: 'PAPB Inter', Inter, 'Segoe UI', system-ui, sans-serif;
+  --type-micro: 10px;
+  --type-caption: 12px;
+  --type-label: 13px;
+  --type-body: 15px;
+  --type-input: 16px;
+  --type-heading: 20px;
+  --type-question: 22px;
+  --type-display: 32px;
+  --type-tv-micro: 12px;
+  --type-tv-caption: 16px;
+  --type-tv-label: 18px;
+  --type-tv-body: 22px;
+  --type-tv-heading: 24px;
+  --type-tv-answer: 26px;
+  --type-tv-question: 36px;
+  --type-tv-display: 48px;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-heavy: 800;
+}
+body { font-family: var(--papb-font); font-size: var(--type-body); line-height: 1.4; font-weight: var(--weight-regular); font-optical-sizing: auto; }
+button, input, select, textarea { font-family: var(--papb-font); }
+button { font-weight: var(--weight-semibold); }
+h1, h2, h3 { font-weight: var(--weight-heavy); line-height: 1.15; letter-spacing: -.025em; }
+h1 { font-size: var(--type-display); }
+h2 { font-size: var(--type-heading); }
+h3 { font-size: var(--type-input); }
+.small, .notice { font-size: var(--type-caption); }
+.label { font-size: var(--type-label); font-weight: var(--weight-semibold); }
+.eyebrow, .tag, .status, .lobby-pill, .presenter-panel-title { font-weight: var(--weight-bold); letter-spacing: .075em; }
+.eyebrow { font-size: var(--type-micro); }
+.lobby-pill, .tag, .status { font-size: var(--type-caption); }
+.btn { font-size: var(--type-body); font-weight: var(--weight-bold); }
+.chip { font-size: var(--type-caption); font-weight: var(--weight-semibold); }
+.field, .formline input, .formline textarea { font-size: var(--type-input); }
+.party-stage .lobby-slogan { font-family: var(--papb-font); font-weight: var(--weight-semibold); letter-spacing: 0; line-height: 1.3; }
+body .party-stage:not(.shared-guide) .stage-title .lobby-slogan { font-size: clamp(var(--type-label), 1.5vw, var(--type-heading)); font-weight: var(--weight-semibold); }
+.party-stage .lobby-status { font-weight: var(--weight-heavy); }
+.presenter-panel-title { font-size: var(--type-caption); }
+.survey-lobby-presenters figcaption { font-size: var(--type-input); font-weight: var(--weight-bold); }
+.cos-stat-summary small { font-size: var(--type-micro); font-weight: var(--weight-bold); letter-spacing: .055em; }
+.cos-stat-summary b { font-size: var(--type-input); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; }
+.personal-top .lobby-status { font-size: var(--type-micro); }
+.personal-identity h2, .lobby-mobile-host .carouselcard strong { font-size: var(--type-heading); }
+.lobby-mobile-host h2 { font-size: var(--type-input); }
+.lobby-mobile-host .actions .btn, .lobby-utility .chip { font-size: var(--type-caption); }
+.bloobie-palette .chip small { font-size: var(--type-micro); }
+.playerquestion, .show .question, .cos-question h1 { font-size: var(--type-heading); font-weight: var(--weight-bold); }
+body[data-survey-phone=yes] .playerpreview .playerquestion, body[data-cos-phone=yes] .cos-phone-stage .cos-question h1 { font-size: var(--type-heading); }
+body[data-cos-phone=yes] .cos-phone-stage .cos-question p { font-size: var(--type-caption); }
+.phasebanner, .survey-caption-copy .survey-speaker { font-size: var(--type-caption); font-weight: var(--weight-bold); }
+.guide-body { font-size: var(--type-body); }
+/* TV uses a separate scale because the show canvas is fitted to the viewport. */
+body:is([data-survey-tv=yes],[data-cos-tv=yes]) #main>.party-stage .eyebrow,
+body:is([data-survey-tv=yes],[data-cos-tv=yes]) #main>.show .eyebrow,
+body[data-cos-tv=yes] .cos-tv-stage>.eyebrow { font-size: var(--type-tv-label); }
+body:is([data-survey-tv=yes],[data-cos-tv=yes]) .party-stage .lobby-pill { font-size: var(--type-tv-label); }
+body:is([data-survey-tv=yes],[data-cos-tv=yes]) .party-stage:not(.shared-guide) .stage-title .lobby-slogan { font-size: var(--type-tv-body); font-weight: var(--weight-semibold); }
+body:is([data-survey-tv=yes],[data-cos-tv=yes]) .presenter-panel-title { font-size: var(--type-tv-caption); }
+body:is([data-survey-tv=yes],[data-cos-tv=yes]) .survey-lobby-presenters figcaption { font-size: var(--type-tv-heading); }
+body:is([data-survey-tv=yes],[data-cos-tv=yes]) .party-stage .bloobie-lineup .vote-token>span { font-size: var(--type-tv-body); font-weight: var(--weight-bold); }
+body:is([data-survey-tv=yes],[data-cos-tv=yes]) .party-stage .bloobie-lineup .vote-token>.hostflag { font-size: var(--type-tv-caption); }
+body:is([data-survey-tv=yes],[data-cos-tv=yes]) .party-stage .cos-stat-summary small { font-size: var(--type-tv-micro); }
+body:is([data-survey-tv=yes],[data-cos-tv=yes]) .party-stage .cos-stat-summary b { font-size: var(--type-tv-body); }
+body:is([data-survey-tv=yes],[data-cos-tv=yes]) .lan-join-card { font-size: var(--type-tv-label); }
+body:is([data-survey-tv=yes],[data-cos-tv=yes]) .lan-join-card strong { font-size: var(--type-tv-heading); }
+body:is([data-survey-tv=yes],[data-cos-tv=yes]) .lan-join-card small { font-size: var(--type-tv-caption); }
+body[data-survey-tv=yes] #main>.show .question,
+body[data-survey-tv=yes] .face-question,
+body[data-cos-tv=yes] .cos-question h1 { font-size: var(--type-tv-question); font-weight: var(--weight-bold); line-height: 1.2; }
+body[data-survey-tv=yes] #main>.show h1 { font-size: var(--type-tv-display); }
+body[data-survey-tv=yes] .answer-columns .answerword { font-size: var(--type-tv-answer); }
+body[data-survey-tv=yes] .presenter-caption p, body[data-survey-tv=yes] .presenter-caption .showmessage { font-size: var(--type-tv-heading); }
+body[data-survey-tv=yes] .survey-caption-copy .survey-speaker { font-size: var(--type-tv-caption); }
+body[data-survey-tv=yes] .phasebanner { font-size: var(--type-tv-body); }
+body[data-survey-tv=yes] .show>.survey-tv-status .pav-host-wait { font-size: var(--type-tv-label); }
+body[data-cos-tv=yes] .cos-question p { font-size: var(--type-tv-body); }
+body:is([data-survey-tv=yes],[data-cos-tv=yes]) .shared-guide .guide-title { font-size: var(--type-tv-display); }
+body:is([data-survey-tv=yes],[data-cos-tv=yes]) .shared-guide .guide-body { font-size: var(--type-tv-heading); }
+/* Compact phone labels should not expand the established one-screen layout. */
+@media(max-width: 500px) {
+  .brand .wordmark { font-size: var(--type-input); }
+  .brand .eyebrow { font-size: var(--type-micro); }
+  .personal-top .lobby-status { font-size: var(--type-micro); }
+}

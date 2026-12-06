@@ -260,6 +260,12 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
       if(['/avatars/cosmetics.js','/avatars/blob-renderer.js','/avatars/legacy-bridge.js','/avatars/blob.css'].includes(route)){
         res.writeHead(200,{'Content-Type':route.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(path.join(__dirname,'avatars',path.basename(route))));
       }
+      // Serve only the bundled public typography resources; no arbitrary files.
+      if(route==='/assets/typography.css'||route==='/assets/fonts/InterVariable.woff2'){
+        const isFont=route.endsWith('.woff2'),file=path.join(__dirname,'assets',...(isFont?['fonts','InterVariable.woff2']:['typography.css']));
+        if(!fs.existsSync(file))return json(404,{error:'Typography asset not installed.'});
+        res.writeHead(200,{'Content-Type':isFont?'font/woff2':'text/css; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(file));
+      }
       if(['/assets/presenters/jerry.png','/assets/presenters/janine.png','/assets/presenters/survey-says.png'].includes(route)){
         const file=path.join(__dirname,'assets','presenters',path.basename(route));
         if(!fs.existsSync(file))return json(404,{error:'Presenter asset not installed.'});

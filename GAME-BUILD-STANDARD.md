@@ -186,3 +186,10 @@ Feature completeness is not the same as release readiness. If a shared platform 
 - Status / version / approved decisions / remaining issues / approval date:
 
 Keep this standard updated as shared systems evolve; do not silently change approved mechanics in existing games when applying it.
+
+## 6. Shared typography (v0.21.6)
+
+- Use the bundled Inter variable font for interface text in both LAN and browser builds. Game logo artwork, decorative lettering and avatar artwork are independent.
+- Use the semantic font-size and weight variables in `assets/typography.css`; do not introduce arbitrary sizes for new UI components. The phone scale covers compact metadata (10–12px), labels (13px), body and controls (15–16px), headings (20px), questions (22px) and display titles (32px). The TV scale covers metadata (12–18px), body/player names (22px), headings (24px), answers (26px), questions (36px) and display titles (48px). Existing game-specific exceptions must be checked for fit and accessibility during each game's polish pass.
+- Keep labels consistent in weight, use sentence case for readable body text, and retain uppercase for short badges and section markers. Test long names and questions at phone and TV sizes, with no clipping or unnecessary scrolling.
+- Self-host the font so LAN play does not need an internet connection. Preserve the SIL Open Font License included with the asset. Keep typography changes in the shared stylesheet so both deployment modes stay aligned.
