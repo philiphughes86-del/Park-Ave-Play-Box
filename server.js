@@ -246,6 +246,9 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         html=html.replace('<script src="cards-engine.js"></script><script src="cards-browser.js"></script>','').replace('</body>','<script>window.lanJoinOptions='+JSON.stringify(joinOptions(req.socket.localPort,req.socket.localAddress,os.networkInterfaces()))+';window.lanVoiceAvailable='+JSON.stringify(voice.available)+';</script><script src="/lan-client.js"></script></body>');
         res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(html);
       }
+      if(['/avatars/cosmetics.js','/avatars/blob-renderer.js','/avatars/legacy-bridge.js','/avatars/blob.css'].includes(route)){
+        res.writeHead(200,{'Content-Type':route.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(path.join(__dirname,'avatars',path.basename(route))));
+      }
       if(route==='/lan-client.js'){
         res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(__dirname,'lan-client.js')));
       }
