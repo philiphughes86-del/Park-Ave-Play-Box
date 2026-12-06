@@ -53,7 +53,7 @@ function focus(n){
  const bend=last<48?last+1:null;
  const zoom=bright.size<=4?1.42:bright.size<=6?1.28:1.12;
  // Bias the camera just at the start and edges to fill the square stage without losing forward context.
- let forward=last-n,back=n-first+(n===0?0:0),bias=Math.max(-2.1,Math.min(2.1,(forward-back)*.32));
+ let forward=last-n,back=Math.max(0,n-first),bias=n===0?3.65:Math.max(-2.1,Math.min(2.1,(forward-back)*.32));
  const cx=514-bias*STEP*zoom,cy=461+bias*STEP*.29*zoom;
  return {n,dir,axis,lane,anchor,minLane,maxLane,bright,bend,zoom,cx,cy,lanes:maxLane-minLane+1};
 }
@@ -135,7 +135,7 @@ const pipSets={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]
 const rotations={1:'rotateX(-15deg) rotateY(22deg)',2:'rotateX(-15deg) rotateY(-68deg)',3:'rotateX(-105deg) rotateY(12deg)',4:'rotateX(75deg) rotateY(12deg)',5:'rotateX(-15deg) rotateY(112deg)',6:'rotateX(15deg) rotateY(202deg)'};
 function diceDisplay(values=[],total=null,rolling=false){diceValues=values;diceTotal=total;let bay=$('diceBay');if(!values.length){bay.innerHTML='<span class="dice-empty">Ready for the next roll</span>';if($('diceTotal'))$('diceTotal').innerHTML='';return}
  bay.innerHTML=values.map(n=>'<div class="die3 '+(values.length>2?'small-die ':'')+(rolling?'rolling':'')+'" style="--result:'+rotations[n]+';transform:'+rotations[n]+'">'+[1,2,3,4,5,6].map(f=>'<div class="dieface f'+f+'">'+Array.from({length:9},(_,i)=>'<i class="'+(pipSets[f].includes(i)?'':'off')+'"></i>').join('')+'</div>').join('')+'</div>').join('');
- $('diceTotal').innerHTML=tx(1520,246,rolling?'ROLLING…':'TOTAL '+total,19,'#ffe9a4',{'text-anchor':'end','letter-spacing':1})+(rolling?'':tx(1319,461,values.join(' + ')+'  =  '+total,27,'#fff1b6',{'text-anchor':'middle'}));
+ $('diceTotal').innerHTML=tx(1520,246,rolling?'ROLLING…':'TOTAL '+total,19,'#ffe9a4',{'text-anchor':'end','letter-spacing':1})+(rolling?'':tx(1319,461,(values.reduce((a,b)=>a+b,0)===total?values.join(' + ')+' = '+total:'Dice '+values.join(' + ')+' → '+total),27,'#fff1b6',{'text-anchor':'middle'}));
 }
 async function revealCard(ev){let id=++overlayId;$('tvOverlay').classList.add('card-overlay');$('tvOverlay').innerHTML='<div class="rainbow-scene"><div class="rainbow-aura"></div><div class="rainbow-flip"><div class="rainbow-face rainbow-back"><span>✦</span><strong>RAINBOW<br>CARD</strong></div><div class="rainbow-face rainbow-front"><div class="card-symbol">🌈</div><small>RAINBOW ACTION</small><h2>'+safe(ev.card[1])+'</h2><p>'+safe(ev.card[2])+'</p></div></div></div>';$('tvOverlay').hidden=false;await sleep(TIMING.card+1050);if(id===overlayId){$('tvOverlay').hidden=true;$('tvOverlay').classList.remove('card-overlay')}}
 function flash(n){let tile=$('tile-'+n);if(tile){tile.classList.remove('flash');void tile.getBoundingClientRect();tile.classList.add('flash')}}
