@@ -10,9 +10,9 @@ function wavDuration(buf){
  let rate=0,size=0;for(let p=12;p+8<=buf.length;){const tag=buf.toString('ascii',p,p+4),n=buf.readUInt32LE(p+4);if(n>buf.length-p-8)break;if(tag==='fmt '&&n>=16)rate=buf.readUInt32LE(p+16);if(tag==='data')size=n;p+=8+n+(n%2);}
  return rate&&size?Math.ceil(size/rate*1000):0;
 }
-function createBank(studio,voice,{isPlaying=()=>false}={}){
+function createBank(studio,voice,{isPlaying=()=>false,onChange=()=>{}}={}){
  const root=path.join(studio.folder,'banks-v2');
- let running=null,batch=null,queue=[],pending=new Map(),closed=false,lastError=null;
+ let running=null,batch=null,queue=[],pending=new Map(),closed=false,lastError=null,matchPrep=null;
  const name=id=>studio.catalog().find(p=>p.id===id)?.name||'Presenter';
  const assignment=game=>studio.assignment(game);
  const render=(line,a)=>line.text.replace(/\{\{voice1\}\}/g,name(a.primary)).replace(/\{\{voice2\}\}/g,name(a.secondary));
@@ -38,7 +38,7 @@ function createBank(studio,voice,{isPlaying=()=>false}={}){
    if(!wavDuration(b))throw Error('Generated audio is not a valid WAV.');
    const file=location(j.game,j.slot,j.id,j.text);if(!file)throw Error('Presenter removed.');
    fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file+'.tmp',b);fs.renameSync(file+'.tmp',file);j.resolve(b);
-  }catch(e){lastError=e.message;j.reject(e);}finally{pending.delete(j.k);running=null;pump();}
+  }catch(e){lastError=e.message;j.reject(e);}finally{pending.delete(j.k);running=null;onChange();pump();}
  }
  function build(game,{only=null,force=false}={}){
   if(isPlaying()||batch?.active||running||queue.length||voice.progress?.().active)fail('Finish current generation or game first.',409);
@@ -51,19 +51,21 @@ function createBank(studio,voice,{isPlaying=()=>false}={}){
  }
  function stop(){if(batch?.active)batch.stopping=true;return batch;}
  function prepare(game,text,slot=1,priority=10){const a=assignment(game),id=slot===2?a.secondary:a.primary;if(!a.explicit||!id||!voice.available)return;enqueue(game,slot,id,text,{priority}).catch(()=>{});}
+ function prepareMatch(game,lines){const a=assignment(game);if(!a.explicit||!voice.available){matchPrep=null;return;}const texts=[...new Set(lines.filter(t=>typeof t==='string'&&t.trim()&&t.length<=500))];const p=matchPrep={game,total:texts.length,ready:0,failed:0};for(const text of texts){if(read(game,1,a.primary,text)){p.ready++;continue;}enqueue(game,1,a.primary,text,{priority:30}).then(()=>{p.ready++;onChange();},()=>{p.failed++;onChange();});}}
+ function preparation(){return matchPrep?{...matchPrep,active:matchPrep.ready+matchPrep.failed<matchPrep.total}:null;}
  let recent=new Map();
- function choose(game,text,{slot=1,fallback=[],prepare=true}={}){
+ function choose(game,text,{slot=1,fallback=[]}={}){
   const a=assignment(game);if(!a.explicit)return null;
   if(slot===2&&!a.secondary)slot=1;
   const id=slot===2?a.secondary:a.primary,exact=read(game,slot,id,text);
   if(exact)return {text,slot,voice:id,speaker:name(id),bank:true,duration:wavDuration(exact)};
-  if(prepare){} // Runtime misses are prepared by the game before the reveal, never by the playback request.
-  const available=catalog(game).filter(l=>l.slot===slot&&fallback.includes(l.id)&&l.ready);
+  // Runtime misses are prepared by the game before the reveal, never by the playback request.
+  const available=(manifestFor(game)?.lines||[]).filter(l=>l.slot===slot&&fallback.includes(l.id)).map(l=>({...l,text:render(l,a)})).filter(l=>read(game,slot,id,l.text));
   if(available.length){const k=game+':'+slot+':'+fallback.join(','),last=recent.get(k),l=available.find(x=>x.id!==last)||available[0];recent.set(k,l.id);return {text:l.text,slot,voice:id,speaker:name(id),bank:true,duration:wavDuration(read(game,slot,id,l.text))};}
   // An incomplete bank must not invent dialogue or switch voices after playback starts.
   return {text,slot,voice:id,speaker:name(id),bank:false,duration:0};
  }
  function removeVoice(id){if(running?.id===id||queue.some(j=>j.id===id))fail('Voice generation is active.',409);for(const game of Object.keys(titles))fs.rmSync(path.join(root,game,id),{recursive:true,force:true});}
- return {games,status,build,stop,prepare,choose,read,removeVoice,active:()=>!!running||!!batch?.active||queue.length>0,close(){closed=true;for(const j of queue)j.reject(Error('Voice bank closed'));queue=[];}};
+ return {games,status,build,stop,prepare,prepareMatch,preparation,choose,read,removeVoice,batchActive:()=>!!batch?.active,active:()=>!!running||!!batch?.active||queue.length>0,close(){closed=true;for(const j of queue)j.reject(Error('Voice bank closed'));queue=[];}};
 }
 module.exports={createBank,wavDuration,titles,manifestFor};

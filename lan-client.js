@@ -188,6 +188,7 @@
     const soundButton=m.mainScreen&&(m.settings.sound||(m.gameId==='stupidity'&&(m.settings.music||m.settings.voice)))&&(!audioCtx||audioCtx.state!=='running')?'<button class="chip" onclick="lanSound(this)">🔊 Enable sound on this screen</button>':'';
     $('main').innerHTML=role==='tv'&&['fortunes','stupidity'].includes(m.gameId||'fortunes')?m.html+'<div class="'+(m.gameId==='stupidity'?'cos-tv-status':'survey-tv-status')+'">'+(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+soundButton+'</div>':(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+soundButton+m.html;surveyScreenLayout();surveyPageTick();
     decorateExperience(m);
+    if(m.phase==='intro'&&m.mainScreen&&state.voicePreparation?.game===m.gameId){const p=state.voicePreparation,notice=document.createElement('p');notice.className='notice';notice.textContent=p.active?'Preparing presenter questions: '+p.ready+' / '+p.total+' ready. The host may start with fallback audio if needed.':p.failed?'Voice preparation finished with '+p.failed+' unavailable clip(s).':'Presenter questions ready: '+p.ready+' / '+p.total+'.';$('main').append(notice);}
     if(m.gameId==='stupidity'){const key=m.id+':'+m.serial;if(key!==cosKey){cosKey=key;cosSelected=[];cosStarCard=null;}cosPaint();}
     if(offline)$('main').querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
     for(const d of drafts){const el=$(d.id);if(el){el.value=d.value;if(d.focused){el.focus({preventScroll:true});try{el.setSelectionRange(d.start,d.end);}catch{}}}}
