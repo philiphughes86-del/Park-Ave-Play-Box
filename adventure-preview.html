@@ -52,11 +52,11 @@ const THEMES={classic:{cols:8,rows:6,palette:RAIN,tag:'Rainbow sky',shape:'Squar
 let T;const tileColour=n=>boardKey==='classic'?pts[n][0]:(cells[n].ring+Math.floor((n-1)/3))%C.length;
 // Tile roles are independent from the spinner and player colour palettes.
 const TILE_ROLES={
- classic:{normal:'#838dff',ladder:'#40e0be',snake:'#ff537e',treat:'#b77943',finish:'#fff0bc'},
- demon:{normal:'#8c8cff',ladder:'#51d5ff',snake:'#ff65c8',treat:'#b67b48',finish:'#fff0bc'},
- capybara:{normal:'#c6a06c',ladder:'#64d5c0',snake:'#d88d72',treat:'#98613e',finish:'#fff0cc'},
+ classic:{normal:'#838dff',ladder:'#40e0be',snake:'#ef4148',treat:'#b77943',finish:'#fff0bc'},
+ demon:{normal:'#8c8cff',ladder:'#51d5ff',snake:'#ff786e',treat:'#b67b48',finish:'#fff0bc'},
+ capybara:{normal:'#c6a06c',ladder:'#64d5c0',snake:'#b9694f',treat:'#98613e',finish:'#fff0cc'},
  unicorn:{normal:'#b6a0ff',ladder:'#a3e9d6',snake:'#efa2d9',treat:'#c68d60',finish:'#fff0c4'},
- duck:{normal:'#ffda62',ladder:'#63d6ef',snake:'#f58c76',treat:'#b77b44',finish:'#fff3ce'}
+ duck:{normal:'#ffda62',ladder:'#63d6ef',snake:'#f18c42',treat:'#b77b44',finish:'#fff3ce'}
 };
 const ROLE_KEYS=['normal','ladder','snake','treat','finish','rainbow'];
 const rolePalette=()=>ROLE_KEYS.map(k=>TILE_ROLES[boardKey][k]||'#ae8de4');
