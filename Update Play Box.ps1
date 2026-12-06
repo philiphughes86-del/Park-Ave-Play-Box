@@ -68,7 +68,7 @@ function Apply-Files([string]$root,[string]$stage,[string]$backup,[string[]]$fil
   }
 }
 function Restore-Files([string]$root,[string]$backup){
-  $records=@(Get-Content -LiteralPath (Join-Path $backup 'rollback.json') -Raw | ConvertFrom-Json)
+  $records=ConvertFrom-Json -InputObject (Get-Content -LiteralPath (Join-Path $backup 'rollback.json') -Raw)
   foreach($record in $records){
     $dest=SafePath $root $record.path
     if($record.existed){Copy-Item -LiteralPath (SafePath $backup $record.path) -Destination $dest -Force}
@@ -89,7 +89,14 @@ if($SelfTest){
     if((Get-Content (Join-Path $r 'server.js')) -ne 'new'){throw 'Copy test failed'}
     Restore-Files $r $b
     if((Get-Content (Join-Path $r 'server.js')) -ne 'old' -or (Test-Path (Join-Path $r 'new.js'))){throw 'Rollback test failed'}
-    Write-Output 'Updater protected paths and rollback test passed.'
+    $zipSource=Join-Path $tmp 'zip-source';$zipRoot=Join-Path $zipSource 'Park-Ave-Play-Box-test';$extract=Join-Path $tmp 'extract'
+    [void][IO.Directory]::CreateDirectory((Join-Path $zipRoot 'private-voices'));[void][IO.Directory]::CreateDirectory($extract)
+    Set-Content -LiteralPath (Join-Path $zipRoot 'server.js') -Value 'valid'
+    Set-Content -LiteralPath (Join-Path $zipRoot 'private-voices/secret.wav') -Value 'protected'
+    $zip=Join-Path $tmp 'fixture.zip';[IO.Compression.ZipFile]::CreateFromDirectory($zipSource,$zip)
+    $staged=@(Stage-Zip $zip $extract)
+    if($staged.Count -ne 1 -or $staged[0] -ne 'server.js' -or (Test-Path (Join-Path $extract 'private-voices'))){throw 'ZIP staging protection failed'}
+    Write-Output 'Updater ZIP staging, protected paths and rollback test passed.'
   }finally{Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue}
   return
 }
