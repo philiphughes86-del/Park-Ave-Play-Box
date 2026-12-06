@@ -1673,6 +1673,20 @@ const lines=[
     "text": "Only now? We've been on air a while!",
     "scene": "round",
     "kind": "fixed"
+  },
+  {
+    "id": "finale-solo-weak",
+    "slot": 2,
+    "text": "A tough question that time. Let us make the next one count.",
+    "scene": "finale",
+    "kind": "fixed"
+  },
+  {
+    "id": "award-category-0",
+    "slot": 2,
+    "text": "Our next award is for fastest buzzer.",
+    "scene": "awards",
+    "kind": "fixed"
   }
 ];
 const exchanges=[

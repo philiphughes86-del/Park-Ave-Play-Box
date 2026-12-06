@@ -35,3 +35,46 @@ test('voice endpoint allows host preview, rejects unauthorised player and arbitr
  const res=await req(h,'/api/voice?preview=1&text=not-authorised');assert.equal(res.status,200);await res.arrayBuffer();assert.equal(received[0].id,'bm_george');assert.ok(!received[0].text.includes('not-authorised'));
  assert.equal((await req(h,'/api/voice?match=unknown&cue=99')).status,403);
 });
+
+test('Survey dialogue manifest is coherent and two-host runtime preserves questions and speaker order',async()=>{
+ const {createEngine}=require('./survey-engine'),script=require('./dialogue/fortunes');
+ const byId=new Map(script.lines.map(l=>[l.id,l]));
+ assert.equal(byId.size,script.lines.length);
+ for(const l of script.lines){assert.ok([1,2].includes(l.slot));assert.ok(l.text.trim());assert.ok(!l.text.replace(/\{\{voice[12]\}\}/g,'').includes('{'));}
+ for(const group of script.exchanges){assert.ok(group.cues.length===2||group.cues.length===3);assert.ok(group.cues.every(id=>byId.has(id)));const slots=group.cues.map(id=>byId.get(id).slot);assert.ok(slots.every((s,i)=>i===0||s!==slots[i-1]));}
+ assert.ok(script.exchanges.some(x=>x.cues.length===3&&x.cues.map(id=>byId.get(id).slot).join(',')==='1,2,1'));
+ for(const t of script.templates)assert.ok(t.fallback.every(id=>byId.get(id)?.slot===t.slot));
+ const host={id:'H',role:'host',name:'Host',contestant:false,online:true},tv={id:'TV',role:'tv',name:'TV'},ps=[0,1,0,1].map((team,i)=>({id:'p'+i,role:'player',name:'Player '+i,team,contestant:true,online:true,bot:false,avatar:'🐼'}));
+ let engine,cues=new Map(),requests=[],prepares=[];
+ const collect=()=>{if(engine?.active())for(const c of engine.view(tv,true).cues)cues.set(c.id,c);};
+ engine=createEngine({fast:true,onChange:collect,voiceAssignment:()=>({explicit:true,primary:'jerry',secondary:'janine'}),prepareVoice:(...args)=>prepares.push(args),chooseVoice:(text,{slot=1,fallback=[]}={})=>{requests.push({text,slot,fallback});return {text,slot,voice:slot===2?'janine':'jerry',speaker:slot===2?'Janine':'Jerry',bank:true,duration:1};}});
+ const wait=async phase=>{const until=Date.now()+6000;while(engine.testState().phase!==phase&&Date.now()<until)await new Promise(r=>setTimeout(r,5));assert.equal(engine.testState().phase,phase);};
+ const cmd=(p,type,value)=>{const v=engine.view(p,true);engine.command(p,{matchId:v.id,serial:v.serial,phase:v.phase,round:v.round,finaleIndex:v.finaleIndex,type,value});};
+ try{
+  engine.start([host,...ps],{length:'quick',pacing:true,voice:true,sound:false,teams:'manual',teamById:Object.fromEntries(ps.map(p=>[p.id,p.team]))});
+  cmd(host,'beginShow');await wait('buzz');let g=engine.testState(),device=i=>ps.find(p=>p.id===g.roster[i].id);
+  let opening=[...cues.values()].filter(c=>c.speak&&c.text);
+  assert.ok(opening[0].text.includes('I am Jerry'));assert.ok(opening[1].text.includes('I am Janine'));
+  assert.ok(opening.slice(2,5).map(c=>c.slot).join(',')==='1,2,1','three-turn opening banter');
+  assert.ok(!opening.some(c=>c.text.includes('{{voice')));
+  assert.equal(g.deadline> Date.now(),true);assert.equal(prepares.length,0,'fixed dialogue did not queue runtime generation');
+  for(let r=0;r<3;r++){
+   cmd(device(g.nominees[0]),'buzz');await wait('face1');cmd(device(g.actor),'guess',g.questions[g.r].a[0][0]);await wait('choice');cmd(device(g.actor),'choice',false);await wait('play');
+   while(g.phase==='play'){cmd(device(g.actor),'guess',g.questions[g.r].a.find((a,i)=>!g.opened.includes(i))[0]);let until=Date.now()+6000;while(g.phase==='presentation'&&Date.now()<until)await new Promise(r=>setTimeout(r,5));assert.notEqual(g.phase,'presentation');}
+   await wait('roundEnd');assert.ok([...cues.values()].some(c=>c.slot===2&&c.text.includes('banks')));cmd(host,'nextRound');await wait(r===2?'finaleSetup':'buzz');
+  }
+  cmd(host,'beginFinale');await wait('finalePlay');
+  for(let i=0;i<5;i++){let q=g.finale.questions[i];cmd(device(g.finale.players[0]),'finaleAnswer',q.a[0][0]);cmd(device(g.finale.players[1]),'finaleAnswer',q.a[1][0]);if(i<4)await wait('finalePlay');}
+  await wait('finaleResult');assert.equal(g.finale.bonus,1500);
+  const spoken=[...cues.values()];assert.ok(spoken.some(c=>c.slot===1&&c.text.includes('All five top answers!')));assert.ok(spoken.some(c=>c.slot===2&&c.text.includes('five hundred pound bonus')));
+  for(const q of g.finale.questions){assert.ok(requests.filter(r=>r.text===q.q).length>=2);assert.ok(requests.filter(r=>r.text===q.q).every(r=>r.fallback.length===0),'question cannot be replaced by generic suspense');}
+  assert.equal(engine.view(ps[0],true).cues.length,0,'phone cannot receive the TV audio queue');
+  cmd(host,'finishMatch');await wait('finish');
+ }finally{engine.stop();}
+});
+test('Survey single-host runtime skips optional co-host introduction and banter',async()=>{
+ const {createEngine}=require('./survey-engine');let engine,slots=[];
+ engine=createEngine({fast:true,voiceAssignment:()=>({explicit:true,primary:'jerry',secondary:null}),chooseVoice:(text,{slot=1}={})=>{slots.push(slot);return {text,slot,speaker:'Jerry',bank:true,duration:1};}});
+ const host={id:'h',role:'host',name:'Host',contestant:true,online:true,bot:false,avatar:'🐼'},p={id:'p',role:'player',name:'Player',contestant:true,online:true,bot:false,avatar:'🐧'},tv={id:'tv',role:'tv'};
+ try{engine.start([host,p],{pacing:true,voice:true,sound:false});let v=engine.view(host,true);engine.command(host,{matchId:v.id,serial:v.serial,phase:v.phase,round:v.round,finaleIndex:v.finaleIndex,type:'beginShow'});const until=Date.now()+5000;while(engine.testState().phase!=='buzz'&&Date.now()<until)await new Promise(r=>setTimeout(r,5));assert.equal(engine.testState().phase,'buzz');assert.ok(slots.every(s=>s===1));assert.ok(!engine.view(tv,true).cues.some(c=>c.text.includes('Janine')));}finally{engine.stop();}
+});
