@@ -216,6 +216,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         let html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
         // Discover optional local brand assets on every page load.
         const brand={logo:fs.existsSync(path.join(__dirname,'Logo','PAPB.png')),icon:fs.existsSync(path.join(__dirname,'Logo','APP.png')),ico:fs.existsSync(path.join(__dirname,'Logo','APP.ico'))};
+        if(brand.logo)html=html.replace('<div class="logo">✦</div>','<img class="pav-brand-image" src="/Logo/PAPB.png" alt="Park Ave Play Box">');
         html=html.replace('</head>',(brand.icon?'<link rel="icon" type="image/png" href="/Logo/APP.png">':brand.ico?'<link rel="icon" href="/Logo/APP.ico">':'')+'<script>window.pavBrand='+JSON.stringify(brand)+';</script></head>');
         // Live clients need renderers, not the server's answer banks.
         html=html.replace(/const seed=\[[^\n]*\];/,'const seed=[];').replace(/const finaleBank=\[[\s\S]*?\n\];/,'const finaleBank=[];');

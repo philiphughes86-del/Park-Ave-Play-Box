@@ -39,7 +39,7 @@ try{
   $reader=[Xml.XmlReader]::Create((Join-Path $script:appRoot 'launcher.xaml'))
   try{$script:window=[Windows.Markup.XamlReader]::Load($reader)}finally{$reader.Dispose()}
   $script:ui=@{}
-  foreach($name in @('ModePill','ServerValue','ServerDetail','DeviceValue','DeviceDetail','VoiceValue','VoiceDetail','AddressValue','CopyAddress','NextAddress','AddressCount','JoinQR','QrLabel','StartButton','RestartButton','StopButton','ActivityDetail','LobbyButton','StudioButton','SamplesButton','DataButton','NightRadio','DevRadio','ModeDetail','LogsButton','Notice')){
+  foreach($name in @('ModePill','ServerValue','ServerDetail','DeviceValue','DeviceDetail','VoiceValue','VoiceDetail','AddressValue','CopyAddress','NextAddress','AddressCount','JoinQR','QrLabel','StartButton','RestartButton','StopButton','EndAllButton','ActivityDetail','LobbyButton','StudioButton','SamplesButton','DataButton','NightRadio','DevRadio','ModeDetail','LogsButton','Notice')){
     $control=$script:window.FindName($name);if(-not $control){throw "Launcher control missing: $name"};$script:ui[$name]=$control
   }
   function Read-BrandImage([string]$filename){
@@ -66,6 +66,7 @@ try{
   function Update-Controls{
     $s=$script:serverState;$own=Is-OwnServer;$blocked=[bool]($s -and ($s.matchActive -or $s.generating))
     $script:ui.StartButton.IsEnabled=(-not $s -and -not $script:starting -and -not $script:busy -and -not $script:restartPending -and -not $script:serverProcess)
+    $script:ui.EndAllButton.IsEnabled=(-not $script:busy)
     $script:ui.StopButton.IsEnabled=($own -and -not $blocked -and -not $script:busy -and -not $script:stopping)
     $script:ui.RestartButton.IsEnabled=($script:ui.StopButton.IsEnabled -and $script:operatingMode -eq 'Development')
     $script:ui.LobbyButton.IsEnabled=($null -ne $s -and -not $script:stopping)
@@ -120,7 +121,7 @@ try{
       $script:ui.ActivityDetail.Text=if($s.matchActive){'Match active - shutdown locked'}elseif($s.generating){'Voice generation active - shutdown locked'}else{'Lobby idle - safe to stop'}
       $urls=@($s.lan | Where-Object {$_})
       if(($script:joinUrls -join '|') -ne ($urls -join '|')){$script:joinUrls=$urls;$script:joinIndex=0;$script:renderedQR=''}
-      if(-not $own){Show-Notice 'External server detected. Close its original console once, then start it here.'}
+      if(-not $own){Show-Notice 'External server detected. Use END ALL to stop it, then Start to take control.'}
     }else{
       $script:joinUrls=@();$script:joinIndex=0
       $script:ui.ServerValue.Text=if($script:stopping){'Stopping'}elseif($script:starting){'Starting'}elseif($script:serverProcess){'No response'}else{'Stopped'}
@@ -145,7 +146,7 @@ try{
       $script:ownerToken=[Guid]::NewGuid().ToString('N')+[Guid]::NewGuid().ToString('N')
       $psi=[Diagnostics.ProcessStartInfo]::new()
       $psi.FileName=$node.Source
-      $psi.Arguments='launcher-server.js'
+      $psi.Arguments='"'+(Join-Path $script:appRoot 'launcher-server.js')+'"'
       $psi.WorkingDirectory=$script:appRoot
       $psi.UseShellExecute=$false
       $psi.CreateNoWindow=$true
@@ -172,9 +173,53 @@ try{
     }catch{Show-Notice "Stop refused: $($_.Exception.Message). Finish the match or generation first.";return $false}
     finally{$script:busy=$false;Update-Controls}
   }
+  # Identify only this installation's absolute Node entry points, the managed child,
+  # and a verified Play Box status PID listening on our configured port.
+  function Find-PlayBoxServers{
+    $nodes=@(Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction Stop)
+    $entries=@('server.js','launcher-server.js') | ForEach-Object {[regex]::Escape((Join-Path $script:appRoot $_))}
+    $pattern='(?i)(?:^|\s|")(?:(?:'+($entries -join '|')+'))(?:"|\s|$)'
+    $reported=Read-Status
+    $portOwners=@()
+    if($reported){
+      try{$portOwners=@(Get-NetTCPConnection -LocalPort $script:serverPort -State Listen -ErrorAction Stop | Select-Object -ExpandProperty OwningProcess)}catch{}
+    }
+    foreach($n in $nodes){
+      $managed=$script:serverProcess -and -not $script:serverProcess.HasExited -and $n.ProcessId -eq $script:serverProcess.Id
+      $absolute=$n.CommandLine -match $pattern
+      $verified=$reported -and $n.ProcessId -eq [int]$reported.pid -and $portOwners -contains $n.ProcessId -and $n.CommandLine -match '(?i)(?:^|[\\/\s"])(?:launcher-server|server)\.js(?:"|\s|$)'
+      if($managed -or $absolute -or $verified){$n}
+    }
+  }
+  function End-AllServers([switch]$Confirmed){
+    if($script:busy){return}
+    try{$targets=@(Find-PlayBoxServers)}catch{Show-Notice "Cannot inspect server processes: $($_.Exception.Message)";return}
+    if(-not $targets.Count){Show-Notice 'No identifiable Play Box servers found. Unrelated processes were left alone.';return}
+    if(-not $Confirmed){
+      $answer=[Windows.MessageBox]::Show("Force stop $($targets.Count) identified Play Box server(s) and their workers? Active games and unfinished voice generation will be interrupted. Saved audio and statistics are not deleted.",'Emergency shutdown',[Windows.MessageBoxButton]::YesNo,[Windows.MessageBoxImage]::Warning)
+      if($answer -ne [Windows.MessageBoxResult]::Yes){return}
+    }
+    $script:busy=$true;$script:restartPending=$false;$script:closing=$false
+    $ended=0;$failed=0
+    try{
+      foreach($target in $targets){
+        # Revalidate PID and creation time immediately before terminating the tree.
+        $current=Get-CimInstance Win32_Process -Filter "ProcessId=$($target.ProcessId)" -ErrorAction SilentlyContinue
+        if(-not $current){$ended++;continue}
+        if($current.CreationDate -ne $target.CreationDate -or $current.CommandLine -ne $target.CommandLine){$failed++;continue}
+        $null=& "$env:SystemRoot\System32\taskkill.exe" /PID $target.ProcessId /T /F 2>&1
+        if($LASTEXITCODE -eq 0){$ended++}else{$failed++}
+      }
+      $script:starting=$false;$script:stopping=$false
+    }catch{Show-Notice "Emergency shutdown error: $($_.Exception.Message)";return}
+    finally{$script:busy=$false}
+    Refresh-Status
+    Show-Notice "Emergency shutdown: $ended stopped, $failed failed. Start to open a fresh server."
+  }
   function Open-Folder([string]$directory){
     try{[void](New-Item -ItemType Directory -Path $directory -Force);Start-Process explorer.exe -ArgumentList ('"'+$directory+'"')}catch{Show-Notice $_.Exception.Message}
   }
+  $script:ui.EndAllButton.Add_Click({End-AllServers})
   $script:ui.StartButton.Add_Click({Start-Server})
   $script:ui.StopButton.Add_Click({[void](Stop-Server $false)})
   $script:ui.RestartButton.Add_Click({[void](Stop-Server $true)})
@@ -218,7 +263,10 @@ try{
     if(-not (Stop-Server $false)){throw 'Stop refused'}
     Await-State {-not $script:serverProcess -and -not $script:serverState}
     if(-not $script:ui.StartButton.IsEnabled){throw 'Start control did not recover'}
-    Write-Output 'Launcher WPF construction, auto-start, mode, restart and stop smoke test passed.'
+    Start-Server;Await-State {Is-OwnServer}
+    if(-not (@(Find-PlayBoxServers) | Where-Object {$_.ProcessId -eq $script:serverProcess.Id})){throw 'Managed process was not identified'}
+    End-AllServers -Confirmed;Await-State {-not $script:serverProcess -and -not $script:serverState}
+    Write-Output 'Launcher WPF construction, auto-start, mode, restart, stop and emergency shutdown smoke test passed.'
   }else{
     $script:pollTimer=[Windows.Threading.DispatcherTimer]::new();$script:pollTimer.Interval=[TimeSpan]::FromSeconds(2)
     $script:pollTimer.Add_Tick({try{Refresh-Status;if($script:closing -and -not $script:serverProcess){$script:window.Close()}}catch{Show-Notice $_.Exception.Message}})

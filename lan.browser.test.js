@@ -5,6 +5,10 @@ const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {createRoom,createServer}=require('./server');
 test('host PC, TV and two phone browsers share the same live match',async t=>{
+  // Use temporary local fixtures in clean CI; never overwrite real user logos.
+  const fs=require('node:fs'),path=require('node:path'),dir=path.join(__dirname,'Logo'),fixture=path.join(dir,'PAPB.png'),existed=fs.existsSync(fixture);
+  if(!existed){fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(fixture,Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64'));}
+  t.after(()=>{if(!existed)fs.rmSync(fixture,{force:true});});
   const room=createRoom(Date.now,{fast:true}),server=createServer(room);
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const browser=await chromium.launch({headless:true});
@@ -24,11 +28,13 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   await host.locator('input[type=checkbox]').filter({visible:true}).first().uncheck();
   const tv=await connect('TV display','TV',false);
   await tv.locator('.lan-join-card').waitFor();
+  const tvBrand=tv.locator('#main .pav-lobby-brand img');await tvBrand.waitFor();await tvBrand.evaluate(img=>img.decode());assert.ok(await tvBrand.evaluate(img=>img.naturalWidth>0));
   const qr=tv.locator('.lan-join-card img');if(await qr.count()){await qr.evaluate(img=>img.decode());assert.ok(await qr.evaluate(img=>img.complete&&img.naturalWidth>0));assert.match(await tv.locator('.lan-join-card small').textContent(),/^http:\/\/\d+\.\d+\.\d+\.\d+:\d+$/);}
   async function fitTV(){for(const [width,height] of [[1280,650],[1280,720],[1920,1080],[2560,1440],[3840,2160]]){await tv.setViewportSize({width,height});await tv.waitForTimeout(250);const dims=await tv.evaluate(()=>{let stage=document.querySelector('#main>.show,#main>.party-stage'),r=stage.getBoundingClientRect();return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,left:r.left,right:r.right,top:r.top,bottom:r.bottom,scale:stage.dataset.fitScale}});assert.ok(dims.scale&&dims.scrollWidth<=width+1&&dims.scrollHeight<=height+1&&dims.left>=-1&&dims.top>=-1&&dims.right<=width+1&&dims.bottom<=height+1,JSON.stringify(dims));}await tv.setViewportSize({width:2560,height:1440});}
   await fitTV();
   const a=await connect('Player','Alice',true);
   const b=await connect('Player','Bob',true);
+  const playerBrand=a.locator('#main .pav-phone-brand img');await playerBrand.waitFor();await playerBrand.evaluate(img=>img.decode());assert.ok(await playerBrand.evaluate(img=>img.naturalWidth>0));
   await host.getByText('Bob',{exact:false}).first().waitFor();
   await a.getByRole('button',{name:'👍 Yes',exact:true}).click();
   await tv.locator('[data-voter]').filter({hasText:'Alice'}).waitFor();
