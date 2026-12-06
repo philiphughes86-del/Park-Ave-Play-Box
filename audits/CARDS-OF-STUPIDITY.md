@@ -82,3 +82,38 @@ Phones: 360×640, 390×844, 430×932 and reduced available height with chrome/ke
 5. **Regression and sign-off.** Run all existing game/platform suites, privately review production content, verify deployment and obtain release approval.
 
 No approved mechanics, scoring, card content or visual direction were altered. Feature development remains frozen unless a genuine defect is found or Phil explicitly approves a change. This audit does not certify release readiness.
+
+---
+
+## Polish pass — v0.21.2 (6 December 2026)
+
+**Current standard:** v1.2, including content size/replayability requirements. This pass retains the approved v0.19.2 rules and card library. Browser and LAN branches both receive the card-specific changes; their other-game/platform implementations are not force-merged.
+
+### Changes implemented
+
+- TV: separate stage-only card view, shared question displayed once, compact numbered red/white answer fills in up to four columns for voting, gold winners above responsive other-answer grids, horizontal cash grid, presenter caption strip. Cards lobby and guide also use a scaled landscape stage and safe inset. Actual LAN TV view excludes host/developer controls and persistent header; connection/sound/leave-TV controls remain as relevant. Local test perspective controls remain available.
+- Phone: two-column red/white hand and vote grids; star/lock and exchange confirmation moved above the hand into sticky controls; mobile browser demo defaults to the player perspective; selection/confirmation disabled while paused. Long content may still scroll. The question remains at the top; compactness and real touch accessibility require measurement.
+- Presenter: voting instruction and contextual result narration for no votes, round winner, ties, clean sweep, doubled payout, spent stars and final champion(s). Anonymous losing players are not named in speech/captions. Result dwell estimated from narration length, minimum five seconds; vote duration remains twenty seconds. Independent captions and animation controls, phase/speech-aware music ducking, latest-cue-only handling on LAN reconnection. Actual TTS duration, audio and subtitle timing remain unverified.
+- Records: match IDs and duplicate-write protection; explicit joint-win/loss/no-winner counters; LAN host must opt in to family recording and have no bots. Bot matches, unchecked matches and legacy records of unknown provenance are test records, retained without deletion. Family and test Cards stats/crowns are isolated; family cash joins the existing private-pack cash leaderboard. Lobby labels active record scope. Browser remains a local test environment. Stable cross-session identities are still name-based; no automatic legacy promotion or retrospective identity migration.
+- No new questions, answers, scoring changes or partner mode. No other game's approved gameplay changed.
+
+### Evidence from this pass
+
+- Re-ran the saved engine audit: **108 simulated matches, 468 rounds, 45,612 assertions, zero failures** (random card order means totals vary). Same engine on both branches.
+- Five-round mocked browser flow: **88 checks passed** and 35 speech calls observed; mobile default, TV-only markup, eight-card hand, actions before hand, vote/cash grids, secret stars, anonymous clean-sweep narration, final champion and version consistency. No pixel rendering or audible output.
+- LAN room-state harness with mocked filesystem/dependencies and controlled clock: **43 checks passed**, two complete three-player matches, independent host/player/TV snapshots, same-token reconnect after offline threshold, one saved record per match, family/test separation and cash/crown scope, server rejects family classification with bots, abort not saved, persisted records reload. Not HTTP traffic, real network clients or physical hardware.
+- Real Chromium source retrieval remains blocked by DNS; public raw source retrieval was also unavailable. No actual viewport dimensions, overflow measurements, screenshot QA, live deployment, all-game regression or physical TV/phone/audio testing claimed. The new fit function scales to measured stage height rather than silently clipping; dense phases may require additional layout refinement to meet sofa-distance text-size targets and the strict 16:9 contract.
+- Record decision: explicit opt-in for family matches; existing unclassified LAN results remain test data. This is intentionally conservative and reversible through an explicitly agreed migration.
+
+### Updated release gates
+
+| Area | Current status |
+|---|---|
+| TV and phone layout | Implemented improvements; actual viewport acceptance pending at all standard sizes. |
+| Presenter/accessibility | Contextual narration and settings implemented; physical audio, speech-completion pacing, subtitle/animation timing and touch tests pending. |
+| Shared records | Match deduplication, explicit scope and tie/loss stats implemented; stable durable player identities and all-game migration/regression pending. |
+| Real multiplayer | In-process token reconnect and record tests passed; independent HTTP clients, real Wi-Fi/TV/phones, refresh and disconnect/rejoin acceptance pending. |
+| Content v1.2 | Current approved public test library unchanged: General 148/359, Christmas 128/229, Mix 276/467, shared 151 red characters. A standard ten-round match consumes ten questions plus one/two played cards per contestant each round and up to two extra exchanges per player per non-final round. Within-match question rotation exists; cross-match persisted question rotation and separate private production inventory are not implemented. Approximate upper bound without question repetition if rotation is added: 14 complete ten-round General matches, 12 Christmas, 27 Mix; not a current repeat-free guarantee. No private production pack generated by this pass. |
+| Release readiness | Feature complete, not release ready. Full viewport matrix, real network and physical-device test, stable IDs, private adult-only deployment and production/test content split remain blockers. |
+
+No gameplay or content approval is being reopened. The presentation changes require a normal playtest and the full screen-design acceptance matrix before sign-off.
