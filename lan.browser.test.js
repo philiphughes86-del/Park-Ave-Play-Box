@@ -153,6 +153,6 @@ test('Voice Studio import conversion and remove duplicate in actual browser',asy
  assert.match(await page.locator('#manageStatus').textContent(),/Removed Jerry/);
  assert.equal(studio.info().profiles.length,1);
  await page.reload();await page.locator('#savedVoices .voice-row').waitFor();assert.equal(await page.locator('#savedVoices .voice-row').count(),1);
- await page.locator('#primary').selectOption('bm_george');await page.locator('#secondary').selectOption('bf_emma');await page.locator('#saveGameVoices').click();await page.waitForFunction(()=>!document.getElementById('buildBank').disabled);assert.equal(studio.assignment('fortunes').secondary,'bf_emma');assert.ok(await page.locator('#bankLines .voice-row').filter({hasText:'cohost-intro'}).count());
+ await page.locator('#tabPacks').click();await page.locator('#primary').selectOption('bm_george');await page.locator('#secondary').selectOption('bf_emma');await page.locator('#saveGameVoices').click();await page.waitForFunction(()=>!document.getElementById('buildBank').disabled);assert.equal(studio.draft('fortunes').secondary,'bf_emma');assert.equal(studio.assignment('fortunes').explicit,false);assert.ok(await page.locator('#bankLines .voice-row').filter({hasText:'cohost-intro'}).count());
  assert.deepEqual(errors,[]);
 });

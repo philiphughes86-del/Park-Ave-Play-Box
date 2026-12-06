@@ -17,8 +17,11 @@ function createStudio(root=__dirname){
  const folder=path.join(root,'private-voices'),file=path.join(folder,'profiles.json');
  const python=path.join(root,'.chatterbox-venv',process.platform==='win32'?'Scripts':'bin',process.platform==='win32'?'python.exe':'python');
  const cache=path.join(root,'chatterbox-models'),ready=path.join(cache,'ready.txt');
- let data={profiles:[],gameshow:null,assignments:{}};
- try{const x=JSON.parse(fs.readFileSync(file,'utf8'));if(Array.isArray(x.profiles)){data.profiles=x.profiles.filter(p=>/^cb_[a-f0-9]{24}$/.test(p.id)&&typeof p.name==='string'&&fs.existsSync(path.join(folder,p.id+'.wav')));data.gameshow=data.profiles.some(p=>p.id===x.gameshow)?x.gameshow:null;const valid=id=>voices.some(v=>v.id===id)||data.profiles.some(p=>p.id===id);if(x.assignments&&typeof x.assignments==='object')for(const [g,a] of Object.entries(x.assignments))if(/^[a-z0-9]+$/.test(g)&&a&&valid(a.primary))data.assignments[g]={primary:a.primary,secondary:valid(a.secondary)&&a.secondary!==a.primary?a.secondary:null};}}catch{}
+ let data={profiles:[],gameshow:null,assignments:{},drafts:{},published:{},live:{}};
+ try{const x=JSON.parse(fs.readFileSync(file,'utf8'));if(Array.isArray(x.profiles)){data.profiles=x.profiles.filter(p=>/^cb_[a-f0-9]{24}$/.test(p.id)&&typeof p.name==='string'&&fs.existsSync(path.join(folder,p.id+'.wav')));data.gameshow=data.profiles.some(p=>p.id===x.gameshow)?x.gameshow:null;const valid=id=>voices.some(v=>v.id===id)||data.profiles.some(p=>p.id===id);if(x.assignments&&typeof x.assignments==='object')for(const [g,a] of Object.entries(x.assignments))if(/^[a-z0-9]+$/.test(g)&&a&&valid(a.primary))data.assignments[g]={primary:a.primary,secondary:valid(a.secondary)&&a.secondary!==a.primary?a.secondary:null};if(x.drafts&&typeof x.drafts==='object')for(const [g,a] of Object.entries(x.drafts))if(/^[a-z0-9]+$/.test(g)&&a&&valid(a.primary))data.drafts[g]={primary:a.primary,secondary:valid(a.secondary)&&a.secondary!==a.primary?a.secondary:null,live:a.live===true};if(x.published&&typeof x.published==='object')data.published=x.published;if(x.live&&typeof x.live==='object')data.live=x.live;}}catch{}
+ const samplesFolder=path.resolve(root,process.env.PAV_VOICE_SAMPLES||'Voice Samples');
+ function samples(){fs.mkdirSync(samplesFolder,{recursive:true});return fs.readdirSync(samplesFolder,{withFileTypes:true}).filter(e=>e.isFile()&&/\.(wav|mp3)$/i.test(e.name)).map(e=>({name:e.name,bytes:fs.statSync(path.join(samplesFolder,e.name)).size})).filter(e=>e.bytes<=MAX).sort((a,b)=>a.name.localeCompare(b.name));}
+ function sample(name){if(typeof name!=='string'||!samples().some(e=>e.name===name))fail('Sample not found.',404);const p=path.join(samplesFolder,name);if(fs.lstatSync(p).isSymbolicLink()||path.dirname(fs.realpathSync(p))!==fs.realpathSync(samplesFolder))fail('Invalid sample path.',403);return fs.readFileSync(p);}
  const installed=()=>fs.existsSync(python)&&fs.existsSync(ready);
  function save(){fs.mkdirSync(folder,{recursive:true});fs.writeFileSync(file+'.tmp',JSON.stringify(data,null,2));fs.renameSync(file+'.tmp',file);}
  function add(b){
@@ -37,10 +40,14 @@ function createStudio(root=__dirname){
   data.gameshow=b.id;save();return info();
  }
  function profile(id){return data.profiles.find(p=>p.id===id);}
+ function rename(b){const p=profile(b?.id),name=typeof b?.name==='string'?b.name.trim().slice(0,40):'';if(!p||!name)fail('Choose a presenter and enter a name.');const old=p.name;p.name=name;try{save();}catch(e){p.name=old;throw e;}return info();}
+ function draft(game){const a=data.drafts[game];return a?{...a,explicit:true}:{...assignment(game),live:data.live[game]===true};}
+ function saveDraft(b){const valid=id=>voices.some(v=>v.id===id)||profile(id);if(!b||!Object.hasOwn(require('./voice-bank').titles,b.game)||!valid(b.primary)||b.secondary!==null&&(!valid(b.secondary)||b.secondary===b.primary))fail('Choose Voice 1 and an optional different Voice 2.');const old=data.drafts;data.drafts={...old,[b.game]:{primary:b.primary,secondary:b.secondary,live:b.live===true}};try{save();}catch(e){data.drafts=old;throw e;}return info();}
+ function publish(game,fingerprint){const a=draft(game);if(!a.explicit)fail('Save presenter selections first.');const old=data;data={...data,assignments:{...data.assignments,[game]:{primary:a.primary,secondary:a.secondary}},published:{...data.published,[game]:fingerprint},live:{...data.live,[game]:a.live===true}};try{save();}catch(e){data=old;throw e;}return info();}
  function remove(b){
   if(!b||b.confirmed!==true)fail('Confirm removal of the selected presenter.');
   const p=profile(b.id);if(!p)fail('Presenter not found.',404);
-  const previous=data;const assignments={};for(const [g,a] of Object.entries(data.assignments))if(a.primary!==p.id)assignments[g]={...a,secondary:a.secondary===p.id?null:a.secondary};data={profiles:data.profiles.filter(x=>x.id!==p.id),gameshow:data.gameshow===p.id?null:data.gameshow,assignments};
+  const previous=data;const assignments={};for(const [g,a] of Object.entries(data.assignments))if(a.primary!==p.id)assignments[g]={...a,secondary:a.secondary===p.id?null:a.secondary};const drafts={};for(const [g,a] of Object.entries(data.drafts))if(a.primary!==p.id)drafts[g]={...a,secondary:a.secondary===p.id?null:a.secondary};data={...data,profiles:data.profiles.filter(x=>x.id!==p.id),gameshow:data.gameshow===p.id?null:data.gameshow,assignments,drafts};
   try{save();}catch(e){data=previous;console.error('Voice library save failed:',e.code||e.message);fail('Could not save the voice library ('+(e.code||'write error')+'). Check that the folder is writable and close any other Play Box servers.',500);}
   let warning=null;try{fs.unlinkSync(path.join(folder,p.id+'.wav'));}catch(e){if(e.code!=='ENOENT')warning='Presenter removed, but its private reference file could not be deleted. Check the local private-voices folder.';}
   return {removed:p.id,name:p.name,warning,...info()};
@@ -49,7 +56,7 @@ function createStudio(root=__dirname){
  function assignGame(b){const valid=id=>voices.some(v=>v.id===id)||profile(id);if(!b||!Object.hasOwn(require('./voice-bank').titles,b.game)||!valid(b.primary)||b.secondary!==null&&(!valid(b.secondary)||b.secondary===b.primary))fail('Choose a primary presenter and an optional different secondary presenter.');const old=data.assignments;data.assignments={...old,[b.game]:{primary:b.primary,secondary:b.secondary}};try{save();}catch(e){data.assignments=old;throw e;}return info();}
  function choices(overrides={}){const result={...defaultVoices};if(data.gameshow)for(const id of SHOWS)result[id]=data.gameshow;return {...result,...Object.fromEntries(Object.entries(overrides).filter(([,id])=>voices.some(v=>v.id===id)||profile(id))),...Object.fromEntries(Object.entries(data.assignments).map(([g,a])=>[g,a.primary]))};}
  function info(){return {profiles:data.profiles.slice(),gameshow:data.gameshow,assignments:structuredClone(data.assignments),installed:installed()};}
- return {folder,python,cache,installed,add,assign,assignGame,assignment,remove,profile,choices,info,catalog:()=>[...voices,...data.profiles],wavPath:id=>profile(id)?path.join(folder,id+'.wav'):null};
+ return {folder,python,cache,installed,samplesFolder,samples,sample,add,assign,assignGame,assignment,draft,saveDraft,publish,published:game=>data.published[game]||null,liveEnabled:game=>data.live[game]===true,rename,remove,profile,choices,info,catalog:()=>[...voices,...data.profiles],wavPath:id=>profile(id)?path.join(folder,id+'.wav'):null};
 }
 function createVoiceStack(studio=createStudio(),{kokoro=createVoiceEngine(),liveWait=1000,spawnWorker=spawn,previewTimeout=300000}={}){
  let child=null,job=null,sequence=0,closed=false,ready=false,device=null;const cache=new Map();

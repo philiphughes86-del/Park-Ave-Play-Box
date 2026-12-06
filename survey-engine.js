@@ -141,7 +141,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
           check(lineup.every(p=>p.team===0||p.team===1)&&lineup.some(p=>p.team===0)&&lineup.some(p=>p.team===1),'Choose two non-empty teams.');
         }else lineup=shuffle(ps).map((p,i)=>({...p,team:i%2}));
         matchId=newId();cues=[];cueSeq=0;saved=false;
-        let previousBank=bank;try{if(privateQuestions)bank=privateQuestions.main;beginMatch(d,lineup,host);if(privateQuestions)game.selectedFinaleQuestions=privateQuestions.finale.slice();game.contentMode=privateQuestions?'full':'demo';}finally{bank=previousBank;}if(d.voice&&d.host!=='human'&&voiceAssignment().explicit){prepareMatchVoice([...game.questions,...(d.finale?(game.selectedFinaleQuestions||finaleBank):[])].map(q=>q.q));}changed();
+        let previousBank=bank;try{if(privateQuestions)bank=privateQuestions.main;beginMatch(d,lineup,host);if(privateQuestions)game.selectedFinaleQuestions=privateQuestions.finale.slice();game.contentMode=privateQuestions?'full':'demo';}finally{bank=previousBank;}changed();
       }
       function command(m,data){
         check(game&&data.matchId===matchId,'This match has changed.');
@@ -176,9 +176,9 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
         }
         changed();
       }
-      return {start,command,view,active:()=>!!game,stop:()=>{stopClocks();game=null;},testState:()=>game};
+      return {content:()=>[...seed,...finaleBank].map(q=>({q:q.q,a:q.a.map(a=>a[0])})),start,command,view,active:()=>!!game,stop:()=>{stopClocks();game=null;},testState:()=>game};
     })()
   `,context,{filename:'survey-lan-bridge.js'});
-  return {start:engine.start,command:engine.command,view:engine.view,active:engine.active,stop(){engine.stop();for(const id of timers)cancel(id);},...(fast?{testState:engine.testState}:{})};
+  return {content:engine.content,start:engine.start,command:engine.command,view:engine.view,active:engine.active,stop(){engine.stop();for(const id of timers)cancel(id);},...(fast?{testState:engine.testState}:{})};
 }
 module.exports={createEngine};

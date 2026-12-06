@@ -121,3 +121,18 @@ test('match question preparation counts ready clips without exposing question te
  assert.equal(b.choose('fortunes','Private test question?').bank,true);b.close();
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('sample folder, rename, draft assignments and publication are private and persistent',async()=>{
+ const {createBank}=require('./voice-bank');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-publish-'));try{
+ const s=createStudio(dir);const w=Buffer.alloc(244);w.write('RIFF');w.writeUInt32LE(236,4);w.write('WAVEfmt ',8);w.writeUInt32LE(16,16);w.writeUInt16LE(1,20);w.writeUInt16LE(1,22);w.writeUInt32LE(1000,24);w.writeUInt32LE(2000,28);w.writeUInt16LE(2,32);w.writeUInt16LE(16,34);w.write('data',36);w.writeUInt32LE(200,40);
+ s.samples();fs.writeFileSync(path.join(s.samplesFolder,'example.wav'),w);assert.equal(s.samples()[0].name,'example.wav');assert.deepEqual(s.sample('example.wav'),w);assert.throws(()=>s.sample('../example.wav'),/not found/);
+ const p=s.add({name:'Old',permitted:true,wav:w.toString('base64')});s.rename({id:p.id,name:'New'});assert.equal(s.profile(p.id).name,'New');
+ s.saveDraft({game:'fortunes',primary:'bm_george',secondary:'bf_emma',live:false});assert.equal(s.assignment('fortunes').explicit,false);
+ const b=createBank(s,{available:true,exact:async()=>w});assert.throws(()=>b.publish('fortunes'),/missing dialogue/);b.build('fortunes');
+ for(let i=0;i<200&&b.status('fortunes').batch.active;i++)await new Promise(r=>setTimeout(r,5));
+ const result=b.publish('fortunes');assert.equal(result.published,true);assert.ok(result.slots.every(x=>x.total>0&&x.ready===x.total));assert.equal(createStudio(dir).assignment('fortunes').secondary,'bf_emma');
+ const noAI=createBank(createStudio(dir),{available:false});assert.equal(noAI.choose('fortunes','Welcome to Survey Says!').bank,true);assert.equal(noAI.choose('fortunes','Hello everyone! I am Emma. Good luck to both teams!',{slot:2}).bank,true);
+ b.close();noAI.close();
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});

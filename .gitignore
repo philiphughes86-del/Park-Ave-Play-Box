@@ -17,3 +17,5 @@ __pycache__/
 .chatterbox-venv/
 chatterbox-models/
 private-voices/
+
+Voice Samples/
