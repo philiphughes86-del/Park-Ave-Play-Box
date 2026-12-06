@@ -31,7 +31,7 @@ html{ -webkit-text-size-adjust:100%;text-size-adjust:100% }body{font-family:var(
 .gold-badge{display:none}.golden-live .gold-badge{display:inline}.golden-live .topface{fill:url(#goldMaterial)!important;stroke:#ffe88a!important;stroke-width:3!important}.golden-live .gold-spark{animation:goldPulse 1.3s ease-in-out infinite alternate}.golden-mini,.golden-mini>path{fill:#e8b843!important;stroke:#fff1af!important;stroke-width:2!important}.golden-reveal .topface{animation:goldReveal .9s ease-in-out both}.golden-reveal .gold-badge{animation:goldPulse .6s ease-in-out 4 alternate}@keyframes goldPulse{from{opacity:.52}to{opacity:1}}@keyframes goldReveal{0%{fill-opacity:.15}45%{fill:#fff9df;fill-opacity:1}100%{fill:url(#goldMaterial);fill-opacity:1}}
 </style></head><body>
 <main id="shell" class="shell hostmode">
-<header class="dev"><a href="index.html">← Park Ave Play Box</a><span><span id="boardName">Classic Original</span> · visual test v1.9</span><div class="modes"><button class="pill on" data-mode="host">Host</button><button class="pill" data-mode="tv">TV</button><button class="pill" data-mode="player">Player</button></div><button id="fs" class="quiet">⛶ TV</button></header><div id="botBar" class="bot-bar" hidden><span id="botState" aria-live="polite">Autoplay running</span><button id="botPause" class="quiet">Pause bots</button><button id="botStep" class="quiet">Next action</button><button id="botNew" class="quiet">New demo</button><button id="botWorld" class="quiet">Choose world</button></div>
+<header class="dev"><a href="index.html">← Park Ave Play Box</a><span><span id="boardName">Classic Original</span> · visual test v1.9.1</span><div class="modes"><button class="pill on" data-mode="host">Host</button><button class="pill" data-mode="tv">TV</button><button class="pill" data-mode="player">Player</button></div><button id="fs" class="quiet">⛶ TV</button></header><div id="botBar" class="bot-bar" hidden><span id="botState" aria-live="polite">Autoplay running</span><button id="botPause" class="quiet">Pause bots</button><button id="botStep" class="quiet">Next action</button><button id="botNew" class="quiet">New demo</button><button id="botWorld" class="quiet">Choose world</button></div>
 <section class="stage fullstage" id="stage" aria-label="Shared TV stage">
 <svg id="scene" class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Classic Original neon game board"></svg><div id="diceBay" class="dice-bay" aria-label="Spinner result"></div><div id="tvOverlay" class="tv-overlay" hidden></div><div id="worldStage" class="world-stage" hidden></div>
 </section>
@@ -52,11 +52,41 @@ const THEMES={classic:{cols:8,rows:6,palette:RAIN,tag:'Rainbow sky',shape:'Squar
 let T;const tileColour=n=>boardKey==='classic'?pts[n][0]:(cells[n].ring+Math.floor((n-1)/3))%C.length;
 // Tile roles are independent from the spinner and player colour palettes.
 const TILE_ROLES={
- classic:{normal:'#838dff',ladder:'#40e0be',snake:'#ef4148',treat:'#b77943',finish:'#fff0bc'},
- demon:{normal:'#8c8cff',ladder:'#51d5ff',snake:'#ff786e',treat:'#b67b48',finish:'#fff0bc'},
- capybara:{normal:'#c6a06c',ladder:'#64d5c0',snake:'#b9694f',treat:'#98613e',finish:'#fff0cc'},
- unicorn:{normal:'#b6a0ff',ladder:'#a3e9d6',snake:'#efa2d9',treat:'#c68d60',finish:'#fff0c4'},
- duck:{normal:'#ffda62',ladder:'#63d6ef',snake:'#f18c42',treat:'#b77b44',finish:'#fff3ce'}
+  "classic": {
+    "normal": "#479cf5",
+    "ladder": "#79d951",
+    "snake": "#ef4148",
+    "treat": "#ff9b49",
+    "finish": "#fff0bc"
+  },
+  "demon": {
+    "normal": "#49436d",
+    "ladder": "#31e5f3",
+    "snake": "#ff786e",
+    "treat": "#d94cf4",
+    "finish": "#fff0bc"
+  },
+  "capybara": {
+    "normal": "#c6a06c",
+    "ladder": "#64d5c0",
+    "snake": "#b9694f",
+    "treat": "#98613e",
+    "finish": "#fff0cc"
+  },
+  "unicorn": {
+    "normal": "#b6a0ff",
+    "ladder": "#a3e9d6",
+    "snake": "#efa2d9",
+    "treat": "#79cef4",
+    "finish": "#fff0c4"
+  },
+  "duck": {
+    "normal": "#ffda62",
+    "ladder": "#63d6ef",
+    "snake": "#f18c42",
+    "treat": "#ed94c8",
+    "finish": "#fff3ce"
+  }
 };
 const ROLE_KEYS=['normal','ladder','snake','treat','finish','rainbow'];
 const rolePalette=()=>ROLE_KEYS.map(k=>TILE_ROLES[boardKey][k]||'#ae8de4');
@@ -538,7 +568,7 @@ async function act(action,value,remoteActor=null,fromBot=false){
  notice=next.phase==='target'?(botMode?'Bot is choosing a player':'Choose a player on your phone'):'Ready to spin';if(next.phase!=='target')pendingCard=null;busy=false;hudState();controls();
 }
 
-async function start(){if(remote)return;cancelBot();choosing=false;showWorldUI();applyTheme();$('playerLink').href=location.pathname+'?role=player&board='+boardKey+'&room='+encodeURIComponent(room)+'&v=19';epoch++;const e=epoch;cancelAnimationFrame(raf);painted=false;overlayId++;busy=true;starting=true;revealed=false;goldShown=false;goldClaimed=null;$('tvOverlay').hidden=true;$('tvOverlay').classList.remove('card-overlay','starter-overlay');lastRoll=null;pendingCard=null;let n=+$('count').value;game=A.create({board:boardKey,players:Array.from({length:n},(_,i)=>({id:String(i),name:(botMode?'Bot ':'Player ')+(i+1),avatar:PAPBAvatar.palette[i],bot:botMode})),demo:botMode,treats:$('treats').checked,exactFinish:$('exactFinish').checked});view=game.view();positions=Object.fromEntries(view.players.map(p=>[p.id,p.pos]));activeId=view.actor;notice='Selecting the first player…';selected=view.players[0].id;$('identity').replaceChildren(...view.players.map(p=>new Option(p.name,p.id)));$('identity').value=selected;initScene();spinnerDisplay();setCamera(0,true);renderPieces();hudState();controls();await starterReveal(e)}
+async function start(){if(remote)return;cancelBot();choosing=false;showWorldUI();applyTheme();$('playerLink').href=location.pathname+'?role=player&board='+boardKey+'&room='+encodeURIComponent(room)+'&v=191';epoch++;const e=epoch;cancelAnimationFrame(raf);painted=false;overlayId++;busy=true;starting=true;revealed=false;goldShown=false;goldClaimed=null;$('tvOverlay').hidden=true;$('tvOverlay').classList.remove('card-overlay','starter-overlay');lastRoll=null;pendingCard=null;let n=+$('count').value;game=A.create({board:boardKey,players:Array.from({length:n},(_,i)=>({id:String(i),name:(botMode?'Bot ':'Player ')+(i+1),avatar:PAPBAvatar.palette[i],bot:botMode})),demo:botMode,treats:$('treats').checked,exactFinish:$('exactFinish').checked});view=game.view();positions=Object.fromEntries(view.players.map(p=>[p.id,p.pos]));activeId=view.actor;notice='Selecting the first player…';selected=view.players[0].id;$('identity').replaceChildren(...view.players.map(p=>new Option(p.name,p.id)));$('identity').value=selected;initScene();spinnerDisplay();setCamera(0,true);renderPieces();hudState();controls();await starterReveal(e)}
 const STARTER_SPIN_MS=2400,STARTER_HOLD_MS=1800;
 function reelRoster(players,winner){let i=players.findIndex(p=>p.id===winner);if(i<0)throw Error('Unknown starting player');let count=players.length*3+i+1;return Array.from({length:count},(_,j)=>players[j%players.length])}
 async function starterReveal(e){
@@ -595,7 +625,7 @@ applyTheme();
 for(let n=2;n<=8;n++){ $('count').add(new Option(n+' players',n));$('worldCount').add(new Option(n+' players',n)); }$('count').value=4;$('worldCount').value=4;$('exactFinish').checked=$('worldExact').checked=query.get('exact')==='1';
 $('restart').onclick=start;$('identity').onchange=()=>{selected=$('identity').value;controls()};$('followTurn').onclick=()=>{if(view){selected=view.actor;$('identity').value=selected;controls()}};
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));$('fs').onclick=()=>{setMode('tv');if(document.fullscreenElement)document.exitFullscreen?.();else $('stage').requestFullscreen?.().catch(()=>{})};
-$('playerLink').href=location.pathname+'?role=player&board='+boardKey+'&room='+encodeURIComponent(room)+'&v=19';
+$('playerLink').href=location.pathname+'?role=player&board='+boardKey+'&room='+encodeURIComponent(room)+'&v=191';
 if(channel)channel.onmessage=({data:m})=>{if(!m||typeof m!=='object')return;
  if(remote&&m.type==='state'){botMode=!!m.botMode;botRunning=!!m.botRunning;if(m.choosing){busy=true;choosing=true;choice=m.choice;showWaiting(choice);return}if(!m.view)return;choosing=false;$('controller').classList.remove('waiting-world');if(m.boardKey!==boardKey){configure(m.boardKey);applyTheme()}let changed=!view||view.players.map(p=>p.id).join()!==m.view.players.map(p=>p.id).join();view=m.view;busy=m.busy;starting=!!m.starting;revealed=!!m.revealed;pendingCard=m.pendingCard;notice=m.notice;if(changed){if(!view.players.some(p=>p.id===selected))selected=view.players[0].id;$('identity').replaceChildren(...view.players.map(p=>new Option(p.name,p.id)));$('identity').value=selected}controls()}
  else if(!remote&&m.type==='hello')broadcast();
