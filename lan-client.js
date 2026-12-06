@@ -29,9 +29,9 @@
     const fallback=()=>{
       if(epoch!==voiceEpoch)return;
       if(preview){try{const u=new SpeechSynthesisUtterance('Welcome to Park Avenue Play Box! Players, get ready. Let the games begin!');u.lang='en-GB';window.speechSynthesis.speak(u);}catch{}}
-      else if(state?.match?.id===m.id&&!state.match.paused)present(cue.text,null);
+      else if(!cue.preparedOnly&&state?.match?.id===m.id&&!state.match.paused)present(cue.text,null);
     };
-    if((preview&&!window.lanVoiceAvailable)||(!preview&&cue.voice&&!cue.bank)){fallback();return;}
+    if((preview&&!window.lanVoiceAvailable)||(!preview&&(cue.voice||cue.preparedOnly)&&!cue.bank)){fallback();return;}
     try{
       const abort=new AbortController();voiceRequest=abort;const timer=setTimeout(()=>abort.abort(),1800);
       let response,blob;try{
@@ -42,7 +42,7 @@
       voiceUrl=URL.createObjectURL(blob);voiceAudio=new Audio(voiceUrl);voiceAudio.preload='auto';
       voiceAudio.onended=()=>{if(epoch===voiceEpoch){if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=null;voiceAudio=null;}};
       await voiceAudio.play();
-    }catch{if(epoch===voiceEpoch){stopLocalVoice();if(preview)notify('Local voice unavailable; check the voice installation.');else if(state?.match?.id===m.id&&!state.match.paused)present(cue.text,null);}}
+    }catch{if(epoch===voiceEpoch){stopLocalVoice();if(preview)notify('Local voice unavailable; check the voice installation.');else if(!cue.preparedOnly&&state?.match?.id===m.id&&!state.match.paused)present(cue.text,null);}}
   }
   function alertTurn(m){
     if(role==='tv'||offline||!m.actionWindow||document.visibilityState==='hidden'||m.paused||lastAlert===m.actionWindow)return;
@@ -182,7 +182,7 @@
     const soundButton=m.mainScreen&&(m.settings.sound||(m.gameId==='stupidity'&&(m.settings.music||m.settings.voice)))&&(!audioCtx||audioCtx.state!=='running')?'<button class="chip" onclick="lanSound(this)">🔊 Enable sound on this screen</button>':'';
     $('main').innerHTML=role==='tv'&&['fortunes','stupidity'].includes(m.gameId||'fortunes')?m.html+'<div class="'+(m.gameId==='stupidity'?'cos-tv-status':'survey-tv-status')+'">'+(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+soundButton+'</div>':(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+soundButton+m.html;surveyScreenLayout();surveyPageTick();
     decorateExperience(m);
-    if(m.phase==='intro'&&m.mainScreen&&state.voicePreparation?.game===m.gameId){const p=state.voicePreparation,notice=document.createElement('p');notice.className='notice';notice.textContent=p.active?'Preparing presenter questions: '+p.ready+' / '+p.total+' ready. The host may start with fallback audio if needed.':p.failed?'Voice preparation finished with '+p.failed+' unavailable clip(s).':'Presenter questions ready: '+p.ready+' / '+p.total+'.';$('main').append(notice);}
+    if(m.gameId!=='stupidity'&&m.phase==='intro'&&m.mainScreen&&state.voicePreparation?.game===m.gameId){const p=state.voicePreparation,notice=document.createElement('p');notice.className='notice';notice.textContent=p.active?'Preparing presenter questions: '+p.ready+' / '+p.total+' ready. The host may start with fallback audio if needed.':p.failed?'Voice preparation finished with '+p.failed+' unavailable clip(s).':'Presenter questions ready: '+p.ready+' / '+p.total+'.';$('main').append(notice);}
     if(m.gameId==='stupidity'){const key=m.id+':'+m.serial;if(key!==cosKey){cosKey=key;cosSelected=[];cosStarCard=null;}cosPaint();}
     if(offline)$('main').querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
     for(const d of drafts){const el=$(d.id);if(el){el.value=d.value;if(d.focused){el.focus({preventScroll:true});try{el.setSelectionRange(d.start,d.end);}catch{}}}}
