@@ -34,10 +34,10 @@ function createStudio(root=__dirname){
   const wav=Buffer.from(b.wav,'base64');
   if(wav.length<44||wav.length>MAX||wav.toString('ascii',0,4)!=='RIFF'||wav.toString('ascii',8,12)!=='WAVE')fail('A valid WAV recording is required.');
   if(data.profiles.length>=64)fail('Voice library limit reached.');
-  if(b.sampleName&&b.sourceHash!==hash(sample(b.sampleName)))fail('Sample changed since selection. Refresh and try again.');
+  const sourceHash=b.sampleName?hash(sample(b.sampleName)):/^[a-f0-9]{64}$/.test(b.sourceHash||'')?b.sourceHash:hash(wav);
+  if(b.sampleName&&b.sourceHash!==sourceHash)fail('Sample changed since selection. Refresh and try again.');
   const id='cb_'+crypto.randomBytes(12).toString('hex');
   fs.mkdirSync(folder,{recursive:true});fs.writeFileSync(path.join(folder,id+'.wav'),wav,{flag:'wx'});
-  const sourceHash=b.sampleName?hash(sample(b.sampleName)):/^[a-f0-9]{64}$/.test(b.sourceHash||'')?b.sourceHash:hash(wav);
   const p={id,name,engine:'chatterbox',createdAt:new Date().toISOString(),sourceHash};data.profiles.push(p);save();return p;
  }
  function assign(b){

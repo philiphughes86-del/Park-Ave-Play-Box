@@ -144,6 +144,7 @@ test('Voice Studio import conversion and remove duplicate in actual browser',asy
  const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  await page.goto('http://127.0.0.1:'+server.address().port+'/admin/voices');
  await page.getByText('No custom presenters imported yet.').waitFor();
+ await page.locator('#dictWord').fill('Avalie');await page.locator('#dictSpoken').fill('Eh-Va-Lee');await page.locator('#dictSave').click();await page.locator('#dictionaryRows').getByText('Avalie → Eh-Va-Lee').waitFor();assert.equal(studio.dictionary()[0].word,'Avalie');
  // Test PCM conversion and valid WAV upload without a live AI runtime.
  const wav=Buffer.from(await page.evaluate(async()=>{const audio=new AudioBuffer({length:2400,sampleRate:24000,numberOfChannels:2});audio.getChannelData(0).fill(.5);audio.getChannelData(1).fill(.25);return [...new Uint8Array(await toMonoWav(audio).arrayBuffer())];}));
  assert.equal(wav.toString('ascii',0,4),'RIFF');assert.equal(wav.readUInt16LE(22),1);assert.equal(wav.readUInt32LE(24),24000);assert.equal(wav.readInt16LE(44),12288);

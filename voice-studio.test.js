@@ -176,7 +176,8 @@ test('pronunciation edits preserve active WAV until publish and survive restart'
  async function build(opts){b.build('fortunes',opts);for(let i=0;i<300&&b.status('fortunes').batch.active;i++)await new Promise(r=>setTimeout(r,5));}
  await build();b.publish('fortunes');const line=b.status('fortunes').lines.find(l=>l.id==='intro-named'),n=calls.length;
  s.editRule({word:'George',spoken:'Jorj',voice:'bm_george'});assert.equal(b.status('fortunes').lines.find(l=>l.id===line.id).stale,true);assert.ok(b.read('fortunes',1,line.voice,line.text));
- await build();assert.equal(calls.length,n+1);assert.match(calls.at(-1),/Jorj/);assert.equal(b.status('fortunes').published,false);assert.ok(b.readDraft('fortunes',1,line.voice,line.text));b.publish('fortunes');
+ const affected=b.status('fortunes').lines.filter(l=>!l.ready);assert.ok(affected.length>=1);const expected=new Set(affected.map(l=>l.slot+':'+l.voice+':'+l.text)).size;
+ await build();assert.equal(calls.length,n+expected);assert.ok(calls.slice(n).every(t=>t.includes('Jorj')));assert.equal(b.status('fortunes').published,false);assert.ok(b.readDraft('fortunes',1,line.voice,line.text));b.publish('fortunes');
  const fresh=createStudio(dir);assert.match(fresh.speech('fortunes',1,line.voice,line.text,true),/Jorj/);assert.ok(createBank(fresh,{available:false}).read('fortunes',1,line.voice,line.text));
  b.override('fortunes',line.id,'A different greeting.');assert.equal(b.status('fortunes').lines.find(l=>l.id===line.id).stale,true);b.override('fortunes',line.id,null);assert.equal(b.status('fortunes').lines.find(l=>l.id===line.id).ready,true);
  b.close();
