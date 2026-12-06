@@ -131,3 +131,7 @@ Place `PAPB.png`, `APP.png` and optionally `APP.ico` in the existing installatio
 ### Launcher emergency shutdown / lobby branding
 
 END ALL is a local, confirmed emergency action. It identifies the managed child, Node entry points with absolute paths in this installation, and the configured listening PID verified by the Play Box status endpoint. It force-terminates those process trees only, never all Node processes or arbitrary port owners. Legacy relative-path servers that cannot be positively identified are left alone. Emergency shutdown interrupts active matches and pending voice generation; normal Stop remains preferred. New launches use absolute entry paths. After ending the old server, Start loads the latest code; refresh all browsers. The TV and player lobby explicitly render the local PAPB logo and browser tests decode an actual image on both.
+
+### Branded launch shortcut
+
+The launcher creates `Park Ave Play Box.lnk` beside the batch file automatically when opened. Use that shortcut thereafter; it uses local `Logo/APP.ico` when available. The batch file remains a fallback. The shortcut may be copied to the desktop; it references the current installation's absolute paths. After END ALL, Start checks that the configured port can be bound before spawning Node, and reports a busy port rather than immediately launching a conflicting server. CI checks shortcut creation and a fresh start following emergency shutdown. The local server log showing only the launch line does not establish the cause of any earlier exit.

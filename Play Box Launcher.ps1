@@ -54,6 +54,27 @@ try{
   if(-not $appIcon){$appIcon=Read-BrandImage 'APP.png'}
   if($appIcon){$script:window.Icon=$appIcon}
   function Show-Notice([string]$message){$script:ui.Notice.Text=$message}
+  function Install-BrandedShortcut{
+    $shortcutPath=Join-Path $script:appRoot 'Park Ave Play Box.lnk'
+    $shell=New-Object -ComObject WScript.Shell
+    try{
+      $link=$shell.CreateShortcut($shortcutPath)
+      try{
+        $link.TargetPath=Join-Path $PSHOME 'powershell.exe'
+        $link.Arguments='-NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File "'+(Join-Path $script:appRoot 'Play Box Launcher.ps1')+'"'
+        $link.WorkingDirectory=$script:appRoot
+        $link.Description='Park Ave Play Box - local server control centre'
+        $iconPath=Join-Path $script:appRoot 'Logo\APP.ico'
+        if(Test-Path -LiteralPath $iconPath -PathType Leaf){$link.IconLocation="$iconPath,0"}
+        $link.Save()
+      }finally{[void][Runtime.InteropServices.Marshal]::ReleaseComObject($link)}
+    }finally{[void][Runtime.InteropServices.Marshal]::ReleaseComObject($shell)}
+  }
+  try{Install-BrandedShortcut}catch{Show-Notice "Shortcut could not be created: $($_.Exception.Message)"}
+  function Test-ServerPortFree{
+    $probe=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Any,$script:serverPort)
+    try{$probe.ExclusiveAddressUse=$true;$probe.Start();return $true}catch [Net.Sockets.SocketException]{return $false}finally{$probe.Stop()}
+  }
   function Brush([string]$colour){return [Windows.Media.BrushConverter]::new().ConvertFromString($colour)}
   function Read-Status{
     try{$s=Invoke-RestMethod -Uri "$script:baseUrl/admin/server/status" -TimeoutSec 1;if($s.app -eq 'Park Ave Play Box' -and $s.instance){$script:lastStatusError='';return $s};$script:lastStatusError='Unexpected response on configured port.'}catch{$script:lastStatusError=$_.Exception.Message}
@@ -137,6 +158,7 @@ try{
   function Start-Server{
     if($script:busy -or $script:serverProcess -or $script:closing){return}
     if(Read-Status){Refresh-Status;return}
+    if(-not (Test-ServerPortFree)){Show-Notice "Port $script:serverPort is still occupied. Wait for shutdown to complete, then press Start. END ALL only stops identified Play Box processes.";return}
     $script:busy=$true
     try{
       $node=Get-Command node.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
@@ -214,7 +236,7 @@ try{
     }catch{Show-Notice "Emergency shutdown error: $($_.Exception.Message)";return}
     finally{$script:busy=$false}
     Refresh-Status
-    Show-Notice "Emergency shutdown: $ended stopped, $failed failed. Start to open a fresh server."
+    if(Test-ServerPortFree){Show-Notice "Emergency shutdown: $ended stopped, $failed failed. Start to open a fresh server."}else{Show-Notice "Emergency shutdown: $ended stopped, $failed failed. Port $script:serverPort is still occupied; wait briefly before Start."}
   }
   function Open-Folder([string]$directory){
     try{[void](New-Item -ItemType Directory -Path $directory -Force);Start-Process explorer.exe -ArgumentList ('"'+$directory+'"')}catch{Show-Notice $_.Exception.Message}
@@ -253,6 +275,7 @@ try{
     if($script:window.MinWidth -ne 640 -or $script:window.MinHeight -ne 320 -or -not $script:window.FindName('Dashboard')){throw 'Compact layout invalid'}
     if($script:operatingMode -ne 'Games Night' -or $script:ui.RestartButton.IsEnabled){throw 'Default mode invalid'}
     if(-not [IO.Path]::IsPathRooted($script:logDirectory)){throw 'Log path invalid'}
+    if(-not (Test-Path -LiteralPath (Join-Path $script:appRoot 'Park Ave Play Box.lnk') -PathType Leaf)){throw 'Launcher shortcut was not created'}
     Start-Server;Await-State {Is-OwnServer}
     if($script:ui.ServerValue.Text -ne 'Running' -or -not $script:ui.StopButton.IsEnabled -or $script:ui.RestartButton.IsEnabled){throw 'Running controls invalid'}
     $script:ui.DevRadio.IsChecked=$true
@@ -266,7 +289,10 @@ try{
     Start-Server;Await-State {Is-OwnServer}
     if(-not (@(Find-PlayBoxServers) | Where-Object {$_.ProcessId -eq $script:serverProcess.Id})){throw 'Managed process was not identified'}
     End-AllServers -Confirmed;Await-State {-not $script:serverProcess -and -not $script:serverState}
-    Write-Output 'Launcher WPF construction, auto-start, mode, restart, stop and emergency shutdown smoke test passed.'
+    Start-Server;Await-State {Is-OwnServer}
+    if(-not (Stop-Server $false)){throw 'Stop after emergency restart refused'}
+    Await-State {-not $script:serverProcess -and -not $script:serverState}
+    Write-Output 'Launcher WPF construction, shortcut creation, auto-start, mode, restart, stop, emergency shutdown and fresh start smoke test passed.'
   }else{
     $script:pollTimer=[Windows.Threading.DispatcherTimer]::new();$script:pollTimer.Interval=[TimeSpan]::FromSeconds(2)
     $script:pollTimer.Add_Tick({try{Refresh-Status;if($script:closing -and -not $script:serverProcess){$script:window.Close()}}catch{Show-Notice $_.Exception.Message}})
