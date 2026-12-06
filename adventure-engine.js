@@ -1,0 +1,48 @@
+/* Avalie's Adventure: isolated rules prototype. Board geometry and original jumps provisional. */
+(function(root){const api=(function adventureFactory(){
+ const boards={
+ classic:{name:"Classic Original",size:48,shape:"square",rainbows:[5,11,13,15,22,25,30,36,42,45],jumps:{4:28,14:31,41:18,44:17},provisional:true},
+ demon:{name:"Demon Hunter Adventure",size:72,shape:"hexagon",rainbows:[5,10,16,21,27,33,39,45,51,57,63,67],jumps:{9:19,24:36,43:54,31:20,48:37,65:55}},
+ capybara:{name:"Capybara Paradise",size:60,shape:"circle",rainbows:[5,11,16,21,26,31,36,41,46,51,55],jumps:{12:22,28:39,45:52,19:13,34:25,53:44}},
+ unicorn:{name:"Unicorn Kingdom",size:64,shape:"cloud",rainbows:[5,12,17,22,27,32,37,42,47,52,57,60],jumps:{10:20,25:35,44:54,21:14,40:30,58:49}}
+ };
+ const cards=[
+ ["forward3","Lucky Three","Move forward 3 spaces",7],["forward5","High Five","Move forward 5 spaces",5],["forward7","Lucky Seven","Move forward 7 spaces",3],["back3","Wrong Way","Move back 3 spaces",6],["back5","Bad Luck","Move back 5 spaces",4],["back10","Disaster","Move back 10 spaces",2],["express","Rainbow Express","Move to the next rainbow space",3],["previous","Take Me Back","Return to your previous position",3],["catchup","Catch Up","Move to the player immediately ahead",3],["follow","Follow the Leader","Move up to five spaces behind the leader",2],
+ ["again","Encore","Roll again immediately",5],["doubleDice","Double Dice","Roll two dice next turn",5],["tripleDice","Triple Dice","Roll three dice next turn",1],["double","Double Trouble","Double your next roll",3],["half","Half Measures","Halve your next roll",4],["six","Guaranteed Six","Your next roll is a six",3],["one","Unlucky One","Your next roll is a one",4],["boost","Lucky Boost","Add three to your next roll",4],["deduct","Dice Thief","Roll a dice and deduct it from the next player's next roll",3],["copy","Copycat","Choose a player to copy their next roll",3],["opposite","Opposites","Your next die becomes seven minus its value",3],["reroll","Second Chance","Reroll your next low die once",3],
+ ["swap","Switcheroo","Swap positions with another player",3],["randomSwap","Random Swap","Swap with a random player",2],["start","Back to Start","Choose a player to return to the start",1],["bothBack","Double Disaster","Both you and a chosen player move back five",2],["help","Helping Hand","Choose a player to move forward five",3],["sabotage","Sabotage","Choose a player to move back five",3],["freeze","Frozen","Choose a player to miss a turn",2],["friends","Best Friends","Both you and a chosen player move forward four",3],["all","Everybody Dance","Everyone moves forward three",2],["chaos","Absolute Chaos","Shuffle active positions",1],["reverse","Reverse Order","Reverse the playing order",2],["race","Race Together","Both you and a chosen player move by the same die",3],
+ ["shield","Invisible Shield","Block your next negative effect",3],["escape","Lucky Escape","Ignore your next setback",3],["sleep","Sleepy Head","Miss your next turn",4],["jackpot","Jackpot","Roll two dice immediately",2],["nothing","Absolutely Nothing","Nothing happens",4],["forward2","Little Leap","Move forward two spaces",5],["back2","Tiny Trouble","Move back two spaces",5],["boost2","Extra Energy","Add two to your next roll",4]];
+ const targets=new Set(["copy","swap","start","bothBack","help","sabotage","freeze","friends","race"]);
+ function create({board="classic",players,rng=Math.random,treats=true}={}){
+  if(!boards[board]||!Array.isArray(players)||players.length<2||players.length>8||new Set(players.map(p=>p.id)).size!==players.length||players.some(p=>!p.id))throw Error("Invalid board or roster");
+  const b=boards[board],rand=n=>Math.min(n-1,Math.floor(rng()*n)),die=()=>1+rand(6),ps=players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,pos:0,effects:{},rolls:0,treats:0})); let turn=rand(ps.length),starter=ps[turn].id,dir=1,phase="roll",podium=[],events=[],pending=null,previous=0,extra=0,revision=0;
+  const active=()=>ps.filter(p=>!podium.includes(p.id)), actor=()=>ps[turn], others=()=>active().filter(p=>p!==actor());
+  function emit(type,detail={}){events.push({type,...detail});}
+  function block(p,k="shield"){if(p.effects[k]){delete p.effects[k];emit("blocked",{id:p.id});return true}return false}
+  function move(p,to,landing=false){if(podium.includes(p.id))return;const from=p.pos;if(to<from&&block(p))return;p.pos=Math.max(0,Math.min(b.size,to));emit("move",{id:p.id,from,to:p.pos});if(p.pos===b.size){podium.push(p.id);emit("finish",{id:p.id,rank:podium.length});if(podium.length===1&&treats){p.treats++;emit("treat",{id:p.id,winner:true})}if(podium.length===Math.min(3,ps.length)){phase="done";pending=null;}return}if(landing&&p.pos===7&&treats){p.treats++;emit("treat",{id:p.id,winner:false})}}
+  function advance(){if(phase==="done")return;extra=0;pending=null;do{turn=(turn+dir+ps.length)%ps.length}while(podium.includes(actor().id));phase="roll";emit("turn",{id:actor().id})}
+  function effect(p,k,v=1){p.effects[k]=v}
+  function draw(){const total=cards.reduce((n,c)=>n+c[3],0);let n=rand(total);return cards.find(c=>(n-=c[3])<0)}
+  function land(p){if(phase==="done"||podium.includes(p.id))return advance();if(b.jumps[p.pos]!=null){let dest=b.jumps[p.pos];if(dest>=p.pos||!block(p,"escape"))move(p,dest);return advance()}if(b.rainbows.includes(p.pos)){const c=draw();emit("card",{id:p.id,card:c.slice(0,3)});if(targets.has(c[0])&&others().length){pending=c[0];phase="target";return}return resolve(c[0])}advance()}
+  function resolve(k,t){const p=actor(),o=others();let m=(n)=>move(p,p.pos+n);switch(k){
+   case "forward2":m(2);break;case "forward3":m(3);break;case "forward5":m(5);break;case "forward7":m(7);break;case "back2":m(-2);break;case "back3":m(-3);break;case "back5":m(-5);break;case "back10":m(-10);break;
+   case "express":move(p,b.rainbows.find(x=>x>p.pos)??p.pos);break;case "previous":move(p,previous);break;case "catchup":move(p,Math.min(...o.filter(x=>x.pos>p.pos).map(x=>x.pos),p.pos+b.size)===p.pos+b.size?p.pos:Math.min(...o.filter(x=>x.pos>p.pos).map(x=>x.pos)));break;case "follow":move(p,Math.max(p.pos,Math.max(...active().map(x=>x.pos))-5));break;
+   case "again":if(extra++<2){phase="roll";pending=null;return}break;
+   case "doubleDice":effect(p,"dice",2);break;case "tripleDice":effect(p,"dice",3);break;case "double":effect(p,"mult",2);break;case "half":effect(p,"mult",.5);break;case "six":effect(p,"fixed",6);break;case "one":effect(p,"fixed",1);break;case "boost":effect(p,"boost",3);break;case "boost2":effect(p,"boost",2);break;case "opposite":effect(p,"opposite");break;case "reroll":effect(p,"reroll");break;
+   case "deduct":{let i=turn;do{i=(i+dir+ps.length)%ps.length}while(podium.includes(ps[i].id));const n=die();if(!block(ps[i]))effect(ps[i],"deduct",n);emit("deduction",{id:ps[i].id,value:n});break}
+   case "copy":if(t)effect(p,"copy",t.id);break;
+   case "randomSwap":t=o.length?o[rand(o.length)]:null;case "swap":if(t&&!block(t)){let a=p.pos,z=t.pos;move(p,z);move(t,a)}break;
+   case "start":if(t&&!block(t))move(t,0);break;case "bothBack":m(-5);if(t)move(t,t.pos-5);break;case "help":if(t)move(t,t.pos+5);break;case "sabotage":if(t)move(t,t.pos-5);break;case "freeze":if(t&&!block(t))effect(t,"skip");break;case "friends":m(4);if(t&&phase!=="done")move(t,t.pos+4);break;case "all":for(const a of active()){if(phase==="done")break;move(a,a.pos+3)}break;
+   case "chaos":{let a=active().filter(x=>!x.effects.shield),v=a.map(x=>x.pos);for(let i=v.length-1;i>0;i--){let j=rand(i+1);[v[i],v[j]]=[v[j],v[i]]}a.forEach((x,i)=>move(x,v[i]));break}
+   case "reverse":dir=-dir;break;case "race":{const n=die();m(n);if(t&&phase!=="done")move(t,t.pos+n);break}case "shield":effect(p,"shield");break;case "escape":effect(p,"escape");break;case "sleep":effect(p,"skip");break;case "jackpot":m(die()+die());break;
+  }advance()}
+  function command(id,action,value,expectedRevision){if(expectedRevision!==revision||id!==actor().id||phase==="done")return false;if(!(phase==="roll"&&action==="roll"||phase==="target"&&action==="target"&&others().some(p=>p.id===value)))return false;events=[];revision++;
+   if(action==="target"){resolve(pending,others().find(p=>p.id===value));return true}
+   const p=actor(),e=p.effects;if(e.skip){delete e.skip;emit("skip",{id});advance();return true}
+   const dice=Array.from({length:e.dice||1},()=>die());let n=dice.reduce((a,b)=>a+b,0);if(e.reroll&&dice.length===1&&n<3){dice[0]=die();n=dice[0]}if(e.opposite&&dice.length===1)n=7-n;if(e.fixed)n=e.fixed;n=Math.max(0,Math.ceil(n*(e.mult||1))+(e.boost||0)-(e.deduct||0));for(const k of ["dice","reroll","opposite","fixed","mult","boost","deduct"])delete e[k];p.rolls++;previous=p.pos;emit("roll",{id,dice,total:n});move(p,p.pos+n,n>0);
+   if(phase!=="done")for(const a of active()){if(a.effects.copy===p.id){delete a.effects.copy;move(a,a.pos+n);if(phase==="done")break}}
+   if(phase!=="done")land(p);return true}
+  const view=()=>JSON.parse(JSON.stringify({gameId:"avalie",board,b,players:ps,actor:actor().id,starter,phase,podium,events,pending,targets:phase==="target"?others().map(p=>p.id):[],revision}));
+  emit("spinner",{id:starter});return {view,command};
+ }
+ return {boards,cards,create};
+})();if(typeof module==='object'&&module.exports)module.exports=api;else root.PAPBAdventure=api;})(typeof globalThis!=='undefined'?globalThis:this);
