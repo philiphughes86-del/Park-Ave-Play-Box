@@ -71,6 +71,7 @@ test('eight separate player devices plus a non-playing host and TV',()=>{
   assert.equal(room.state(tv.token).roster.filter(p=>p.contestant).length,8);
   assert.throws(()=>room.join({name:'Ninth player',role:'player'}),/full/);
   assert.throws(()=>room.action(host.token,{type:'hostPlays',value:true}),/Eight contestants/);
+  room.action(host.token,{type:'game',value:'fortunes'});
   for(const [i,d] of devices.entries())room.action(d.token,{type:'vote',game:'fortunes',value:i%2?'yes':'no'});
   const votes=room.state(tv.token).votes.fortunes;
   assert.equal(Object.keys(votes).length,8);
@@ -92,6 +93,7 @@ for(const n of [2,4,6,8])test('complete main game with '+n+' independent control
     const ps=Array.from({length:n},(_,i)=>room.join({name:'Player '+i,role:'player'}));
     const teams=Object.fromEntries(ps.map((p,i)=>[p.state.self.id,i%2]));
     assert.throws(()=>room.action(ps[0].token,{type:'matchStart',value:{}}),/Only the party host/);
+    room.action(host.token,{type:'game',value:'fortunes'});
     room.action(host.token,{type:'matchStart',value:{length:'quick',pacing:false,sound:false,voice:false,finale:false,teams:'manual',teamById:teams}});
     const g=room.testState(),byIndex=i=>ps.find(p=>p.state.self.id===g.roster[i].id);
     assert.equal(room.state(tv.token).match.playerIndex,-1);
@@ -141,6 +143,7 @@ test('Big Money private answers and full match result',async()=>{
     room.action(host.token,{type:'hostPlays',value:false});
     const tv=room.join({role:'tv',name:'TV'});
     const ps=Array.from({length:4},(_,i)=>room.join({role:'player',name:'Player '+i}));
+    room.action(host.token,{type:'game',value:'fortunes'});
     room.action(host.token,{type:'matchStart',value:{length:'quick',pacing:false,voice:false,sound:false,teams:'manual',teamById:Object.fromEntries(ps.map((p,i)=>[p.state.self.id,i%2]))}});
     const g=room.testState(),byIndex=i=>ps.find(p=>p.state.self.id===g.roster[i].id);
     gameCmd(room,host,'beginShow');
@@ -182,6 +185,7 @@ test('human presenter review is private; wrong-team steal inputs are rejected',(
     const host=room.join({role:'host',name:'Presenter'});room.action(host.token,{type:'hostPlays',value:false});
     const tv=room.join({role:'tv',name:'TV'});
     const a=room.join({role:'player',name:'Blue'}),b=room.join({role:'player',name:'Red'});
+    room.action(host.token,{type:'game',value:'fortunes'});
     room.action(host.token,{type:'matchStart',value:{length:'quick',pacing:false,voice:false,sound:false,host:'human',presenterId:host.state.self.id,approval:'manual',teams:'manual',teamById:{[a.state.self.id]:0,[b.state.self.id]:1}}});
     const g=room.testState();gameCmd(room,host,'beginShow');gameCmd(room,a,'buzz');
     gameCmd(room,a,'guess','Unmatched answer');
@@ -209,6 +213,7 @@ test('one real phone plus one bot with paced presentation and mid-match reconnec
     room.action(host.token,{type:'hostPlays',value:false});
     const phone=room.join({role:'player',name:'Phone'});
     room.action(host.token,{type:'bots',value:1});
+    room.action(host.token,{type:'game',value:'fortunes'});
     room.action(host.token,{type:'matchStart',value:{length:'quick',pacing:true,voice:false,sound:false,teams:'manual',teamById:{[phone.state.self.id]:0,'bot-0':1}}});
     const g=room.testState();
     gameCmd(room,host,'beginShow');
@@ -237,6 +242,7 @@ test('completed local history is restored on server restart and Glory totals are
     const host=room.join({role:'host',name:'Host'});
     room.action(host.token,{type:'hostPlays',value:false});
     const a=room.join({role:'player',name:'Alice'}),b=room.join({role:'player',name:'Bob'});
+    room.action(host.token,{type:'game',value:'fortunes'});
     room.action(host.token,{type:'matchStart',value:{length:'quick',pacing:false,sound:false,voice:false,finale:false,teams:'manual',teamById:{[a.state.self.id]:0,[b.state.self.id]:1}}});
     const g=room.testState();
     gameCmd(room,host,'beginShow');
@@ -273,6 +279,7 @@ test('Survey private pack draws do not repeat or expose unrevealed content',()=>
   try{
     const host=room.join({role:'host',name:'Pack host'}),tv=room.join({role:'tv',name:'Pack TV'});
     room.action(host.token,{type:'bots',value:1});
+    room.action(host.token,{type:'game',value:'fortunes'});
     const snap=room.action(host.token,{type:'matchStart',value:{pack:'test-pack',length:'quick',pacing:false,sound:false,voice:false}});
     assert.equal(room.testState().questions.length,3);assert.equal(room.testState().selectedFinaleQuestions.length,5);
     assert.ok(room.testState().questions.every(q=>q.q.startsWith('PRIVATE_SYNTHETIC_')));
@@ -324,4 +331,21 @@ test('Blob avatars are restored: unique starter colours, legacy migration and re
  assert.equal(room.state(host.token).self.avatar,'colour:peach');
  assert.ok(room.avatarAvailability().taken.includes('colour:peach'));
  }finally{room.close();}
+});
+
+test('neutral lobby and exclusive live Bloobie colour changes',()=>{
+ const room=createRoom(),h=room.join({role:'player',name:'Phil',avatar:'colour:purple'}),p=room.join({role:'player',name:'Player',avatar:'colour:green'}),tv=room.join({role:'tv',name:'TV'});
+ assert.equal(room.state(tv.token).selectedGame,null);
+ assert.throws(()=>room.action(h.token,{type:'matchStart',value:{}}),/Choose a playable game/);
+ assert.throws(()=>room.action(h.token,{type:'avatarColour',value:'colour:green'}),/already taken/);
+ assert.throws(()=>room.action(tv.token,{type:'avatarColour',value:'colour:yellow'}),/TV screens/);
+ assert.throws(()=>room.action(p.token,{type:'avatarColour',value:'bad'}),/Invalid Bloobie/);
+ room.action(h.token,{type:'avatarColour',value:'colour:blue'});
+ assert.equal(room.state(tv.token).roster.find(x=>x.id===h.state.self.id).avatar,'colour:blue');
+ room.action(p.token,{type:'avatarColour',value:'colour:purple'});
+ room.action(h.token,{type:'bots',value:6});
+ const r=room.state(tv.token).roster;assert.equal(new Set(r.map(x=>x.avatar)).size,8);
+ assert.throws(()=>room.action(h.token,{type:'avatarColour',value:r.find(x=>x.bot).avatar}),/already taken/);
+ room.action(p.token,{type:'emote',value:'😡'});assert.equal(room.state(tv.token).reactions[p.state.self.id].kind,'😡');
+ room.action(h.token,{type:'game',value:'fortunes'});assert.equal(room.state(tv.token).selectedGame,'fortunes');room.close();
 });

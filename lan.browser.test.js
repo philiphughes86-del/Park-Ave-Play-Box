@@ -26,7 +26,10 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
     return page;
   }
   const host=await connect('Player','Host PC',false);
-  await host.locator('input[type=checkbox]').filter({visible:true}).first().uncheck();
+  await host.locator('.partytools summary').click();
+  await host.locator('.partytools input[type=checkbox]').uncheck();
+  await host.locator('.partytools summary').click();
+  await host.locator('.arrowbtn').last().click();
   const tv=await connect('TV display','TV',false);
   await tv.locator('.lan-join-card').waitFor();
   await tv.locator('.papb-blob').first().waitFor();
@@ -38,8 +41,8 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   const a=await connect('Player','Alice',true);
   const b=await connect('Player','Bob',true);
   const playerBrand=a.locator('#main .pav-phone-brand img');await playerBrand.waitFor();await playerBrand.evaluate(img=>img.decode());assert.ok(await playerBrand.evaluate(img=>img.naturalWidth>0));
-  await host.getByText('Bob',{exact:false}).first().waitFor();
-  await a.getByRole('button',{name:'👍 Yes',exact:true}).click();
+  await tv.locator('[data-voter]').filter({hasText:'Bob'}).waitFor();
+  await a.getByRole('button',{name:'React 👏',exact:true}).click();
   await tv.locator('[data-voter]').filter({hasText:'Alice'}).waitFor();
   await host.getByRole('button',{name:'Game settings',exact:true}).click();
   await host.locator('#lanLength').selectOption('quick');

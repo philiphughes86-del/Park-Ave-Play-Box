@@ -11,6 +11,7 @@ test('launcher status and safe stop require loopback and owning token; busy serv
  assert.equal((await stop('wrong')).status,403);assert.equal((await stop('test-owner')).status,409);
  active=false;const host=room.join({role:'host',name:'Host'}),player=room.join({role:'player',name:'Player'});
  assert.equal((await fetch(base+'/admin/server/stop',{method:'POST',headers:{Authorization:'Bearer test-owner','X-PAV-Update':'1'}})).status,409);
+ room.action(host.token,{type:'game',value:'fortunes'});
  room.action(host.token,{type:'matchStart',value:{length:'quick',pacing:false,voice:false,sound:false}});
  assert.equal((await stop('test-owner')).status,409);room.close();
  const closed=new Promise(r=>server.once('close',r));const res=await stop('test-owner');assert.equal(res.status,200);assert.deepEqual(await res.json(),{stopping:true});await closed;

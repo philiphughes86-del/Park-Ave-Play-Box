@@ -14,12 +14,12 @@ const {createStudio,createVoiceStack,localAdmin}=require('./voice-studio');
 const {createBank}=require('./voice-bank');
 const avatarColours=require('./avatars/legacy-bridge');
 const avatars = ['🦊','🐼','🦁','🐸','🐱','🐵','🐨','🐙','🐶','🐧','🦉','🐯','🐻','🐰','🦄','🐲','🐝','🐹','🦝','🦦','🦖','🐥','🐮','🐷'];
-const emotes = new Set(['👏','😂','❤️','🔥','🙌','😮','🎉','👍','👎','jump','wave','dance','cheer','laugh','shock','bow','spin']);
+const emotes = new Set(['👏','😂','❤️','🔥','🙌','😮','🎉','👍','👎','😡','jump','wave','dance','cheer','laugh','shock','bow','spin']);
 const games = ['fortunes','stupidity','journey','bomb','undercover','above','bingo','traitors','lyrics','marble','bluff','ranking','draw','lost','escape','auction','press','one','chase','pointless','quiz','couples','reaction','musicbingo'];
 function fail(message,status=400){throw Object.assign(new Error(message),{status});}
 function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=null, packUsageFile=null, studio=createStudio()}={}){
   const members = new Map();
-  let revision=0, selectedGame='fortunes', hostPlays=true, bots=0, guidePage=null;
+  let revision=0, selectedGame=null, hostPlays=true, bots=0, guidePage=null;
   const votes={}, reactions={};
   const touch=()=>revision++;
   let results=[];
@@ -110,6 +110,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
       if(selectedGame==='fortunes'){const config=value&&typeof value==='object'?value:{},count=(config.length==='quick'?3:config.length==='extended'?7:5)+(config.duel===true?1:0);const draw=surveyDeck.prepare(config.pack||'demo',count,config.finale!==false);survey.start(roster(),config,draw);surveyMode=draw?'full':'demo';if(draw)try{draw.commit()}catch(e){console.error('Private content usage save failed',e.message);}}else {const config=value&&typeof value==='object'?value:{},mode=bots===0&&config.recordMode==='family'?'family':'test';engine.start(roster(),{...config,recordMode:mode});cardsMode=mode;}guidePage=null;touch();return snapshot(m);
     }
     if(type==='matchCommand'){if(['lock','retract'].includes(value?.type)&&value.revision!==revision)fail('The suggestion list changed. Please choose again.',409);engine.command(m,value||{});touch();return snapshot(m);}
+    if(type==='leave'&&m.role==='tv'){members.delete(token);touch();return {left:true};}
     if(engine.active())fail('Wait for the match to end.',409);
     if(type==='leave'){
       members.delete(token);for(const v of Object.values(votes))delete v[m.id];delete reactions[m.id];electHost();touch();return {left:true};
@@ -131,6 +132,11 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
     }else if(type==='remove'){
       const found=[...members].find(([,x])=>x.id===value&&x.role!=='host'&&!x.online);
       if(!found)fail('Only disconnected devices can be removed.');members.delete(found[0]);for(const v of Object.values(votes))delete v[value];delete reactions[value];
+    }else if(type==='avatarColour'){
+      if(m.role==='tv')fail('TV screens do not have a Bloobie.',403);
+      if(!avatarColours.palette.includes(value))fail('Invalid Bloobie colour.');
+      if(value!==m.avatar&&roster().some(p=>p.id!==m.id&&p.avatar===value))fail('That Bloobie colour is already taken.',409);
+      m.avatar=value;
     }else if(type==='vote'){
       if(m.role==='tv'||(m.role==='host'&&!hostPlays))fail('Only contestants can vote.',403);
       if(data.game!==selectedGame)fail('The selected game changed.',409);
@@ -210,7 +216,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         if(req.method==='GET'&&route==='/api/state')return json(200,room.state(token));
         if(req.method==='GET'&&route==='/api/voice'){
           const state=room.state(token),m=state.match;
-          let text,gameId=state.selectedGame,chosen=null;
+          let text,gameId=state.selectedGame||'fortunes',chosen=null;
           if(url.searchParams.get('preview')==='1'){
             if(state.self.role!=='host'||m)fail('Voice preview is host-only in the lobby.',403);
             text='Welcome to Park Avenue Play Box! Players, get ready. Let the games begin!';
@@ -253,6 +259,11 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
       }
       if(['/avatars/cosmetics.js','/avatars/blob-renderer.js','/avatars/legacy-bridge.js','/avatars/blob.css'].includes(route)){
         res.writeHead(200,{'Content-Type':route.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(path.join(__dirname,'avatars',path.basename(route))));
+      }
+      if(['/assets/presenters/jerry.png','/assets/presenters/janine.png','/assets/presenters/survey-says.png'].includes(route)){
+        const file=path.join(__dirname,'assets','presenters',path.basename(route));
+        if(!fs.existsSync(file))return json(404,{error:'Presenter asset not installed.'});
+        res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(file));
       }
       if(route==='/lan-client.js'){
         res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(__dirname,'lan-client.js')));
