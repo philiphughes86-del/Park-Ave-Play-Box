@@ -49,7 +49,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
     if(!sessionFile||!fs.existsSync(sessionFile))return;
     try{
       const d=JSON.parse(fs.readFileSync(sessionFile,'utf8'));
-      if(d.schema!==1||Date.now()-d.created>86400000||!Array.isArray(d.members)||d.members.length>12||!Number.isSafeInteger(d.revision))throw Error('Invalid or expired handover');
+      if(d.schema!==1||!Number.isFinite(d.created)||Date.now()-d.created>86400000||!Array.isArray(d.members)||d.members.length>12||!Number.isSafeInteger(d.revision))throw Error('Invalid or expired handover');
       const ids=new Set(),tokens=new Set();
       for(const [token,m] of d.members){if(!/^[a-f0-9]{48}$/.test(token)||tokens.has(token)||!m||!['host','player','tv'].includes(m.role)||! /^[a-f0-9]{20}$/.test(m.id)||ids.has(m.id)||typeof m.name!=='string')throw Error('Invalid saved member');tokens.add(token);ids.add(m.id);}
       if(d.members.filter(([,m])=>m.role==='host').length>1)throw Error('Duplicate host');
@@ -198,6 +198,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
           const progress=voice.progress?.()||{};return json(200,{app:'Park Ave Play Box',instance,pid:process.pid,...room.serverStatus(),maintenance,generating,voiceInstalled:!!voice.available,chatterboxInstalled:room.studio.installed(),device:progress.device||null,lan,qr,managed:!!launcherToken});
         }
         if(route.endsWith('/stop')&&req.method==='POST'){
+          if(maintenance)fail('Update is already underway.',409);
           if(!launcherToken||req.headers.authorization!=='Bearer '+launcherToken)fail('Only the launcher that started this server can stop it.',403);
           if(generating||room.isPlaying()&&req.headers['x-pav-update']!=='1')fail('Finish the game and voice generation before stopping the server.',409);
           if(req.headers['x-pav-update']==='1'){
