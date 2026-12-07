@@ -1,0 +1,11 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),vm=require('node:vm');
+test('IO inline and external scripts parse',()=>{const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)){if(m[1].trim())new vm.Script(m[1]);}for(const file of ['setup-preview.js','console-preview.js'])new vm.Script(fs.readFileSync(path.join(__dirname,file),'utf8'),{filename:file});});
+test('IO mobile opens join screen and navigates console pages',async t=>{
+ const {chromium}=require('playwright');
+ const server=http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://localhost').pathname);const file=path.join(__dirname,p==='/'?'index.html':p.slice(1));if(!file.startsWith(__dirname+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return;}const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2'};res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});res.end(fs.readFileSync(file));});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});t.after(async()=>{await browser.close();server.closeAllConnections();server.close();});
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:'+server.address().port);
+ await page.locator('#joinName').waitFor();await page.locator('.rolecard[onclick="selectRole(\'host\')"]').click();await page.locator('#joinName').fill('IO tester');await page.locator('.joinbtn').click();await page.locator('.pav-phone-shell').waitFor();
+ await page.getByRole('button',{name:'🏆 Glory',exact:true}).click();await page.locator('.pav-console-page').getByText('No family records yet.',{exact:false}).waitFor();await page.getByRole('button',{name:'● My Bloobie',exact:true}).click();await page.getByText('Choose your colour',{exact:true}).waitFor();await page.getByRole('button',{name:'🎮 Lobby',exact:true}).click();assert.deepEqual(errors,[]);
+});
