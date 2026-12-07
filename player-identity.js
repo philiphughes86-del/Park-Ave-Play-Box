@@ -1,0 +1,34 @@
+'use strict';
+const fs=require('node:fs'),{randomBytes}=require('node:crypto');
+const {eligible,nameKey}=require('./glory');
+const id=()=>randomBytes(16).toString('hex'),secret=()=>randomBytes(24).toString('hex');
+function fail(message,status=409){throw Object.assign(Error(message),{status});}
+function createIdentity(file,history=[]){
+ const byId=new Map(),legacy=new Map();
+ if(file&&fs.existsSync(file)){
+   const data=JSON.parse(fs.readFileSync(file,'utf8'));
+   if(data.schema!==1||!Array.isArray(data.players)||!Array.isArray(data.legacy))throw Error('Invalid player identity store; restore the local backup.');
+   for(const p of data.players){if(!/^[a-f0-9]{32}$/.test(p.id)||typeof p.name!=='string'||p.key!==null&&!/^[a-f0-9]{48}$/.test(p.key)||byId.has(p.id))throw Error('Invalid player profile');byId.set(p.id,p);}
+   for(const [n,p] of data.legacy)if(byId.has(p))legacy.set(n,p);
+ }
+ function save(){if(!file)return;fs.writeFileSync(file+'.tmp',JSON.stringify({schema:1,players:[...byId.values()],legacy:[...legacy]},null,2),{mode:0o600});fs.renameSync(file+'.tmp',file);}
+ const named=name=>[...byId.values()].find(p=>nameKey(p.name)===nameKey(name));
+ function create(name,key=null){const p={id:id(),name,key};byId.set(p.id,p);return p;}
+ let changed=false;
+ // Import older qualifying records once by their historical name. The legacy alias
+ // never changes on rename; subsequent matches carry the durable profile ID.
+ for(const r of history.filter(eligible))for(const p of r.players||[]){if(p.bot||!nameKey(p.name)||p.profileId)continue;const n=nameKey(p.name);let existing=legacy.get(n);if(!existing){const x=named(p.name)||create(p.name);existing=x.id;legacy.set(n,existing);changed=true;}p.profileId=existing;}
+ // A history backup may outlive a directory backup; preserve IDs even if a recovery key is lost.
+ for(const r of history.filter(eligible))for(const p of r.players||[]){if(!p.bot&&/^[a-f0-9]{32}$/.test(p.profileId||'')&&!byId.has(p.profileId)){byId.set(p.profileId,{id:p.profileId,name:p.name,key:null});changed=true;}}
+ if(changed)save();
+ function resolve(name,key){
+   if(key){if(typeof key!=='string'||!/^[a-f0-9]{48}$/.test(key))fail('Invalid player recovery key.',400);const p=[...byId.values()].find(x=>x.key===key);if(!p)fail('Player recovery key not recognised. Check the key or join as a different player.',403);return p;}
+   let p=named(name);if(p?.key)fail('That player already has a profile. Use their recovery key or choose another name.');
+   if(!p)p=create(name);return p;
+ }
+ function claim(p){if(!p.key){p.key=secret();save();}return p;}
+ function restoreMember(m){if(m.role==='tv')return;let p=byId.get(m.profileId)||named(m.name);if(!p)p=create(m.name);claim(p);m.profileId=p.id;m.name=p.name;}
+ function rename(id,name){const p=byId.get(id);if(!p)fail('Player profile unavailable.',404);const other=named(name);if(other&&other.id!==p.id)fail('That name belongs to another player.');const old=p.name;p.name=name;try{save();}catch(e){p.name=old;throw e;}return p;}
+ return {get:id=>byId.get(id),resolve,claim,restoreMember,rename,display:id=>byId.get(id)?.name};
+}
+module.exports={createIdentity};

@@ -23,6 +23,8 @@
   function joinQRCard(){const opt=joinAddresses[joinAddressIndex];return '<aside class="lan-join-card"><strong>JOIN THE PARTY</strong>'+(opt?'<img alt="Scan to join Park Ave Play Box" src="'+esc(opt.image)+'"><span>Scan with your phone camera</span><small>'+esc(opt.url)+'</small>'+(joinAddresses.length>1?'<button class="chip" onclick="lanNextAddress()">Other network '+(joinAddressIndex+1)+' / '+joinAddresses.length+'</button>':''):'<span>No local network address found. Connect the PC to your home network and reload.</span>')+'</aside>'}
   window.lanNextAddress=()=>{if(joinAddresses.length>1){joinAddressIndex=(joinAddressIndex+1)%joinAddresses.length;renderPartyLobby()}};
   const devScreen=new URLSearchParams(location.search).get('devTV')==='1',entry=devScreen?'tv':window.pavEntry||'legacy';const storageKey=devScreen?'pav-lan-dev-tv-session':entry==='tv'?'pav-lan-tv-session':'pav-lan-session';
+  let playerProfileKey='';try{playerProfileKey=localStorage.getItem('pav-player-profile-key')||'';}catch{}
+  function savePlayerKey(key){playerProfileKey=key||'';try{if(key)localStorage.setItem('pav-player-profile-key',key);else localStorage.removeItem('pav-player-profile-key');}catch{}}
   let phonePage='lobby',gloryFilter='all',glorySort='cash',gloryTab='rankings',newsScope='',newsSignature='',newsIndex=0,newsOrder=[],newsAt=0;
   let token='', state=null, busy=false, offline=false, lastSeen=0, generation=0, reactionTimer=null, clockOffset=0, heardMatch='',heardCue=0, lastMatchId='';
   try{token=sessionStorage.getItem(storageKey)||'';}catch{}
@@ -154,7 +156,7 @@
     if(next.match&&lobbyAudioKey){lobbyAudioKey='';cancelLobbyAudio();}
     if(setupEditing&&(!next.setup||role!=='host'||next.selectedGame!==setupDraftGame)){setupEditing=false;unmountPhoneSettings();rawCloseModal();}
     if(priorRole&&priorRole!==role){closeModal();notify(role==='host'?'You are now the party host.':'Party host transferred.');}
-    profile={name:next.self.name,avatar:next.self.avatar};if(role!=='tv')save('profile',profile);
+    profile={name:next.self.name,avatar:next.self.avatar};if(role!=='tv'){save('profile',profile);if(next.self.profileKey&&next.self.profileKey!==playerProfileKey)savePlayerKey(next.self.profileKey);}
     if(role==='tv')tvName=next.self.name;
     selectedGame=catalog.findIndex(g=>g[0]===next.selectedGame);
     bots=next.bots;hostPlays=next.hostPlays;lobbyActor=selfIndex();
@@ -216,12 +218,15 @@
     const grid=$('main').querySelector('.rolegrid');if(grid)grid.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';
     const note=$('main').querySelector('.notice');if(note)note.textContent=entry==='tv'?'Shared TV display · players join by scanning the QR code.':entry==='player'?'Choose your name and available Bloobie colour. The first player becomes party host.':'Choose Player or TV display. The first player automatically becomes party host.';
     if(entry!=='legacy'){grid?.remove();$('main').querySelector('.joinpanel h2').textContent=entry==='tv'?'Connect TV':'Join as a player';$('main').querySelector('.joinhero p').textContent=entry==='tv'?'Your shared game display.':'Your phone is your personal controller.';}
+    if(role!=='tv'){
+      const join=$('main').querySelector('.joinbtn'),details=document.createElement('details');details.className='panel';details.innerHTML='<summary>'+(playerProfileKey?'Returning player · saved profile':'Returning player · recovery key')+'</summary><p class="small muted">A recovery key keeps your records when moving to another device. Leave blank for a new player.</p><input id="joinProfileKey" class="field" autocomplete="off" type="password" maxlength="48" placeholder="Recovery key"><button class="chip" type="button" onclick="forgetPlayerProfile()">Join as a different player</button>';if(join)join.before(details);}
     setStatus();
   };
+  window.forgetPlayerProfile=()=>{savePlayerKey('');const field=$('joinProfileKey');if(field)field.value='';notify('Saved player profile cleared on this device.');};
   joinParty=async function(){
     if(busy)return;captureJoin();const name=String(joinDraft.name||'').trim().slice(0,24);if(!name){notify('Enter a display name first.');return;}
     busy=true;generation++;unlockAudio();
-    try{const result=await request('join',{role:entry==='tv'?'tv':entry==='player'?'player':role==='tv'?'tv':'player',name,avatar:joinDraft.avatar},'');token=result.token;stash();unlockAudio();apply(result.state);if(role!=='tv')save('profile',profile);window.scrollTo(0,0);}
+    try{const result=await request('join',{role:entry==='tv'?'tv':entry==='player'?'player':role==='tv'?'tv':'player',name,avatar:joinDraft.avatar,...(role!=='tv'?{profileKey:$('joinProfileKey')?.value.trim()||playerProfileKey||undefined}:{})},'');token=result.token;stash();unlockAudio();apply(result.state);if(role!=='tv')save('profile',profile);window.scrollTo(0,0);}
     catch(e){notify(e.message);try{availableTaken=(await request('avatar-colours',undefined,'')).taken||[];paintJoinColours();}catch{}}finally{busy=false;}
   };
   changeDevice=()=>send('leave');
@@ -504,6 +509,9 @@
   window.gloryMetric=id=>{glorySort=id;renderPartyLobby();};
   window.glorySection=id=>{gloryTab=id;renderPartyLobby();};
   window.lanReady=()=>send('ready',!state.ready?.includes(state.self.id));
+  window.editPlayerName=()=>modal('<h2>Change display name</h2><p class="muted">All your Glory records and champion titles stay with your player ID.</p><input id="editPlayerName" class="field" maxlength="24" value="'+esc(state.self.name)+'"><div class="actions"><button class="btn" onclick="savePlayerName()">Save name</button><button class="btn secondary" onclick="closeModal()">Cancel</button></div>');
+  window.savePlayerName=async()=>{const name=$('editPlayerName')?.value.trim();if(name&&await send('renamePlayer',name))closeModal();};
+  window.showPlayerRecovery=()=>{if(!state?.self?.profileKey)return;modal('<h2>Your player recovery key</h2><p class="small muted">Keep this private. Use it on another device to recover your player profile. Anyone with this key can use your profile.</p><input class="field" readonly value="'+esc(state.self.profileKey)+'" onclick="this.select()"><button class="btn secondary" onclick="closeModal()">Close</button>');};
   function newsFor(id){return (id==='neutral'?state?.familyGlory?.all:state?.familyGlory?.games?.[id])?.news||['The first family record is waiting to be set.'];}
   function syncNews(){
     if(role!=='tv'||tab!=='lobby'||state?.setup)return;
@@ -571,8 +579,8 @@
       const own=state.roster[selfIndex()]||profile;
       const logo=brand.logo?'<img class="pav-brand-image" src="/Logo/PAPB.png" alt="Park Ave Play Box">':'';
       let content=stage+controls;
-      if(phonePage==='glory')content=gloryView(state.familyGlory,gloryFilter,glorySort,gloryTab,own.name);
-      if(phonePage==='bloobie')content=bloobieScene(own,new Set(state.roster.filter(p=>p.id!==state.self.id).map(p=>p.avatar)));
+      if(phonePage==='glory')content=gloryView(state.familyGlory,gloryFilter,glorySort,gloryTab,own.name,state.self.profileId);
+      if(phonePage==='bloobie')content=bloobieScene(own,new Set(state.roster.filter(p=>p.id!==state.self.id).map(p=>p.avatar))).replace('</section>','<button class="btn secondary" onclick="editPlayerName()">Change display name</button><button class="chip" onclick="showPlayerRecovery()">Player recovery key</button></section>');
       if(phonePage==='party')content='<section class="pav-console-page"><h1>Party management</h1>'+roster+(host?'<button class="btn" onclick="lanTransferHost()">Change host</button><div class="panel partytools"><div class="row"><span>Simulated players</span><div class="actions"><button class="chip" onclick="setBotCount(-1)" '+(bots===0?'disabled':'')+'>−</button><button class="chip" onclick="setBotCount(1)" '+(bots>=7||state.roster.filter(p=>p.contestant).length>=8?'disabled':'')+'>+</button></div></div><label class="label"><input type="checkbox" '+(hostPlays?'checked':'')+' onchange="toggleHostPlays()"> Party host also plays</label></div><button class="chip" onclick="lanDevTV()">Dual View · TV + phone</button>':'')+vibrationButton()+'<button class="btn secondary" onclick="changeDevice()">Leave party</button></section>';
       // Keep the legacy testing disclosure on the host lobby until developer tools are split out.
       lobbyHTML='<div class="pav-phone-shell lobbyfoot">'+phoneConsoleTop(host,logo)+(offline?'<div class="notice">Connection lost. Reconnecting automatically…</div>':'')+content+phoneConsoleNav(phonePage)+'</div>';
@@ -590,6 +598,6 @@
   const originalRender=render;
   render=function(){originalRender();$('nav').innerHTML='';$('previewbar').innerHTML='';setStatus();};
   // Do not use browser-local crown history in a live lobby until shared stats are implemented.
-  lobbyCrown=p=>{if(p.bot)return '';const c=state?.familyGlory?.games?.[state.selectedGame]?.champions?.find(x=>x.key===p.name.trim().toLowerCase());return c?'<div class="champion-crown" role="img" aria-label="Reigning champion, '+c.streak+' wins">👑'+(c.streak>1?'<span class="pav-streak">×'+c.streak+'</span>':'')+'</div>':'';};
+  lobbyCrown=p=>{if(p.bot)return '';const c=state?.familyGlory?.games?.[state.selectedGame]?.champions?.find(x=>x.key===(p.profileId||p.name.trim().toLowerCase()));return c?'<div class="champion-crown" role="img" aria-label="Reigning champion, '+c.streak+' wins">👑'+(c.streak>1?'<span class="pav-streak">×'+c.streak+'</span>':'')+'</div>':'';};
   render();if(new URLSearchParams(location.search).get('devTV')==='1'&&!token){role='tv';joinDraft={name:'Developer TV',avatar:'colour:purple'};renderJoin();const field=$('joinName');if(field)field.value='Developer TV';joinParty();}poll();
 })();

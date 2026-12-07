@@ -5,9 +5,10 @@ const eligible=r=>Object.hasOwn(gameNames,r.gameId)&&r.gloryEligible!==false&&(r
 const won=(r,p)=>r.gameId==='fortunes'?r.winner!==-1&&r.winner===p.team:Array.isArray(r.winnerIds)&&r.winnerIds.includes(p.id);
 const cash=p=>Number.isFinite(p.stats?.winningsPence)?Math.round(p.stats.winningsPence):0;
 const money=n=>(n/100).toLocaleString('en-GB',{style:'currency',currency:'GBP',maximumFractionDigits:n%100===0?0:2});
-function aggregate(records){
+const playerKey=p=>p.profileId||nameKey(p.name);
+function aggregate(records,display){
  const by=new Map(),colours=new Map();
- for(const r of records)for(const p of r.players||[]){if(p.bot||!nameKey(p.name))continue;const key=nameKey(p.name),row=by.get(key)||{key,name:p.name,avatar:p.avatar,played:0,wins:0,cash:0,prizes:0,correct:0};row.name=p.name;row.avatar=p.avatar;row.played++;row.wins+=Number(won(r,p));row.cash+=cash(p);row.prizes+=(p.stats?.prizes||[]).reduce((n,x)=>n+(Number(x.valuePence)||0),0);row.correct+=Number(p.stats?.correct)||0;by.set(key,row);
+ for(const r of records)for(const p of r.players||[]){if(p.bot||!nameKey(p.name))continue;const key=playerKey(p),row=by.get(key)||{key,name:display(key)||p.name,avatar:p.avatar,played:0,wins:0,cash:0,prizes:0,correct:0};row.name=display(key)||p.name;row.avatar=p.avatar;row.played++;row.wins+=Number(won(r,p));row.cash+=cash(p);row.prizes+=(p.stats?.prizes||[]).reduce((n,x)=>n+(Number(x.valuePence)||0),0);row.correct+=Number(p.stats?.correct)||0;by.set(key,row);
  if(typeof p.avatar==='string'&&/^colour:[a-z]+$/.test(p.avatar)){const c=colours.get(p.avatar)||{avatar:p.avatar,played:0,wins:0,cash:0};c.played++;c.wins+=Number(won(r,p));c.cash+=cash(p);colours.set(p.avatar,c);}
  }
  return {played:records.length,players:[...by.values()].sort((a,b)=>b.cash-a.cash||b.wins-a.wins||a.name.localeCompare(b.name)),colours:[...colours.values()]};
@@ -22,10 +23,10 @@ function headlines(s,champions=[]){
  for(const c of champions)out.push(c.name+' '+(c.streak>1?'has won '+c.streak+' consecutive games!':'is a reigning champion!'));
  return [...new Set(out)];
 }
-function buildGlory(results){
- const records=results.filter(eligible),all=aggregate(records),games={};
- for(const id of Object.keys(gameNames)){const rows=records.filter(r=>r.gameId===id),s=aggregate(rows),last=rows.at(-1),champions=[];
- if(last)for(const p of last.players||[]){if(!won(last,p)||p.bot)continue;const key=nameKey(p.name);let streak=0;for(let i=rows.length-1;i>=0;i--){const match=rows[i],player=(match.players||[]).find(x=>nameKey(x.name)===key);if(!player||!won(match,player))break;streak++;}champions.push({key,name:p.name,avatar:p.avatar,streak});}
+function buildGlory(results,display=()=>undefined){
+ const records=results.filter(eligible),all=aggregate(records,display),games={};
+ for(const id of Object.keys(gameNames)){const rows=records.filter(r=>r.gameId===id),s=aggregate(rows,display),last=rows.at(-1),champions=[];
+ if(last)for(const p of last.players||[]){if(!won(last,p)||p.bot)continue;const key=playerKey(p);let streak=0;for(let i=rows.length-1;i>=0;i--){const match=rows[i],player=(match.players||[]).find(x=>playerKey(x)===key);if(!player||!won(match,player))break;streak++;}champions.push({key,name:display(key)||p.name,avatar:p.avatar,streak});}
  games[id]={...s,champions,news:headlines(s,champions)};
  }
  return {all:{...all,news:headlines(all)},games};

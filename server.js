@@ -11,6 +11,7 @@ const {createSheepLan,demo:sheepDemo}=require('./sheep-lan');
 const {loadSurveyPacks,createSurveyDeck}=require('./survey-content');
 const {joinOptions,qrMatrix}=require('./lan-qr');
 const {buildGlory}=require('./glory');
+const {createIdentity}=require('./player-identity');
 const {createCardsEngine,summarizeCards,cardsVoiceContent}=require('./cards-engine');
 const cardsDialogue=require('./dialogue/stupidity');
 const {voices,defaultVoices}=require('./voice-engine');
@@ -26,14 +27,15 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   const members = new Map();
   let revision=0, selectedGame=null, hostPlays=true, bots=0, guidePage=null, setup=null, guideEpoch=0, matchHadBots=null;
   const ready=new Set();let gloryCache=null,gloryCount=-1;
-  const familyGlory=()=>{if(gloryCount!==results.length){gloryCache=buildGlory(results);gloryCount=results.length;}return gloryCache;};
+  const familyGlory=()=>{if(gloryCount!==results.length){gloryCache=buildGlory(results,identities.display);gloryCount=results.length;}return gloryCache;};
   const lobbyDialogue=require('./dialogue/lobby');
   const primaryLobbyAudio=m=>{const tv=[...members.values()].find(x=>x.role==='tv'&&x.online);return tv?tv.id===m.id:m.role==='host';};
   const votes={}, reactions={};
   const touch=()=>revision++;
   let results=[];
   if(historyFile)try{results=JSON.parse(fs.readFileSync(historyFile,'utf8'));if(!Array.isArray(results))results=[];}catch(e){if(e.code!=='ENOENT')console.error('History load failed',e.message);}
-  let voiceBank=null;const options={fast,onChange:touch,prepareVoice:(text,slot,priority)=>voiceBank?.prepare('fortunes',text,slot,priority),prepareMatchVoice:lines=>voiceBank?.prepareMatch('fortunes',lines),chooseVoice:(text,opts)=>voiceBank?.choose('fortunes',text,opts),voiceAssignment:()=>studio.assignment('fortunes'),onResult:r=>{if(r.matchId&&results.some(x=>x.gameId===r.gameId&&x.matchId===r.matchId))return;r.gloryEligible=matchHadBots===false;results.push(r);if(historyFile)try{fs.writeFileSync(historyFile+'.tmp',JSON.stringify(results,null,2));fs.renameSync(historyFile+'.tmp',historyFile);}catch(e){console.error('History save failed',e.message);}touch();}};
+  const identities=createIdentity(historyFile?historyFile+'.profiles.json':null,results);
+  let voiceBank=null;const options={fast,onChange:touch,prepareVoice:(text,slot,priority)=>voiceBank?.prepare('fortunes',text,slot,priority),prepareMatchVoice:lines=>voiceBank?.prepareMatch('fortunes',lines),chooseVoice:(text,opts)=>voiceBank?.choose('fortunes',text,opts),voiceAssignment:()=>studio.assignment('fortunes'),onResult:r=>{if(r.matchId&&results.some(x=>x.gameId===r.gameId&&x.matchId===r.matchId))return;r.gloryEligible=matchHadBots===false;for(const p of r.players||[]){const member=[...members.values()].find(m=>m.id===p.id);if(member?.profileId)p.profileId=member.profileId;}results.push(r);if(historyFile)try{fs.writeFileSync(historyFile+'.tmp',JSON.stringify(results,null,2));fs.renameSync(historyFile+'.tmp',historyFile);}catch(e){console.error('History save failed',e.message);}touch();}};
   const survey=createEngine({...options,prepareNames:lines=>voiceBank?.prepareMatch('fortunes',lines),nameProgress:()=>{const p=voiceBank?.preparation();return p?.game==='fortunes'?p:null;},cancelNames:()=>voiceBank?.cancelPreparation('fortunes')}), cards=createCardsEngine({...options,script:cardsDialogue,prepareNames:names=>voiceBank?.prepareMatch('stupidity',names),nameProgress:()=>{const p=voiceBank?.preparation();return p?.game==='stupidity'?p:null;},cancelNames:()=>voiceBank?.cancelPreparation('stupidity'),choosePrepared:texts=>voiceBank?.chooseSequence('stupidity',texts),presenterName:()=>{const a=studio.assignment('stupidity');return studio.catalog().find(p=>p.id===a.primary)?.name||'Malcolm';}}), surveyDeck=createSurveyDeck(privatePacks,packUsageFile);let surveyMode=results.findLast(r=>r.gameId==='fortunes')?.contentMode||'demo',cardsMode=results.findLast(r=>r.gameId==='stupidity')?.recordMode||'family';
   const cardRecordMode=r=>r.recordMode==='family'?'family':'test';
   const activeCardsMode=()=>bots>0?'test':cardsMode;
@@ -60,7 +62,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
       const ids=new Set(),tokens=new Set();
       for(const [token,m] of d.members){if(!/^[a-f0-9]{48}$/.test(token)||tokens.has(token)||!m||!['host','player','tv'].includes(m.role)||! /^[a-f0-9]{20}$/.test(m.id)||ids.has(m.id)||typeof m.name!=='string')throw Error('Invalid saved member');tokens.add(token);ids.add(m.id);}
       if(d.members.filter(([,m])=>m.role==='host').length>1)throw Error('Duplicate host');
-      for(const [token,m] of d.members)members.set(token,{...m,lastSeen:now(),online:false});
+      for(const [token,m] of d.members){identities.restoreMember(m);members.set(token,{...m,lastSeen:now(),online:false});}
       selectedGame=games.includes(d.selectedGame)?d.selectedGame:null;hostPlays=d.hostPlays!==false;bots=Math.max(0,Math.min(7,Number(d.bots)||0));guidePage=Number.isInteger(d.guidePage)?d.guidePage:null;matchHadBots=typeof d.matchHadBots==='boolean'?d.matchHadBots:null;
       for(const [id,v] of Object.entries(d.votes||{}))if(games.includes(id))votes[id]=v;
       surveyMode=d.surveyMode||surveyMode;cardsMode=d.cardsMode||cardsMode;revision=d.revision+1;handover=d.created;restoreNotice='Update complete. Welcome back!';
@@ -104,7 +106,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   function roster(){
     const all=[...members.values()].filter(m=>m.role!=='tv');
     all.sort((a,b)=>Number(b.role==='host')-Number(a.role==='host'));
-    return all.map(m=>({id:m.id,name:m.name,avatar:m.avatar,partyHost:m.role==='host',contestant:m.role!=='host'||hostPlays,bot:false,online:m.online}))
+    return all.map(m=>({id:m.id,profileId:m.profileId||null,name:m.name,avatar:m.avatar,partyHost:m.role==='host',contestant:m.role!=='host'||hostPlays,bot:false,online:m.online}))
       .concat(Array.from({length:bots},(_,i)=>({id:'bot-'+i,name:'Bot '+(i+1),avatar:avatarColours.palette.filter(id=>!all.some(m=>avatarColours.colourId(m.avatar)===id))[i],partyHost:false,contestant:true,bot:true,online:true})));
   }
   function glory(mode='demo'){
@@ -120,23 +122,24 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   function surveyStats(){const rows=results.filter(r=>r.gameId==='fortunes'&&(r.contentMode||'demo')===surveyMode),by=new Map();for(const r of rows)for(const p of r.players||[]){let key=p.name.trim().toLowerCase(),x=by.get(key)||{name:p.name,wins:0,cash:0,correct:0};x.wins+=Number(r.winner===p.team);x.cash+=p.stats?.winningsPence||0;x.correct+=p.stats?.correct||0;by.set(key,x)}let players=[...by.values()].sort((a,b)=>b.wins-a.wins||b.cash-a.cash);return {played:rows.length,players,correct:players.reduce((n,p)=>n+p.correct,0),cash:players.reduce((n,p)=>n+p.cash,0),mode:surveyMode}}
   function snapshot(m){
     adventure.tick();sheep.tick();diceBluff.tick();const p=roster();
-    return {handover,restoreNotice,voiceChoices:studio.choices(),voices:studio.catalog(),revision,selectedGame,hostPlays,bots,guidePage,setup:setup?structuredClone(setup):null,guideEpoch,lobbyAudio:primaryLobbyAudio(m),ready:[...ready],familyGlory:familyGlory(),roster:p,screenCount:[...members.values()].filter(x=>x.role==='tv'&&x.online).length,hostOnline:[...members.values()].some(x=>x.role==='host'&&x.online),votes:structuredClone(votes),reactions:Object.fromEntries(Object.entries(reactions).filter(([,v])=>now()-v.at<1800)),serverTime:now(),match:engine.view(m,[...members.values()].some(x=>x.role==='tv'&&x.online)),results:results.slice(-100),glory:glory(),productionGlory:glory('full'),cardsStats:summarizeCards(cardRecords(activeCardsMode())),cardsFamilyStats:summarizeCards(cardRecords('family')),cardsTestStats:summarizeCards(cardRecords('test')),cardsRecordMode:activeCardsMode(),sheepStats:{played:results.filter(r=>r.gameId==='sheep').length,sheep:results.findLast(r=>r.gameId==='sheep')?.sheep||null,top:results.filter(r=>r.gameId==='sheep').flatMap(r=>r.players||[]).sort((a,b)=>(b.stats?.winningsPence||0)-(a.stats?.winningsPence||0))[0]?.name||null},surveyStats:surveyStats(),surveyPacks:surveyDeck.summary(),champions:Object.fromEntries(games.map(id=>[id,results.findLast(r=>r.gameId===id&&(id!=='fortunes'||(r.contentMode||'demo')===surveyMode&&r.winner!==-1)&&(id!=='stupidity'||cardRecordMode(r)===activeCardsMode()))?.winningPlayers||[]])),self:{id:m.id,role:m.role,name:m.name,avatar:m.avatar}};
+    return {handover,restoreNotice,voiceChoices:studio.choices(),voices:studio.catalog(),revision,selectedGame,hostPlays,bots,guidePage,setup:setup?structuredClone(setup):null,guideEpoch,lobbyAudio:primaryLobbyAudio(m),ready:[...ready],familyGlory:familyGlory(),roster:p,screenCount:[...members.values()].filter(x=>x.role==='tv'&&x.online).length,hostOnline:[...members.values()].some(x=>x.role==='host'&&x.online),votes:structuredClone(votes),reactions:Object.fromEntries(Object.entries(reactions).filter(([,v])=>now()-v.at<1800)),serverTime:now(),match:engine.view(m,[...members.values()].some(x=>x.role==='tv'&&x.online)),results:results.slice(-100),glory:glory(),productionGlory:glory('full'),cardsStats:summarizeCards(cardRecords(activeCardsMode())),cardsFamilyStats:summarizeCards(cardRecords('family')),cardsTestStats:summarizeCards(cardRecords('test')),cardsRecordMode:activeCardsMode(),sheepStats:{played:results.filter(r=>r.gameId==='sheep').length,sheep:results.findLast(r=>r.gameId==='sheep')?.sheep||null,top:results.filter(r=>r.gameId==='sheep').flatMap(r=>r.players||[]).sort((a,b)=>(b.stats?.winningsPence||0)-(a.stats?.winningsPence||0))[0]?.name||null},surveyStats:surveyStats(),surveyPacks:surveyDeck.summary(),champions:Object.fromEntries(games.map(id=>[id,results.findLast(r=>r.gameId===id&&(id!=='fortunes'||(r.contentMode||'demo')===surveyMode&&r.winner!==-1)&&(id!=='stupidity'||cardRecordMode(r)===activeCardsMode()))?.winningPlayers||[]])),self:{id:m.id,role:m.role,name:m.name,avatar:m.avatar,profileId:m.profileId||null,profileKey:identities.get(m.profileId)?.key||null}};
   }
   function join(data){
     sweep();
-    const requested=data.role, name=typeof data.name==='string'?data.name.trim().slice(0,24):'';
+    const requested=data.role;let name=typeof data.name==='string'?data.name.trim().slice(0,24):'';
     if(!['host','player','tv'].includes(requested)||!name)fail('Choose a valid role and name.');
     if(engine.active()&&requested!=='tv')fail('A match is in progress. Rejoin using your existing device or wait for the lobby.',409);
     if(requested==='host'&&[...members.values()].some(m=>m.role==='host'))fail('A party host already exists. Join as a player.',409);
     const role=requested==='tv'?'tv':[...members.values()].some(m=>m.role==='host')?'player':'host';
+    const identity=role==='tv'?null:identities.resolve(name,data.profileKey);
+    if(identity){name=identity.name;if([...members.values()].some(m=>m.profileId===identity.id))fail('That player is already in the party. Reconnect using the original tab, or ask the host to remove the disconnected device.',409);}
     if(role==='host')hostPlays=true;
-    if(role!=='tv'&&[...members.values()].some(m=>m.role!=='tv'&&m.name.trim().toLowerCase()===name.toLowerCase()))fail('That player name is already connected. Rejoin the existing session or choose a different name.',409);
     if(role!=='tv'&&!(role==='host'&&!hostPlays)&&roster().filter(p=>p.contestant).length>=8)fail('The lobby is full. Ask the host to remove a bot.',409);
     if(role==='tv'&&[...members.values()].filter(m=>m.role==='tv').length>=3)fail('TV limit reached.',409);
     const used=roster().map(p=>avatarColours.colourId(p.avatar));
     const colour=role==='tv'?avatarColours.colourId(data.avatar):avatarColours.allocate(data.avatar,used,true);
     if(!colour)fail('That colour is already taken. Choose another blob colour.',409);
-    const token=randomBytes(24).toString('hex'),m={id:randomBytes(10).toString('hex'),name,role,avatar:colour,online:true,lastSeen:now()};
+    const token=randomBytes(24).toString('hex'),m={id:randomBytes(10).toString('hex'),name,role,avatar:colour,online:true,lastSeen:now()};if(identity){identities.claim(identity);m.profileId=identity.id;gloryCount=-1;}
     members.set(token,m);electHost();touch();return {token,state:snapshot(m)};
   }
   function action(token,data){
@@ -191,6 +194,9 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
     }else if(type==='remove'){
       const found=[...members].find(([,x])=>x.id===value&&x.role!=='host'&&!x.online);
       if(!found)fail('Only disconnected devices can be removed.');members.delete(found[0]);for(const v of Object.values(votes))delete v[value];delete reactions[value];
+    }else if(type==='renamePlayer'){
+      if(m.role==='tv'||!m.profileId||typeof value!=='string'||!value.trim()||value.trim().length>24)fail('Enter a display name of 1–24 characters.',400);
+      m.name=identities.rename(m.profileId,value.trim()).name;gloryCount=-1;
     }else if(type==='ready'){
       if(m.role==='tv'||!setup||!roster().some(p=>p.id===m.id&&p.contestant)||typeof value!=='boolean')fail('Ready is only available to contestants during setup.',403);
       if(value)ready.add(m.id);else ready.delete(m.id);
