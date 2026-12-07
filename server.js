@@ -5,6 +5,7 @@ const path = require('node:path');
 const os = require('node:os');
 const {randomBytes} = require('node:crypto');
 const {createEngine}=require('./survey-engine');
+const {createDiceBluffLan}=require('./dice-bluff-lan');
 const {createAdventureLan}=require('./adventure-lan');
 const {createSheepLan,demo:sheepDemo}=require('./sheep-lan');
 const {loadSurveyPacks,createSurveyDeck}=require('./survey-content');
@@ -18,7 +19,7 @@ const avatarColours=require('./avatars/legacy-bridge');
 const saves=require('./game-save');
 const avatars = ['🦊','🐼','🦁','🐸','🐱','🐵','🐨','🐙','🐶','🐧','🦉','🐯','🐻','🐰','🦄','🐲','🐝','🐹','🦝','🦦','🦖','🐥','🐮','🐷'];
 const emotes = new Set(['👏','😂','❤️','🔥','🙌','😮','🎉','👍','👎','😡','jump','wave','dance','cheer','laugh','shock','bow','spin']);
-const games = ['fortunes','avalie','sheep','journey','bomb','undercover','above','bingo','traitors','lyrics','marble','bluff','ranking','draw','lost','escape','auction','press','one','chase','pointless','quiz','couples','reaction','musicbingo','stupidity'];
+const games = ['fortunes','avalie','sheep','dicebluff','journey','bomb','undercover','above','bingo','traitors','lyrics','marble','bluff','ranking','draw','lost','escape','auction','press','one','chase','pointless','quiz','couples','reaction','musicbingo','stupidity'];
 function fail(message,status=400){throw Object.assign(new Error(message),{status});}
 function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=null, packUsageFile=null, sessionFile=null, studio=createStudio()}={}){
   const members = new Map();
@@ -34,10 +35,11 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   const cardRecords=mode=>results.filter(r=>r.gameId==='stupidity'&&cardRecordMode(r)===mode);
   const adventure=createAdventureLan({...options,now});
   const sheep=createSheepLan({...options,now,prepareNames:lines=>voiceBank?.prepareMatch('sheep',lines),nameProgress:()=>{const p=voiceBank?.preparation();return p?.game==='sheep'?p:null;},cancelNames:()=>voiceBank?.cancelPreparation('sheep'),chooseVoice:(text,opts)=>voiceBank?.choose('sheep',text,opts),chooseSequence:parts=>voiceBank?.chooseSequence('sheep',parts),presenterName:()=>studio.catalog().find(p=>p.id===studio.assignment('sheep').primary)?.name||'Emma'});
-  const current=()=>sheep.active()?sheep:adventure.active()?adventure:cards.active()?cards:survey;
-  const engine={active:()=>survey.active()||cards.active()||adventure.active()||sheep.active(),view:(...a)=>current().view(...a),command:(m,c)=>current().command(m,c,[...members.values()].some(x=>x.role==='tv'&&x.online)),start:(...a)=>(selectedGame==='stupidity'?cards:survey).start(...a),stop:()=>{survey.stop();cards.stop();adventure.stop();sheep.stop();},testState:()=>current().testState()};
+  const diceBluff=createDiceBluffLan({...options,now,chooseVoice:(text,opts)=>voiceBank?.choose('dicebluff',text,opts)});
+  const current=()=>diceBluff.active()?diceBluff:sheep.active()?sheep:adventure.active()?adventure:cards.active()?cards:survey;
+  const engine={active:()=>survey.active()||cards.active()||adventure.active()||sheep.active()||diceBluff.active(),view:(...a)=>current().view(...a),command:(m,c)=>current().command(m,c,[...members.values()].some(x=>x.role==='tv'&&x.online)),start:(...a)=>(selectedGame==='stupidity'?cards:survey).start(...a),stop:()=>{survey.stop();cards.stop();adventure.stop();sheep.stop();diceBluff.stop();},testState:()=>current().testState()};
   // Private one-shot handover. Never served by the static file routes.
-  const saveEngines={fortunes:survey,stupidity:cards,sheep,avalie:adventure};
+  const saveEngines={fortunes:survey,stupidity:cards,sheep,avalie:adventure,dicebluff:diceBluff};
   let handover=null,restoreNotice=null;
   function saveHandover(){
     if(!sessionFile)fail('Session handover is not configured.',409);
@@ -104,7 +106,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
     const by=new Map();
     for(const r of results.filter(r=>(r.gameId==='stupidity'?(cardRecordMode(r)==='family'?'full':'demo'):(r.contentMode||'demo'))===mode))for(const p of r.players||[]){
       const key=p.name.trim().toLowerCase(),row=by.get(key)||{name:p.name,avatar:p.avatar,played:0,wins:0,draws:0,cash:0,prizes:0,correct:0,top:0};
-      row.played++;row.wins+=Number(['stupidity','avalie','sheep'].includes(r.gameId)?r.winnerIds?.includes(p.id):r.winner===p.team);row.draws+=Number(['stupidity','avalie','sheep'].includes(r.gameId)?!(r.winnerIds?.length):r.winner===-1);
+      row.played++;row.wins+=Number(['stupidity','avalie','sheep','dicebluff'].includes(r.gameId)?r.winnerIds?.includes(p.id):r.winner===p.team);row.draws+=Number(['stupidity','avalie','sheep','dicebluff'].includes(r.gameId)?!(r.winnerIds?.length):r.winner===-1);
       row.cash+=p.stats?.winningsPence||0;row.prizes+=(p.stats?.prizes||[]).reduce((sum,x)=>sum+(x.valuePence||0),0);row.correct+=p.stats?.correct||0;row.top+=p.stats?.top||0;
       by.set(key,row);
     }
@@ -112,7 +114,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   }
   function surveyStats(){const rows=results.filter(r=>r.gameId==='fortunes'&&(r.contentMode||'demo')===surveyMode),by=new Map();for(const r of rows)for(const p of r.players||[]){let key=p.name.trim().toLowerCase(),x=by.get(key)||{name:p.name,wins:0,cash:0,correct:0};x.wins+=Number(r.winner===p.team);x.cash+=p.stats?.winningsPence||0;x.correct+=p.stats?.correct||0;by.set(key,x)}let players=[...by.values()].sort((a,b)=>b.wins-a.wins||b.cash-a.cash);return {played:rows.length,players,correct:players.reduce((n,p)=>n+p.correct,0),cash:players.reduce((n,p)=>n+p.cash,0),mode:surveyMode}}
   function snapshot(m){
-    adventure.tick();sheep.tick();const p=roster();
+    adventure.tick();sheep.tick();diceBluff.tick();const p=roster();
     return {handover,restoreNotice,voiceChoices:studio.choices(),voices:studio.catalog(),revision,selectedGame,hostPlays,bots,guidePage,roster:p,screenCount:[...members.values()].filter(x=>x.role==='tv'&&x.online).length,hostOnline:[...members.values()].some(x=>x.role==='host'&&x.online),votes:structuredClone(votes),reactions:Object.fromEntries(Object.entries(reactions).filter(([,v])=>now()-v.at<1800)),serverTime:now(),match:engine.view(m,[...members.values()].some(x=>x.role==='tv'&&x.online)),results:results.slice(-100),glory:glory(),productionGlory:glory('full'),cardsStats:summarizeCards(cardRecords(activeCardsMode())),cardsFamilyStats:summarizeCards(cardRecords('family')),cardsTestStats:summarizeCards(cardRecords('test')),cardsRecordMode:activeCardsMode(),sheepStats:{played:results.filter(r=>r.gameId==='sheep').length,sheep:results.findLast(r=>r.gameId==='sheep')?.sheep||null,top:results.filter(r=>r.gameId==='sheep').flatMap(r=>r.players||[]).sort((a,b)=>(b.stats?.winningsPence||0)-(a.stats?.winningsPence||0))[0]?.name||null},surveyStats:surveyStats(),surveyPacks:surveyDeck.summary(),champions:Object.fromEntries(games.map(id=>[id,results.findLast(r=>r.gameId===id&&(id!=='fortunes'||(r.contentMode||'demo')===surveyMode&&r.winner!==-1)&&(id!=='stupidity'||cardRecordMode(r)===activeCardsMode()))?.winningPlayers||[]])),self:{id:m.id,role:m.role,name:m.name,avatar:m.avatar}};
   }
   function join(data){
@@ -136,9 +138,9 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
     if(type==='matchStart'){
       if(voiceBank?.batchActive())fail('Finish or stop the Voice Builder batch before starting a game.',409);
       if(m.role!=='host')fail('Only the party host can start.',403);
-      if(!['fortunes','stupidity','avalie','sheep'].includes(selectedGame))fail('Choose a playable game first.');
+      if(!['fortunes','stupidity','avalie','sheep','dicebluff'].includes(selectedGame))fail('Choose a playable game first.');
       if(engine.active())fail('A match is already running.',409);
-      if(selectedGame==='sheep'){sheep.start(roster(),value&&typeof value==='object'?value:{});}else if(selectedGame==='avalie'){const champion=results.findLast(r=>r.gameId==='avalie')?.winningPlayers?.[0]||null;adventure.start(roster(),value&&typeof value==='object'?value:{},champion);if(studio.published('avalie')){const players=roster().filter(p=>p.contestant&&p.online);voiceBank?.prepareMatch('avalie',[...players.map(p=>p.name+' just spun a six!'),...players.map(p=>p.name+' just spun a one!')]);}}else if(selectedGame==='fortunes'){const config=value&&typeof value==='object'?value:{},count=(config.length==='quick'?3:config.length==='extended'?7:5)+(config.duel===true?1:0);const draw=surveyDeck.prepare(config.pack||'demo',count,config.finale!==false);survey.start(roster(),config,draw);surveyMode=draw?'full':'demo';if(draw)try{draw.commit()}catch(e){console.error('Private content usage save failed',e.message);}}else {const config=value&&typeof value==='object'?value:{},mode=bots===0&&config.recordMode==='family'?'family':'test';engine.start(roster(),{...config,recordMode:mode});cardsMode=mode;}guidePage=null;touch();return snapshot(m);
+      if(selectedGame==='dicebluff'){diceBluff.start(roster(),value&&typeof value==='object'?value:{});}else if(selectedGame==='sheep'){sheep.start(roster(),value&&typeof value==='object'?value:{});}else if(selectedGame==='avalie'){const champion=results.findLast(r=>r.gameId==='avalie')?.winningPlayers?.[0]||null;adventure.start(roster(),value&&typeof value==='object'?value:{},champion);if(studio.published('avalie')){const players=roster().filter(p=>p.contestant&&p.online);voiceBank?.prepareMatch('avalie',[...players.map(p=>p.name+' just spun a six!'),...players.map(p=>p.name+' just spun a one!')]);}}else if(selectedGame==='fortunes'){const config=value&&typeof value==='object'?value:{},count=(config.length==='quick'?3:config.length==='extended'?7:5)+(config.duel===true?1:0);const draw=surveyDeck.prepare(config.pack||'demo',count,config.finale!==false);survey.start(roster(),config,draw);surveyMode=draw?'full':'demo';if(draw)try{draw.commit()}catch(e){console.error('Private content usage save failed',e.message);}}else {const config=value&&typeof value==='object'?value:{},mode=bots===0&&config.recordMode==='family'?'family':'test';engine.start(roster(),{...config,recordMode:mode});cardsMode=mode;}guidePage=null;touch();return snapshot(m);
     }
     if(type==='matchCommand'){if(['lock','retract'].includes(value?.type)&&value.revision!==revision)fail('The suggestion list changed. Please choose again.',409);engine.command(m,value||{});if(adventure.active()&&value?.type==='adventureReact'){const old=reactions[m.id];if(!old||now()-old.at>=800)reactions[m.id]={kind:value.kind,at:now()};}touch();return snapshot(m);}
     if(type==='leave'&&m.role==='tv'){members.delete(token);touch();return {left:true};}
@@ -329,6 +331,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         html=html.replace('<script src="cards-engine.js"></script><script src="cards-browser.js"></script>','').replace(/<script src="sheep-(?:engine|questions|browser)\.js"><\/script>/g,'').replace('</body>','<script>window.lanJoinOptions='+JSON.stringify(joinOptions(req.socket.localPort,req.socket.localAddress,os.networkInterfaces()))+';window.lanVoiceAvailable='+JSON.stringify(voice.available)+';</script><script src="/lan-client.js"></script></body>');
         res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(html);
       }
+      if(route==='/dice-bluff-table.webp'){const file=path.join(__dirname,'dice-bluff-table.webp');if(!fs.existsSync(file))return json(404,{error:'Table artwork not installed.'});res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(file));}
       if(route==='/sheep-shared.js'){res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(__dirname,'sheep-shared.js')));}
       if(['/avatars/cosmetics.js','/avatars/blob-renderer.js','/avatars/legacy-bridge.js','/avatars/blob.css'].includes(route)){
         res.writeHead(200,{'Content-Type':route.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(path.join(__dirname,'avatars',path.basename(route))));
