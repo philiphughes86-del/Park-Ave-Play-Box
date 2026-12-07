@@ -38,6 +38,11 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   const qr=tv.locator('.lan-join-card img');if(await qr.count()){await qr.evaluate(img=>img.decode());assert.ok(await qr.evaluate(img=>img.complete&&img.naturalWidth>0));assert.match(await tv.locator('.lan-join-card small').textContent(),/^http:\/\/\d+\.\d+\.\d+\.\d+:\d+$/);}
   async function fitTV(){for(const [width,height] of [[1280,650],[1280,720],[1920,1080],[2560,1440],[3840,2160]]){await tv.setViewportSize({width,height});await tv.waitForTimeout(250);const dims=await tv.evaluate(()=>{let stage=document.querySelector('#main>.show,#main>.party-stage'),r=stage.getBoundingClientRect();return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,left:r.left,right:r.right,top:r.top,bottom:r.bottom,scale:stage.dataset.fitScale}});assert.ok(dims.scale&&dims.scrollWidth<=width+1&&dims.scrollHeight<=height+1&&dims.left>=-1&&dims.top>=-1&&dims.right<=width+1&&dims.bottom<=height+1,JSON.stringify(dims));}await tv.setViewportSize({width:2560,height:1440});}
   await fitTV();
+  await tv.setViewportSize({width:1920,height:1080});
+  await tv.waitForFunction(()=>document.querySelector('#main>.party-stage')?.dataset.fitScale==='1.200');
+  const canvas=await tv.locator('#main>.party-stage').evaluate(el=>({w:el.offsetWidth,h:el.offsetHeight,border:getComputedStyle(el).borderTopWidth,radius:getComputedStyle(el).borderRadius,shared:document.body.dataset.pavTvCanvas}));
+  assert.deepEqual(canvas,{w:1600,h:900,border:'0px',radius:'0px',shared:'yes'},'TV lobby should use the full shared 16:9 design canvas');
+  await tv.setViewportSize({width:2560,height:1440});
   await tv.evaluate(()=>{window.__lobbyArtwork=document.querySelector('#main .stage-art');window.__lobbyTitle=document.querySelector('#main .stage-title');window.__lobbyRoot=document.querySelector('#main .party-stage');});
   const a=await connect('Player','Alice',true);
   const b=await connect('Player','Bob',true);
