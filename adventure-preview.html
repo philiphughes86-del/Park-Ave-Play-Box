@@ -764,7 +764,7 @@ if(channel)channel.onmessage=({data:m})=>{if(!m||typeof m!=='object')return;
  else if(!remote&&!botMode&&m.type==='action'&&view&&!busy&&!choosing&&m.revision===view.revision&&m.actor===view.actor)act(m.action,m.value,m.actor);
 };
 if(remote){mode='player';$('shell').className='shell playermode remote-only';$('setup').hidden=true;$('followTurn').hidden=true;$('ownName').textContent='Connecting to host…';$('ownStatus').textContent=channel?'Keep the original host tab open.':'This browser does not support connected tabs.';$('remoteNote').textContent='Local same-browser test only.';if(channel)channel.postMessage({type:'hello',peer})}
-else{if(!channel)$('playerLink').hidden=true;if(query.get('podium')==='1'){botMode=true;botRunning=false;choosing=false;setMode('tv');testPodium()}else if(choosing){showWorldUI();broadcast()}else{if(botMode&&query.get('watch')==='1')setMode('tv');start()}}
+else{if(!channel)$('playerLink').hidden=true;if(query.get('podium')==='1'){botMode=true;botRunning=false;choosing=false;setMode('tv');testPodium()}else if(choosing){showWorldUI();broadcast()}else{if(botMode&&query.get('watch')==='1')setMode('tv');else if(!botMode&&query.get('phone')==='1')setMode('player');start()}}
 loadWorldArtwork();
 
 })();
