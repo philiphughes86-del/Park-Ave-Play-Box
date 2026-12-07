@@ -10,3 +10,6 @@ test('Adventure browser startup scripts compile before a LAN release',()=>{
  assert.ok(scripts.length>0,'Expected embedded adventure script');
  for(const [i,script] of scripts.entries())assert.doesNotThrow(()=>new vm.Script(script,{filename:'adventure-preview.html#'+(i+1)}));
 });
+
+
+test('Adventure ends at the podium limit or when just one player remains',()=>{const A=require('./adventure-engine');for(let n=2;n<=8;n++){let seed=123+n;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);const g=A.create({board:'duck',players:Array.from({length:n},(_,i)=>({id:'p'+i,name:'P'+i,avatar:'blue'})),rng});let v=g.view(),steps=0;while(v.phase!=='done'&&steps++<5000){assert.ok(g.command(v.actor,v.phase==='target'?'target':'roll',v.targets[0],v.revision));v=g.view()}assert.equal(v.phase,'done');assert.equal(v.podium.length,Math.min(3,n-1));assert.equal(A.results(v).filter(p=>p.unfinished).length,n-v.podium.length);assert.equal(g.command(v.actor,'roll',undefined,v.revision),false)}});
