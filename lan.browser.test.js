@@ -96,6 +96,8 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   await host.getByRole('button',{name:'Done · Back to setup',exact:true}).click();
   await tv.locator('.pav-setup-screen .pav-setup-menu').waitFor();
   await host.getByRole('button',{name:/Start game Everyone ready/}).click();
+  await host.waitForFunction(()=>document.querySelector('#main>.show')||document.querySelector('#main .show')||document.body.dataset.game==='yes');
+  assert.equal(room.testState().settings.turnSeconds,45,'the TV setting must reach the actual game engine');
   await host.getByRole('button',{name:'Start show →',exact:true}).click();
   await tv.locator('.phasebanner').getByText('HEAD TO HEAD',{exact:true}).waitFor();
   await fitTV();
@@ -221,7 +223,7 @@ test('Voice Studio import conversion and remove duplicate in actual browser',asy
  assert.equal(wav.toString('ascii',0,4),'RIFF');assert.equal(wav.readUInt16LE(22),1);assert.equal(wav.readUInt32LE(24),24000);assert.equal(wav.readInt16LE(44),12288);
  for(let i=0;i<2;i++){await page.locator('#name').fill('Jerry');await page.locator('#clip').setInputFiles({name:'sample.wav',mimeType:'audio/wav',buffer:wav});await page.locator('#permitted').check();await page.locator('#add').click();await page.waitForFunction(n=>document.querySelectorAll('#savedVoices .voice-row').length===n&&!document.getElementById('add').disabled,i+1);}
  await page.locator('#savedVoices .voice-row').filter({hasText:'copy 2'}).getByRole('button',{name:'Remove'}).click();
- await page.waitForFunction(()=>document.querySelectorAll('#savedVoices .voice-row').length===1);
+ await page.waitForFunction(()=>document.querySelectorAll('#savedVoices .voice-row').length===1&&/Removed Jerry/.test(document.getElementById('manageStatus').textContent));
  assert.match(await page.locator('#manageStatus').textContent(),/Removed Jerry/);
  assert.equal(studio.info().profiles.length,1);
  await page.reload();await page.locator('#savedVoices .voice-row').waitFor();assert.equal(await page.locator('#savedVoices .voice-row').count(),1);

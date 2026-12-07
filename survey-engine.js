@@ -162,7 +162,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
         const d={...defaults};
         for(const k of ['sound','music','voice','subtitles','animations','duel','pacing','keepAwake','backgroundMusic','finale'])if(typeof config[k]==='boolean')d[k]=config[k];
         if(['quick','standard','extended'].includes(config.length))d.length=config.length;
-        if([10,15,25].includes(Number(config.turnSeconds)))d.turnSeconds=Number(config.turnSeconds);
+        if([10,15,25,30,45,60,90].includes(Number(config.turnSeconds)))d.turnSeconds=Number(config.turnSeconds);
         let host=null;
         if(config.host==='human'){
           host=roomRoster.find(p=>p.id===config.presenterId&&!p.bot&&p.online);
