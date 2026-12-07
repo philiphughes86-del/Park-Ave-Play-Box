@@ -1,0 +1,33 @@
+'use strict';
+const gameNames={fortunes:'Survey Says!',avalie:"Avalie's Adventure",sheep:"Don't Be a Sheep!",dicebluff:'Dice Bluff',stupidity:'Cards of Stupidity'};
+const nameKey=n=>String(n||'').trim().toLowerCase();
+const eligible=r=>Object.hasOwn(gameNames,r.gameId)&&r.gloryEligible!==false&&(r.gameId==='stupidity'?r.recordMode==='family':r.contentMode==='full')&&!(r.players||[]).some(p=>p.bot)&&!(r.winningPlayers||[]).some(p=>p.bot)&&(r.gameId!=='fortunes'||r.gloryEligible===true);
+const won=(r,p)=>r.gameId==='fortunes'?r.winner!==-1&&r.winner===p.team:Array.isArray(r.winnerIds)&&r.winnerIds.includes(p.id);
+const cash=p=>Number.isFinite(p.stats?.winningsPence)?Math.round(p.stats.winningsPence):0;
+const money=n=>(n/100).toLocaleString('en-GB',{style:'currency',currency:'GBP',maximumFractionDigits:n%100===0?0:2});
+function aggregate(records){
+ const by=new Map(),colours=new Map();
+ for(const r of records)for(const p of r.players||[]){if(p.bot||!nameKey(p.name))continue;const key=nameKey(p.name),row=by.get(key)||{key,name:p.name,avatar:p.avatar,played:0,wins:0,cash:0,prizes:0,correct:0};row.name=p.name;row.avatar=p.avatar;row.played++;row.wins+=Number(won(r,p));row.cash+=cash(p);row.prizes+=(p.stats?.prizes||[]).reduce((n,x)=>n+(Number(x.valuePence)||0),0);row.correct+=Number(p.stats?.correct)||0;by.set(key,row);
+ if(typeof p.avatar==='string'&&/^colour:[a-z]+$/.test(p.avatar)){const c=colours.get(p.avatar)||{avatar:p.avatar,played:0,wins:0,cash:0};c.played++;c.wins+=Number(won(r,p));c.cash+=cash(p);colours.set(p.avatar,c);}
+ }
+ return {played:records.length,players:[...by.values()].sort((a,b)=>b.cash-a.cash||b.wins-a.wins||a.name.localeCompare(b.name)),colours:[...colours.values()]};
+}
+function leaders(rows,metric){if(!rows.length)return [];const max=Math.max(...rows.map(p=>p[metric]));return max>0?rows.filter(p=>p[metric]===max).sort((a,b)=>String(a.name||a.avatar).localeCompare(String(b.name||b.avatar))):[];}
+function colourName(id){return id.slice(7).replace(/^./,c=>c.toUpperCase());}
+function headlines(s,champions=[]){
+ if(!s.played)return ['The first family record is waiting to be set.'];
+ const out=[s.played+' family game'+(s.played===1?'':'s')+' played!'];
+ for(const [metric,label,fmt] of [['cash','lifetime cash',money],['wins','wins',n=>String(n)],['played','games played',n=>String(n)]]){const l=leaders(s.players,metric);if(l.length)out.push(l.map(p=>p.name).join(' & ')+' · '+label+' leader: '+fmt(l[0][metric])+'.');}
+ for(const [metric,label,fmt] of [['played','most-used Bloobie',n=>n+' appearances'],['wins','most victorious Bloobie',n=>n+' wins'],['cash','richest Bloobie',money]]){const l=leaders(s.colours,metric);if(l.length)out.push(l.map(p=>colourName(p.avatar)).join(' & ')+': '+label+' · '+fmt(l[0][metric])+'.');}
+ for(const c of champions)out.push(c.name+' '+(c.streak>1?'has won '+c.streak+' consecutive games!':'is a reigning champion!'));
+ return [...new Set(out)];
+}
+function buildGlory(results){
+ const records=results.filter(eligible),all=aggregate(records),games={};
+ for(const id of Object.keys(gameNames)){const rows=records.filter(r=>r.gameId===id),s=aggregate(rows),last=rows.at(-1),champions=[];
+ if(last)for(const p of last.players||[]){if(!won(last,p)||p.bot)continue;const key=nameKey(p.name);let streak=0;for(let i=rows.length-1;i>=0;i--){const match=rows[i],player=(match.players||[]).find(x=>nameKey(x.name)===key);if(!player||!won(match,player))break;streak++;}champions.push({key,name:p.name,avatar:p.avatar,streak});}
+ games[id]={...s,champions,news:headlines(s,champions)};
+ }
+ return {all:{...all,news:headlines(all)},games};
+}
+module.exports={buildGlory,eligible,nameKey};

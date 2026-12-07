@@ -27,6 +27,6 @@ function joinOptions(port,localAddress,interfaces){
  const privateIP=a=>{const p=a.split('.').map(Number);return p.length===4&&p.every(n=>Number.isInteger(n)&&n>=0&&n<=255)&&(p[0]===10||p[0]===192&&p[1]===168||p[0]===172&&p[1]>=16&&p[1]<=31)};
  const addresses=new Map();
  for(const [name,list] of Object.entries(interfaces||{}))for(const n of list||[]){if((n.family!=='IPv4'&&n.family!==4)||n.internal||!privateIP(n.address))continue;const score=n.address===local?100:/wi-?fi|wireless|wlan|ethernet|^en[opsx]|^eth/i.test(name)&&!/virtual|veth|vmware|hyper-v|vethernet|docker|vpn|wsl|tailscale|tun|tap/i.test(name)?20:/virtual|docker|vmware|hyper-v|vpn|wsl|tailscale|tun|tap/i.test(name)?-10:0;addresses.set(n.address,Math.max(addresses.get(n.address)??-100,score))}
- return [...addresses].sort((a,b)=>b[1]-a[1]).map(([ip])=>{const url='http://'+ip+':'+port;return {url,image:'data:image/svg+xml,'+encodeURIComponent(qrSVG(url))}});
+ return [...addresses].sort((a,b)=>b[1]-a[1]).map(([ip])=>{const url='http://'+ip+':'+port+'/join';return {url,image:'data:image/svg+xml,'+encodeURIComponent(qrSVG(url))}});
 }
 module.exports={qrMatrix,qrSVG,joinOptions};

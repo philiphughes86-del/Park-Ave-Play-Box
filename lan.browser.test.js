@@ -17,9 +17,8 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   async function connect(role,name,phone){
     const context=await browser.newContext({viewport:phone?{width:390,height:844}:{width:1440,height:900},isMobile:phone,hasTouch:phone});
     const page=await context.newPage();page.on('pageerror',e=>errors.push(name+': '+e.message));
-    await page.goto(base);
-    assert.equal(await page.locator('.rolecard').count(),2);
-    await page.locator('.rolecard').filter({hasText:role}).click();
+    await page.goto(base+(role==='TV display'?'/tv':'/join'));
+    assert.equal(await page.locator('.rolecard').count(),0);
     await page.locator('#joinName').fill(name);
     await page.locator('button.joinbtn').click();
     await page.locator(role==='TV display'?'.survey-tv-status':'.lobbyfoot').waitFor();
@@ -35,7 +34,7 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   await tv.locator('.papb-blob').first().waitFor();
   assert.equal(await host.locator('.party-stage').count(),0,'host remains a controller');
   const tvBrand=tv.locator('#main .pav-lobby-brand img');await tvBrand.waitFor();await tvBrand.evaluate(img=>img.decode());assert.ok(await tvBrand.evaluate(img=>img.naturalWidth>0));
-  const qr=tv.locator('.lan-join-card img');if(await qr.count()){await qr.evaluate(img=>img.decode());assert.ok(await qr.evaluate(img=>img.complete&&img.naturalWidth>0));assert.match(await tv.locator('.lan-join-card small').textContent(),/^http:\/\/\d+\.\d+\.\d+\.\d+:\d+$/);}
+  const qr=tv.locator('.lan-join-card img');if(await qr.count()){await qr.evaluate(img=>img.decode());assert.ok(await qr.evaluate(img=>img.complete&&img.naturalWidth>0));assert.match(await tv.locator('.lan-join-card small').textContent(),/^http:\/\/\d+\.\d+\.\d+\.\d+:\d+\/join$/);}
   async function fitTV(){for(const [width,height] of [[1280,650],[1280,720],[1920,1080],[2560,1440],[3840,2160]]){await tv.setViewportSize({width,height});await tv.waitForTimeout(250);const dims=await tv.evaluate(()=>{let stage=document.querySelector('#main>.show,#main>.party-stage'),r=stage.getBoundingClientRect();return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,left:r.left,right:r.right,top:r.top,bottom:r.bottom,scale:stage.dataset.fitScale}});assert.ok(dims.scale&&dims.scrollWidth<=width+1&&dims.scrollHeight<=height+1&&dims.left>=-1&&dims.top>=-1&&dims.right<=width+1&&dims.bottom<=height+1,JSON.stringify(dims));}await tv.setViewportSize({width:2560,height:1440});}
   await fitTV();
   await host.getByRole('button',{name:'All games',exact:true}).click();
@@ -74,7 +73,18 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   await a.getByRole('button',{name:'React 👏',exact:true}).click();
   await tv.locator('[data-voter]').filter({hasText:'Alice'}).waitFor();
   assert.ok(await tv.evaluate(()=>window.__lobbyArtwork===document.querySelector('#main .stage-art')&&window.__lobbyTitle===document.querySelector('#main .stage-title')&&window.__lobbyRoot===document.querySelector('#main .party-stage')),'TV lobby artwork, title and root must remain mounted across joins and reactions');
+  await a.getByRole('button',{name:'🏆 Glory',exact:true}).click();
+  await a.locator('.pav-console-page').getByText('No family records yet.',{exact:false}).waitFor();
+  assert.equal(await a.locator('#modal').isVisible(),false);
+  await a.getByRole('button',{name:'Bloobie colours',exact:true}).click();
+  await a.getByText('Most used',{exact:true}).waitFor();
+  await a.getByRole('button',{name:'● My Bloobie',exact:true}).click();
+  await a.getByText('Choose your colour',{exact:true}).waitFor();
+  await a.getByRole('button',{name:'🎮 Lobby',exact:true}).click();
+  await tv.locator('.pav-glory-news[data-news-scope="fortunes"]').waitFor();
   await host.getByRole('button',{name:'Setup Game →',exact:true}).click();
+  await a.getByRole('button',{name:'✓ I’m ready',exact:true}).click();
+  await host.getByText('1 / 3 ready',{exact:true}).waitFor();
   await tv.locator('.pav-setup-screen').waitFor();
   await host.getByRole('button',{name:/How to play/}).click();
   await tv.locator('.shared-guide:not(.pav-setup-screen)').waitFor();

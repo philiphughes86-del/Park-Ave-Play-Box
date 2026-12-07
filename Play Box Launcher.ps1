@@ -521,7 +521,7 @@ try{
   $script:ui.StartButton.Add_Click({Start-Server})
   $script:ui.StopButton.Add_Click({[void](Stop-Server $false)})
   $script:ui.RestartButton.Add_Click({[void](Stop-Server $true)})
-  $script:ui.LobbyButton.Add_Click({Start-Process "$script:baseUrl/"})
+  $script:ui.LobbyButton.Add_Click({Start-Process "$script:baseUrl/tv"})
   $script:ui.StudioButton.Add_Click({Start-Process "$script:baseUrl/admin/voices"})
   $script:ui.SamplesButton.Add_Click({$p=Join-Path $script:appRoot 'Voice Samples';if($env:PAV_VOICE_SAMPLES){$p=$env:PAV_VOICE_SAMPLES;if(-not [IO.Path]::IsPathRooted($p)){$p=Join-Path $script:appRoot $p}};Open-Folder $p})
   $script:ui.DataButton.Add_Click({Open-Folder $script:appRoot})
