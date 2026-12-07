@@ -391,6 +391,38 @@
   neutralLobbyStatsHTML=()=>'<div class="cos-lobby-stats"><div class="cos-stat-summary"><div><small>PARTY PLAYERS</small><b>'+state.roster.filter(p=>p.contestant).length+'</b></div><div><small>GAMES PLAYED</small><b>'+(state.surveyStats?.played||0)+' Survey Says · '+(state.cardsStats?.played||0)+' Cards</b></div><div><small>STATUS</small><b>Waiting for host</b></div></div></div>';
   openBloobiePicker=()=>{const own=PAPBAvatar.colourId(profile.avatar),taken=new Set(state.roster.filter(p=>p.id!==state.self.id).map(p=>PAPBAvatar.colourId(p.avatar)));showBloobiePicker(own,taken);};
   pickBloobie=id=>{closeModal();send('avatarColour',id);};
+  // A TV lobby is a persistent scene, not a new page for each roster update.
+  // Keep the mounted artwork (and its CSS animations) until the game/guide changes.
+  function paintTVLobby(html,gameId){
+    const main=$('main'),template=document.createElement('template');
+    template.innerHTML=html;
+    const incoming=template.content.querySelector(':scope > .party-stage')||template.content.firstElementChild;
+    const current=main.querySelector(':scope > .party-stage');
+    const status=template.content.lastElementChild,oldStatus=main.lastElementChild;
+    const selectors=['.stage-top','.lan-join-band','.stage-voting'];
+    const direct=(root,selector)=>root?.querySelector(':scope > '+selector);
+    const canPatch=current&&incoming?.matches('.party-stage:not(.shared-guide)')&&
+      current.matches('.party-stage:not(.shared-guide)')&&current.dataset.pavLobbyGame===gameId&&
+      current.className===incoming.className&&main.children.length===2&&
+      template.content.children.length===2&&direct(current,'.stage-art')&&direct(incoming,'.stage-art')&&
+      selectors.every(s=>direct(current,s)&&direct(incoming,s));
+    if(!canPatch){
+      main.replaceChildren(template.content);
+      const mounted=main.querySelector(':scope > .party-stage:not(.shared-guide)');
+      if(mounted)mounted.dataset.pavLobbyGame=gameId;
+      return;
+    }
+    const patch=(oldNode,newNode)=>{if(!oldNode.isEqualNode(newNode))oldNode.replaceWith(newNode);};
+    // QR/address and logo are independent of player roster changes.
+    patch(direct(current,'.stage-top'),direct(incoming,'.stage-top'));
+    patch(direct(current,'.lan-join-band'),direct(incoming,'.lan-join-band'));
+    const oldVoting=direct(current,'.stage-voting'),newVoting=direct(incoming,'.stage-voting');
+    const oldChildren=Array.from(oldVoting.children),newChildren=Array.from(newVoting.children);
+    if(oldChildren.length===newChildren.length&&oldChildren.every((el,i)=>el.className===newChildren[i].className)){
+      oldChildren.forEach((el,i)=>patch(el,newChildren[i]));
+    }else patch(oldVoting,newVoting);
+    if(oldStatus&&status)patch(oldStatus,status);
+  }
   renderPartyLobby=function(){
     if(!state){renderJoin();return;}
     const oldVotes=snapshotVotes(),g=catalog[selectedGame],host=role==='host',tv=role==='tv',settingsOpen=!!$('main').querySelector('.partytools')?.open,toolsOpen=!!$('main').querySelector('.lobby-tools')?.open;
@@ -401,7 +433,8 @@
     if(tv&&!guideGame){stage=stage.replace('<div class="lobby-feature">','<div class="lan-join-band"><div class="lobby-feature">').replace('<div class="stage-voting">',joinQRCard()+'</div><div class="stage-voting">');}
     // Browser-local crown history is not shared yet. Do not show inconsistent crowns.
     const controls=host?(guideGame?guideController():'<section class="hostdeck lobby-mobile-host"><div class="eyebrow">HOST CONTROLLER</div><h2>Choose tonight’s game</h2><div class="carouselcontrols"><button class="arrowbtn" onclick="moveGame(-1)">‹</button><div class="carouselcard"><strong>'+esc(g[1])+'</strong></div><button class="arrowbtn" onclick="moveGame(1)">›</button></div><div class="actions"><button class="chip" onclick="gamePicker()">All games</button>'+(location.hostname==='localhost'||location.hostname==='127.0.0.1'?'<a class="chip" href="/admin/voices" target="_blank" rel="noopener">Voice Studio</a>':'')+''+(gameGuides[g[0]]?'<button class="chip" onclick="openGameGuide()">How to play</button>':'')+''+(['fortunes','stupidity','avalie','sheep','dicebluff'].includes(g[0])?'<button class="btn" onclick="quickMatch()" '+(state.roster.filter(p=>p.contestant&&p.online).length<(['stupidity','sheep'].includes(g[0])?3:2)?'disabled':'')+'>Quick start →</button><button class="btn secondary" onclick="showSetup()">Game settings</button>':'')+'</div><details class="partytools" '+(settingsOpen?'open':'')+'><summary>Host settings &amp; testing</summary><button class="chip" onclick="lanTransferHost()">Pass host controls</button><div class="row"><span>Simulated players: '+bots+'</span><div class="actions"><button class="chip" onclick="setBotCount(-1)" '+(bots===0?'disabled':'')+'>−</button><button class="chip" onclick="setBotCount(1)" '+((bots>=7||state.roster.filter(p=>p.contestant).length>=8)?'disabled':'')+'>+</button></div></div><label class="label"><input type="checkbox" '+(hostPlays?'checked':'')+' onchange="toggleHostPlays()"> Party host also plays</label></details></section>'):'';
-    $('main').innerHTML=tv?stage+'<div class="'+(g[0]==='stupidity'?'cos-tv-status':'survey-tv-status')+'">'+(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+'<button class="chip" onclick="changeDevice()">Leave TV</button></div>':(offline?'<div class="notice">Connection lost. Reconnecting automatically…</div>':'')+stage+controls+'<div class="lobby-utility lobbyfoot">'+vibrationButton()+'<button class="chip" onclick="lanGlory()">🏆 Glory</button><button class="chip" onclick="changeDevice()">Leave party</button></div><details class="lobby-tools" '+(toolsOpen?'open':'')+'><summary>Devices &amp; developer tools</summary>'+roster+(host?'<button class="chip" onclick="lanDevTV()">Dual View · TV + phone</button>':'')+'</details>';surveyScreenLayout();
+    const lobbyHTML=tv?stage+'<div class="'+(g[0]==='stupidity'?'cos-tv-status':'survey-tv-status')+'">'+(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+'<button class="chip" onclick="changeDevice()">Leave TV</button></div>':(offline?'<div class="notice">Connection lost. Reconnecting automatically…</div>':'')+stage+controls+'<div class="lobby-utility lobbyfoot">'+vibrationButton()+'<button class="chip" onclick="lanGlory()">🏆 Glory</button><button class="chip" onclick="changeDevice()">Leave party</button></div><details class="lobby-tools" '+(toolsOpen?'open':'')+'><summary>Devices &amp; developer tools</summary>'+roster+(host?'<button class="chip" onclick="lanDevTV()">Dual View · TV + phone</button>':'')+'</details>';
+    if(tv&&!guideGame)paintTVLobby(lobbyHTML,g[0]);else $('main').innerHTML=lobbyHTML;surveyScreenLayout();
     
     if(offline)$('main').querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
     animateVotes(oldVotes);
