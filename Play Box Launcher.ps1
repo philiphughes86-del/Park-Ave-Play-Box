@@ -153,9 +153,10 @@ try{
     if($script:updateCheckState -eq 'checking'){$script:ui.UpdateNext.Text='Next check: after result';$script:ui.UpdateProgress.Value=0}
     elseif($paused){$script:ui.UpdateNext.Text='Next check: temporarily paused';$script:ui.UpdateProgress.Value=0}
     else{
-      $left=[int][Math]::Max(0,[Math]::Ceiling(($script:nextProbe-$now).TotalSeconds))
+      $left=0
+      if($script:nextProbe -gt $now){$left=[int][Math]::Min([double]$interval,[Math]::Ceiling(($script:nextProbe-$now).TotalSeconds))}
       $script:ui.UpdateNext.Text=if($left -eq 0){'Next check: due now'}else{('Next check in: {0:00}m {1:00}s' -f [int][Math]::Floor($left/60),($left%60))}
-      $script:ui.UpdateProgress.Value=[Math]::Max(0,[Math]::Min(100,100*(1-$left/$interval)))
+      $script:ui.UpdateProgress.Value=[Math]::Max(0,[Math]::Min(100,[double](100*(1-$left/$interval))))
     }
     $script:ui.CheckNowButton.IsEnabled=(-not $paused -and -not $script:updateProbe -and $script:updateCheckState -ne 'checking')
   }
@@ -532,6 +533,9 @@ try{
     if($script:ui.InventoryList.Items.Count -ne 2 -or @($script:ui.InventoryList.ItemsSource|Where-Object {$_.Status -eq 'Running'}).Count -ne 2){throw 'Server inventory health failed'}
     $script:ui.GamesTab.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
     if($script:ui.InventoryList.Items.Count -ne 4){throw 'Game inventory filter failed'}
+    $script:lastProbe=[DateTime]::MinValue;$script:nextProbe=[DateTime]::MinValue
+    Render-UpdateCheck
+    if($script:ui.UpdateNext.Text -ne 'Next check: due now'){throw 'Initial countdown sentinel failed'}
     $script:ui.DevRadio.IsChecked=$true
     if($script:operatingMode -ne 'Development' -or -not $script:ui.RestartButton.IsEnabled){throw 'Development mode failed'}
     if((Get-UpdateInterval) -ne 60){throw 'Development update interval invalid'}
