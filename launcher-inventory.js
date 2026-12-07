@@ -10,6 +10,7 @@ const definitions=[
  ['fortunes','Survey Says!','',['survey-engine.js','survey-content.js','index.html','dialogue/fortunes.js','assets/presenters']],
  ['stupidity','Cards of Stupidity','',['cards-engine.js','cards-browser.js','dialogue/stupidity.js']],
  ['sheep',"Don't Be A Sheep",'',['sheep-engine.js','sheep-lan.js','sheep-browser.js','sheep-questions.js','sheep-shared.js','dialogue/sheep.js']],
+ ['dicebluff','Dice Bluff','',['dice-bluff-engine.js','dice-bluff-lan.js','dialogue/dicebluff.js','lan-client.js','dice-bluff-table.webp']],
  ['avalie',"Avalie's Adventure",'',['adventure-engine.js','adventure-lan.js','adventure-guide.js','dialogue/avalie.js','assets/adventure','assets/adventure-guide.css']]
 ];
 const required={
@@ -22,6 +23,7 @@ const required={
  fortunes:['survey-engine.js','index.html','survey-content.js'],
  stupidity:['cards-engine.js','cards-browser.js'],
  sheep:['sheep-engine.js','sheep-lan.js','sheep-questions.js','sheep-shared.js'],
+ dicebluff:['dice-bluff-engine.js','dice-bluff-lan.js','dialogue/dicebluff.js'],
  avalie:['adventure-engine.js','adventure-lan.js','adventure-guide.js']
 };
 function inventory(root=__dirname,{persist=true}={}){
