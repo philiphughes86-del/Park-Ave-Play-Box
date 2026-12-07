@@ -22,6 +22,7 @@ function organise(){
  selectCategory=categoryChooser(form,groups,k=>{activeCategory=k;draftFromDialog();},()=>closeModal(),()=>{activeCategory='Overview';preparedGame=null;unmountPhoneSettings();editing=false;window.setupMenuAction('settings');});
  selectCategory(activeCategory,false);mountPhoneSettings(catalog[selectedGame]);
  // Local preview has no second device. A collapsible shared-view mock stays optional.
+ $('main').querySelector('.pav-settings-phone .pav-settings-preview')?.parentElement.remove();
  const details=document.createElement('details');details.className='panel';details.innerHTML='<summary>TV preview · development</summary><div class="pav-settings-preview"></div>';details.addEventListener('toggle',()=>{if(details.open)refreshPreview();});$('main').querySelector('.pav-settings-phone').append(details);
  draftFromDialog();
 }
