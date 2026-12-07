@@ -14,7 +14,7 @@
  ["swap","Switcheroo","Swap positions with another player",3],["randomSwap","Random Swap","Swap with a random player",2],["start","Back to Start","Choose a player to return to the start",1],["bothBack","Double Disaster","Both you and a chosen player move back five",2],["help","Helping Hand","Choose a player to move forward five",3],["sabotage","Sabotage","Choose a player to move back five",3],["freeze","Frozen","Choose a player to miss a turn",2],["friends","Best Friends","Both you and a chosen player move forward four",3],["all","Everybody Dance","Everyone moves forward three",2],["chaos","Absolute Chaos","Shuffle active positions",1],["reverse","Reverse Order","Reverse the playing order",2],["race","Race Together","Both you and a chosen player move by the same die",3],
  ["shield","Invisible Shield","Block your next negative effect",3],["escape","Lucky Escape","Ignore your next setback",3],["sleep","Sleepy Head","Miss your next turn",4],["jackpot","Jackpot","Roll two dice immediately",2],["nothing","Absolutely Nothing","Nothing happens",4],["forward2","Little Leap","Move forward two spaces",5],["back2","Tiny Trouble","Move back two spaces",5],["boost2","Extra Energy","Add two to your next roll",4]];
  const targets=new Set(["copy","swap","start","bothBack","help","sabotage","freeze","friends","race"]);
- function create({board="classic",players,rng=Math.random,treats=true,exactFinish=false,demo=false}={}){
+ function create({board="classic",players,rng=Math.random,treats=true,exactFinish=false,demo=false,saved=null}={}){
   if(!boards[board]||!Array.isArray(players)||players.length<2||players.length>8||new Set(players.map(p=>p.id)).size!==players.length||players.some(p=>!p.id))throw Error("Invalid board or roster");
   const b=boards[board],rand=n=>Math.min(n-1,Math.floor(rng()*n)),die=()=>1+rand(6),ps=players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bot:!!p.bot||!!demo,pos:0,effects:{},rolls:0,treats:0,stats:{distance:0,forward:0,backward:0,ladders:0,snakes:0,ladderSpaces:0,snakeSpaces:0,rainbows:0,chains:0,chocolates:0,skips:0,overshoots:0}})); let turn=rand(ps.length),starter=ps[turn].id,dir=1,phase="roll",podium=[],events=[],pending=null,previous=0,extra=0,revision=0,cardActor=null,rainbowQueue=[],bonusRolls=[];const golden={space:1+rand(b.size-1),claimedBy:null};
   const active=()=>ps.filter(p=>!podium.includes(p.id)), actor=()=>cardActor||ps[turn], others=()=>active().filter(p=>p!==actor());
@@ -57,7 +57,14 @@
    if(phase!=="done")for(const a of active()){if(a.effects.copy===p.id){delete a.effects.copy;const from=a.pos;move(a,a.pos+n);if(a.pos!==from)queueRainbow(a,a.pos,true);if(phase==="done")break}}
    if(phase!=="done")land(p,p.pos!==before);return true}
   const view=()=>JSON.parse(JSON.stringify({gameId:"avalie",board,b,exactFinish,golden,players:ps,actor:actor().id,starter,phase,podium,events,pending,targets:phase==="target"?others().map(p=>p.id):[],revision}));
-  emit("spinner",{id:starter});return {view,command};
+  function checkpoint(){return JSON.parse(JSON.stringify({players:ps,turn,starter,dir,phase,podium,events,pending,previous,extra,revision,cardActor:cardActor?.id||null,rainbowQueue:rainbowQueue.map(x=>({id:x.p.id,space:x.space,chain:x.chain})),bonusRolls:bonusRolls.map(p=>p.id),golden}));}
+  if(saved){
+    const player=id=>{const p=ps.find(p=>p.id===id);if(!p)throw Error("Invalid saved player");return p;};
+    if(saved.players.length!==ps.length||!Number.isInteger(saved.turn)||!ps[saved.turn]||!["roll","target","done"].includes(saved.phase))throw Error("Invalid adventure checkpoint");
+    for(const p of saved.players)Object.assign(player(p.id),p);
+    turn=saved.turn;starter=saved.starter;dir=saved.dir;phase=saved.phase;podium=saved.podium;events=saved.events;pending=saved.pending;previous=saved.previous;extra=saved.extra;revision=saved.revision;cardActor=saved.cardActor?player(saved.cardActor):null;rainbowQueue=saved.rainbowQueue.map(x=>({p:player(x.id),space:x.space,chain:x.chain}));bonusRolls=saved.bonusRolls.map(player);Object.assign(golden,saved.golden);
+  }else emit("spinner",{id:starter});
+  return {view,command,checkpoint};
  }
  const PRIZES=[300,200,100];
 function results(v){if(v.phase!=='done')return [];return v.players.map(p=>{const rank=v.podium.indexOf(p.id)+1;return {id:p.id,name:p.name,bot:!!p.bot,played:1,finished:rank>0?1:0,unfinished:rank>0?0:1,rank:rank||null,cash:rank?PRIZES[rank-1]:0,rolls:p.rolls,position:p.pos,stats:{...p.stats},golden:v.golden.claimedBy===p.id}})}

@@ -18,6 +18,8 @@ function createAdventureLan({now=Date.now,fast=false,onChange=()=>{},onResult=()
  if(c.type==='adventureReact'){if(tv||!v.players.some(p=>p.id===m.id)||!['👏','😂','😮','😡'].includes(c.kind))fail('Invalid reaction.',403);return}
  if(c.type!=='adventureAction'||tv||!v.players.some(p=>p.id===m.id&&!p.bot))fail('Contestants only.',403);play(m.id,c.action,c.value,c.revision);}
  function view(m,hasTV){if(!match)return null;const v=match.game.view(),p=v.players.find(p=>p.id===m.id),mainScreen=m.role==='tv'||m.role==='host'&&!hasTV;const phase=match.guide!==null?'guide':match.gate?.kind==='intro'?'intro':v.phase==='done'?'done':'playing';return {id:match.id,gameId:'avalie',phase,done:v.phase==='done'&&!match.gate,serial:match.seq,mainScreen,settings:match.settings,playerIndex:v.players.findIndex(p=>p.id===m.id),actionWindow:!match.gate&&match.guide===null&&v.phase!=='done'&&v.actor===m.id?match.id+':'+v.revision:null,deadline:0,cues:[],cueSeq:0,guide:match.guide,gate:match.gate,adventure:v,champion:match.champion,selfId:p?.id||null};}
- return {active:()=>!!match,start,command,tick,view,stop:()=>{match=null},testState:()=>match?.game.view()||null};
+ function checkpoint(){if(!match)return null;const {game,gate,nextBot,...rest}=match;return { ...rest,game:game.checkpoint(),gate:gate?{...gate,until:Math.max(0,gate.until-now())}:null,nextBot:Math.max(0,nextBot-now())};}
+ function restore(d){if(!d||!d.game||!d.settings||!A.boards[d.settings.board])throw Error('Invalid adventure save');const game=A.create({board:d.settings.board,players:d.game.players,treats:d.settings.treats,exactFinish:d.settings.exactFinish,saved:d.game});match={...d,game,gate:d.gate?{...d.gate,until:now()+d.gate.until}:null,nextBot:now()+d.nextBot};}
+ return {active:()=>!!match,start,command,tick,view,checkpoint,restore,stop:()=>{match=null},testState:()=>match?.game.view()||null};
 }
 module.exports={createAdventureLan};

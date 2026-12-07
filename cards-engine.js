@@ -171,7 +171,9 @@ function createCardsEngine({onChange=()=>{},onResult=()=>{},fast=false,bank,now=
   const actionWindow=action?g.id+':'+g.serial+':'+g.round+':'+action:null;
   return {action,actionWindow,waitingForHost:!!(g.paused||g.done),gameId:'stupidity',id:g.id,phase:g.phase,slotTypes:g.slotTypes.slice(),starsRemaining:p?p.stars:0,serial:g.serial,round:g.round,finaleIndex:-1,deadline:g.deadline,paused:g.paused,html:title+board+phone+'</section>',playerIndex:g.players.findIndex(x=>x.id===m.id),mainScreen:main,cueSeq:g.cueSeq,cues:audible?g.cues.slice():[],settings:{...g.settings},done:g.done};
  }
- return {start,command,view,active:()=>!!g,stop:()=>{cancelNames();disarm();g=null},tick,testState:()=>g};
+ function checkpoint(){if(!g||g.phase==='loading')return null;const d=JSON.parse(JSON.stringify(g));d.deadline=g.deadline?Math.max(1,g.deadline-now()):0;d.cues=[];return d;}
+ function restore(d){if(!d||!Array.isArray(d.players)||!Array.isArray(d.deck)||!d.id||!d.settings||d.phase==='loading')throw Error('Invalid cards checkpoint');disarm();g=JSON.parse(JSON.stringify(d));g.deadline=d.deadline?now()+d.deadline:0;g.cues=[];arm();}
+ return {start,command,view,checkpoint,restore,active:()=>!!g,stop:()=>{cancelNames();disarm();g=null},tick,testState:()=>g};
 }
 // Script catalogue only: no synthesis, playback or gameplay state.
  function cardsVoiceContent(){

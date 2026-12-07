@@ -214,9 +214,21 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
         }
         changed();
       }
-      return {content:()=>[...seed,...finaleBank].map(q=>({q:q.q,a:q.a.map(a=>a[0]),points:q.a.map(a=>a[1])})),start,command,view,active:()=>!!game,stop:()=>{cancelNames();stopClocks();game=null;},testState:()=>game};
+      const checkpoint=()=>{
+        if(!game||!['intro','buzz','face1','face2','choice','play','steal','review','roundEnd','finaleSetup','finalePlay','finish'].includes(game.phase)||game.opening||game.phase==='finish'&&!game.awardsComplete)return null;
+        if(Object.values(game).some(v=>typeof v==='function'))return null;
+        const data=JSON.parse(JSON.stringify({game,matchId,cueSeq,saved,roomRoster}));
+        data.game.deadline=game.deadline?Math.max(1,game.deadline-Date.now()):0;
+        return data;
+      };
+      const restore=d=>{
+        if(!d?.game||!d.matchId||!Array.isArray(d.game.roster)||!Array.isArray(d.game.questions))throw Error('Invalid survey checkpoint');
+        stopClocks();game=d.game;matchId=d.matchId;cueSeq=d.cueSeq;saved=d.saved;roomRoster=d.roomRoster;cues=[];
+        game.deadline=game.deadline?Date.now()+game.deadline:0;game.emotes={};tab='game';schedulePhase();
+      };
+      return {checkpoint,restore,content:()=>[...seed,...finaleBank].map(q=>({q:q.q,a:q.a.map(a=>a[0]),points:q.a.map(a=>a[1])})),start,command,view,active:()=>!!game,stop:()=>{cancelNames();stopClocks();game=null;},testState:()=>game};
     })()
   `,context,{filename:'survey-lan-bridge.js'});
-  return {content:engine.content,start:engine.start,command:engine.command,view:engine.view,active:engine.active,stop(){engine.stop();for(const id of timers)cancel(id);},...(fast?{testState:engine.testState}:{})};
+  return {checkpoint:engine.checkpoint,restore:engine.restore,content:engine.content,start:engine.start,command:engine.command,view:engine.view,active:engine.active,stop(){engine.stop();for(const id of timers)cancel(id);},...(fast?{testState:engine.testState}:{})};
 }
 module.exports={createEngine};

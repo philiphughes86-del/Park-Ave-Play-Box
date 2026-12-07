@@ -29,7 +29,7 @@
   if(open.length<8||specials.length<2)throw Error('Not enough questions');
   return Array.from({length:10},(_,i)=>[2,6].includes(i)?specials.shift():open.shift());
  }
- function create(roster,questions,rng=Math.random){
+ function create(roster,questions,rng=Math.random,saved=null){
   if(roster.length<3||roster.length>8||new Set(roster.map(p=>p.id)).size!==roster.length)throw Error('3–8 distinct players required');
   if(questions.length!==10)throw Error('Exactly ten questions required');
   const players=roster.map(p=>({...p,cash:0,roundWins:0,sheepTimes:0,sheepRounds:0,majorityRounds:0,missedRounds:0,penaltyPence:0}));
@@ -62,7 +62,9 @@
    return true;
   }
   function next(){if(state.phase!=='reveal')return false;if(state.round===9){state.final=podium(players,state.sheep);state.phase='finish';}else{state.round++;state.answers=Object.create(null);state.invalid=Object.create(null);state.attempts=Object.create(null);state.result=null;roundBase=null;state.phase='answer';}return true;}
-  return {state,submit,reveal,review,next};
+  function checkpoint(){return JSON.parse(JSON.stringify({state,roundBase,roundRandom}));}
+  if(saved){if(!saved.state||saved.state.players.length!==players.length||saved.state.round<0||saved.state.round>9||!['answer','reveal','finish'].includes(saved.state.phase))throw Error('Invalid Sheep save');for(let i=0;i<players.length;i++){if(players[i].id!==saved.state.players[i].id)throw Error('Sheep roster mismatch');Object.assign(players[i],saved.state.players[i]);}Object.assign(state,saved.state,{players,questions});roundBase=saved.roundBase;roundRandom=saved.roundRandom;}
+  return {state,submit,reveal,review,next,checkpoint};
  }
  return {normal,matchAnswer,resolve,podium,schedule,create};
 })();if(typeof module==='object'&&module.exports)module.exports=api;else root.SheepEngine=api;})(globalThis);

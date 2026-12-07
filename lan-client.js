@@ -111,6 +111,7 @@
     const wasOffline=offline,redraw=!state||next.revision!==state.revision||offline;
     const previousState=state,priorMatch=state?.match,priorRole=state?.self.role;
     lastSeen=Date.now();offline=false;clockOffset=lastSeen-next.serverTime;
+    if(!state&&next.restoreNotice)notify(next.restoreNotice);
     state=next;joined=true;role=next.self.role;lobbyView=role;viewMode=role==='tv'?'tv':'player';
     if(priorRole&&priorRole!==role){closeModal();notify(role==='host'?'You are now the party host.':'Party host transferred.');}
     profile={name:next.self.name,avatar:next.self.avatar};if(role!=='tv')save('profile',profile);

@@ -15,6 +15,7 @@ const {voices,defaultVoices}=require('./voice-engine');
 const {createStudio,createVoiceStack,localAdmin}=require('./voice-studio');
 const {createBank}=require('./voice-bank');
 const avatarColours=require('./avatars/legacy-bridge');
+const saves=require('./game-save');
 const avatars = ['🦊','🐼','🦁','🐸','🐱','🐵','🐨','🐙','🐶','🐧','🦉','🐯','🐻','🐰','🦄','🐲','🐝','🐹','🦝','🦦','🦖','🐥','🐮','🐷'];
 const emotes = new Set(['👏','😂','❤️','🔥','🙌','😮','🎉','👍','👎','😡','jump','wave','dance','cheer','laugh','shock','bow','spin']);
 const games = ['fortunes','avalie','sheep','journey','bomb','undercover','above','bingo','traitors','lyrics','marble','bluff','ranking','draw','lost','escape','auction','press','one','chase','pointless','quiz','couples','reaction','musicbingo','stupidity'];
@@ -36,11 +37,13 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   const current=()=>sheep.active()?sheep:adventure.active()?adventure:cards.active()?cards:survey;
   const engine={active:()=>survey.active()||cards.active()||adventure.active()||sheep.active(),view:(...a)=>current().view(...a),command:(m,c)=>current().command(m,c,[...members.values()].some(x=>x.role==='tv'&&x.online)),start:(...a)=>(selectedGame==='stupidity'?cards:survey).start(...a),stop:()=>{survey.stop();cards.stop();adventure.stop();sheep.stop();},testState:()=>current().testState()};
   // Private one-shot handover. Never served by the static file routes.
+  const saveEngines={fortunes:survey,stupidity:cards,sheep,avalie:adventure};
   let handover=null,restoreNotice=null;
   function saveHandover(){
     if(!sessionFile)fail('Session handover is not configured.',409);
-    const data={schema:1,created:Date.now(),revision,selectedGame,hostPlays,bots,guidePage,votes,members:[...members],surveyMode,cardsMode};
-    fs.writeFileSync(sessionFile+'.tmp',JSON.stringify(data),{mode:0o600});fs.renameSync(sessionFile+'.tmp',sessionFile);
+    let matchSave=null;const hadMatch=engine.active();if(hadMatch){try{matchSave=saves.capture(selectedGame,current());}catch(e){console.error('Checkpoint unavailable:',e.message);}}
+    const data={schema:1,created:Date.now(),revision,selectedGame,hostPlays,bots,guidePage,votes,members:[...members],surveyMode,cardsMode,hadMatch,matchSave};
+    fs.writeFileSync(sessionFile+'.tmp',JSON.stringify(data),{mode:0o600});fs.renameSync(sessionFile+'.tmp',sessionFile);if(hadMatch)engine.stop();
   }
   function restoreHandover(){
     if(!sessionFile||!fs.existsSync(sessionFile))return;
@@ -54,6 +57,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
       selectedGame=games.includes(d.selectedGame)?d.selectedGame:null;hostPlays=d.hostPlays!==false;bots=Math.max(0,Math.min(7,Number(d.bots)||0));guidePage=Number.isInteger(d.guidePage)?d.guidePage:null;
       for(const [id,v] of Object.entries(d.votes||{}))if(games.includes(id))votes[id]=v;
       surveyMode=d.surveyMode||surveyMode;cardsMode=d.cardsMode||cardsMode;revision=d.revision+1;handover=d.created;restoreNotice='Update complete. Welcome back!';
+      if(d.hadMatch){if(d.matchSave?.id===selectedGame&&saves.restore(d.matchSave,saveEngines)){restoreNotice='Update complete. Your game has resumed.';}else{engine.stop();guidePage=null;restoreNotice='Update complete. This game could not safely resume. Everyone is back in the lobby.';if(d.matchSave)try{fs.writeFileSync(sessionFile+'.incompatible',JSON.stringify(d.matchSave),{mode:0o600});}catch{}}}
       fs.unlinkSync(sessionFile);
     }catch(e){members.clear();console.error('Session handover restore failed:',e.message);try{fs.renameSync(sessionFile,sessionFile+'.rejected')}catch{}}
   }
@@ -184,7 +188,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
     const json=(code,data)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));};
     try{
       const url=new URL(req.url,'http://localhost'),route=url.pathname;
-      if(maintenance&&route.startsWith('/api/'))return json(503,{error:'Play Box is updating.',maintenance:true});
+      if(maintenance&&(route.startsWith('/api/')||route.startsWith('/admin/voices')))return json(503,{error:'Play Box is updating.',maintenance:true});
       if(shuttingDown&&route!=='/admin/server/status')fail('Server is shutting down.',503);
       if(route==='/admin/server/status'||route==='/admin/server/stop'){
         if(!localAdmin(req))fail('Server control is available only on the desktop via localhost.',403);
@@ -195,7 +199,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         }
         if(route.endsWith('/stop')&&req.method==='POST'){
           if(!launcherToken||req.headers.authorization!=='Bearer '+launcherToken)fail('Only the launcher that started this server can stop it.',403);
-          if(room.isPlaying()||generating)fail('Finish the game and voice generation before stopping the server.',409);
+          if(generating||room.isPlaying()&&req.headers['x-pav-update']!=='1')fail('Finish the game and voice generation before stopping the server.',409);
           if(req.headers['x-pav-update']==='1'){
             room.saveHandover();maintenance=true;
             // Allow several state polls to see maintenance before closing the listener.
@@ -269,7 +273,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>8192)fail('Request too large.',413);}
         let body;try{body=JSON.parse(raw);}catch{fail('Invalid JSON.');}
         if(!body||typeof body!=='object'||Array.isArray(body))fail('Invalid request.');
-        return json(200,route==='/api/join'?room.join(body):room.action(token,body));
+        if(maintenance)return json(503,{error:'Play Box is updating.',maintenance:true});return json(200,route==='/api/join'?room.join(body):room.action(token,body));
       }
       if(req.method!=='GET')return json(405,{error:'Method not allowed.'});
       // Only the three public branding assets are exposed; no arbitrary local files.

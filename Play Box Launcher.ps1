@@ -90,7 +90,7 @@ try{
     $s=$script:serverState;$own=Is-OwnServer;$blocked=[bool]($s -and ($s.matchActive -or $s.generating))
     $script:ui.StartButton.IsEnabled=(-not $script:updateSha -and -not $s -and -not $script:starting -and -not $script:busy -and -not $script:restartPending -and -not $script:serverProcess)
     $script:ui.EndAllButton.IsEnabled=(-not $script:busy -and -not $script:updateSha)
-    $script:ui.UpdateButton.IsEnabled=(-not $script:busy -and -not $script:starting -and -not $script:stopping -and -not $script:updateSha -and (-not $s -and -not $script:serverProcess -or $own -and -not $blocked))
+    $script:ui.UpdateButton.IsEnabled=(-not $script:busy -and -not $script:starting -and -not $script:stopping -and -not $script:updateSha -and (-not $s -and -not $script:serverProcess -or $own -and -not $s.generating -and (-not $s.matchActive -or $script:operatingMode -eq 'Development')))
     $script:ui.StopButton.IsEnabled=($own -and -not $blocked -and -not $script:busy -and -not $script:stopping)
     $script:ui.RestartButton.IsEnabled=($script:ui.StopButton.IsEnabled -and $script:operatingMode -eq 'Development')
     $script:ui.LobbyButton.IsEnabled=($null -ne $s -and -not $script:stopping)
@@ -260,14 +260,14 @@ try{
       $runs=Invoke-RestMethod -Uri "$api/actions/workflows/lan-tests.yml/runs?branch=multiplayer-lan&head_sha=$sha&event=push&status=completed&per_page=10" -Headers $headers -TimeoutSec 6
       if(-not (@($runs.workflow_runs | Where-Object {$_.head_sha -eq $sha -and $_.conclusion -eq 'success'}).Count)){Show-Notice 'Latest LAN revision has not passed all automated checks. Keep your current build.';return}
       if($Quiet){$script:ui.UpdateButton.Content='Update ready';Show-Notice "Verified update $($sha.Substring(0,8)) available. Select Updates to install.";return}
-      $reply=[Windows.MessageBox]::Show("Install verified LAN build $($sha.Substring(0,8))? The launcher will close, back up application files, update and reopen. Connected lobby devices will reconnect automatically. Your saved voices, logos, game data and AI installations will be kept.",'Play Box update',[Windows.MessageBoxButton]::YesNo)
+      $reply=[Windows.MessageBox]::Show("Install verified LAN build $($sha.Substring(0,8))? The launcher will close, back up application files, update and reopen. Connected devices will reconnect automatically. If an active game cannot be safely resumed, everyone will return to the lobby. Your saved voices, logos, game data and AI installations will be kept.",'Play Box update',[Windows.MessageBoxButton]::YesNo)
       if($reply -eq [Windows.MessageBoxResult]::Yes){$script:updateSha=$sha;$approved=$true}
     }catch{if(-not $Quiet){Show-Notice "Update check failed: $($_.Exception.Message)"}}
     finally{$script:busy=$false;Update-Controls}
     if($approved){
       $script:serverState=Read-Status
       if($script:serverState){
-        if(-not (Is-OwnServer) -or $script:serverState.matchActive -or $script:serverState.generating){$script:updateSha=$null;Show-Notice 'Update cancelled: server is external or in use.';Update-Controls;return}
+        if(-not (Is-OwnServer) -or ($script:serverState.matchActive -and $script:operatingMode -ne 'Development') -or $script:serverState.generating){$script:updateSha=$null;Show-Notice 'Update cancelled: server is external or in use.';Update-Controls;return}
         if(-not (Stop-Server $false)){$script:updateSha=$null;Update-Controls}
       }elseif($script:serverProcess -or -not (Test-ServerPortFree)){$script:updateSha=$null;Show-Notice 'Update cancelled: local server has not stopped.';Update-Controls}
       else{Begin-Update}
