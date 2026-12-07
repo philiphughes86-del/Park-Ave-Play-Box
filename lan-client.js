@@ -222,8 +222,15 @@
   function drawAdventure(m){
     document.body.dataset.game='yes';document.body.dataset.screen='game';document.body.dataset.view=m.mainScreen?'tv':'player';delete document.body.dataset.surveyTeam;document.body.dataset.surveyTv='no';document.body.dataset.surveyPhone='no';document.body.dataset.cosTv='no';
     $('nav').innerHTML='';$('previewbar').innerHTML='';
-    let frame=$('adventureFrame');if(!frame||frame.dataset.match!==m.id){$('main').innerHTML='<iframe id="adventureFrame" title="Avalie’s Adventure" data-match="'+esc(m.id)+'" src="/adventure-preview.html?lanFrame=1&v=216" style="display:block;border:0;width:100%;height:75dvh;min-height:360px;border-radius:12px;background:#100c24"></iframe><div id="adventureHostTools"></div>';frame=$('adventureFrame');frame.addEventListener('load',postAdventure)}
-    frame.style.height=m.mainScreen?(role==='tv'?'min(83dvh,calc(100vw * .5625))':'72dvh'):'min(70dvh,620px)';
+    let frame=$('adventureFrame');if(!frame||frame.dataset.match!==m.id){$('main').innerHTML='<iframe id="adventureFrame" title="Avalie’s Adventure" data-match="'+esc(m.id)+'" src="/adventure-preview.html?lanFrame=1&v=218" style="display:block;border:0;width:100%;height:75dvh;min-height:360px;border-radius:12px;background:#100c24"></iframe><div id="adventureHostTools"></div>';frame=$('adventureFrame');frame.addEventListener('load',postAdventure)}
+    const fullTV=role==='tv'&&m.mainScreen;
+    frame.style.position=fullTV?'fixed':'';
+    frame.style.inset=fullTV?'0':'';
+    frame.style.zIndex=fullTV?'100':'';
+    frame.style.width=fullTV?'100vw':'100%';
+    frame.style.height=fullTV?'100dvh':m.mainScreen?'72dvh':'min(70dvh,620px)';
+    frame.style.minHeight=fullTV?'0':'360px';
+    frame.style.borderRadius=fullTV?'0':'12px';
     const tools=$('adventureHostTools');const host=role==='host';let html=offline?'<p class="notice">Connection lost · reconnecting…</p>':'';
     if(host){if(m.guide!==null)html+='<div class="panel"><strong>How to play · '+(m.guide+1)+' / 8</strong><div class="actions"><button class="btn secondary" '+(m.guide===0?'disabled':'')+' onclick="lanAdventureCommand(\'adventureGuide\',-1)">Back</button><button class="btn" onclick="lanAdventureCommand(\'adventureGuide\','+(m.guide===7?'\'start\'':'1')+')">'+(m.guide===7?'Start adventure':'Next')+'</button><button class="chip" onclick="lanAdventureCommand(\'adventureGuide\',\'start\')">Skip</button><button class="chip" onclick="lanAdventureCommand(\'adventureGuide\',\'close\')">Close</button></div></div>';else html+='<div class="actions">'+(m.done?'<button class="btn" onclick="lanAdventureCommand(\'adventureReturn\')">Return to lobby</button>':'<button class="chip" onclick="lanAdventureCommand(\'adventureAbort\')">End test game</button>')+'</div>'}
     if(tools.innerHTML!==html)tools.innerHTML=html;if(offline)tools.querySelectorAll('button').forEach(b=>b.disabled=true);postAdventure();
