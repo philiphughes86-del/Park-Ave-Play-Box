@@ -2,7 +2,7 @@
 // Optional local-only persistent neural voice worker. No shell or network calls.
 const fs=require('node:fs'),path=require('node:path'),{spawn}=require('node:child_process'),readline=require('node:readline');
 const voices=Object.freeze([['bm_george','George'],['bm_fable','Fable'],['bf_emma','Emma'],['bm_daniel','Daniel'],['bf_lily','Lily'],['bf_alice','Alice'],['bf_isabella','Isabella'],['bm_lewis','Lewis']].map(([id,name])=>({id,name})));
-const defaultVoices=Object.freeze({default:'bm_george',fortunes:'bm_george',stupidity:'bm_fable',sheep:'bf_emma',traitors:'bm_daniel',journey:'bf_lily'});
+const defaultVoices=Object.freeze({default:'bm_george',avalie:'bf_lily',fortunes:'bm_george',stupidity:'bm_fable',sheep:'bf_emma',traitors:'bm_daniel',journey:'bf_lily'});
 function createVoiceEngine({root=__dirname}={}){
  const python=path.join(root,'.voice-venv',process.platform==='win32'?'Scripts':'bin',process.platform==='win32'?'python.exe':'python');
  const model=path.join(root,'voice-models','kokoro-v1.0.onnx'),packs=path.join(root,'voice-models','voices-v1.0.bin');
