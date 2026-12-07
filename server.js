@@ -175,7 +175,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
       else {if(!value||!['menu','settings'].includes(value.screen)||value.game!==selectedGame)fail('Invalid setup screen.');
         const rows=value.rows===undefined?(setup?.rows||[]):value.rows;
         if(!Array.isArray(rows)||rows.length>48||rows.some(r=>!r||!['Format','Players','Timers','Presentation','Advanced'].includes(r.group)||typeof r.label!=='string'||r.label.length>80||typeof r.value!=='string'||r.value.length>160))fail('Invalid settings summary.');
-        setup={game:selectedGame,screen:value.screen,rows:rows.map(r=>({group:r.group,label:r.label,value:r.value})),group:['Format','Players','Timers','Presentation','Advanced'].includes(value.group)?value.group:'Format',paused:false,voice:value.voice!==false};guidePage=null;guideEpoch++;
+        setup={game:selectedGame,screen:value.screen,rows:rows.map(r=>({group:r.group,label:r.label,value:r.value})),group:['Overview','Format','Players','Timers','Presentation','Advanced'].includes(value.group)?value.group:'Format',paused:false,voice:value.voice!==false};guidePage=null;guideEpoch++;
       }
     }else if(type==='guidePause'){
       if(!setup||setup.screen!=='guide'||typeof value!=='boolean')fail('Guide is not open.');setup.paused=value;guideEpoch++;

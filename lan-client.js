@@ -130,7 +130,7 @@
     document.body.append(layer);setStatus();
   }
   function reset(){
-    lobbyAudioKey='';cancelLobbyAudio();stopLocalVoice();window.speechSynthesis?.cancel();generation++;token='';stash();state=null;game=null;lastMatchId='';joined=false;offline=false;lobbyEmotes={};lobbyVotes={};guideGame=null;guidePage=0;clearTimeout(reactionTimer);joinDraft={...profile};tab='join';stopMusic();render();setStatus();
+    setupEditing=false;unmountPhoneSettings();lobbyAudioKey='';cancelLobbyAudio();stopLocalVoice();window.speechSynthesis?.cancel();generation++;token='';stash();state=null;game=null;lastMatchId='';joined=false;offline=false;lobbyEmotes={};lobbyVotes={};guideGame=null;guidePage=0;clearTimeout(reactionTimer);joinDraft={...profile};tab='join';stopMusic();render();setStatus();
   }
   const lobbyKey=s=>{if(!s)return '';const {revision,serverTime,reactions,match,...rest}=s;return JSON.stringify(rest);};
   function paintLobbyReactions(previous,next,force=false){
@@ -149,7 +149,7 @@
     if(!state&&next.restoreNotice)notify(next.restoreNotice);
     state=next;joined=true;role=next.self.role;lobbyView=role;viewMode=role==='tv'?'tv':'player';
     if(next.match&&lobbyAudioKey){lobbyAudioKey='';cancelLobbyAudio();}
-    if(setupEditing&&(!next.setup||role!=='host'||next.selectedGame!==setupDraftGame)){setupEditing=false;rawCloseModal();}
+    if(setupEditing&&(!next.setup||role!=='host'||next.selectedGame!==setupDraftGame)){setupEditing=false;unmountPhoneSettings();rawCloseModal();}
     if(priorRole&&priorRole!==role){closeModal();notify(role==='host'?'You are now the party host.':'Party host transferred.');}
     profile={name:next.self.name,avatar:next.self.avatar};if(role!=='tv')save('profile',profile);
     if(role==='tv')tvName=next.self.name;
@@ -244,7 +244,7 @@
     const presenters=state.roster.filter(p=>!p.bot&&p.online);
     modal('<div class="eyebrow">LIVE MATCH SETUP</div><h2>Survey Says!</h2><label class="label">Question pack</label><select class="field" id="lanSurveyPack">'+(state.surveyPacks||[{id:'demo',label:'Demo'}]).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.label)+(p.id==='demo'?'':' · '+p.main+' main / '+p.finale+' Big Money')+'</option>').join('')+'</select><p class="small muted">Demo questions can repeat. Private packs stay on the laptop server.</p><label class="label">Game length</label><select class="field" id="lanLength"><option value="quick">Quick · 3 rounds</option><option value="standard" selected>Standard · 5 rounds</option><option value="extended">Extended · 7 rounds</option></select><label class="label">Presenter</label><select class="field" id="lanPresenter"><option value="">Automatic system host</option>'+presenters.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('')+'</select><label class="label">Answer approval (human presenter only)</label><select class="field" id="lanApproval"><option value="review">Review unmatched answers</option><option value="auto">Automatic matching</option><option value="manual">Approve all answers</option></select><label class="label">Team allocation</label><select class="field" id="lanTeams"><option value="random">Random balanced teams</option><option value="manual">Pick teams below</option></select>'+ps.map((p,i)=>'<div class="row"><span>'+esc(p.name)+'</span><select class="field" style="width:110px" id="lanTeam-'+p.id+'"><option value="0" '+(i%2===0?'selected':'')+'>Blue</option><option value="1" '+(i%2===1?'selected':'')+'>Red</option></select></div>').join('')+'<label class="label">Answer time</label><select class="field" id="lanSeconds"><option>30</option><option>45</option><option selected>60</option><option>90</option></select>'+['pacing','sound','music','voice','finale','duel','subtitles','animations','backgroundMusic','keepAwake'].map(k=>'<label class="label"><input type="checkbox" id="lan-'+k+'" '+(k!=='duel'?'checked':'')+'> '+k+'</label>').join('')+'<div class="actions"><button class="btn" onclick="lanLaunch()">Start match</button><button class="chip" onclick="closeModal()">Cancel</button></div>');
   }
-  let setupEditing=false,setupGroup='Format',setupDraft=null,setupDraftGame=null,setupPreviewTimer=null,setupLaunching=false;
+  let setupEditing=false,setupGroup='Overview',setupDraft=null,setupDraftGame=null,setupPreviewTimer=null,setupLaunching=false;
   const rawCloseModal=closeModal;
   const fieldGroup=id=>/^(lanLength|lanSurveyPack|lan-finale|lan-duel|cosPack|cosMode|cosLimit|avBoard|dbStartDice)$/.test(id)?'Format':/^(lanPresenter|lanApproval|lanTeams|lanTeam-)/.test(id)?'Players':/^(lanSeconds|lan-pacing|lanSheepTime)$/.test(id)?'Timers':/(voice|music|sound|subtitles|animations)/i.test(id)?'Presentation':'Advanced';
   const fieldLabel={lanSurveyPack:'Question pack',lanLength:'Game length','lan-finale':'Big Money','lan-duel':'Final duel',lanPresenter:'Presenter',lanApproval:'Answer approval',lanTeams:'Teams',lanSeconds:'Time to answer','lan-pacing':'Automatic pacing',lanSheepTime:'Time to answer',cosPack:'Card pack',cosMode:'Victory condition',cosLimit:'Target',cosAdult:'Adults confirmed',cosFamily:'Family records',cosAuthors:'Reveal authors',avBoard:'World',avTreats:'Treats',avExact:'Exact finish',avGuide:'Opening guide',avFamily:'Family records',dbStartDice:'Starting dice',dbFamily:'Family records'};
@@ -268,21 +268,18 @@
   function publishSettings(screen){clearTimeout(setupPreviewTimer);const d=setupDraft||{rows:[],voice:true};return setupCommand('setup',{game:state.selectedGame,screen,group:setupGroup,rows:d.rows,voice:d.voice});}
   function schedulePreview(){if(!setupEditing)return;captureSettings();clearTimeout(setupPreviewTimer);setupPreviewTimer=setTimeout(()=>{if(setupEditing)publishSettings('settings');},80);}
   function groupSettings(){
-    const dialog=$('dialog'),nodes=[...dialog.children],groups=new Map(),tabs=document.createElement('div');tabs.className='pav-setup-tabs';
-    let current='Format';
+    const dialog=$('dialog'),nodes=[...dialog.children],groups=new Map();let current='Format';
     for(let i=0;i<nodes.length;i++){
-      const node=nodes[i];if(node.tagName==='H2'||node.classList.contains('eyebrow'))continue;
+      const node=nodes[i];if(node.tagName==='H2'||node.classList.contains('eyebrow')){node.hidden=true;continue;}
       if(node.querySelector('button[onclick]')||node.matches('button[onclick]')){node.hidden=true;continue;}
       const field=node.matches('select[id],input[id]')?node:node.querySelector('input[id],select[id]')||(node.matches('label')&&nodes[i+1]?.matches('select[id]')?nodes[i+1]:null);
       if(field)current=fieldGroup(field.id);
       if(!groups.has(current)){const section=document.createElement('section');section.className='pav-setup-group';section.dataset.group=current;groups.set(current,section);}
       groups.get(current).append(node);
     }
-    const choose=k=>{setupGroup=k;for(const [key,section] of groups)section.hidden=key!==k;for(const button of tabs.children)button.classList.toggle('active',button.dataset.group===k);};
-    for(const k of setupGroups.filter(k=>groups.has(k))){const button=document.createElement('button');button.className='chip';button.type='button';button.dataset.group=k;button.textContent=k;button.onclick=()=>{choose(k);schedulePreview();};tabs.append(button);}
-    dialog.append(tabs,...setupGroups.filter(k=>groups.has(k)).map(k=>groups.get(k)));
-    const footer=document.createElement('div');footer.className='pav-setup-actions';footer.innerHTML='<button class="btn secondary" type="button" onclick="resetSetupDefaults()">Reset defaults</button><button class="btn" type="button" onclick="closeModal()">Done · Back to setup</button>';dialog.append(footer);
-    choose(groups.has(setupGroup)?setupGroup:groups.keys().next().value);
+    const select=categoryChooser(dialog,groups,k=>{setupGroup=k;schedulePreview();},()=>closeModal(),()=>resetSetupDefaults());
+    select(setupGroup,false);
+    mountPhoneSettings(catalog[selectedGame]);
   }
   function prepareSettings(useDefaults=false){
     const previous=setupDraftGame===state.selectedGame?setupDraft?.fields:null;
@@ -293,16 +290,16 @@
   window.resetSetupDefaults=()=>{if(!setupEditing)return;setupDraft=null;setupDraftGame=null;prepareSettings(true);groupSettings();schedulePreview();};
   function settingsDialog(){
     if(!canChoose()||!state.setup||state.setup.game!==state.selectedGame)return;
-    if(!prepareSettings())return;setupEditing=true;groupSettings();publishSettings('settings');
+    if(!prepareSettings())return;setupEditing=true;setupGroup='Overview';groupSettings();publishSettings('settings');
   }
   $('dialog').addEventListener('change',schedulePreview);
   closeModal=function(){
     if(!setupEditing){rawCloseModal();return;}
-    captureSettings();setupEditing=false;rawCloseModal();
-    if(!setupLaunching&&!offline&&role==='host'&&state?.setup)publishSettings('menu');
+    captureSettings();setupEditing=false;unmountPhoneSettings();rawCloseModal();
+    if(!setupLaunching&&!offline&&role==='host'&&state?.setup){renderPartyLobby();publishSettings('menu');}
   };
   async function launchConfigured(config){
-    clearTimeout(setupPreviewTimer);setupLaunching=true;setupEditing=false;captureSettings();rawCloseModal();
+    clearTimeout(setupPreviewTimer);setupLaunching=true;setupEditing=false;captureSettings();unmountPhoneSettings();rawCloseModal();
     const id=state.selectedGame,fields={...setupDraft.fields};
     delete fields.cosAdult;delete fields.lanPresenter;for(const key of Object.keys(fields))if(key.startsWith('lanTeam-'))delete fields[key];
     const ok=await setupCommand('matchStart',config);setupLaunching=false;
@@ -311,15 +308,15 @@
   window.setupMenuAction=async action=>{
     if(!canChoose()||!state.selectedGame)return;
     if(action==='open'){
-      setupDraft=null;setupDraftGame=null;setupGroup='Format';
+      setupDraft=null;setupDraftGame=null;setupGroup='Overview';
       if(prepareSettings())rawCloseModal();
       await publishSettings('menu');
     }else if(action==='settings')settingsDialog();
     else if(action==='guide')openGameGuide();
-    else if(action==='lobby'){clearTimeout(setupPreviewTimer);setupEditing=false;rawCloseModal();await setupCommand('setup',null);}
+    else if(action==='lobby'){clearTimeout(setupPreviewTimer);setupEditing=false;unmountPhoneSettings();rawCloseModal();await setupCommand('setup',null);}
     else if(action==='start'){
       if(!prepareSettings())return;
-      if(state.selectedGame==='stupidity'&&!$('cosAdult').checked){setupEditing=true;groupSettings();publishSettings('settings');notify('Confirm all players are adults, then return to setup.');return;}
+      if(state.selectedGame==='stupidity'&&!$('cosAdult').checked){setupEditing=true;setupGroup='Advanced';groupSettings();publishSettings('settings');notify('Confirm all players are adults, then return to setup.');return;}
       const launch=$('dialog').querySelector('button[onclick="lanLaunch()"],button[onclick="cosLaunch()"],button[onclick="lanSheepLaunch()"],button[onclick="lanAdventureLaunch()"],button[onclick="lanDiceLaunch()"]');
       if(launch)launch.click();else rawCloseModal();
     }
@@ -539,7 +536,8 @@
     if(oldStatus&&status)patch(oldStatus,status);
   }
   renderPartyLobby=function(){
-    if(!state){renderJoin();return;}
+    if(!state){unmountPhoneSettings();renderJoin();return;}
+    if(role==='host'&&setupEditing){surveyScreenLayout();return;}
     const previousLobbyId=$('main').querySelector(':scope > .party-stage')?.dataset.pavLobbyGame;
     const oldVotes=snapshotVotes(),g=catalog[selectedGame],host=role==='host',tv=role==='tv',settingsOpen=!!$('main').querySelector('.partytools')?.open,toolsOpen=!!$('main').querySelector('.lobby-tools')?.open;
     document.body.dataset.lobbyView=role;
@@ -551,7 +549,7 @@
     // Browser-local crown history is not shared yet. Do not show inconsistent crowns.
     const controls=host?(guideGame?guideController().replace('</section>','<button class="chip" onclick="toggleGuidePause()">'+(state.setup?.paused?'Resume guide':'Pause guide')+'</button></section>'):state.setup?'<section class="hostdeck"><div class="eyebrow">HOST · GAME SETUP</div><h2>'+esc(g[1])+'</h2>'+setupMenuHTML(true)+'</section>':'<section class="hostdeck lobby-mobile-host"><div class="eyebrow">HOST CONTROLLER</div><h2>Choose tonight’s game</h2>'+remoteNavigatorHTML(g)+'<div class="actions">'+(location.hostname==='localhost'||location.hostname==='127.0.0.1'?'<a class="chip" href="/admin/voices" target="_blank" rel="noopener">Voice Studio</a>':'')+''+(['fortunes','stupidity','avalie','sheep','dicebluff'].includes(g[0])?'<button class="btn" onclick="setupMenuAction(\'open\')">Setup Game →</button>':'')+'</div><details class="partytools" '+(settingsOpen?'open':'')+'><summary>Host settings &amp; testing</summary><button class="chip" onclick="lanTransferHost()">Pass host controls</button><div class="row"><span>Simulated players: '+bots+'</span><div class="actions"><button class="chip" onclick="setBotCount(-1)" '+(bots===0?'disabled':'')+'>−</button><button class="chip" onclick="setBotCount(1)" '+((bots>=7||state.roster.filter(p=>p.contestant).length>=8)?'disabled':'')+'>+</button></div></div><label class="label"><input type="checkbox" '+(hostPlays?'checked':'')+' onchange="toggleHostPlays()"> Party host also plays</label></details></section>'):'';
     const lobbyHTML=tv?stage+'<div class="'+(g[0]==='stupidity'?'cos-tv-status':'survey-tv-status')+'">'+(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+'<button class="chip" onclick="changeDevice()">Leave TV</button></div>':(offline?'<div class="notice">Connection lost. Reconnecting automatically…</div>':'')+stage+controls+'<div class="lobby-utility lobbyfoot">'+vibrationButton()+'<button class="chip" onclick="lanGlory()">🏆 Glory</button><button class="chip" onclick="changeDevice()">Leave party</button></div><details class="lobby-tools" '+(toolsOpen?'open':'')+'><summary>Devices &amp; developer tools</summary>'+roster+(host?'<button class="chip" onclick="lanDevTV()">Dual View · TV + phone</button>':'')+'</details>';
-    if(tv&&state.setup?.screen==='settings'&&$('main').querySelector('.pav-setup-screen .pav-setup-values')){
+    if(tv&&state.setup?.screen==='settings'&&state.setup.group!=='Overview'&&$('main').querySelector('.pav-setup-screen .pav-setup-values')){
       const old=$('main').querySelector('.pav-setup-screen'),tmp=document.createElement('template');tmp.innerHTML=stage;const incoming=tmp.content.firstElementChild;
       const oldRows=new Map([...old.querySelectorAll('[data-setup-label]')].map(e=>[e.dataset.setupLabel,e.textContent]));
       const cols=incoming.querySelector('.pav-setup-columns');for(const el of cols.querySelectorAll('[data-setup-label]'))if(oldRows.has(el.dataset.setupLabel)&&oldRows.get(el.dataset.setupLabel)!==el.textContent)el.classList.add('changed');
