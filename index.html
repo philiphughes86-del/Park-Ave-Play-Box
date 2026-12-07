@@ -527,6 +527,29 @@ body .party-stage .survey-lobby-presenters{min-width:0;flex:0 1 44%;align-conten
 @media(max-width:700px){#lan-dual-pane{inset:0 0 54% 0;border-right:0;border-bottom:1px solid #536080}body[data-lan-dual=yes]{padding-left:0;padding-top:46vh}.browser-lobby-split{grid-template-columns:1fr}.browser-lobby-split .party-stage{min-height:0}.browser-lobby-split .survey-lobby-presenters img{max-height:85px}}
 @media(prefers-reduced-motion:reduce){.party-stage .survey-bokeh{display:none}}
 
+/* Phone settings is a real screen; the dialog node is reused only for its form fields. */
+body[data-pav-settings-phone=yes] header,body[data-pav-settings-phone=yes] #previewbar,body[data-pav-settings-phone=yes] #nav{display:none!important}
+body[data-pav-settings-phone=yes] #main{width:100%;max-width:540px;margin:0 auto;padding:0;min-height:100dvh}
+.pav-settings-phone{min-height:100dvh;display:flex;flex-direction:column;padding:16px 14px max(16px,env(safe-area-inset-bottom));gap:12px;background:radial-gradient(ellipse at top,var(--game-col,#293e63),#12182f 58%);color:#fff}
+.pav-settings-phone-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pav-settings-phone-head .chip{min-height:44px}
+.pav-settings-phone-brand{padding:18px 12px;border-radius:14px;background:#ffffff12;text-align:center}
+.pav-settings-phone-brand h2{margin:4px 0;font-size:25px}
+.pav-settings-phone #dialog{width:100%;max-width:none;max-height:none;overflow:visible;padding:0;background:none;border:0;box-shadow:none;border-radius:0}
+.pav-settings-phone #dialog>h2,.pav-settings-phone #dialog>.eyebrow{display:none}
+.pav-settings-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pav-settings-categories .pav-setup-option{min-height:100px;padding:13px}
+.pav-settings-categories .pav-setup-option:last-child:nth-child(odd){grid-column:1/-1}
+.pav-settings-page-head{margin:8px 0}
+.pav-settings-page-head h3{margin:5px 0;font-size:20px}
+.pav-settings-phone .pav-setup-group{padding:10px 12px;background:#101a30b0;border:1px solid #ffffff24;border-radius:12px}
+.pav-settings-phone .field,.pav-settings-phone .label{min-height:44px}
+.pav-settings-phone label.label{display:flex;align-items:center;gap:8px;margin-top:8px}
+.pav-settings-phone .pav-setup-actions{position:sticky;bottom:0;background:#12182f;padding:10px 0;z-index:2}
+.pav-settings-phone .pav-setup-actions .btn{min-height:46px}
+.pav-settings-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;width:100%}
+.pav-settings-overview .pav-setup-category{margin:0;min-height:100px;display:grid;place-content:center;text-align:center;font-size:29px}
+.pav-settings-categories[hidden],.pav-settings-page-head[hidden]{display:none!important}
 /* Shared game preparation screens. */
 .pav-setup-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .pav-setup-option{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;min-height:86px;padding:15px;border:1px solid #ffffff35;border-radius:14px;background:#142442;color:white;text-align:left}
@@ -678,13 +701,42 @@ function moveGame(d){selectGame(selectedGame<0?(d<0?catalog.length-1:0):selected
 function swipeBegin(e){swipeStart={x:e.changedTouches[0].clientX,y:e.changedTouches[0].clientY}}
 function swipeEnd(e){if(!swipeStart)return;let t=e.changedTouches[0],dx=t.clientX-swipeStart.x,dy=t.clientY-swipeStart.y;swipeStart=null;if(Math.abs(dy)>40&&Math.abs(dy)>Math.abs(dx)*1.2)moveGame(dy<0?1:-1);else if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.3)moveGame(dx<0?1:-1)}
 const setupGroups=['Format','Players','Timers','Presentation','Advanced'];
+const setupGroupDetails={Format:['Game format','Rounds, packs and game modes'],Players:['Players','Teams and player roles'],Timers:['Timers','Time limits and pacing'],Presentation:['Presentation','Sound, voices and visuals'],Advanced:['Advanced','Extra game rules']};
+function mountPhoneSettings(g){
+ const form=$('dialog'),main=$('main');
+ if(main.querySelector('.pav-settings-phone')?.contains(form))return;
+ const scene=document.createElement('section');scene.className='pav-settings-phone';scene.style.setProperty('--game-col',g[5]);
+ scene.innerHTML='<div class="pav-settings-phone-head"><span class="eyebrow">HOST · GAME SETTINGS</span><button class="chip" onclick="closeModal()">Back to setup</button></div><div class="pav-settings-phone-brand"><div class="eyebrow">'+esc(g[3])+'</div><h2>'+esc(g[1])+'</h2></div>';
+ scene.append(form);main.replaceChildren(scene);$('modal').hidden=true;form.removeAttribute('role');form.removeAttribute('aria-modal');document.body.dataset.pavSettingsPhone='yes';window.scrollTo(0,0);
+}
+function unmountPhoneSettings(){
+ const form=$('dialog'),overlay=$('modal');
+ if(form&&overlay&&form.parentElement!==overlay){overlay.append(form);form.setAttribute('role','dialog');form.setAttribute('aria-modal','true');}
+ delete document.body.dataset.pavSettingsPhone;if(overlay)overlay.hidden=true;
+}
+function categoryChooser(form,groups,choose,done,reset){
+ const picker=document.createElement('div');picker.className='pav-settings-categories';
+ const heading=document.createElement('div');heading.className='pav-settings-page-head';
+ heading.innerHTML='<button class="chip" type="button">← Categories</button><h3></h3>';heading.firstElementChild.onclick=()=>select('Overview');
+ const footer=document.createElement('div');footer.className='pav-setup-actions';
+ const resetButton=document.createElement('button');resetButton.type='button';resetButton.className='btn secondary';resetButton.textContent='Reset defaults';resetButton.onclick=reset;
+ const doneButton=document.createElement('button');doneButton.type='button';doneButton.className='btn';doneButton.textContent='Done · Back to setup';doneButton.onclick=done;footer.append(resetButton,doneButton);
+ const keys=setupGroups.filter(k=>groups.has(k));
+ for(const k of keys){const b=document.createElement('button');b.type='button';b.className='pav-setup-option';b.setAttribute('aria-label',k);b.innerHTML='<strong>'+setupGroupDetails[k][0]+'</strong><small>'+setupGroupDetails[k][1]+'</small>';b.onclick=()=>select(k);picker.append(b);}
+ form.append(picker,heading,...keys.map(k=>groups.get(k)),footer);
+ function select(k,notify=true){if(k!=='Overview'&&!groups.has(k))k='Overview';picker.hidden=k!=='Overview';heading.hidden=k==='Overview';heading.lastElementChild.textContent=setupGroupDetails[k]?.[0]||'';for(const [key,section] of groups)section.hidden=key!==k;if(notify){choose(k);window.scrollTo(0,0);}}
+ select('Overview',false);return select;
+}
+
+const setupOptions=[['settings','⚙ Settings','Customise tonight’s game'],['guide','▤ How to play','Learn the rules'],['start','▶ Start game','Everyone ready?'],['lobby','← Return to lobby','Choose another game']];
+
 const setupOptions=[['settings','⚙ Settings','Customise tonight’s game'],['guide','▤ How to play','Learn the rules'],['start','▶ Start game','Everyone ready?'],['lobby','← Return to lobby','Choose another game']];
 function setupMenuHTML(interactive=false){
  return '<div class="pav-setup-menu">'+setupOptions.map(([id,label,detail])=>'<'+(interactive?'button type="button" onclick="setupMenuAction(\''+id+'\')"':'div')+' class="pav-setup-option'+(id==='start'?' primary':'')+'"><strong>'+label+'</strong><small>'+detail+'</small></'+(interactive?'button':'div')+'>').join('')+'</div>';
 }
 function sharedSetupStage(g,setup){
- const rows=setup.rows||[],groups=setupGroups.filter(k=>rows.some(r=>r.group===k)),group=groups.includes(setup.group)?setup.group:groups[0]||'Format';
- const content=setup.screen==='settings'?'<div class="pav-setup-columns"><div>'+groups.map(k=>'<div class="pav-setup-category '+(k===group?'active':'')+'">'+k+'</div>').join('')+'</div><div class="pav-setup-values">'+rows.filter(r=>r.group===group).map(r=>'<div class="pav-setup-value" data-setup-label="'+esc(r.label)+'"><small>'+esc(r.label)+'</small><strong>'+esc(r.value)+'</strong></div>').join('')+'</div></div>':setupMenuHTML(false);
+ const rows=setup.rows||[],groups=setupGroups.filter(k=>rows.some(r=>r.group===k)),group=setup.group==='Overview'?'Overview':groups.includes(setup.group)?setup.group:groups[0]||'Format';
+ const content=setup.screen==='settings'&&group==='Overview'?'<div class="pav-settings-overview">'+groups.map(k=>'<div class="pav-setup-category">'+esc(setupGroupDetails[k][0])+'</div>').join('')+'</div>':setup.screen==='settings'?'<div class="pav-setup-columns"><div>'+groups.map(k=>'<div class="pav-setup-category '+(k===group?'active':'')+'">'+k+'</div>').join('')+'</div><div class="pav-setup-values">'+rows.filter(r=>r.group===group).map(r=>'<div class="pav-setup-value" data-setup-label="'+esc(r.label)+'"><small>'+esc(r.label)+'</small><strong>'+esc(r.value)+'</strong></div>').join('')+'</div></div>':setupMenuHTML(false);
  return '<section class="party-stage shared-guide pav-setup-screen'+(g[0]==='stupidity'?' stupidity':'')+'" style="--game-col:'+g[5]+'"><div class="stage-top"><span class="lobby-pill">PARK AVE PLAY BOX</span><span class="lobby-pill">GAME SETUP</span></div><h1 class="pav-setup-title">'+esc(g[1])+'</h1>'+content+'<p class="pav-setup-status">Host is '+(setup.screen==='settings'?'changing the settings':'preparing tonight’s game')+' · Follow along on the TV</p></section>';
 }
 function playableLobbyGames(){return catalog.filter(g=>['fortunes','avalie','sheep','dicebluff','stupidity'].includes(g[0])).sort((a,b)=>Number(a[0]==='stupidity')-Number(b[0]==='stupidity'))}
@@ -1114,4 +1166,4 @@ if(typeof document.createElement==='function'){const browserBeginMatch=beginMatc
 try{if(new URLSearchParams(location.search).get('return')==='dicebluff'){const prev=JSON.parse(sessionStorage.getItem('papb-dice-bluff-return-v1')||'{}');hostPlays=prev.hostPlays!==false;bots=Number.isInteger(prev.bots)?prev.bots:bots;joined=true;role='host';lobbyView='host';viewMode='dev';tab='lobby';selectedGame=catalog.findIndex(g=>g[0]==='dicebluff')}}catch(_){}
 try{if(new URLSearchParams(location.search).get('return')==='avalie'){const prev=JSON.parse(sessionStorage.getItem('papb-avalie-lobby-return-v1')||'{}');hostPlays=prev.hostPlays!==false;bots=Number.isInteger(prev.bots)?prev.bots:bots;joined=true;role='host';lobbyView='host';viewMode='dev';tab='lobby';selectedGame=catalog.findIndex(g=>g[0]==='avalie')}}catch(_){}
 render();
-</script><script src="cards-engine.js"></script><script src="cards-browser.js"></script><script src="sheep-shared.js"></script><script src="sheep-engine.js"></script><script src="sheep-questions.js"></script><script src="sheep-browser.js"></script><script src="setup-preview.js?v=230"></script></body></html>
+</script><script src="cards-engine.js"></script><script src="cards-browser.js"></script><script src="sheep-shared.js"></script><script src="sheep-engine.js"></script><script src="sheep-questions.js"></script><script src="sheep-browser.js"></script><script src="setup-preview.js?v=231"></script></body></html>
