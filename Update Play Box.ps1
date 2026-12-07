@@ -93,7 +93,14 @@ if($SelfTest){
     [void][IO.Directory]::CreateDirectory((Join-Path $zipRoot 'private-voices'));[void][IO.Directory]::CreateDirectory($extract)
     Set-Content -LiteralPath (Join-Path $zipRoot 'server.js') -Value 'valid'
     Set-Content -LiteralPath (Join-Path $zipRoot 'private-voices/secret.wav') -Value 'protected'
-    $zip=Join-Path $tmp 'fixture.zip';[IO.Compression.ZipFile]::CreateFromDirectory($zipSource,$zip)
+    $zip=Join-Path $tmp 'fixture.zip'
+    # Windows .NET Framework can emit backslash separators with CreateFromDirectory.
+    # Model GitHub's actual forward-slash ZIP format without relaxing extraction guards.
+    $fixture=[IO.Compression.ZipFile]::Open($zip,[IO.Compression.ZipArchiveMode]::Create)
+    try{
+      [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($fixture,(Join-Path $zipRoot 'server.js'),'Park-Ave-Play-Box-test/server.js')
+      [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($fixture,(Join-Path $zipRoot 'private-voices/secret.wav'),'Park-Ave-Play-Box-test/private-voices/secret.wav')
+    }finally{$fixture.Dispose()}
     $staged=@(Stage-Zip $zip $extract)
     if($staged.Count -ne 1 -or $staged[0] -ne 'server.js' -or (Test-Path (Join-Path $extract 'private-voices'))){throw 'ZIP staging protection failed'}
     Write-Output 'Updater ZIP staging, protected paths and rollback test passed.'
