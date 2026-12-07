@@ -5,6 +5,7 @@ const path = require('node:path');
 const os = require('node:os');
 const {randomBytes} = require('node:crypto');
 const {createEngine}=require('./survey-engine');
+const {createAdventureLan}=require('./adventure-lan');
 const {loadSurveyPacks,createSurveyDeck}=require('./survey-content');
 const {joinOptions,qrMatrix}=require('./lan-qr');
 const {createCardsEngine,summarizeCards,cardsVoiceContent}=require('./cards-engine');
@@ -15,7 +16,7 @@ const {createBank}=require('./voice-bank');
 const avatarColours=require('./avatars/legacy-bridge');
 const avatars = ['🦊','🐼','🦁','🐸','🐱','🐵','🐨','🐙','🐶','🐧','🦉','🐯','🐻','🐰','🦄','🐲','🐝','🐹','🦝','🦦','🦖','🐥','🐮','🐷'];
 const emotes = new Set(['👏','😂','❤️','🔥','🙌','😮','🎉','👍','👎','😡','jump','wave','dance','cheer','laugh','shock','bow','spin']);
-const games = ['fortunes','stupidity','journey','bomb','undercover','above','bingo','traitors','lyrics','marble','bluff','ranking','draw','lost','escape','auction','press','one','chase','pointless','quiz','couples','reaction','musicbingo'];
+const games = ['fortunes','stupidity','avalie','journey','bomb','undercover','above','bingo','traitors','lyrics','marble','bluff','ranking','draw','lost','escape','auction','press','one','chase','pointless','quiz','couples','reaction','musicbingo'];
 function fail(message,status=400){throw Object.assign(new Error(message),{status});}
 function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=null, packUsageFile=null, studio=createStudio()}={}){
   const members = new Map();
@@ -29,8 +30,9 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   const cardRecordMode=r=>r.recordMode==='family'?'family':'test';
   const activeCardsMode=()=>bots>0?'test':cardsMode;
   const cardRecords=mode=>results.filter(r=>r.gameId==='stupidity'&&cardRecordMode(r)===mode);
-  const current=()=>cards.active()?cards:survey;
-  const engine={active:()=>survey.active()||cards.active(),view:(...a)=>current().view(...a),command:(...a)=>current().command(...a),start:(...a)=>(selectedGame==='stupidity'?cards:survey).start(...a),stop:()=>{survey.stop();cards.stop();},testState:()=>current().testState()};
+  const adventure=createAdventureLan({...options,now});
+  const current=()=>adventure.active()?adventure:cards.active()?cards:survey;
+  const engine={active:()=>survey.active()||cards.active()||adventure.active(),view:(...a)=>current().view(...a),command:(m,c)=>current().command(m,c,[...members.values()].some(x=>x.role==='tv'&&x.online)),start:(...a)=>(selectedGame==='stupidity'?cards:survey).start(...a),stop:()=>{survey.stop();cards.stop();adventure.stop();},testState:()=>current().testState()};
   const HOST_GRACE=45000;
   function promote(next){
     const old=[...members.values()].find(x=>x.role==='host');
@@ -73,7 +75,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
     const by=new Map();
     for(const r of results.filter(r=>(r.gameId==='stupidity'?(cardRecordMode(r)==='family'?'full':'demo'):(r.contentMode||'demo'))===mode))for(const p of r.players||[]){
       const key=p.name.trim().toLowerCase(),row=by.get(key)||{name:p.name,avatar:p.avatar,played:0,wins:0,draws:0,cash:0,prizes:0,correct:0,top:0};
-      row.played++;row.wins+=Number(r.gameId==='stupidity'?r.winnerIds?.includes(p.id):r.winner===p.team);row.draws+=Number(r.gameId==='stupidity'?!(r.winnerIds?.length):r.winner===-1);
+      row.played++;row.wins+=Number(['stupidity','avalie'].includes(r.gameId)?r.winnerIds?.includes(p.id):r.winner===p.team);row.draws+=Number(['stupidity','avalie'].includes(r.gameId)?!(r.winnerIds?.length):r.winner===-1);
       row.cash+=p.stats?.winningsPence||0;row.prizes+=(p.stats?.prizes||[]).reduce((sum,x)=>sum+(x.valuePence||0),0);row.correct+=p.stats?.correct||0;row.top+=p.stats?.top||0;
       by.set(key,row);
     }
@@ -81,7 +83,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   }
   function surveyStats(){const rows=results.filter(r=>r.gameId==='fortunes'&&(r.contentMode||'demo')===surveyMode),by=new Map();for(const r of rows)for(const p of r.players||[]){let key=p.name.trim().toLowerCase(),x=by.get(key)||{name:p.name,wins:0,cash:0,correct:0};x.wins+=Number(r.winner===p.team);x.cash+=p.stats?.winningsPence||0;x.correct+=p.stats?.correct||0;by.set(key,x)}let players=[...by.values()].sort((a,b)=>b.wins-a.wins||b.cash-a.cash);return {played:rows.length,players,correct:players.reduce((n,p)=>n+p.correct,0),cash:players.reduce((n,p)=>n+p.cash,0),mode:surveyMode}}
   function snapshot(m){
-    const p=roster();
+    adventure.tick();const p=roster();
     return {voiceChoices:studio.choices(),voices:studio.catalog(),revision,selectedGame,hostPlays,bots,guidePage,roster:p,screenCount:[...members.values()].filter(x=>x.role==='tv'&&x.online).length,hostOnline:[...members.values()].some(x=>x.role==='host'&&x.online),votes:structuredClone(votes),reactions:Object.fromEntries(Object.entries(reactions).filter(([,v])=>now()-v.at<1800)),serverTime:now(),match:engine.view(m,[...members.values()].some(x=>x.role==='tv'&&x.online)),results:results.slice(-100),glory:glory(),productionGlory:glory('full'),cardsStats:summarizeCards(cardRecords(activeCardsMode())),cardsFamilyStats:summarizeCards(cardRecords('family')),cardsTestStats:summarizeCards(cardRecords('test')),cardsRecordMode:activeCardsMode(),surveyStats:surveyStats(),surveyPacks:surveyDeck.summary(),champions:Object.fromEntries(games.map(id=>[id,results.findLast(r=>r.gameId===id&&(id!=='fortunes'||(r.contentMode||'demo')===surveyMode&&r.winner!==-1)&&(id!=='stupidity'||cardRecordMode(r)===activeCardsMode()))?.winningPlayers||[]])),self:{id:m.id,role:m.role,name:m.name,avatar:m.avatar}};
   }
   function join(data){
@@ -105,11 +107,11 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
     if(type==='matchStart'){
       if(voiceBank?.batchActive())fail('Finish or stop the Voice Builder batch before starting a game.',409);
       if(m.role!=='host')fail('Only the party host can start.',403);
-      if(!['fortunes','stupidity'].includes(selectedGame))fail('Choose a playable game first.');
+      if(!['fortunes','stupidity','avalie'].includes(selectedGame))fail('Choose a playable game first.');
       if(engine.active())fail('A match is already running.',409);
-      if(selectedGame==='fortunes'){const config=value&&typeof value==='object'?value:{},count=(config.length==='quick'?3:config.length==='extended'?7:5)+(config.duel===true?1:0);const draw=surveyDeck.prepare(config.pack||'demo',count,config.finale!==false);survey.start(roster(),config,draw);surveyMode=draw?'full':'demo';if(draw)try{draw.commit()}catch(e){console.error('Private content usage save failed',e.message);}}else {const config=value&&typeof value==='object'?value:{},mode=bots===0&&config.recordMode==='family'?'family':'test';engine.start(roster(),{...config,recordMode:mode});cardsMode=mode;}guidePage=null;touch();return snapshot(m);
+      if(selectedGame==='avalie'){const champion=results.findLast(r=>r.gameId==='avalie')?.winningPlayers?.[0]||null;adventure.start(roster(),value&&typeof value==='object'?value:{},champion);}else if(selectedGame==='fortunes'){const config=value&&typeof value==='object'?value:{},count=(config.length==='quick'?3:config.length==='extended'?7:5)+(config.duel===true?1:0);const draw=surveyDeck.prepare(config.pack||'demo',count,config.finale!==false);survey.start(roster(),config,draw);surveyMode=draw?'full':'demo';if(draw)try{draw.commit()}catch(e){console.error('Private content usage save failed',e.message);}}else {const config=value&&typeof value==='object'?value:{},mode=bots===0&&config.recordMode==='family'?'family':'test';engine.start(roster(),{...config,recordMode:mode});cardsMode=mode;}guidePage=null;touch();return snapshot(m);
     }
-    if(type==='matchCommand'){if(['lock','retract'].includes(value?.type)&&value.revision!==revision)fail('The suggestion list changed. Please choose again.',409);engine.command(m,value||{});touch();return snapshot(m);}
+    if(type==='matchCommand'){if(['lock','retract'].includes(value?.type)&&value.revision!==revision)fail('The suggestion list changed. Please choose again.',409);engine.command(m,value||{});if(adventure.active()&&value?.type==='adventureReact'){const old=reactions[m.id];if(!old||now()-old.at>=800)reactions[m.id]={kind:value.kind,at:now()};}touch();return snapshot(m);}
     if(type==='leave'&&m.role==='tv'){members.delete(token);touch();return {left:true};}
     if(engine.active())fail('Wait for the match to end.',409);
     if(type==='leave'){
@@ -270,6 +272,11 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         const file=path.join(__dirname,'assets','presenters',path.basename(route));
         if(!fs.existsSync(file))return json(404,{error:'Presenter asset not installed.'});
         res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(file));
+      }
+      if(['/adventure-preview.html','/adventure-engine.js','/adventure-guide.js','/dialogue/avalie.js','/assets/adventure-guide.css'].includes(route)||/^\/assets\/adventure\/worlds\/(classic|demon|capybara|unicorn|duck)\.webp$/.test(route)){
+        const file=path.join(__dirname,route.slice(1));if(!fs.existsSync(file))return json(404,{error:'Adventure asset not installed.'});
+        const mime=route.endsWith('.html')?'text/html; charset=utf-8':route.endsWith('.css')?'text/css; charset=utf-8':route.endsWith('.webp')?'image/webp':'text/javascript; charset=utf-8';
+        res.writeHead(200,{'Content-Type':mime,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(file));
       }
       if(route==='/lan-client.js'){
         res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(__dirname,'lan-client.js')));
