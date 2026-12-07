@@ -14,7 +14,7 @@
   window.sheepLobbyStatsHTML=()=>{const s=state?.sheepStats||{};return '<div class="cos-lobby-stats"><div class="cos-stat-summary"><div><small>TEST GAMES</small><b>'+(s.played||0)+'</b></div><div><small>TOP CASH</small><b>'+esc(s.top||'—')+'</b></div><div><small>PREVIOUS SHEEP</small><b>'+esc(s.sheep?.name||'—')+'</b></div></div></div>';};
   surveyLobbyData=()=>state?.surveyStats||{played:0,players:[],correct:0,cash:0,mode:'demo'};
   const originalStage=partyStage;partyStage=()=>originalStage().replace(['stupidity','avalie','sheep','dicebluff'].includes(catalog[selectedGame][0])?'COMING SOON':'__never__','READY TO PLAY');
-  const originalPicker=gamePicker;gamePicker=()=>{originalPicker();if($('dialog'))for(const row of $('dialog').querySelectorAll('.directoryrow'))if(row.textContent.includes('Cards of Stupidity'))row.lastElementChild.textContent='Playable · 18+';else if(row.textContent.includes('Dice Bluff')||row.textContent.includes("Avalie's Adventure"))row.lastElementChild.textContent='Playable';};
+  // Shared game library uses the playable catalogue.
   let cosSelected=[],cosKey='',cosStarCard=null,joinAddressIndex=0,availableTaken=[];
   const joinAddresses=Array.isArray(window.lanJoinOptions)?window.lanJoinOptions:[];
   const brand=window.pavBrand||{};
@@ -193,6 +193,7 @@
   nav=()=>{};
   lobbyPerspective=()=>{};
   selectGame=i=>{if(canChoose())send('game',catalog[(i+catalog.length)%catalog.length][0]);};
+  returnGameLibrary=()=>{if(canChoose()){closeModal();send('game',null);}};
   setBotCount=d=>send('bots',bots+d);
   toggleHostPlays=()=>send('hostPlays',!hostPlays);
   openGameGuide=()=>{if(canChoose()&&gameGuides[catalog[selectedGame][0]])send('guide',0);};
@@ -408,9 +409,10 @@
       template.content.children.length===2&&direct(current,'.stage-art')&&direct(incoming,'.stage-art')&&
       selectors.every(s=>direct(current,s)&&direct(incoming,s));
     if(!canPatch){
+      const previousId=current?.dataset.pavLobbyGame;
       main.replaceChildren(template.content);
       const mounted=main.querySelector(':scope > .party-stage:not(.shared-guide)');
-      if(mounted)mounted.dataset.pavLobbyGame=gameId;
+      if(mounted){mounted.dataset.pavLobbyGame=gameId;animateLobbySwitch(mounted,previousId,gameId);}
       return;
     }
     const patch=(oldNode,newNode)=>{if(!oldNode.isEqualNode(newNode))oldNode.replaceWith(newNode);};
@@ -433,7 +435,7 @@
     if(brand.logo&&!guideGame){const logo='<img class="pav-brand-image" src="/Logo/PAPB.png" alt="Park Ave Play Box" onerror="this.remove()">';if(!tv)stage=stage.replace('<div class="personal-top">','<div class="personal-top"><div class="pav-phone-brand">'+logo+'</div>');else stage=stage.replace('<span class="lobby-pill">● PARTY LOBBY</span>','<div class="pav-lobby-brand">'+logo+'<span class="lobby-pill">● PARTY LOBBY</span></div>');}
     if(tv&&!guideGame){stage=stage.replace('<div class="lobby-feature">','<div class="lan-join-band"><div class="lobby-feature">').replace('<div class="stage-voting">',joinQRCard()+'</div><div class="stage-voting">');}
     // Browser-local crown history is not shared yet. Do not show inconsistent crowns.
-    const controls=host?(guideGame?guideController():'<section class="hostdeck lobby-mobile-host"><div class="eyebrow">HOST CONTROLLER</div><h2>Choose tonight’s game</h2><div class="carouselcontrols"><button class="arrowbtn" onclick="moveGame(-1)">‹</button><div class="carouselcard"><strong>'+esc(g[1])+'</strong></div><button class="arrowbtn" onclick="moveGame(1)">›</button></div><div class="actions"><button class="chip" onclick="gamePicker()">All games</button>'+(location.hostname==='localhost'||location.hostname==='127.0.0.1'?'<a class="chip" href="/admin/voices" target="_blank" rel="noopener">Voice Studio</a>':'')+''+(gameGuides[g[0]]?'<button class="chip" onclick="openGameGuide()">How to play</button>':'')+''+(['fortunes','stupidity','avalie','sheep','dicebluff'].includes(g[0])?'<button class="btn" onclick="quickMatch()" '+(state.roster.filter(p=>p.contestant&&p.online).length<(['stupidity','sheep'].includes(g[0])?3:2)?'disabled':'')+'>Quick start →</button><button class="btn secondary" onclick="showSetup()">Game settings</button>':'')+'</div><details class="partytools" '+(settingsOpen?'open':'')+'><summary>Host settings &amp; testing</summary><button class="chip" onclick="lanTransferHost()">Pass host controls</button><div class="row"><span>Simulated players: '+bots+'</span><div class="actions"><button class="chip" onclick="setBotCount(-1)" '+(bots===0?'disabled':'')+'>−</button><button class="chip" onclick="setBotCount(1)" '+((bots>=7||state.roster.filter(p=>p.contestant).length>=8)?'disabled':'')+'>+</button></div></div><label class="label"><input type="checkbox" '+(hostPlays?'checked':'')+' onchange="toggleHostPlays()"> Party host also plays</label></details></section>'):'';
+    const controls=host?(guideGame?guideController():'<section class="hostdeck lobby-mobile-host"><div class="eyebrow">HOST CONTROLLER</div><h2>Choose tonight’s game</h2>'+remoteNavigatorHTML(g)+'<div class="actions">'+(location.hostname==='localhost'||location.hostname==='127.0.0.1'?'<a class="chip" href="/admin/voices" target="_blank" rel="noopener">Voice Studio</a>':'')+''+(gameGuides[g[0]]?'<button class="chip" onclick="openGameGuide()">How to play</button>':'')+''+(['fortunes','stupidity','avalie','sheep','dicebluff'].includes(g[0])?'<button class="btn" onclick="quickMatch()" '+(state.roster.filter(p=>p.contestant&&p.online).length<(['stupidity','sheep'].includes(g[0])?3:2)?'disabled':'')+'>Quick start →</button><button class="btn secondary" onclick="showSetup()">Game settings</button>':'')+'</div><details class="partytools" '+(settingsOpen?'open':'')+'><summary>Host settings &amp; testing</summary><button class="chip" onclick="lanTransferHost()">Pass host controls</button><div class="row"><span>Simulated players: '+bots+'</span><div class="actions"><button class="chip" onclick="setBotCount(-1)" '+(bots===0?'disabled':'')+'>−</button><button class="chip" onclick="setBotCount(1)" '+((bots>=7||state.roster.filter(p=>p.contestant).length>=8)?'disabled':'')+'>+</button></div></div><label class="label"><input type="checkbox" '+(hostPlays?'checked':'')+' onchange="toggleHostPlays()"> Party host also plays</label></details></section>'):'';
     const lobbyHTML=tv?stage+'<div class="'+(g[0]==='stupidity'?'cos-tv-status':'survey-tv-status')+'">'+(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+'<button class="chip" onclick="changeDevice()">Leave TV</button></div>':(offline?'<div class="notice">Connection lost. Reconnecting automatically…</div>':'')+stage+controls+'<div class="lobby-utility lobbyfoot">'+vibrationButton()+'<button class="chip" onclick="lanGlory()">🏆 Glory</button><button class="chip" onclick="changeDevice()">Leave party</button></div><details class="lobby-tools" '+(toolsOpen?'open':'')+'><summary>Devices &amp; developer tools</summary>'+roster+(host?'<button class="chip" onclick="lanDevTV()">Dual View · TV + phone</button>':'')+'</details>';
     if(tv&&!guideGame)paintTVLobby(lobbyHTML,g[0]);else $('main').innerHTML=lobbyHTML;surveyScreenLayout();
     

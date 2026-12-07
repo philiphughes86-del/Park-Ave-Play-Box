@@ -154,7 +154,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
     }else if(type==='voiceChoice'){
       fail('Presenter voices are assigned in local Voice Studio only.',403);
     }else if(type==='game'){
-      if(!games.includes(value))fail('Unknown game.');selectedGame=value;guidePage=null;
+      if(value!==null&&!games.includes(value))fail('Unknown game.');selectedGame=value;guidePage=null;
     }else if(type==='bots'){
       if(!Number.isInteger(value)||value<0||value>7||roster().filter(p=>p.contestant).length-bots+value>8)fail('Maximum eight contestants.');
       for(let i=value;i<bots;i++){for(const v of Object.values(votes))delete v['bot-'+i];delete reactions['bot-'+i];}bots=value;if(bots===0)cardsMode='family';

@@ -38,6 +38,17 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   const qr=tv.locator('.lan-join-card img');if(await qr.count()){await qr.evaluate(img=>img.decode());assert.ok(await qr.evaluate(img=>img.complete&&img.naturalWidth>0));assert.match(await tv.locator('.lan-join-card small').textContent(),/^http:\/\/\d+\.\d+\.\d+\.\d+:\d+$/);}
   async function fitTV(){for(const [width,height] of [[1280,650],[1280,720],[1920,1080],[2560,1440],[3840,2160]]){await tv.setViewportSize({width,height});await tv.waitForTimeout(250);const dims=await tv.evaluate(()=>{let stage=document.querySelector('#main>.show,#main>.party-stage'),r=stage.getBoundingClientRect();return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,left:r.left,right:r.right,top:r.top,bottom:r.bottom,scale:stage.dataset.fitScale}});assert.ok(dims.scale&&dims.scrollWidth<=width+1&&dims.scrollHeight<=height+1&&dims.left>=-1&&dims.top>=-1&&dims.right<=width+1&&dims.bottom<=height+1,JSON.stringify(dims));}await tv.setViewportSize({width:2560,height:1440});}
   await fitTV();
+  await host.getByRole('button',{name:'All games',exact:true}).click();
+  assert.equal(await host.locator('#dialog .pav-library-tile').count(),5);
+  assert.match(await host.locator('#dialog .pav-library-tile').last().textContent(),/Cards of Stupidity.*18\+/);
+  await host.locator('#dialog .pav-library-tile').filter({hasText:'Dice Bluff'}).click();
+  await tv.locator('#main .party-stage[data-pav-lobby-game="dicebluff"]').waitFor();
+  await host.getByRole('button',{name:'TV library',exact:true}).click();
+  await tv.locator('#main .party-stage[data-pav-lobby-game="neutral"] .pav-game-library').waitFor();
+  assert.equal(await tv.locator('#main .pav-library-tile').count(),5);
+  await host.getByRole('button',{name:'Next game',exact:true}).click();
+  await tv.locator('#main .party-stage[data-pav-lobby-game="fortunes"]').waitFor();
+  await tv.waitForFunction(()=>!document.querySelector('#main>.party-stage')?.getAnimations().some(a=>a.playState==='running'));
   await tv.setViewportSize({width:1920,height:1080});
   await tv.waitForFunction(()=>{const el=document.querySelector('#main>.party-stage');return el?.dataset.fitScale===Math.min(innerWidth/1600,innerHeight/Math.max(900,el.offsetHeight)).toFixed(3);});
   const canvas=await tv.locator('#main>.party-stage').evaluate(el=>{const r=el.getBoundingClientRect(),main=document.querySelector('#main').getBoundingClientRect();return {w:el.offsetWidth,h:el.offsetHeight,fitHeight:Number(el.dataset.fitHeight),scale:Number(el.dataset.fitScale),border:getComputedStyle(el).borderTopWidth,radius:getComputedStyle(el).borderRadius,shared:document.body.dataset.pavTvCanvas,mainW:main.width,mainH:main.height,contentFits:[...el.children].filter(x=>!x.matches('.stage-art')).every(x=>{const b=x.getBoundingClientRect();return b.top>=r.top-1&&b.bottom<=r.bottom+1&&b.left>=r.left-1&&b.right<=r.right+1;})};});
