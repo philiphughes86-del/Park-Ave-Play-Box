@@ -1,6 +1,7 @@
 /* Sheep lobby identity and guide; public, no question data. */
 (()=>{
 'use strict';
+window.sheepLobbyStatsHTML=()=>{const records=read('sheep-history',[]);const rows=records.flatMap(r=>r.players||[]).sort((a,b)=>(b.total||0)-(a.total||0));return '<div class="cos-lobby-stats"><div class="cos-stat-summary"><div><small>GAMES PLAYED</small><b>'+records.length+'</b></div><div><small>TOP CASH</small><b>'+esc(rows[0]?.name||'—')+'</b></div><div><small>PREVIOUS SHEEP</small><b>'+esc(records.at(-1)?.sheep?.name||'—')+'</b></div></div></div>';};
 window.sheepLogo=()=>'<div class="sheep-logo" role="img" aria-label="Don’t Be a Sheep"><span>🐑</span><b>DON’T BE A</b><strong>SHEEP!</strong></div>';
 gameGuides.sheep=[
  {title:'Think like the flock',body:'Answer privately. The single largest matching group earns £100 per eligible player. Tied largest groups earn nothing.',visual:'<div class="guide-bank">🐧 🐼 🦊 · RED <strong>£100 EACH</strong></div><div class="guide-bank">🐸 · BLUE <strong>🐑</strong></div>'},
