@@ -170,3 +170,35 @@ test('Voice Studio import conversion and remove duplicate in actual browser',asy
  await page.locator('#tabPacks').click();await page.locator('#primary').selectOption('bm_george');await page.locator('#secondary').selectOption('bf_emma');await page.locator('#saveGameVoices').click();await page.waitForFunction(()=>!document.getElementById('buildBank').disabled);assert.equal(studio.draft('fortunes').secondary,'bf_emma');assert.equal(studio.assignment('fortunes').explicit,false);assert.ok(await page.locator('#bankLines .voice-row').filter({hasText:'cohost-intro'}).count());
  assert.deepEqual(errors,[]);
 });
+
+test('connected TV and phone automatically reload and keep session after maintenance restart',async t=>{
+ const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-browser-maintenance-')),sessionFile=path.join(dir,'session.json');
+ const browser=await chromium.launch({headless:true}),voice=()=>({available:false,progress:()=>({active:false}),close(){}});
+ let room=createRoom(Date.now,{fast:true,sessionFile}),server=createServer(room,{voice:voice(),launcherToken:'owner'});
+ const listen=port=>new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',resolve);});
+ await listen(0);const port=server.address().port,base='http://127.0.0.1:'+port;
+ t.after(async()=>{await browser.close();server.closeAllConnections();if(server.listening)await new Promise(r=>server.close(r));fs.rmSync(dir,{recursive:true,force:true});});
+ const h=room.join({role:'player',name:'Host'}),p=room.join({role:'player',name:'Phone'}),d=room.join({role:'tv',name:'Display'});
+ room.action(h.token,{type:'game',value:'fortunes'});room.action(p.token,{type:'vote',game:'fortunes',value:'yes'});
+ const pages=[];
+ for(const [device,viewport] of [[h,{width:390,height:844}],[p,{width:390,height:844}],[d,{width:1280,height:720}]]){
+   const ctx=await browser.newContext({viewport});const page=await ctx.newPage();
+   await page.addInitScript(token=>{if(!sessionStorage.getItem('pav-lan-session'))sessionStorage.setItem('pav-lan-session',token);},device.token);
+   await page.goto(base);await page.locator(device===d?'.lan-join-card':'.lobbyfoot').waitFor();
+   pages.push({page,device});
+ }
+ const closed=new Promise(r=>server.once('close',r));
+ const res=await fetch(base+'/admin/server/stop',{method:'POST',headers:{Authorization:'Bearer owner','X-PAV-Update':'1'}});assert.equal(res.status,200);
+ for(const {page} of pages)await page.locator('#pav-maintenance').waitFor({timeout:10000});
+ await closed;
+ room=createRoom(Date.now,{fast:true,sessionFile});server=createServer(room,{voice:voice(),launcherToken:'owner'});await listen(port);
+ for(const {page,device} of pages){
+   await page.locator('#pav-maintenance').waitFor({state:'detached',timeout:15000});
+   await page.locator(device===d?'.lan-join-card':'.lobbyfoot').waitFor({timeout:15000});
+   assert.equal(await page.evaluate(()=>sessionStorage.getItem('pav-lan-session')),device.token);
+   assert.equal(await page.locator('.joinbtn').count(),0);
+   assert.equal(room.state(device.token).self.id,device.state.self.id);
+ }
+ assert.equal(room.state(h.token).self.role,'host');assert.equal(room.state(p.token).votes.fortunes[p.state.self.id],'yes');
+});
