@@ -219,21 +219,33 @@
   window.lanAdventureLaunch=()=>{const config={board:$('avBoard').value,treats:$('avTreats').checked,exactFinish:$('avExact').checked,showGuide:$('avGuide').checked,recordFamily:$('avFamily').checked&&!state.bots};closeModal();send('matchStart',config)};
   window.lanAdventureCommand=(type,value)=>{if(state?.match?.gameId!=='avalie')return;if(type==='adventureAbort'&&!confirm('End this adventure and return to the lobby?'))return;send('matchCommand',{type,value,match:state.match.id})};
   function postAdventure(){const frame=$('adventureFrame'),m=state?.match;if(!frame||m?.gameId!=='avalie')return;frame.contentWindow?.postMessage({type:'papb-adventure-state',match:m,role,self:state.self,reactions:state.reactions,offline,presenterName:state.voices?.find(v=>v.id===state.voiceChoices?.avalie)?.name||'Avalie'},location.origin)}
+  function fitAdventureController(){
+    const frame=$('adventureFrame'),tools=$('adventureHostTools');
+    if(!frame||frame.dataset.playerFrame!=='yes')return;
+    const viewport=Math.min(window.innerHeight,window.visualViewport?.height||window.innerHeight);
+    const top=frame.getBoundingClientRect().top+window.scrollY;
+    const bottomPadding=parseFloat(getComputedStyle($('main')).paddingBottom)||0;
+    const reserved=(tools?.getBoundingClientRect().height||0)+bottomPadding+8;
+    frame.style.height=Math.max(240,Math.floor(viewport-top-reserved))+'px';
+   }
+   window.addEventListener('resize',fitAdventureController);
+   window.visualViewport?.addEventListener('resize',fitAdventureController);
   function drawAdventure(m){
     document.body.dataset.game='yes';document.body.dataset.screen='game';document.body.dataset.view=m.mainScreen?'tv':'player';delete document.body.dataset.surveyTeam;document.body.dataset.surveyTv='no';document.body.dataset.surveyPhone='no';document.body.dataset.cosTv='no';
     $('nav').innerHTML='';$('previewbar').innerHTML='';
-    let frame=$('adventureFrame');if(!frame||frame.dataset.match!==m.id){$('main').innerHTML='<iframe id="adventureFrame" title="Avalie’s Adventure" data-match="'+esc(m.id)+'" src="/adventure-preview.html?lanFrame=1&v=222" style="display:block;border:0;width:100%;height:75dvh;min-height:360px;border-radius:12px;background:#100c24"></iframe><div id="adventureHostTools"></div>';frame=$('adventureFrame');frame.addEventListener('load',postAdventure)}
+    let frame=$('adventureFrame');if(!frame||frame.dataset.match!==m.id){$('main').innerHTML='<iframe id="adventureFrame" title="Avalie’s Adventure" data-match="'+esc(m.id)+'" src="/adventure-preview.html?lanFrame=1&v=223" style="display:block;border:0;width:100%;height:75dvh;min-height:360px;border-radius:12px;background:#100c24"></iframe><div id="adventureHostTools"></div>';frame=$('adventureFrame');frame.addEventListener('load',postAdventure)}
     const fullTV=role==='tv'&&m.mainScreen;
     frame.style.position=fullTV?'fixed':'';
     frame.style.inset=fullTV?'0':'';
     frame.style.zIndex=fullTV?'100':'';
     frame.style.width=fullTV?'100vw':'100%';
-    frame.style.height=fullTV?'100dvh':m.mainScreen?'72dvh':'min(70dvh,620px)';
-    frame.style.minHeight=fullTV?'0':'360px';
+    frame.dataset.playerFrame=m.mainScreen?'no':'yes';
+    if(m.mainScreen)frame.style.height=fullTV?'100dvh':'72dvh';
+    frame.style.minHeight=fullTV||!m.mainScreen?'0':'360px';
     frame.style.borderRadius=fullTV?'0':'12px';
     const tools=$('adventureHostTools');const host=role==='host';let html=offline?'<p class="notice">Connection lost · reconnecting…</p>':'';
     if(host){if(m.guide!==null)html+='<div class="panel"><strong>How to play · '+(m.guide+1)+' / 8</strong><div class="actions"><button class="btn secondary" '+(m.guide===0?'disabled':'')+' onclick="lanAdventureCommand(\'adventureGuide\',-1)">Back</button><button class="btn" onclick="lanAdventureCommand(\'adventureGuide\','+(m.guide===7?'\'start\'':'1')+')">'+(m.guide===7?'Start adventure':'Next')+'</button><button class="chip" onclick="lanAdventureCommand(\'adventureGuide\',\'start\')">Skip</button><button class="chip" onclick="lanAdventureCommand(\'adventureGuide\',\'close\')">Close</button></div></div>';else html+='<div class="actions">'+(m.done?'<button class="btn" onclick="lanAdventureCommand(\'adventureReturn\')">Return to lobby</button>':'<button class="chip" onclick="lanAdventureCommand(\'adventureAbort\')">End test game</button>')+'</div>'}
-    if(tools.innerHTML!==html)tools.innerHTML=html;if(offline)tools.querySelectorAll('button').forEach(b=>b.disabled=true);postAdventure();
+    if(tools.innerHTML!==html)tools.innerHTML=html;if(offline)tools.querySelectorAll('button').forEach(b=>b.disabled=true);fitAdventureController();postAdventure();
   }
   window.addEventListener('message',ev=>{const frame=$('adventureFrame'),m=state?.match;if(ev.origin!==location.origin||!frame||ev.source!==frame.contentWindow||m?.gameId!=='avalie')return;const data=ev.data;if(data?.type==='papb-adventure-ready'){postAdventure();return}if(data?.type==='papb-adventure-commentary'&&data.match===m.id&&m.mainScreen&&(role==='tv'||role==='host'&&state.screenCount===0)&&typeof data.line==='string'){
       stopLocalVoice();const epoch=voiceEpoch;const abort=new AbortController();voiceRequest=abort;

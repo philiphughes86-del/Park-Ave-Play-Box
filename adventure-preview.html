@@ -105,6 +105,37 @@ body:has(.shell.tvmode){height:100dvh;overflow:hidden}body .shell.tvmode{width:1
 .phone-spinner{container-type:inline-size;display:grid;justify-items:center;gap:5px;text-align:center;padding:4px 0}.phone-spinner[hidden]{display:none!important}.phone-spinner #phoneSpinnerWheels{width:100%;display:flex;justify-content:center;gap:8px}.phone-spinner .spin-unit{width:min(47cqw,155px);height:min(47cqw,155px)}.phone-spinner .spin-unit.multi{width:min(28cqw,102px);height:min(28cqw,102px)}.phone-spinner .spin-value{font-size:clamp(13px,5cqw,25px)}.phone-spinner .multi .spin-value{font-size:clamp(11px,4cqw,18px)}.phone-spinner strong{font-size:var(--type-label);color:#ffe9a4}.phone-spinner.idle .spin-value{display:none}.phone-spinner.idle .spin-unit{opacity:.85}
 
 .ceremony-lower{display:contents}.stage:has(.podium-overlay:not([hidden])) .avalie-presenter{bottom:1.5%;left:3%;max-width:94%;width:94%;align-items:center;justify-content:center;gap:1cqw}.stage:has(.podium-overlay:not([hidden])) .avalie-presenter img{width:5cqw;height:5cqw}.stage:has(.podium-overlay:not([hidden])) .avalie-presenter>div{margin:0;max-width:78%}.stage:has(.podium-overlay:not([hidden])) .ceremony{padding-bottom:9%;}.stage:has(.podium-overlay:not([hidden])) .podium-line{min-height:0}
+
+/* Fit the phone controls to the actual player iframe height; keep all actions accessible. */
+body.lan-adventure-frame .playermode{padding:3px 5px;gap:4px}
+@media(max-height:760px){
+ .playermode #controller{padding:8px;gap:6px}
+ .playermode #controller .personal-identity{padding:6px;gap:8px}
+ .playermode #controller .personal-identity .avatar{flex-basis:62px;width:62px;height:62px}
+ .playermode #controller .personal-identity .avatar>svg{max-width:62px;max-height:62px}
+ .playermode #controller .personal-progress{padding:6px 8px}
+ .playermode #controller .race-standing{margin-bottom:3px}
+ .playermode #controller .race-standing strong{font-size:var(--type-body)}
+ .playermode #controller .actions .spin-action{min-height:48px;padding:9px 6px;font-size:var(--type-heading)}
+ .playermode #controller .waiting-emotes{padding-top:4px}
+ .playermode #controller .emotegrid{margin-top:3px}
+ .playermode #controller .phone-spinner{padding:0;gap:2px}
+ .playermode #controller .phone-spinner .spin-unit{width:min(43cqw,112px,19dvh);height:min(43cqw,112px,19dvh)}
+ .playermode #controller .phone-spinner .spin-unit.multi{width:min(28cqw,86px,15dvh);height:min(28cqw,86px,15dvh)}
+}
+@media(max-height:620px){
+ .playermode #controller{gap:5px;padding:7px}
+ .playermode #controller:has(>.phone-spinner:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+ .playermode #controller:has(>.phone-spinner:not([hidden]))>*{grid-column:1/-1}
+ .playermode #controller:has(>.phone-spinner:not([hidden]))>.phone-spinner{grid-column:1}
+ .playermode #controller:has(>.phone-spinner:not([hidden]))>.actions{grid-column:2}
+ .playermode #controller .phone-spinner .spin-unit{width:min(65cqw,92px,18dvh);height:min(65cqw,92px,18dvh)}
+ .playermode #controller .phone-spinner .spin-unit.multi{width:min(28cqw,52px,12dvh);height:min(28cqw,52px,12dvh)}
+ .playermode #controller .phone-spinner #phoneSpinnerWheels{gap:3px}
+ .playermode #controller .personal-identity .avatar{flex-basis:52px;width:52px;height:52px}
+ .playermode #controller .personal-identity .avatar>svg{max-width:52px;max-height:52px}
+}
+
 </style></head><body>
 <main id="shell" class="shell hostmode">
 <header class="dev"><a href="index.html">← Park Ave Play Box</a><span><span id="boardName">Classic Original</span> · visual test v2.1.6</span><div class="modes"><button class="pill on" data-mode="host">Host</button><button class="pill" data-mode="tv">TV</button><button class="pill" data-mode="player">Player</button></div><label class="small"><input type="checkbox" id="ceremonyMusic" checked> Awards music</label><label class="small"><input type="checkbox" id="commentarySubs" checked> Commentary</label><button id="fs" class="quiet">⛶ TV</button></header><div id="botBar" class="bot-bar" hidden><span id="botState" aria-live="polite">Autoplay running</span><button id="botPause" class="quiet">Pause bots</button><button id="botStep" class="quiet">Next action</button><button id="botNew" class="quiet">New demo</button><button id="botWorld" class="quiet">Choose world</button><button id="botLobby" class="quiet" hidden>Return to lobby</button></div>
