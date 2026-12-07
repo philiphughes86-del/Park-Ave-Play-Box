@@ -428,6 +428,7 @@
   }
   renderPartyLobby=function(){
     if(!state){renderJoin();return;}
+    const previousLobbyId=$('main').querySelector(':scope > .party-stage')?.dataset.pavLobbyGame;
     const oldVotes=snapshotVotes(),g=catalog[selectedGame],host=role==='host',tv=role==='tv',settingsOpen=!!$('main').querySelector('.partytools')?.open,toolsOpen=!!$('main').querySelector('.lobby-tools')?.open;
     document.body.dataset.lobbyView=role;
     const roster='<section class="panel"><div class="eyebrow">LIVE DEVICES · '+state.screenCount+' TV SCREEN(S)</div><p class="small">'+(state.hostOnline?'Host connected':'Waiting for party host')+'</p>'+state.roster.map(p=>'<div class="row" style="margin:8px 0"><span>'+avatarMarkup(p.avatar)+' '+esc(p.name)+(p.partyHost?' · Host':'')+(p.bot?' · Bot':'')+'</span><span class="small muted">'+(p.online?'Connected':'Reconnecting…')+(!p.online&&host&&!p.partyHost?' <button class="chip" onclick="lanRemove(\''+p.id+'\')">Remove</button>':'')+'</span></div>').join('')+'</section>';
@@ -440,7 +441,7 @@
     if(tv&&!guideGame)paintTVLobby(lobbyHTML,g[0]);else $('main').innerHTML=lobbyHTML;surveyScreenLayout();
     
     if(offline)$('main').querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
-    animateVotes(oldVotes);
+    if(!tv||!previousLobbyId||previousLobbyId===g[0])animateVotes(oldVotes);
   };
   const originalRender=render;
   render=function(){originalRender();$('nav').innerHTML='';$('previewbar').innerHTML='';setStatus();};

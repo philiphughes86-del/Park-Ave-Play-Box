@@ -41,6 +41,7 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   await host.getByRole('button',{name:'All games',exact:true}).click();
   assert.equal(await host.locator('#dialog .pav-library-tile').count(),5);
   assert.match(await host.locator('#dialog .pav-library-tile').last().textContent(),/Cards of Stupidity.*18\+/);
+  await tv.evaluate(()=>{window.__lobbyMotions=[];const original=Element.prototype.animate;Element.prototype.animate=function(frames,options){if(this.matches('.party-stage,[data-voter]'))window.__lobbyMotions.push({stage:this.matches('.party-stage'),frames,options});return original.call(this,frames,options);};});
   await host.locator('#dialog .pav-library-tile').filter({hasText:'Dice Bluff'}).click();
   await tv.locator('#main .party-stage[data-pav-lobby-game="dicebluff"]').waitFor();
   await host.getByRole('button',{name:'TV library',exact:true}).click();
@@ -49,6 +50,10 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   await host.getByRole('button',{name:'Next game',exact:true}).click();
   await tv.locator('#main .party-stage[data-pav-lobby-game="fortunes"]').waitFor();
   await tv.waitForFunction(()=>!document.querySelector('#main>.party-stage')?.getAnimations().some(a=>a.playState==='running'));
+  const motions=await tv.evaluate(()=>window.__lobbyMotions);
+  assert.equal(motions.filter(m=>m.stage).length,3,'each of the three game/library switches animates once');
+  assert.ok(motions.filter(m=>m.stage).every(m=>m.frames.length===3&&m.frames[1].translate.endsWith('px')&&m.frames[1].offset===.76&&m.options.duration===420),'stage has a brief spring settle');
+  assert.equal(motions.filter(m=>!m.stage).length,0,'Bloobies inherit the lobby transition instead of moving independently');
   await tv.setViewportSize({width:1920,height:1080});
   await tv.waitForFunction(()=>{const el=document.querySelector('#main>.party-stage');return el?.dataset.fitScale===Math.min(innerWidth/1600,innerHeight/Math.max(900,el.offsetHeight)).toFixed(3);});
   const canvas=await tv.locator('#main>.party-stage').evaluate(el=>{const r=el.getBoundingClientRect(),main=document.querySelector('#main').getBoundingClientRect();return {w:el.offsetWidth,h:el.offsetHeight,fitHeight:Number(el.dataset.fitHeight),scale:Number(el.dataset.fitScale),border:getComputedStyle(el).borderTopWidth,radius:getComputedStyle(el).borderRadius,shared:document.body.dataset.pavTvCanvas,mainW:main.width,mainH:main.height,contentFits:[...el.children].filter(x=>!x.matches('.stage-art')).every(x=>{const b=x.getBoundingClientRect();return b.top>=r.top-1&&b.bottom<=r.bottom+1&&b.left>=r.left-1&&b.right<=r.right+1;})};});
