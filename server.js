@@ -344,6 +344,11 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         if(!fs.existsSync(file))return json(404,{error:'Presenter asset not installed.'});
         res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(file));
       }
+      if(['/assets/adventure/logo.png','/assets/adventure/presenter.png'].includes(route)){
+        const file=path.join(__dirname,'assets','adventure',path.basename(route));
+        if(!fs.existsSync(file))return json(404,{error:'Adventure artwork not installed.'});
+        res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(file));
+      }
       if(['/adventure-preview.html','/adventure-engine.js','/adventure-guide.js','/dialogue/avalie.js','/assets/adventure-guide.css'].includes(route)||/^\/assets\/adventure\/worlds\/(classic|demon|capybara|unicorn|duck)\.webp$/.test(route)){
         const file=path.join(__dirname,route.slice(1));if(!fs.existsSync(file))return json(404,{error:'Adventure asset not installed.'});
         const mime=route.endsWith('.html')?'text/html; charset=utf-8':route.endsWith('.css')?'text/css; charset=utf-8':route.endsWith('.webp')?'image/webp':'text/javascript; charset=utf-8';

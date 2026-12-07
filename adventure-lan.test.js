@@ -13,3 +13,15 @@ test('Adventure browser startup scripts compile before a LAN release',()=>{
 
 
 test('Adventure ends at the podium limit or when just one player remains',()=>{const A=require('./adventure-engine');for(let n=2;n<=8;n++){let seed=123+n;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);const g=A.create({board:'duck',players:Array.from({length:n},(_,i)=>({id:'p'+i,name:'P'+i,avatar:'blue'})),rng});let v=g.view(),steps=0;while(v.phase!=='done'&&steps++<5000){assert.ok(g.command(v.actor,v.phase==='target'?'target':'roll',v.targets[0],v.revision));v=g.view()}assert.equal(v.phase,'done');assert.equal(v.podium.length,Math.min(3,n-1));assert.equal(A.results(v).filter(p=>p.unfinished).length,n-v.podium.length);assert.equal(g.command(v.actor,'roll',undefined,v.revision),false)}});
+
+
+test('Adventure serves locally installed artwork with PNG content type',async t=>{
+ const fs=require('node:fs'),path=require('node:path'),{createRoom,createServer}=require('./server');
+ const dir=path.join(__dirname,'assets','adventure'),created=[];
+ fs.mkdirSync(dir,{recursive:true});
+ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64');
+ for(const name of ['logo.png','presenter.png']){const file=path.join(dir,name);if(!fs.existsSync(file)){fs.writeFileSync(file,png);created.push(file)}}
+ const server=createServer(createRoom(Date.now,{fast:true}));await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ t.after(async()=>{server.closeAllConnections();await new Promise(resolve=>server.close(resolve));for(const file of created)fs.rmSync(file,{force:true})});
+ for(const name of ['logo.png','presenter.png']){const res=await fetch('http://127.0.0.1:'+server.address().port+'/assets/adventure/'+name);assert.equal(res.status,200);assert.equal(res.headers.get('content-type'),'image/png');assert.deepEqual(Buffer.from(await res.arrayBuffer()),fs.readFileSync(path.join(dir,name)))}
+});

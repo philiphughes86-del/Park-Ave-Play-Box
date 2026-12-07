@@ -33,9 +33,10 @@ function inventory(root=__dirname,{persist=true}={}){
   function walk(rel){
    const file=path.join(root,rel);let stat;try{stat=fs.lstatSync(file)}catch{return}
    if(stat.isSymbolicLink())return;
-   if(stat.isDirectory()){for(const n of fs.readdirSync(file).sort())walk(rel+'/'+n);return;}
+   if(stat.isDirectory()){let names;try{names=fs.readdirSync(file).sort()}catch{return}for(const n of names)walk(rel+'/'+n);return;}
    if(!stat.isFile())return;
-   hash.update(rel+'\0');hash.update(fs.readFileSync(file));latest=Math.max(latest,stat.mtimeMs);count++;
+   let bytes;try{bytes=fs.readFileSync(file)}catch{return}
+   hash.update(rel+'\0');hash.update(bytes);latest=Math.max(latest,stat.mtimeMs);count++;
   }
   for(const file of files)walk(file);
   const missing=required[id].filter(rel=>{try{return !fs.statSync(path.join(root,rel)).isFile()}catch{return true}});
