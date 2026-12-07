@@ -1,0 +1,242 @@
+'use strict';
+// Public lobby announcements and instructions; no playable questions or answers.
+module.exports={
+  "fortunes": [
+    {
+      "id": "lobby-title",
+      "slot": 1,
+      "scene": "lobby",
+      "text": "Surveyyyyy says!"
+    },
+    {
+      "id": "lobby-guide-0",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Two teams. One survey.. Find the most popular answers. Take turns, earn survey points and win the most points by the end of the main game."
+    },
+    {
+      "id": "lobby-guide-1",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Win the face-off. One contestant from each team races to buzz. The higher survey answer wins. A number-one answer wins immediately; otherwise the challenger gets a chance. The winner chooses Play or Pass."
+    },
+    {
+      "id": "lobby-guide-2",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Find answers together. The playing team takes turns. Type an answer on your phone before time runs out. Correct answers add points to the round bank. Already revealed answers count as incorrect."
+    },
+    {
+      "id": "lobby-guide-3",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Three crosses? Time to steal!. Three incorrect answers and answers still on the board? Time to steal! Send as many ideas as you like to your team, or remove your own suggestions. A couple of good ideas may be better than too many! Your highest scorer so far (random if tied) chooses the team's best answer. One new correct answer wins the round bank."
+    },
+    {
+      "id": "lobby-guide-4",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Bigger rounds, hidden prizes. Later rounds count double. Revealing answers can provide a chance to win a mystery prize."
+    },
+    {
+      "id": "lobby-guide-5",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Win Big Money!. The winning team’s highest scorer (including double points) chooses two finalists. Teams of one or two qualify automatically. Both answer the same five questions privately, with 15 seconds per question. Duplicate answers score once. Reach 200 points for £500; find all five top answers for another £1,000. Solo finalists need 100 points."
+    },
+    {
+      "id": "lobby-guide-6",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Celebrate your winnings. Cash and fictional prizes build your profile collection and leaderboards. Enjoy the end-of-show awards, and use your avatar reactions to cheer or commiserate."
+    }
+  ],
+  "stupidity": [
+    {
+      "id": "lobby-title",
+      "slot": 1,
+      "scene": "lobby",
+      "text": "Cards of Stupidity. Well, this should be embarrassing."
+    },
+    {
+      "id": "lobby-guide-0",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Make them laugh. An adults-only game for 3–8 players. Everyone competes individually. Choose General, Christmas or Mix, then aim to earn the most fictional cash over the chosen rounds, or reach the cash target first. No dedicated presenter is needed."
+    },
+    {
+      "id": "lobby-guide-1",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Get to know your hand. Your phone holds eight private cards: two red characters and six white answers. A red blank requires a character; a white blank requires an answer. ANY accepts either colour. For a double question, select the cards in the correct order."
+    },
+    {
+      "id": "lobby-guide-2",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Back yourself with a star. You have three secret stars for the entire game. Before locking your answer, attach one to a selected card if you think it will win. You can use one star per round. It doubles your own winnings, including any clean-sweep bonus. Lose the round and the star is spent."
+    },
+    {
+      "id": "lobby-guide-3",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Enjoy the reveal, then vote. The question is drawn automatically. Once everyone locks their cards, answers appear anonymously, one at a time in random order. Enjoy the jokes before voting opens. You then have 20 seconds to vote for someone else’s answer. Voting ends early if everyone votes."
+    },
+    {
+      "id": "lobby-guide-4",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Win up to £300 in one round. The answer with the most votes wins £100. Tied winners split that £100 equally. A clean sweep means every other player votes for your answer: add £50. A successful star doubles your whole award. No votes means no prize."
+    },
+    {
+      "id": "lobby-guide-5",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "See who won — and who risked a star. Winning answers turn gold and their authors are always revealed. The host can choose whether losing authors are named. Used stars appear only after voting: gold for a successful boost and red for a wasted one. Remaining star counts are public when player reveals are enabled."
+    },
+    {
+      "id": "lobby-guide-6",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Refresh, repeat and claim Glory. Played cards are replaced automatically. Between rounds, exchange up to two cards or keep your hand and confirm you are ready. New cards are highlighted; replacements preserve the two-red, six-white balance. The richest player wins, with tied leaders sharing the title. Winnings count towards Glory."
+    }
+  ],
+  "sheep": [
+    {
+      "id": "lobby-title",
+      "slot": 1,
+      "scene": "lobby",
+      "text": "Don't be a sheep!"
+    },
+    {
+      "id": "lobby-guide-0",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Think like the flock. Answer privately. The single largest matching group earns £100 per eligible player. Tied largest groups earn nothing."
+    },
+    {
+      "id": "lobby-guide-1",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Avoid being the odd one out. Exactly one unique valid answer takes the Sheep. Multiple unique answers leave it where it is. The Sheep cannot earn in a standard round."
+    },
+    {
+      "id": "lobby-guide-2",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Always give a valid answer. Missing or invalid answers cost £50 and take priority for the Sheep. If several players fail, the current Sheep keeps it if among them, otherwise one is picked at random."
+    },
+    {
+      "id": "lobby-guide-3",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Split the Flock. Rounds 3 and 7 are special choices. Even the Sheep can earn £100 in the winning group. The usual Sheep transfer rules apply."
+    },
+    {
+      "id": "lobby-guide-4",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Challenge a ruling. Challenge a result on your phone. The party host can correct answers, move or clear the Sheep. Cash is recalculated before the next round."
+    },
+    {
+      "id": "lobby-guide-5",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Finish without the Sheep. After ten rounds the eligible podium earns £50, £25 and £10. Tied places share bonuses. The final Sheep cannot win or receive a bonus."
+    }
+  ],
+  "dicebluff": [
+    {
+      "id": "lobby-title",
+      "slot": 1,
+      "scene": "lobby",
+      "text": "Dice Bluff! Know your dice. Read your rivals."
+    },
+    {
+      "id": "lobby-guide-0",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Roll privately. Choose three, four or five dice. Shake or tap Roll. Only your phone knows your dice."
+    },
+    {
+      "id": "lobby-guide-1",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Raise or Bluff. Raise the quantity, or keep it and raise the face. Ones are wild unless bidding ones. Switching to ones halves quantity rounded up; switching back doubles plus one. Call Bluff to challenge."
+    },
+    {
+      "id": "lobby-guide-2",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Twists and golden dice. From round three, twists change what you know. Golden Rounds add three communal dice. Inspect two privately. Gold Rush adds a public die and forces a bid on that face."
+    },
+    {
+      "id": "lobby-guide-3",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Spot On and Last Stand. Exact bids restore one die up to your starting maximum. Only with more than six dice in play and at least four unknown to you. Last Stand locks the face and disables wild ones."
+    },
+    {
+      "id": "lobby-guide-4",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Final Showdown. The final two play without twists, golden dice or Spot On. Last Bloobie standing wins."
+    }
+  ],
+  "avalie": [
+    {
+      "id": "lobby-title",
+      "slot": 1,
+      "scene": "lobby",
+      "text": "Avalie's Adventure! Let the magic begin!"
+    },
+    {
+      "id": "lobby-guide-0",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Choose your adventure. Race your friends from the starting platform to the finish. Five worlds, five different lengths. Up to three finishers earn a place on the podium. The last remaining player does not need to finish."
+    },
+    {
+      "id": "lobby-guide-1",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Meet the Rainbow Player. The opening spinner chooses who goes first. That player wears rainbow colours for this adventure. Everyone else keeps their own colour."
+    },
+    {
+      "id": "lobby-guide-2",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Spin, move and watch the TV. When your phone says Your Turn, spin the wheel. Move the number of spaces shown, then follow any special tile or card instructions. Your phone tracks your tile and race position."
+    },
+    {
+      "id": "lobby-guide-3",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Shortcuts and setbacks. Use the colour key on the TV. Land on a ladder to move forwards, or a snake to move backwards. Faded colours mark their destinations, not a second shortcut or setback."
+    },
+    {
+      "id": "lobby-guide-4",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "A little rainbow magic. Land on a rainbow tile to draw an action card. Cards can move players, change a future spin or ask you to choose another player. A card that moves someone onto another rainbow triggers another draw."
+    },
+    {
+      "id": "lobby-guide-5",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Find the Golden Tile. After choosing the Rainbow Player, the camera reveals a random Golden Tile. The first player to land on it claims the cosmetic prize; passing over it does not count.  When treats are enabled, landing on tile seven with a spin or winning the game earns a treat."
+    },
+    {
+      "id": "lobby-guide-6",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Race to the podium. The game ends when three players finish or only one unfinished player remains, whichever comes first. First place wins £300, second £200 and third £100 in fictional cash.  If exact finish is enabled, an overshoot leaves you where you are; otherwise reaching or passing the finish counts."
+    },
+    {
+      "id": "lobby-guide-7",
+      "slot": 1,
+      "scene": "how-to-play",
+      "text": "Cheer each other on. Use your phone reactions while waiting or after you finish. The champion keeps the crown for the next adventure. Everyone gets a game played; those still racing when the podium closes record a non-finish. Ready to spin?"
+    }
+  ]
+};

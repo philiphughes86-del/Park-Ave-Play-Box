@@ -56,6 +56,35 @@
       await voiceAudio.play();
     }catch{if(epoch===voiceEpoch){stopLocalVoice();if(preview)notify('Local voice unavailable; check the voice installation.');else if(!cue.voice&&!cue.preparedOnly&&state?.match?.id===m.id&&!state.match.paused){if(!sheepFallback())present(cue.text,null);}else if(!preview)console.warn('Prepared presenter clip unavailable; retaining captions.',cue.id);}}
   }
+  let lobbyAudioKey='',lobbyAudioTimer=null,lobbyGuideTimer=null,lobbySpeech=null;
+  function cancelLobbyAudio(){
+    clearTimeout(lobbyAudioTimer);clearTimeout(lobbyGuideTimer);lobbyAudioTimer=lobbyGuideTimer=null;
+    if(lobbySpeech){window.speechSynthesis?.cancel();lobbySpeech=null;}
+    stopLocalVoice();if(musicBus&&audioCtx&&musicKey.startsWith('lobby:'))try{musicBus.gain.setTargetAtTime(.07,audioCtx.currentTime,.12)}catch{}
+  }
+  function refreshLobbyAudio(){
+    const s=state,id=s?.selectedGame,guide=s?.setup?.screen==='guide',page=s?.guidePage;
+    const key=!s||s.match||offline||!s.lobbyAudio||!id||s.setup&&!guide||guide&&s.setup.paused?'':id+':'+(guide?'guide:'+page+':'+s.guideEpoch:'title');
+    if(key===lobbyAudioKey)return;lobbyAudioKey=key;cancelLobbyAudio();if(!key)return;
+    const p=guide?gameGuides[id]?.[page]:null;
+    const line=guide?'lobby-guide-'+page:'lobby-title';
+    const titleLines={fortunes:'Surveyyyyy says!',avalie:"Avalie’s Adventure! Let the magic begin!",sheep:"Don't be a sheep!",dicebluff:"Dice Bluff! Know your dice. Read your rivals.",stupidity:"Cards of Stupidity. Well, this should be embarrassing."};
+    const text=p?p.title+'. '+p.body:titleLines[id];if(!text)return;
+    const done=()=>{if(key!==lobbyAudioKey)return;clearTimeout(lobbyGuideTimer);if(musicBus&&audioCtx&&musicKey.startsWith('lobby:'))try{musicBus.gain.setTargetAtTime(.07,audioCtx.currentTime,.12)}catch{}if(guide)setupCommand('guideAdvance',{epoch:s.guideEpoch,page});};
+    const fallback=()=>{if(key!==lobbyAudioKey)return;if(!guide)return; // Unprepared title clips stay silent rather than using the wrong presenter.
+      if(s.setup.voice!==false&&window.speechSynthesis&&window.SpeechSynthesisUtterance){try{const u=new SpeechSynthesisUtterance(text);lobbySpeech=u;u.lang='en-GB';u.rate=.94;u.onend=done;u.onerror=()=>{};window.speechSynthesis.speak(u);}catch{}}
+      lobbyGuideTimer=setTimeout(done,Math.max(6500,text.split(/\s+/).length*430));};
+    lobbyAudioTimer=setTimeout(async()=>{
+      if(key!==lobbyAudioKey)return;
+      if(guide&&s.setup.voice===false){fallback();return;}
+      const epoch=voiceEpoch,abort=new AbortController();voiceRequest=abort;
+      try{const res=await fetch('/api/lobby-voice?game='+encodeURIComponent(id)+'&line='+encodeURIComponent(line),{headers:{Authorization:'Bearer '+token},signal:abort.signal,cache:'no-store'});if(!res.ok)throw Error('No prepared clip');const blob=await res.blob();if(key!==lobbyAudioKey||epoch!==voiceEpoch)return;
+        if(musicBus&&audioCtx&&musicKey.startsWith('lobby:'))musicBus.gain.setTargetAtTime(.018,audioCtx.currentTime,.1);
+        voiceUrl=URL.createObjectURL(blob);voiceAudio=new Audio(voiceUrl);voiceAudio.onended=()=>{if(key===lobbyAudioKey){if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=null;voiceAudio=null;done();}};voiceAudio.onerror=fallback;await voiceAudio.play();
+        if(guide)lobbyGuideTimer=setTimeout(done,Math.max(10000,text.split(/\s+/).length*700));
+      }catch{if(key===lobbyAudioKey)fallback();}finally{if(voiceRequest===abort)voiceRequest=null;}
+    },guide?120:250);
+  }
   function alertTurn(m){
     if(role==='tv'||offline||!m.actionWindow||document.visibilityState==='hidden'||m.paused||lastAlert===m.actionWindow)return;
     lastAlert=m.actionWindow;try{sessionStorage.setItem('pav-turn-alert',lastAlert);}catch{}
@@ -101,7 +130,7 @@
     document.body.append(layer);setStatus();
   }
   function reset(){
-    stopLocalVoice();window.speechSynthesis?.cancel();generation++;token='';stash();state=null;game=null;lastMatchId='';joined=false;offline=false;lobbyEmotes={};lobbyVotes={};guideGame=null;guidePage=0;clearTimeout(reactionTimer);joinDraft={...profile};tab='join';stopMusic();render();setStatus();
+    lobbyAudioKey='';cancelLobbyAudio();stopLocalVoice();window.speechSynthesis?.cancel();generation++;token='';stash();state=null;game=null;lastMatchId='';joined=false;offline=false;lobbyEmotes={};lobbyVotes={};guideGame=null;guidePage=0;clearTimeout(reactionTimer);joinDraft={...profile};tab='join';stopMusic();render();setStatus();
   }
   const lobbyKey=s=>{if(!s)return '';const {revision,serverTime,reactions,match,...rest}=s;return JSON.stringify(rest);};
   function paintLobbyReactions(previous,next,force=false){
@@ -119,6 +148,8 @@
     lastSeen=Date.now();offline=false;clockOffset=lastSeen-next.serverTime;
     if(!state&&next.restoreNotice)notify(next.restoreNotice);
     state=next;joined=true;role=next.self.role;lobbyView=role;viewMode=role==='tv'?'tv':'player';
+    if(next.match&&lobbyAudioKey){lobbyAudioKey='';cancelLobbyAudio();}
+    if(setupEditing&&(!next.setup||role!=='host'||next.selectedGame!==setupDraftGame)){setupEditing=false;rawCloseModal();}
     if(priorRole&&priorRole!==role){closeModal();notify(role==='host'?'You are now the party host.':'Party host transferred.');}
     profile={name:next.self.name,avatar:next.self.avatar};if(role!=='tv')save('profile',profile);
     if(role==='tv')tvName=next.self.name;
@@ -147,7 +178,7 @@
     if(game){delete document.body.dataset.surveyTeam;stopLocalVoice();game=null;stopMusic();window.speechSynthesis?.cancel();syncWakeLock();document.body.classList.remove('noanimations');}
     lastMatchId='';tab='lobby';
     if(!previousState||priorMatch||wasOffline||lobbyKey(previousState)!==lobbyKey(next)){render();paintLobbyReactions(previousState,next,true);}else paintLobbyReactions(previousState,next);
-    setStatus();
+    setStatus();syncMusic();refreshLobbyAudio();
   }
   async function poll(){
     const current=token, epoch=generation;
@@ -196,36 +227,117 @@
   returnGameLibrary=()=>{if(canChoose()){closeModal();send('game',null);}};
   setBotCount=d=>send('bots',bots+d);
   toggleHostPlays=()=>send('hostPlays',!hostPlays);
-  openGameGuide=()=>{if(canChoose()&&gameGuides[catalog[selectedGame][0]])send('guide',0);};
-  guideMove=d=>{if(canChoose()&&guideGame)send('guide',Math.max(0,Math.min(gameGuides[guideGame].length-1,guidePage+d)));};
-  closeGameGuide=()=>send('guide',null);
+  openGameGuide=()=>{if(canChoose()&&gameGuides[catalog[selectedGame][0]])setupCommand('guide',0);};
+  guideMove=d=>{if(canChoose()&&guideGame)setupCommand('guide',Math.max(0,Math.min(gameGuides[guideGame].length-1,guidePage+d)));};
+  closeGameGuide=()=>setupCommand('guide',null);
+  window.toggleGuidePause=()=>setupCommand('guidePause',!state?.setup?.paused);
   castVote=v=>send('vote',v,{game:state?.selectedGame});
   lobbyReact=v=>send('emote',v);
-  function settingsDialog(){
+  function buildSettingsDialog(){
     if(!canChoose()||state.match)return;
-    if(state.selectedGame==='dicebluff'){if(state.roster.filter(p=>p.contestant&&p.online).length<2){notify('Need at least two contestants.');return;}modal('<h2>Dice Bluff</h2><label class="label">Starting dice</label><select id="dbStartDice" class="field"><option value="3">3 · Quick</option><option value="4">4 · Standard</option><option value="5" selected>5 · Full</option></select>'+['twists','golden','exact','voice','subtitles','animations','sound'].map(k=>'<label class="label"><input type="checkbox" id="dbOpt-'+k+'" checked> '+({twists:'Twist cards',golden:'Golden Rounds',exact:'Spot On'}[k]||k)+'</label>').join('')+'<label class="label"><input id="dbFamily" type="checkbox" '+(state.bots?'disabled':'checked')+'> Count in family records (no bots)</label><button class="btn" onclick="lanDiceLaunch()">Start game</button>');return;}
-    if(state.selectedGame==='sheep'){if(state.roster.filter(p=>p.contestant&&p.online).length<3){notify('Need at least three contestants.');return;}modal('<h2>Don’t Be a Sheep!</h2><label class="label">Answer time</label><select id="lanSheepTime" class="field">'+[10,15,20,30,45,60].map(n=>'<option '+(n===20?'selected':'')+'>'+n+'</option>').join('')+'</select>'+['voice','music','sound','subtitles','animations'].map(k=>'<label class="label"><input type="checkbox" id="sheep-opt-'+k+'" checked> '+k+'</label>').join('')+'<p class="small muted">Ten rounds. Demo/test records only until the private pack is installed.</p><button class="btn" onclick="lanSheepLaunch()">Start game</button>');return;}
-    if(state.selectedGame==='avalie'){if(state.roster.filter(p=>p.contestant&&p.online).length<2){notify('Need at least two contestants.');return;}modal('<h2>Avalie’s Adventure</h2><label class="label">Choose world</label><select id="avBoard" class="field">'+Object.entries(PAPBAdventure.boards).map(([k,b])=>'<option value="'+k+'">'+esc(b.name)+' · '+b.size+' tiles</option>').join('')+'</select><label class="label"><input id="avTreats" type="checkbox" checked> Real-life treats</label><label class="label"><input id="avExact" type="checkbox"> Exact finish</label><label class="label"><input id="avGuide" type="checkbox" checked> Show How to Play</label><label class="label"><input id="avFamily" type="checkbox" '+(state.bots?'disabled':'checked')+'> Count in family records (no bots)</label><p class="small muted">Cosmetic unlocks and generated narration are not yet active. Play money only.</p><button class="btn" onclick="lanAdventureLaunch()">Start adventure</button>');return;}
-    if(state.selectedGame==='stupidity'){if(state.roster.filter(p=>p.contestant&&p.online).length<3){notify('Need at least three contestants.');return;}modal('<div class="eyebrow">18+ ONLY · PRIVATE HANDS</div><h2>Cards of Stupidity</h2><label class="label">Pack</label><select id="cosPack" class="field"><option value="general" selected>Crude General · 18+</option><option value="christmas">Crude Christmas · 18+</option><option value="mixed">Crude Mix · Both packs</option></select><label class="label"><input type="checkbox" id="cosAdult"> I confirm all players are aged 18 or over</label><label class="label"><input type="checkbox" id="cosFamily" '+(state.bots?'disabled':'')+'> Count this match in family records (no bots)</label><p class="small muted">Bot matches and unchecked games use separate test statistics.</p><label class="label">Victory condition</label><select id="cosMode" class="field" onchange="cosLimits()"><option value="rounds">Most cash after X rounds</option><option value="target">First to cash target</option></select><label class="label">Target</label><select id="cosLimit" class="field"><option>5</option><option selected>10</option><option>15</option><option>20</option></select><p class="notice">Your hand: 2 red character cards + 6 white answer cards. Match RED and WHITE blanks to the required card colour. ANY accepts either.</p><label class="label"><input type="checkbox" id="cosAuthors" checked> Reveal losing players after voting</label><p class="small muted">£100 per round, split between tied winners. A clean sweep earns £50 extra. Each player has 3 secret stars that double their winning cash, including the clean-sweep bonus. All money is fictional.</p><label class="label"><input type="checkbox" id="cosSound" checked> Sound effects</label><label class="label"><input type="checkbox" id="cosMusic" checked> Theme music</label><label class="label"><input type="checkbox" id="cosVoice" checked> Read questions, reveals and results aloud</label><label class="label"><input type="checkbox" id="cosSubtitles" checked> Presenter captions</label><label class="label"><input type="checkbox" id="cosAnimations" checked> Animations</label><p class="small muted">Automatic show · 20-second voting · no dedicated presenter required.</p><p class="small muted">Adults only. Both packs contain very strong language, sexual references, gross-out jokes and dark comedy. Double blanks are included.</p><button class="btn" onclick="cosLaunch()">Start game</button>');return;}
+    if(state.selectedGame==='dicebluff'){modal('<h2>Dice Bluff</h2><label class="label">Starting dice</label><select id="dbStartDice" class="field"><option value="3">3 · Quick</option><option value="4">4 · Standard</option><option value="5" selected>5 · Full</option></select>'+['twists','golden','exact','voice','subtitles','animations','sound'].map(k=>'<label class="label"><input type="checkbox" id="dbOpt-'+k+'" checked> '+({twists:'Twist cards',golden:'Golden Rounds',exact:'Spot On'}[k]||k)+'</label>').join('')+'<label class="label"><input id="dbFamily" type="checkbox" '+(state.bots?'disabled':'checked')+'> Count in family records (no bots)</label><button class="btn" onclick="lanDiceLaunch()">Start game</button>');return;}
+    if(state.selectedGame==='sheep'){modal('<h2>Don’t Be a Sheep!</h2><label class="label">Answer time</label><select id="lanSheepTime" class="field">'+[10,15,20,30,45,60].map(n=>'<option '+(n===20?'selected':'')+'>'+n+'</option>').join('')+'</select>'+['voice','music','sound','subtitles','animations'].map(k=>'<label class="label"><input type="checkbox" id="sheep-opt-'+k+'" checked> '+k+'</label>').join('')+'<p class="small muted">Ten rounds. Demo/test records only until the private pack is installed.</p><button class="btn" onclick="lanSheepLaunch()">Start game</button>');return;}
+    if(state.selectedGame==='avalie'){modal('<h2>Avalie’s Adventure</h2><label class="label">Choose world</label><select id="avBoard" class="field">'+Object.entries(PAPBAdventure.boards).map(([k,b])=>'<option value="'+k+'">'+esc(b.name)+' · '+b.size+' tiles</option>').join('')+'</select><label class="label"><input id="avTreats" type="checkbox" checked> Real-life treats</label><label class="label"><input id="avExact" type="checkbox"> Exact finish</label><label class="label"><input id="avGuide" type="checkbox" checked> Show How to Play</label><label class="label"><input id="avFamily" type="checkbox" '+(state.bots?'disabled':'checked')+'> Count in family records (no bots)</label><p class="small muted">Cosmetic unlocks and generated narration are not yet active. Play money only.</p><button class="btn" onclick="lanAdventureLaunch()">Start adventure</button>');return;}
+    if(state.selectedGame==='stupidity'){modal('<div class="eyebrow">18+ ONLY · PRIVATE HANDS</div><h2>Cards of Stupidity</h2><label class="label">Pack</label><select id="cosPack" class="field"><option value="general" selected>Crude General · 18+</option><option value="christmas">Crude Christmas · 18+</option><option value="mixed">Crude Mix · Both packs</option></select><label class="label"><input type="checkbox" id="cosAdult"> I confirm all players are aged 18 or over</label><label class="label"><input type="checkbox" id="cosFamily" '+(state.bots?'disabled':'')+'> Count this match in family records (no bots)</label><p class="small muted">Bot matches and unchecked games use separate test statistics.</p><label class="label">Victory condition</label><select id="cosMode" class="field" onchange="cosLimits()"><option value="rounds">Most cash after X rounds</option><option value="target">First to cash target</option></select><label class="label">Target</label><select id="cosLimit" class="field"><option>5</option><option selected>10</option><option>15</option><option>20</option></select><p class="notice">Your hand: 2 red character cards + 6 white answer cards. Match RED and WHITE blanks to the required card colour. ANY accepts either.</p><label class="label"><input type="checkbox" id="cosAuthors" checked> Reveal losing players after voting</label><p class="small muted">£100 per round, split between tied winners. A clean sweep earns £50 extra. Each player has 3 secret stars that double their winning cash, including the clean-sweep bonus. All money is fictional.</p><label class="label"><input type="checkbox" id="cosSound" checked> Sound effects</label><label class="label"><input type="checkbox" id="cosMusic" checked> Theme music</label><label class="label"><input type="checkbox" id="cosVoice" checked> Read questions, reveals and results aloud</label><label class="label"><input type="checkbox" id="cosSubtitles" checked> Presenter captions</label><label class="label"><input type="checkbox" id="cosAnimations" checked> Animations</label><p class="small muted">Automatic show · 20-second voting · no dedicated presenter required.</p><p class="small muted">Adults only. Both packs contain very strong language, sexual references, gross-out jokes and dark comedy. Double blanks are included.</p><button class="btn" onclick="cosLaunch()">Start game</button>');return;}
     const ps=state.roster.filter(p=>p.contestant&&p.online);
-    if(ps.length<2){notify('Need two connected contestants (players or bots).');return;}
+
     const presenters=state.roster.filter(p=>!p.bot&&p.online);
-    modal('<div class="eyebrow">LIVE MATCH SETUP</div><h2>Survey Says!</h2><label class="label">Question pack</label><select class="field" id="lanSurveyPack">'+(state.surveyPacks||[{id:'demo',label:'Demo'}]).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.label)+(p.id==='demo'?'':' · '+p.main+' main / '+p.finale+' Big Money')+'</option>').join('')+'</select><p class="small muted">Demo questions can repeat. Private packs stay on the laptop server.</p><label class="label">Game length</label><select class="field" id="lanLength"><option value="quick">Quick · 3 rounds</option><option value="standard" selected>Standard · 5 rounds</option><option value="extended">Extended · 7 rounds</option></select><label class="label">Presenter</label><select class="field" id="lanPresenter"><option value="">Automatic system host</option>'+presenters.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('')+'</select><label class="label">Answer approval (human presenter only)</label><select class="field" id="lanApproval"><option value="review">Review unmatched answers</option><option value="auto">Automatic matching</option><option value="manual">Approve all answers</option></select><label class="label">Team allocation</label><select class="field" id="lanTeams"><option value="random">Random balanced teams</option><option value="manual">Pick teams below</option></select>'+ps.map((p,i)=>'<div class="row"><span>'+esc(p.name)+'</span><select class="field" style="width:110px" id="lanTeam-'+p.id+'"><option value="0" '+(i%2===0?'selected':'')+'>Blue</option><option value="1" '+(i%2===1?'selected':'')+'>Red</option></select></div>').join('')+'<label class="label">Answer time</label><select class="field" id="lanSeconds"><option>10</option><option selected>15</option><option>25</option></select>'+['pacing','sound','music','voice','finale','duel','subtitles','animations','backgroundMusic','keepAwake'].map(k=>'<label class="label"><input type="checkbox" id="lan-'+k+'" '+(k!=='duel'?'checked':'')+'> '+k+'</label>').join('')+'<div class="actions"><button class="btn" onclick="lanLaunch()">Start match</button><button class="chip" onclick="closeModal()">Cancel</button></div>');
+    modal('<div class="eyebrow">LIVE MATCH SETUP</div><h2>Survey Says!</h2><label class="label">Question pack</label><select class="field" id="lanSurveyPack">'+(state.surveyPacks||[{id:'demo',label:'Demo'}]).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.label)+(p.id==='demo'?'':' · '+p.main+' main / '+p.finale+' Big Money')+'</option>').join('')+'</select><p class="small muted">Demo questions can repeat. Private packs stay on the laptop server.</p><label class="label">Game length</label><select class="field" id="lanLength"><option value="quick">Quick · 3 rounds</option><option value="standard" selected>Standard · 5 rounds</option><option value="extended">Extended · 7 rounds</option></select><label class="label">Presenter</label><select class="field" id="lanPresenter"><option value="">Automatic system host</option>'+presenters.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('')+'</select><label class="label">Answer approval (human presenter only)</label><select class="field" id="lanApproval"><option value="review">Review unmatched answers</option><option value="auto">Automatic matching</option><option value="manual">Approve all answers</option></select><label class="label">Team allocation</label><select class="field" id="lanTeams"><option value="random">Random balanced teams</option><option value="manual">Pick teams below</option></select>'+ps.map((p,i)=>'<div class="row"><span>'+esc(p.name)+'</span><select class="field" style="width:110px" id="lanTeam-'+p.id+'"><option value="0" '+(i%2===0?'selected':'')+'>Blue</option><option value="1" '+(i%2===1?'selected':'')+'>Red</option></select></div>').join('')+'<label class="label">Answer time</label><select class="field" id="lanSeconds"><option>30</option><option>45</option><option selected>60</option><option>90</option></select>'+['pacing','sound','music','voice','finale','duel','subtitles','animations','backgroundMusic','keepAwake'].map(k=>'<label class="label"><input type="checkbox" id="lan-'+k+'" '+(k!=='duel'?'checked':'')+'> '+k+'</label>').join('')+'<div class="actions"><button class="btn" onclick="lanLaunch()">Start match</button><button class="chip" onclick="closeModal()">Cancel</button></div>');
   }
-  window.lanSheepLaunch=()=>{const config={answerSeconds:Number($('lanSheepTime').value)};for(const k of ['voice','music','sound','subtitles','animations'])config[k]=$('sheep-opt-'+k).checked;closeModal();send('matchStart',config);};
+  let setupEditing=false,setupGroup='Format',setupDraft=null,setupDraftGame=null,setupPreviewTimer=null,setupLaunching=false;
+  const rawCloseModal=closeModal;
+  const fieldGroup=id=>/^(lanLength|lanSurveyPack|lan-finale|lan-duel|cosPack|cosMode|cosLimit|avBoard|dbStartDice)$/.test(id)?'Format':/^(lanPresenter|lanApproval|lanTeams|lanTeam-)/.test(id)?'Players':/^(lanSeconds|lan-pacing|lanSheepTime)$/.test(id)?'Timers':/(voice|music|sound|subtitles|animations)/i.test(id)?'Presentation':'Advanced';
+  const fieldLabel={lanSurveyPack:'Question pack',lanLength:'Game length','lan-finale':'Big Money','lan-duel':'Final duel',lanPresenter:'Presenter',lanApproval:'Answer approval',lanTeams:'Teams',lanSeconds:'Time to answer','lan-pacing':'Automatic pacing',lanSheepTime:'Time to answer',cosPack:'Card pack',cosMode:'Victory condition',cosLimit:'Target',cosAdult:'Adults confirmed',cosFamily:'Family records',cosAuthors:'Reveal authors',avBoard:'World',avTreats:'Treats',avExact:'Exact finish',avGuide:'Opening guide',avFamily:'Family records',dbStartDice:'Starting dice',dbFamily:'Family records'};
+  function fieldName(el){if(fieldLabel[el.id])return fieldLabel[el.id];if(el.id.startsWith('lanTeam-'))return 'Team · '+(state.roster.find(p=>p.id===el.id.slice(8))?.name||'Player');const raw=el.id.replace(/^(lan-|cos|sheep-opt-|av|dbOpt-)/,'');return raw.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase());}
+  function captureSettings(){
+    const fields={},rows=[];let voice=true;
+    for(const el of $('dialog').querySelectorAll('input[type=checkbox][id],select[id]')){
+      const value=el.type==='checkbox'?el.checked:el.value;
+      fields[el.id]=value;
+      let label=fieldName(el),display=el.type==='checkbox'?(value?'On':'Off'):(el.selectedOptions[0]?.textContent||value);
+      if(['lanSeconds','lanSheepTime'].includes(el.id))display=value+' seconds';
+      if(/voice$/i.test(el.id))voice=!!value;
+      rows.push({group:fieldGroup(el.id),label,value:String(display).slice(0,160)});
+    }
+    setupDraft={fields,rows,voice};setupDraftGame=state.selectedGame;
+    return setupDraft;
+  }
+  function restoreSettings(fields){for(const [id,v] of Object.entries(fields||{})){const el=$(id);if(!el)continue;if(el.type==='checkbox'){if(!el.disabled)el.checked=!!v;}else if([...el.options].some(o=>o.value===String(v)))el.value=v;if(id==='cosMode')cosLimits();}}
+  function savedSetup(){try{return JSON.parse(localStorage.getItem('pav-setup-'+state.selectedGame)||'{}');}catch{return {};}}
+  async function setupCommand(type,value){for(let i=0;busy&&i<40;i++)await new Promise(r=>setTimeout(r,50));if(!state||offline)return false;return send(type,value);}
+  function publishSettings(screen){clearTimeout(setupPreviewTimer);const d=setupDraft||{rows:[],voice:true};return setupCommand('setup',{game:state.selectedGame,screen,group:setupGroup,rows:d.rows,voice:d.voice});}
+  function schedulePreview(){if(!setupEditing)return;captureSettings();clearTimeout(setupPreviewTimer);setupPreviewTimer=setTimeout(()=>{if(setupEditing)publishSettings('settings');},80);}
+  function groupSettings(){
+    const dialog=$('dialog'),nodes=[...dialog.children],groups=new Map(),tabs=document.createElement('div');tabs.className='pav-setup-tabs';
+    let current='Format';
+    for(let i=0;i<nodes.length;i++){
+      const node=nodes[i];if(node.tagName==='H2'||node.classList.contains('eyebrow'))continue;
+      if(node.querySelector('button[onclick]')||node.matches('button[onclick]')){node.hidden=true;continue;}
+      const field=node.matches('select[id],input[id]')?node:node.querySelector('input[id],select[id]')||(node.matches('label')&&nodes[i+1]?.matches('select[id]')?nodes[i+1]:null);
+      if(field)current=fieldGroup(field.id);
+      if(!groups.has(current)){const section=document.createElement('section');section.className='pav-setup-group';section.dataset.group=current;groups.set(current,section);}
+      groups.get(current).append(node);
+    }
+    const choose=k=>{setupGroup=k;for(const [key,section] of groups)section.hidden=key!==k;for(const button of tabs.children)button.classList.toggle('active',button.dataset.group===k);};
+    for(const k of setupGroups.filter(k=>groups.has(k))){const button=document.createElement('button');button.className='chip';button.type='button';button.dataset.group=k;button.textContent=k;button.onclick=()=>{choose(k);schedulePreview();};tabs.append(button);}
+    dialog.append(tabs,...setupGroups.filter(k=>groups.has(k)).map(k=>groups.get(k)));
+    const footer=document.createElement('div');footer.className='pav-setup-actions';footer.innerHTML='<button class="btn secondary" type="button" onclick="resetSetupDefaults()">Reset defaults</button><button class="btn" type="button" onclick="closeModal()">Done · Back to setup</button>';dialog.append(footer);
+    choose(groups.has(setupGroup)?setupGroup:groups.keys().next().value);
+  }
+  function prepareSettings(useDefaults=false){
+    const previous=setupDraftGame===state.selectedGame?setupDraft?.fields:null;
+    buildSettingsDialog();if($('modal').hidden)return false;
+    restoreSettings(useDefaults?{}:previous||savedSetup());
+    captureSettings();return true;
+  }
+  window.resetSetupDefaults=()=>{if(!setupEditing)return;setupDraft=null;setupDraftGame=null;prepareSettings(true);groupSettings();schedulePreview();};
+  function settingsDialog(){
+    if(!canChoose()||!state.setup||state.setup.game!==state.selectedGame)return;
+    if(!prepareSettings())return;setupEditing=true;groupSettings();publishSettings('settings');
+  }
+  $('dialog').addEventListener('change',schedulePreview);
+  closeModal=function(){
+    if(!setupEditing){rawCloseModal();return;}
+    captureSettings();setupEditing=false;rawCloseModal();
+    if(!setupLaunching&&!offline&&role==='host'&&state?.setup)publishSettings('menu');
+  };
+  async function launchConfigured(config){
+    clearTimeout(setupPreviewTimer);setupLaunching=true;setupEditing=false;captureSettings();rawCloseModal();
+    const id=state.selectedGame,fields={...setupDraft.fields};
+    delete fields.cosAdult;delete fields.lanPresenter;for(const key of Object.keys(fields))if(key.startsWith('lanTeam-'))delete fields[key];
+    const ok=await setupCommand('matchStart',config);setupLaunching=false;
+    if(ok)try{localStorage.setItem('pav-setup-'+id,JSON.stringify(fields));}catch{}
+  }
+  window.setupMenuAction=async action=>{
+    if(!canChoose()||!state.selectedGame)return;
+    if(action==='open'){
+      setupDraft=null;setupDraftGame=null;setupGroup='Format';
+      if(prepareSettings())rawCloseModal();
+      await publishSettings('menu');
+    }else if(action==='settings')settingsDialog();
+    else if(action==='guide')openGameGuide();
+    else if(action==='lobby'){clearTimeout(setupPreviewTimer);setupEditing=false;rawCloseModal();await setupCommand('setup',null);}
+    else if(action==='start'){
+      if(!prepareSettings())return;
+      if(state.selectedGame==='stupidity'&&!$('cosAdult').checked){setupEditing=true;groupSettings();publishSettings('settings');notify('Confirm all players are adults, then return to setup.');return;}
+      const launch=$('dialog').querySelector('button[onclick="lanLaunch()"],button[onclick="cosLaunch()"],button[onclick="lanSheepLaunch()"],button[onclick="lanAdventureLaunch()"],button[onclick="lanDiceLaunch()"]');
+      if(launch)launch.click();else rawCloseModal();
+    }
+  };
+  window.lanSheepLaunch=()=>{const config={answerSeconds:Number($('lanSheepTime').value)};for(const k of ['voice','music','sound','subtitles','animations'])config[k]=$('sheep-opt-'+k).checked;launchConfigured(config);};
   window.lanLaunch=()=>{
     const presenterId=$('lanPresenter').value;
     const config={pack:$('lanSurveyPack')?.value||'demo',length:$('lanLength').value,host:presenterId?'human':'system',presenterId,approval:$('lanApproval').value,teams:$('lanTeams').value,turnSeconds:Number($('lanSeconds').value),teamById:{}};
     for(const p of state.roster)if($('lanTeam-'+p.id))config.teamById[p.id]=Number($('lanTeam-'+p.id).value);
     for(const k of ['pacing','sound','music','voice','finale','duel','subtitles','animations','backgroundMusic','keepAwake'])config[k]=$('lan-'+k).checked;
-    closeModal();send('matchStart',config);
+    launchConfigured(config);
   };
   window.cosLimits=()=>{$('cosLimit').innerHTML=$('cosMode').value==='target'?'<option value="3">£300</option><option value="5" selected>£500</option><option value="7">£700</option><option value="10">£1,000</option>':'<option>5</option><option selected>10</option><option>15</option><option>20</option>';};
-  window.cosLaunch=()=>{const pack=$('cosPack').value,adultConfirmed=$('cosAdult').checked;if(!adultConfirmed){notify('Confirm that all players are adults.');return;}const config={pack,adultConfirmed,recordMode:$('cosFamily').checked?'family':'test',mode:$('cosMode').value,limit:Number($('cosLimit').value),revealAuthors:$('cosAuthors').checked,sound:$('cosSound').checked,music:$('cosMusic').checked,voice:$('cosVoice').checked,subtitles:$('cosSubtitles').checked,animations:$('cosAnimations').checked};closeModal();send('matchStart',config);};
+  window.cosLaunch=()=>{const pack=$('cosPack').value,adultConfirmed=$('cosAdult').checked;if(!adultConfirmed){notify('Confirm that all players are adults.');return;}const config={pack,adultConfirmed,recordMode:$('cosFamily').checked?'family':'test',mode:$('cosMode').value,limit:Number($('cosLimit').value),revealAuthors:$('cosAuthors').checked,sound:$('cosSound').checked,music:$('cosMusic').checked,voice:$('cosVoice').checked,subtitles:$('cosSubtitles').checked,animations:$('cosAnimations').checked};launchConfigured(config);};
   showSetup=settingsDialog;
   quickMatch=()=>{if(!state?.selectedGame)return;if(state.selectedGame==='dicebluff'){settingsDialog();return;}if(state?.selectedGame==='sheep'){send('matchStart',{answerSeconds:20});return;}if(state?.selectedGame==='avalie'){settingsDialog();return;}if(state?.selectedGame==='stupidity'){settingsDialog();if($('cosLimit'))$('cosLimit').value='5';}else send('matchStart',{length:'quick'});};
 
-  window.lanAdventureLaunch=()=>{const config={board:$('avBoard').value,treats:$('avTreats').checked,exactFinish:$('avExact').checked,showGuide:$('avGuide').checked,recordFamily:$('avFamily').checked&&!state.bots};closeModal();send('matchStart',config)};
+  window.lanAdventureLaunch=()=>{const config={board:$('avBoard').value,treats:$('avTreats').checked,exactFinish:$('avExact').checked,showGuide:$('avGuide').checked,recordFamily:$('avFamily').checked&&!state.bots};launchConfigured(config)};
   window.lanAdventureCommand=(type,value)=>{if(state?.match?.gameId!=='avalie')return;if(type==='adventureAbort'&&!confirm('End this adventure and return to the lobby?'))return;send('matchCommand',{type,value,match:state.match.id})};
   function postAdventure(){const frame=$('adventureFrame'),m=state?.match;if(!frame||m?.gameId!=='avalie')return;frame.contentWindow?.postMessage({type:'papb-adventure-state',match:m,role,self:state.self,reactions:state.reactions,offline,presenterName:state.voices?.find(v=>v.id===state.voiceChoices?.avalie)?.name||'Avalie'},location.origin)}
   function fitAdventureController(){
@@ -299,7 +411,7 @@
   const dbName=(s,i)=>esc(s.players[i]?.name||'Player');
   const dbButton=(text,call,disabled=false,extra='')=>'<button class="btn '+extra+'" '+(disabled?'disabled':'')+' onclick="'+call+'">'+text+'</button>';
   const dbAct=(a,v)=>cmd('diceAction',{action:a,...v});
-  window.lanDiceLaunch=()=>{const config={startingDice:Number($('dbStartDice').value),recordFamily:$('dbFamily').checked};for(const k of ['twists','golden','exact','voice','subtitles','animations','sound'])config[k]=$('dbOpt-'+k).checked;closeModal();send('matchStart',config);};
+  window.lanDiceLaunch=()=>{const config={startingDice:Number($('dbStartDice').value),recordFamily:$('dbFamily').checked};for(const k of ['twists','golden','exact','voice','subtitles','animations','sound'])config[k]=$('dbOpt-'+k).checked;launchConfigured(config);};
   window.lanDiceAction=(a,i)=>{if(state?.match?.gameId!=='dicebluff')return;if(a==='inspect'){const d=state.match.private?.golden[i];if(d)dbAct(a,{id:d.id});}else if(a==='raise')dbAct(a,{q:dbQty,f:dbFace});else if(a==='resolve')dbAct(a,{targets:dbTargets});else dbAct(a,{});};
   window.lanDiceHost=a=>{if(a==='diceAbort'&&!confirm('End Dice Bluff?'))return;cmd(a);};
   window.lanDiceFace=f=>{const m=state?.match;if(!m?.private?.minimum[f-1])return;dbFace=f;dbQty=Math.min(m.dice.total,Math.max(dbQty,m.private.minimum[f-1]));drawDiceBluff(m);};
@@ -372,7 +484,7 @@
   window.lanReturn=()=>{if(state?.match?.done||confirm('End the match for everyone?'))cmd('return');};
   setPreviewPlayer=()=>{};devSkipRound=devSkipFinale=()=>{};
   const originalDesiredMusic=desiredMusic;
-  desiredMusic=()=>tab==='game'?originalDesiredMusic():'';
+  desiredMusic=()=>tab==='game'?originalDesiredMusic():tab==='lobby'&&state?.lobbyAudio&&state?.setup?.screen!=='guide'?originalDesiredMusic():'';
   
 
   idleControls=function(){
@@ -435,10 +547,16 @@
     let stage=guideGame?(!tv?'<section class="panel"><h2>How to play</h2><p>Look at the TV · Page '+(guidePage+1)+'</p></section>':guideStage()):!tv?phoneLobbyCard(state.roster[selfIndex()]||profile,g,selfIndex(),host):partyStage();
     if(brand.logo&&!guideGame){const logo='<img class="pav-brand-image" src="/Logo/PAPB.png" alt="Park Ave Play Box" onerror="this.remove()">';if(!tv)stage=stage.replace('<div class="personal-top">','<div class="personal-top"><div class="pav-phone-brand">'+logo+'</div>');else stage=stage.replace('<span class="lobby-pill">● PARTY LOBBY</span>','<div class="pav-lobby-brand">'+logo+'<span class="lobby-pill">● PARTY LOBBY</span></div>');}
     if(tv&&!guideGame){stage=stage.replace('<div class="lobby-feature">','<div class="lan-join-band"><div class="lobby-feature">').replace('<div class="stage-voting">',joinQRCard()+'</div><div class="stage-voting">');}
+    if(state.setup&&!guideGame){stage=tv?sharedSetupStage(g,state.setup):'<section class="panel"><div class="eyebrow">GAME SETUP</div><h2>'+esc(g[1])+'</h2><p>Follow the host’s choices on the TV.</p></section>';}
     // Browser-local crown history is not shared yet. Do not show inconsistent crowns.
-    const controls=host?(guideGame?guideController():'<section class="hostdeck lobby-mobile-host"><div class="eyebrow">HOST CONTROLLER</div><h2>Choose tonight’s game</h2>'+remoteNavigatorHTML(g)+'<div class="actions">'+(location.hostname==='localhost'||location.hostname==='127.0.0.1'?'<a class="chip" href="/admin/voices" target="_blank" rel="noopener">Voice Studio</a>':'')+''+(gameGuides[g[0]]?'<button class="chip" onclick="openGameGuide()">How to play</button>':'')+''+(['fortunes','stupidity','avalie','sheep','dicebluff'].includes(g[0])?'<button class="btn" onclick="quickMatch()" '+(state.roster.filter(p=>p.contestant&&p.online).length<(['stupidity','sheep'].includes(g[0])?3:2)?'disabled':'')+'>Quick start →</button><button class="btn secondary" onclick="showSetup()">Game settings</button>':'')+'</div><details class="partytools" '+(settingsOpen?'open':'')+'><summary>Host settings &amp; testing</summary><button class="chip" onclick="lanTransferHost()">Pass host controls</button><div class="row"><span>Simulated players: '+bots+'</span><div class="actions"><button class="chip" onclick="setBotCount(-1)" '+(bots===0?'disabled':'')+'>−</button><button class="chip" onclick="setBotCount(1)" '+((bots>=7||state.roster.filter(p=>p.contestant).length>=8)?'disabled':'')+'>+</button></div></div><label class="label"><input type="checkbox" '+(hostPlays?'checked':'')+' onchange="toggleHostPlays()"> Party host also plays</label></details></section>'):'';
+    const controls=host?(guideGame?guideController().replace('</section>','<button class="chip" onclick="toggleGuidePause()">'+(state.setup?.paused?'Resume guide':'Pause guide')+'</button></section>'):state.setup?'<section class="hostdeck"><div class="eyebrow">HOST · GAME SETUP</div><h2>'+esc(g[1])+'</h2>'+setupMenuHTML(true)+'</section>':'<section class="hostdeck lobby-mobile-host"><div class="eyebrow">HOST CONTROLLER</div><h2>Choose tonight’s game</h2>'+remoteNavigatorHTML(g)+'<div class="actions">'+(location.hostname==='localhost'||location.hostname==='127.0.0.1'?'<a class="chip" href="/admin/voices" target="_blank" rel="noopener">Voice Studio</a>':'')+''+(['fortunes','stupidity','avalie','sheep','dicebluff'].includes(g[0])?'<button class="btn" onclick="setupMenuAction(\'open\')">Setup Game →</button>':'')+'</div><details class="partytools" '+(settingsOpen?'open':'')+'><summary>Host settings &amp; testing</summary><button class="chip" onclick="lanTransferHost()">Pass host controls</button><div class="row"><span>Simulated players: '+bots+'</span><div class="actions"><button class="chip" onclick="setBotCount(-1)" '+(bots===0?'disabled':'')+'>−</button><button class="chip" onclick="setBotCount(1)" '+((bots>=7||state.roster.filter(p=>p.contestant).length>=8)?'disabled':'')+'>+</button></div></div><label class="label"><input type="checkbox" '+(hostPlays?'checked':'')+' onchange="toggleHostPlays()"> Party host also plays</label></details></section>'):'';
     const lobbyHTML=tv?stage+'<div class="'+(g[0]==='stupidity'?'cos-tv-status':'survey-tv-status')+'">'+(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+'<button class="chip" onclick="changeDevice()">Leave TV</button></div>':(offline?'<div class="notice">Connection lost. Reconnecting automatically…</div>':'')+stage+controls+'<div class="lobby-utility lobbyfoot">'+vibrationButton()+'<button class="chip" onclick="lanGlory()">🏆 Glory</button><button class="chip" onclick="changeDevice()">Leave party</button></div><details class="lobby-tools" '+(toolsOpen?'open':'')+'><summary>Devices &amp; developer tools</summary>'+roster+(host?'<button class="chip" onclick="lanDevTV()">Dual View · TV + phone</button>':'')+'</details>';
-    if(tv&&!guideGame)paintTVLobby(lobbyHTML,g[0]);else $('main').innerHTML=lobbyHTML;surveyScreenLayout();
+    if(tv&&state.setup?.screen==='settings'&&$('main').querySelector('.pav-setup-screen .pav-setup-values')){
+      const old=$('main').querySelector('.pav-setup-screen'),tmp=document.createElement('template');tmp.innerHTML=stage;const incoming=tmp.content.firstElementChild;
+      const oldRows=new Map([...old.querySelectorAll('[data-setup-label]')].map(e=>[e.dataset.setupLabel,e.textContent]));
+      const cols=incoming.querySelector('.pav-setup-columns');for(const el of cols.querySelectorAll('[data-setup-label]'))if(oldRows.has(el.dataset.setupLabel)&&oldRows.get(el.dataset.setupLabel)!==el.textContent)el.classList.add('changed');
+      if(!old.querySelector('.pav-setup-columns').isEqualNode(cols))old.querySelector('.pav-setup-columns').replaceWith(cols);
+    }else if(tv&&!guideGame&&!state.setup)paintTVLobby(lobbyHTML,g[0]);else $('main').innerHTML=lobbyHTML;surveyScreenLayout();
     
     if(offline)$('main').querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
     if(!tv||!previousLobbyId||previousLobbyId===g[0])animateVotes(oldVotes);

@@ -2,8 +2,9 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {defaultVoices,voices}=require('./voice-engine');
 const manifests=[require('./dialogue/fortunes')];
+const lobbyDialogue=require('./dialogue/lobby');
 const titles={dicebluff:'Dice Bluff',avalie:"Avalie's Adventure",fortunes:'Survey Says!',stupidity:'Cards of Stupidity',sheep:"Don't Be a Sheep",journey:'The Great Journey',bomb:'Ticking Time Bomb',undercover:'Undercover',above:'Above & Below',bingo:'Bingo',traitors:'The Traitors',lyrics:'Finish the Lyrics',marble:'Marble Mayhem',bluff:'Bluff It',ranking:'The Ranking Game',draw:'Draw It',lost:'Lost in Translation',escape:'Escape Together',auction:'Going Once',press:"Don't Press It",one:'The 1% Challenge',chase:'The Chase',pointless:'Pointless',quiz:'Family Quiz',couples:'Family Mr & Mrs',reaction:'Reaction',musicbingo:'Music Bingo'};
-const manifestFor=id=>{if(!Object.hasOwn(titles,id))return null;const file=path.join(__dirname,'dialogue',id+'.js');if(!fs.existsSync(file))return null;const m=require(file);if(m.id!==id||!Array.isArray(m.lines)||m.lines.some(l=>typeof l.id!=='string'||![1,2].includes(l.slot)||typeof l.text!=='string'||!l.text.trim())||new Set(m.lines.map(l=>l.id)).size!==m.lines.length)fail('Invalid dialogue manifest for '+id);return m;};
+const manifestFor=id=>{if(!Object.hasOwn(titles,id))return null;const file=path.join(__dirname,'dialogue',id+'.js');if(!fs.existsSync(file))return null;const m=require(file);if(m.id!==id||!Array.isArray(m.lines)||m.lines.some(l=>typeof l.id!=='string'||![1,2].includes(l.slot)||typeof l.text!=='string'||!l.text.trim())||new Set(m.lines.map(l=>l.id)).size!==m.lines.length)fail('Invalid dialogue manifest for '+id);return {...m,lines:[...m.lines,...(lobbyDialogue[id]||[])]};};
 function fail(message,status=400){throw Object.assign(Error(message),{status});}
 function wavDuration(buf){
  if(!Buffer.isBuffer(buf)||buf.length<44||buf.toString('ascii',0,4)!=='RIFF'||buf.toString('ascii',8,12)!=='WAVE')return 0;
