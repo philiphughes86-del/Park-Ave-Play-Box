@@ -103,6 +103,8 @@ body:has(.shell.tvmode){height:100dvh;overflow:hidden}body .shell.tvmode{width:1
 .avalie-board-logo{position:absolute;left:2.4%;top:3.4%;width:23%;height:8.2%;object-fit:contain;object-position:left center;background:#18132c;z-index:2;pointer-events:none}.avalie-board-logo[hidden]{display:none!important}
 
 .phone-spinner{container-type:inline-size;display:grid;justify-items:center;gap:5px;text-align:center;padding:4px 0}.phone-spinner[hidden]{display:none!important}.phone-spinner #phoneSpinnerWheels{width:100%;display:flex;justify-content:center;gap:8px}.phone-spinner .spin-unit{width:min(47cqw,155px);height:min(47cqw,155px)}.phone-spinner .spin-unit.multi{width:min(28cqw,102px);height:min(28cqw,102px)}.phone-spinner .spin-value{font-size:clamp(13px,5cqw,25px)}.phone-spinner .multi .spin-value{font-size:clamp(11px,4cqw,18px)}.phone-spinner strong{font-size:var(--type-label);color:#ffe9a4}.phone-spinner.idle .spin-value{display:none}.phone-spinner.idle .spin-unit{opacity:.85}
+
+.ceremony-lower{display:contents}.stage:has(.podium-overlay:not([hidden])) .avalie-presenter{bottom:1.5%;left:3%;max-width:94%;width:94%;align-items:center;justify-content:center;gap:1cqw}.stage:has(.podium-overlay:not([hidden])) .avalie-presenter img{width:7cqw;height:7cqw}.stage:has(.podium-overlay:not([hidden])) .avalie-presenter>div{margin:0;max-width:78%}.stage:has(.podium-overlay:not([hidden])) .ceremony{padding-bottom:12%;}.stage:has(.podium-overlay:not([hidden])) .podium-line{min-height:0}
 </style></head><body>
 <main id="shell" class="shell hostmode">
 <header class="dev"><a href="index.html">← Park Ave Play Box</a><span><span id="boardName">Classic Original</span> · visual test v2.1.6</span><div class="modes"><button class="pill on" data-mode="host">Host</button><button class="pill" data-mode="tv">TV</button><button class="pill" data-mode="player">Player</button></div><label class="small"><input type="checkbox" id="ceremonyMusic" checked> Awards music</label><label class="small"><input type="checkbox" id="commentarySubs" checked> Commentary</label><button id="fs" class="quiet">⛶ TV</button></header><div id="botBar" class="bot-bar" hidden><span id="botState" aria-live="polite">Autoplay running</span><button id="botPause" class="quiet">Pause bots</button><button id="botStep" class="quiet">Next action</button><button id="botNew" class="quiet">New demo</button><button id="botWorld" class="quiet">Choose world</button><button id="botLobby" class="quiet" hidden>Return to lobby</button></div>
@@ -325,21 +327,42 @@ function podiumMarkup(stage,awardIndex){
  const winner=player(view.podium[0]),current=stage>=0&&stage<ranks.length?player(view.podium[ranks[stage]-1]):null;
  const title=complete?safe(winner.name)+' wins!':current?['','First place','Second place','Third place'][ranks[stage]]:'The adventure is complete!';
  let detail=complete?'Adventure Champion · £300 · Crown earned for the next game':current?safe(current.name)+' · £'+A.prizes[ranks[stage]-1]:'Let’s meet our podium finishers…';
- let lower='';let narration=awardIndex===-1?(current?dynamicCue('podium-'+ranks[stage],{player:current.name}):cue('ceremony')):null;
+ let lower='';
  const awards=A.awards(view),award=awards[awardIndex];
- if(award){narration=cue(awardScenes[award.title]);detail=safe(award.title);lower='<div class="ceremony-award"><b>'+safe(award.ids.map(id=>player(id).name).join(' & '))+'</b><span>'+safe(awardText(award))+'</span></div>'}
- else if(awardIndex>=awards.length&&complete){detail='Final results';narration=cue('farewell');lower='<div class="ceremony-stats">'+view.players.map(p=>'<div><b>'+safe(p.name)+'</b><span>'+(view.podium.includes(p.id)?'#'+(view.podium.indexOf(p.id)+1)+' · £'+A.prizes[view.podium.indexOf(p.id)]:'Not finished · £0 · Tile '+p.pos)+' · '+p.rolls+' spins</span><small>'+p.stats.ladders+' up · '+p.stats.snakes+' back · '+p.stats.rainbows+' cards</small></div>').join('')+'</div>'}
+ if(award){detail=safe(award.title);lower='<div class="ceremony-award"><b>'+safe(award.ids.map(id=>player(id).name).join(' & '))+'</b><span>'+safe(awardText(award))+'</span></div>'}
+ else if(awardIndex>=awards.length&&complete){detail='Final results';lower='<div class="ceremony-stats">'+view.players.map(p=>'<div><b>'+safe(p.name)+'</b><span>'+(view.podium.includes(p.id)?'#'+(view.podium.indexOf(p.id)+1)+' · £'+A.prizes[view.podium.indexOf(p.id)]:'Not finished · £0 · Tile '+p.pos)+' · '+p.rolls+' spins</span><small>'+p.stats.ladders+' up · '+p.stats.snakes+' back · '+p.stats.rainbows+' cards</small></div>').join('')+'</div>'}
  const confetti=complete&&awardIndex===-1&&!reduced?'<div class="podium-confetti">'+Array.from({length:32},(_,i)=>'<i style="--x:'+((i*71)%100)+'%;--delay:'+((i*13)%18/10)+'s;--rot:'+((i*53)%360)+'deg;--cc:'+RAIN[i%RAIN.length]+'"></i>').join('')+'</div>':'';
- return '<div class="ceremony '+material+'" style="--award-world:url(\''+worldArtworkPath(boardKey)+'\')">'+confetti+'<div class="ceremony-heading"><small>'+safe(B.name)+' · AWARDS CEREMONY</small><h2>'+title+'</h2><p>'+detail+'</p>'+''+'</div><div class="podium-line">'+podium+'</div>'+lower+'</div>';
+ return '<div class="ceremony '+material+'" style="--award-world:url(\''+worldArtworkPath(boardKey)+'\')">'+confetti+'<div class="ceremony-heading"><small>'+safe(B.name)+' · AWARDS CEREMONY</small><h2>'+title+'</h2><p>'+detail+'</p>'+''+'</div><div class="podium-line">'+podium+'</div><div class="ceremony-lower">'+lower+'</div></div>';
 }
-function renderCeremony(narrate=false){const o=$('tvOverlay');o.classList.remove('card-overlay','starter-overlay');o.classList.add('podium-overlay');o.hidden=false;o.innerHTML=podiumMarkup(ceremonyStage,ceremonyAward);if(!narrate)return Promise.resolve();const awards=A.awards(view),rank=view.podium.length-ceremonyStage;const scene=ceremonyAward>=awards.length?'farewell':ceremonyAward>=0?awardScenes[awards[ceremonyAward]?.title]:ceremonyStage<0?'ceremony':({1:'gold',2:'silver',3:'bronze'})[rank];return scene?comment(cue(scene),1800):Promise.resolve()}
+function renderCeremony(narrate=false){
+ const o=$('tvOverlay');o.classList.remove('card-overlay','starter-overlay');o.classList.add('podium-overlay');o.hidden=false;
+ const template=document.createElement('template');template.innerHTML=podiumMarkup(ceremonyStage,ceremonyAward);
+ const next=template.content.firstElementChild,live=o.querySelector(':scope > .ceremony');
+ if(!live){o.replaceChildren(next)}
+ else{
+  const heading=live.querySelector('.ceremony-heading'),newHeading=next.querySelector('.ceremony-heading');
+  for(const tag of ['small','h2','p']){const old=heading.querySelector(tag),fresh=newHeading.querySelector(tag);if(old.textContent!==fresh.textContent)old.textContent=fresh.textContent}
+  for(const place of next.querySelectorAll('.award-place')){
+   const rank=[1,2,3].find(n=>place.classList.contains('place-'+n)),existing=live.querySelector('.place-'+rank);
+   if(existing&&existing.classList.contains('not-yet')&&place.classList.contains('arrived')){
+    existing.querySelector('.podium-person').replaceWith(place.querySelector('.podium-person'));existing.classList.remove('not-yet');existing.classList.add('arrived');
+   }
+  }
+  const oldLower=live.querySelector('.ceremony-lower'),newLower=next.querySelector('.ceremony-lower');
+  if(oldLower.innerHTML!==newLower.innerHTML)oldLower.replaceChildren(...newLower.childNodes);
+  const confetti=next.querySelector('.podium-confetti');if(confetti&&!live.querySelector('.podium-confetti'))live.prepend(confetti);
+ }
+ if(!narrate)return Promise.resolve();
+ const awards=A.awards(view),rank=view.podium.length-ceremonyStage,scene=ceremonyAward>=awards.length?'farewell':ceremonyAward>=0?awardScenes[awards[ceremonyAward]?.title]:ceremonyStage<0?'ceremony':({1:'gold',2:'silver',3:'bronze'})[rank];
+ return scene?comment(cue(scene),2200):Promise.resolve();
+}
 async function showPodium(e){
  clearComment();ceremony=true;ceremonyStage=-1;ceremonyAward=-1;busy=true;saveChampion();savePreviewResult();controls();await Promise.all([renderCeremony(true),sleep(1100)]);if(e!==epoch||!ceremony)return;
  for(let i=0;i<view.podium.length;i++){ceremonyStage=i;const narration=renderCeremony(true);if(i===view.podium.length-1)celebrationSound();await Promise.all([narration,sleep(i===view.podium.length-1?3000:1800)]);if(e!==epoch||!ceremony)return}
  const awards=A.awards(view);for(let i=0;i<awards.length;i++){ceremonyAward=i;await Promise.all([renderCeremony(true),sleep(2500)]);if(e!==epoch||!ceremony)return}
  ceremonyAward=awards.length;await renderCeremony(true);if(e!==epoch)return;busy=false;controls();
 }
-function closeCeremony(){ceremony=false;$('tvOverlay').hidden=true;$('tvOverlay').classList.remove('podium-overlay')}
+function closeCeremony(){ceremony=false;const o=$('tvOverlay');o.hidden=true;if(o.classList.contains('podium-overlay'))o.replaceChildren();o.classList.remove('podium-overlay');clearComment()}
 function returnToLobby(){if(busy)return;if(query.get('lobby')==='1')location.href='index.html?return=avalie';else{closeCeremony();setMode('host');openWorlds()}}
 function testPodium(){const n=+$('count').value;const g=A.create({board:boardKey,players:Array.from({length:n},(_,i)=>({id:String(i),name:'Bot '+(i+1),avatar:PAPBAvatar.palette[i],bot:true})),demo:true,treats:true,exactFinish:$('exactFinish').checked});let v=g.view(),guard=0;while(v.phase!=='done'&&guard++<5000){const d=botDecision(v);if(!d||!g.command(d.actor,d.action,d.value,v.revision))throw Error('podium fixture');v=g.view()}if(v.phase!=='done')throw Error('podium fixture incomplete');game=g;view=v;positions=Object.fromEntries(v.players.map(p=>[p.id,p.pos]));activeId=v.podium[0];selected=v.players[0].id;choosing=false;revealed=true;goldShown=true;goldClaimed=v.golden.claimedBy;starting=false;initScene();setCamera(N,true);renderPieces();spinnerDisplay();notice='Congratulations!';hudState();showPodium(epoch)}
 
@@ -857,7 +880,7 @@ async function lanApply(msg){
  if(lanAnimating){lanReactState(msg.reactions);return}
  const key=m.gate?m.id+':gate:'+m.gate.seq:m.id+':ready:'+m.adventure.revision;
  if(lanKey===key){lanReactState(msg.reactions);return}
- if(!m.gate){if(!view||fresh||wasDisplay!==lanDisplay||view.revision!==m.adventure.revision||!painted){lanBoard(m.adventure,true)}else view=m.adventure;busy=lanOffline;starting=false;revealed=true;if(m.done){if(!ceremony){ceremony=true;ceremonyStage=view.podium.length-1;ceremonyAward=A.awards(view).length;renderCeremony()}}else{notice='Ready to spin';hudState();controls()}lanKey=key;lanReactState(msg.reactions);return}
+ if(!m.gate){if(!view||fresh||wasDisplay!==lanDisplay||view.revision!==m.adventure.revision||!painted){lanBoard(m.adventure,true)}else view=m.adventure;busy=lanOffline;starting=false;revealed=true;if(m.done){if(!ceremony){ceremony=true;ceremonyStage=view.podium.length-1;ceremonyAward=A.awards(view).length;renderCeremony(true)}}else{notice='Ready to spin';hudState();controls()}lanKey=key;lanReactState(msg.reactions);return}
  lanAnimating=true;lanKey=key;busy=true;const e=epoch,gate=m.gate;
  try{
  if(gate.kind==='intro'){lanBoard(m.adventure,false);await adventureIntro(e);if(e!==epoch)return;await starterReveal(e)}
