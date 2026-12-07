@@ -165,3 +165,7 @@ Games, Systems and Server / Launcher filter buttons display a single explicitly-
 ### Survey answer submission regression
 
 The phone now disables Send while an answer request is outstanding, preserves the draft on failed/blocked submissions, and tags its form with the server action window. The browser test checks the exact turn, waits for the POST acknowledgement and verifies the authoritative revealed answer; it deliberately delays one phone reply until the TV has revealed the answer to cover the race. No rule or timer changes. The historical timeout alone did not establish a unique root cause.
+
+### Launcher 09 update status
+
+The status strip shows the last completed check (local time), live countdown and elapsed progress, plus separate current/available/pending/failed/network-error states. Development polls 60 seconds after a completed check, Games Night 300 seconds. Switching modes recalculates from the last completed check. Check now performs a read-only background probe; Updates still revalidates the exact revision and requires installation approval. A separate one-second dispatcher timer updates the countdown. Checks pause for server shutdown or installation. The WPF smoke test exercises state labels, countdown, mode intervals and the Check now click using synthetic results, not live GitHub network calls.

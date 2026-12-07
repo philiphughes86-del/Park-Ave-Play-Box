@@ -31,6 +31,11 @@ $script:updateTestClicks=0
 $script:updateProbe=$null
 $script:probeHandle=$null
 $script:nextProbe=[DateTime]::MinValue
+$script:lastProbe=[DateTime]::MinValue
+$script:updateCheckState='unknown'
+$script:updateCheckDetail=''
+$script:checkNowTestClicks=0
+$script:updateTimer=$null
 $script:inventoryAt=[DateTime]::MinValue
 $script:inventoryKey=''
 $script:inventoryData=$null
@@ -51,7 +56,7 @@ try{
   $reader=[Xml.XmlReader]::Create((Join-Path $script:appRoot 'launcher.xaml'))
   try{$script:window=[Windows.Markup.XamlReader]::Load($reader)}finally{$reader.Dispose()}
   $script:ui=@{}
-  foreach($name in @('ModePill','ServerValue','ServerDetail','DeviceValue','DeviceDetail','VoiceValue','VoiceDetail','AddressValue','CopyAddress','NextAddress','AddressCount','JoinQR','QrLabel','StartButton','RestartButton','StopButton','EndAllButton','ActivityDetail','LobbyButton','StudioButton','SamplesButton','DataButton','NightRadio','DevRadio','ModeDetail','LogsButton','UpdateButton','Notice','BuildDetail','InventoryList','InventoryRefresh','InventoryHint','GamesTab','SystemsTab','ServerTab','InventorySummary')){
+  foreach($name in @('ModePill','ServerValue','ServerDetail','DeviceValue','DeviceDetail','VoiceValue','VoiceDetail','AddressValue','CopyAddress','NextAddress','AddressCount','JoinQR','QrLabel','StartButton','RestartButton','StopButton','EndAllButton','ActivityDetail','LobbyButton','StudioButton','SamplesButton','DataButton','NightRadio','DevRadio','ModeDetail','LogsButton','UpdateButton','Notice','BuildDetail','InventoryList','InventoryRefresh','InventoryHint','GamesTab','SystemsTab','ServerTab','InventorySummary','UpdateDot','UpdateStatus','UpdateLast','UpdateNext','UpdateProgress','CheckNowButton')){
     $control=$script:window.FindName($name);if(-not $control){throw "Launcher control missing: $name"};$script:ui[$name]=$control
   }
   function Read-BrandImage([string]$filename){
@@ -103,38 +108,99 @@ try{
     $script:ui.UpdateButton.BorderBrush=Brush $(if($revision){'#57C88C'}else{'#3C506E'})
     $script:ui.UpdateButton.ToolTip=if($revision){"Verified LAN revision $($revision.Substring(0,8)) available; click to install when safe."}else{'Check and install verified LAN updates'}
   }
+  function Get-UpdateInterval{
+    if($script:operatingMode -eq 'Development'){return 60}
+    return 300
+  }
+  $script:queryUpdate={
+    param($root)
+    $ErrorActionPreference='Stop'
+    try{
+      [Net.ServicePointManager]::SecurityProtocol=[Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+      $headers=@{'User-Agent'='Park-Ave-Play-Box-Launcher';Accept='application/vnd.github+json'}
+      $api='https://api.github.com/repos/philiphughes86-del/Park-Ave-Play-Box'
+      $branch=Invoke-RestMethod -Uri "$api/branches/multiplayer-lan" -Headers $headers -TimeoutSec 6
+      $sha=[string]$branch.commit.sha
+      if($sha -notmatch '^[a-f0-9]{40}$'){throw 'Invalid LAN revision'}
+      $installed='';$marker=Join-Path $root '.playbox-installed.json'
+      if(Test-Path -LiteralPath $marker){try{$installed=(Get-Content -LiteralPath $marker -Raw|ConvertFrom-Json).sha}catch{}}
+      if($installed -eq $sha){return @{status='current';sha=$sha}}
+      $runs=Invoke-RestMethod -Uri "$api/actions/workflows/lan-tests.yml/runs?branch=multiplayer-lan&head_sha=$sha&event=push&per_page=10" -Headers $headers -TimeoutSec 6
+      $matching=@($runs.workflow_runs|Where-Object {$_.head_sha -eq $sha})
+      if(@($matching|Where-Object {$_.status -eq 'completed' -and $_.conclusion -eq 'success'}).Count){return @{status='available';sha=$sha}}
+      if(@($matching|Where-Object {$_.status -ne 'completed'}).Count -or -not $matching.Count){return @{status='pending';sha=$sha}}
+      return @{status='failed';sha=$sha}
+    }catch{return @{status='error';sha='';detail=$_.Exception.Message}}
+  }
+  function Render-UpdateCheck{
+    $now=[DateTime]::UtcNow
+    $colour='#9DAEC9';$label='Not checked yet'
+    switch($script:updateCheckState){
+      'checking' {$label='Checking GitHub...'}
+      'current' {$label='Up to date';$colour='#81E1B0'}
+      'available' {$label='Update available';$colour='#81E1B0'}
+      'pending' {$label='Awaiting verification';$colour='#F4C779'}
+      'failed' {$label='Build failed verification';$colour='#FF9292'}
+      'error' {$label='Could not check GitHub';$colour='#F4C779'}
+    }
+    $script:ui.UpdateStatus.Text=$label
+    $script:ui.UpdateStatus.Foreground=Brush $colour
+    $script:ui.UpdateDot.Fill=Brush $colour
+    $script:ui.UpdateStatus.ToolTip=if($script:updateCheckDetail){$script:updateCheckDetail}else{$label}
+    $script:ui.UpdateLast.Text=if($script:lastProbe -eq [DateTime]::MinValue){'Last checked: --'}else{'Last checked: '+$script:lastProbe.ToLocalTime().ToString('HH:mm:ss')}
+    $interval=Get-UpdateInterval
+    $paused=$script:busy -or $script:stopping -or $script:updateSha -or $script:closing
+    if($script:updateCheckState -eq 'checking'){$script:ui.UpdateNext.Text='Next check: after result';$script:ui.UpdateProgress.Value=0}
+    elseif($paused){$script:ui.UpdateNext.Text='Next check: temporarily paused';$script:ui.UpdateProgress.Value=0}
+    else{
+      $left=[int][Math]::Max(0,[Math]::Ceiling(($script:nextProbe-$now).TotalSeconds))
+      $script:ui.UpdateNext.Text=if($left -eq 0){'Next check: due now'}else{('Next check in: {0:00}m {1:00}s' -f [int][Math]::Floor($left/60),($left%60))}
+      $script:ui.UpdateProgress.Value=[Math]::Max(0,[Math]::Min(100,100*(1-$left/$interval)))
+    }
+    $script:ui.CheckNowButton.IsEnabled=(-not $paused -and -not $script:updateProbe -and $script:updateCheckState -ne 'checking')
+  }
+  function Complete-UpdateCheck($result){
+    $status=[string]$result.status;$sha=[string]$result.sha
+    if($status -notin @('current','available','pending','failed','error')){$status='error'}
+    if($status -eq 'available' -and $sha -notmatch '^[a-f0-9]{40}$'){$status='error'}
+    $script:updateCheckState=$status
+    $script:updateCheckDetail=if($result.detail){[string]$result.detail}elseif($sha){"GitHub revision: $sha"}else{''}
+    $script:lastProbe=[DateTime]::UtcNow
+    $script:nextProbe=$script:lastProbe.AddSeconds((Get-UpdateInterval))
+    Set-UpdateIndicator $(if($status -eq 'available'){$sha}else{''})
+    Render-UpdateCheck
+  }
+  function Set-OperatingMode([string]$mode){
+    $script:operatingMode=$mode
+    $script:nextProbe=if($script:lastProbe -eq [DateTime]::MinValue){[DateTime]::MinValue}else{$script:lastProbe.AddSeconds((Get-UpdateInterval))}
+    Update-Controls;Render-UpdateCheck
+    if(-not $SelfTest){Refresh-UpdateIndicator}
+  }
+  function Request-UpdateCheck{
+    if($SelfTest){$script:checkNowTestClicks++;$script:nextProbe=[DateTime]::MinValue;Render-UpdateCheck;return}
+    if($script:updateProbe -or $script:busy -or $script:stopping -or $script:updateSha){return}
+    $script:nextProbe=[DateTime]::MinValue
+    Refresh-UpdateIndicator
+  }
   function Refresh-UpdateIndicator{
     if($SelfTest){return}
     if($script:updateProbe){
-      if(-not $script:probeHandle.IsCompleted){return}
-      try{
-        $result=@($script:updateProbe.EndInvoke($script:probeHandle))
-        if($result.Count -and $result[-1].status -eq 'ok'){Set-UpdateIndicator ([string]$result[-1].sha)}
-        else{Set-UpdateIndicator ''; $script:ui.UpdateButton.ToolTip='Update availability not verified; click to check again.'}
-      }catch{Set-UpdateIndicator ''}finally{$script:updateProbe.Dispose();$script:updateProbe=$null;$script:probeHandle=$null}
+      if(-not $script:probeHandle.IsCompleted){Render-UpdateCheck;return}
+      $result=$null
+      try{$items=@($script:updateProbe.EndInvoke($script:probeHandle));if($items.Count){$result=$items[-1]}}
+      catch{$result=@{status='error';detail=$_.Exception.Message}}
+      finally{$script:updateProbe.Dispose();$script:updateProbe=$null;$script:probeHandle=$null}
+      if(-not $result){$result=@{status='error';detail='No response from update check'}}
+      Complete-UpdateCheck $result
     }
-    if($script:busy -or $script:stopping -or $script:updateSha -or [DateTime]::UtcNow -lt $script:nextProbe){return}
-    $script:nextProbe=[DateTime]::UtcNow.AddMinutes(5)
-    $script:updateProbe=[PowerShell]::Create()
-    [void]$script:updateProbe.AddScript({
-      param($root)
-      $ErrorActionPreference='Stop'
-      try{
-        [Net.ServicePointManager]::SecurityProtocol=[Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-        $headers=@{'User-Agent'='Park-Ave-Play-Box-Launcher';Accept='application/vnd.github+json'}
-        $api='https://api.github.com/repos/philiphughes86-del/Park-Ave-Play-Box'
-        $branch=Invoke-RestMethod -Uri "$api/branches/multiplayer-lan" -Headers $headers -TimeoutSec 6
-        $sha=[string]$branch.commit.sha
-        if($sha -notmatch '^[a-f0-9]{40}$'){throw 'Invalid revision'}
-        $installed='';$marker=Join-Path $root '.playbox-installed.json'
-        if(Test-Path -LiteralPath $marker){try{$installed=(Get-Content -LiteralPath $marker -Raw|ConvertFrom-Json).sha}catch{}}
-        if($installed -eq $sha){return @{status='ok';sha=''}}
-        $runs=Invoke-RestMethod -Uri "$api/actions/workflows/lan-tests.yml/runs?branch=multiplayer-lan&head_sha=$sha&event=push&status=completed&per_page=10" -Headers $headers -TimeoutSec 6
-        if(@($runs.workflow_runs|Where-Object {$_.head_sha -eq $sha -and $_.conclusion -eq 'success'}).Count){return @{status='ok';sha=$sha}}
-        return @{status='ok';sha=''}
-      }catch{return @{status='error';sha=''}}
-    }.ToString()).AddArgument($script:appRoot)
-    $script:probeHandle=$script:updateProbe.BeginInvoke()
+    if($script:busy -or $script:stopping -or $script:updateSha -or $script:closing -or [DateTime]::UtcNow -lt $script:nextProbe){Render-UpdateCheck;return}
+    try{
+      $script:updateCheckState='checking'
+      $script:updateProbe=[PowerShell]::Create()
+      [void]$script:updateProbe.AddScript($script:queryUpdate.ToString()).AddArgument($script:appRoot)
+      $script:probeHandle=$script:updateProbe.BeginInvoke()
+    }catch{if($script:updateProbe){$script:updateProbe.Dispose()};$script:updateProbe=$null;$script:probeHandle=$null;Complete-UpdateCheck @{status='error';detail=$_.Exception.Message}}
+    Render-UpdateCheck
   }
   function Render-Inventory{
     $s=$script:serverState;$data=$script:inventoryData
@@ -277,7 +343,6 @@ try{
     }
     Render-Join;Update-Controls
     Refresh-Inventory
-    Refresh-UpdateIndicator
   }
   function Start-Server{
     if($script:busy -or $script:serverProcess -or $script:closing -or $script:updateSha){return}
@@ -366,28 +431,27 @@ try{
   function Check-Update([switch]$Quiet){
     if($script:busy -or -not $script:ui.UpdateButton.IsEnabled){return}
     if($SelfTest){$script:updateTestClicks++;Show-Notice 'Update button handler reached.';return}
+    if($script:updateProbe){Show-Notice 'An update check is already running. See update status.';return}
     Show-Notice 'Checking GitHub for updates...'
+    $script:updateCheckState='checking';Render-UpdateCheck
     $script:busy=$true
     $approved=$false
     try{
-      [Net.ServicePointManager]::SecurityProtocol=[Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-      $headers=@{'User-Agent'='Park-Ave-Play-Box-Launcher';Accept='application/vnd.github+json'}
-      $api='https://api.github.com/repos/philiphughes86-del/Park-Ave-Play-Box'
-      $branch=Invoke-RestMethod -Uri "$api/branches/multiplayer-lan" -Headers $headers -TimeoutSec 6
-      $sha=[string]$branch.commit.sha
-      if($sha -notmatch '^[a-f0-9]{40}$'){throw 'Invalid LAN branch revision.'}
-      $marker=Join-Path $script:appRoot '.playbox-installed.json'
-      $installed=$null
-      if(Test-Path -LiteralPath $marker){try{$installed=(Get-Content -LiteralPath $marker -Raw | ConvertFrom-Json).sha}catch{}}
-      if($sha -eq $installed){Set-UpdateIndicator '';if(-not $Quiet){Show-Notice "Up to date ($($sha.Substring(0,8))).";[void][Windows.MessageBox]::Show('You are already running the latest LAN build.','Play Box updates')};return}
-      $runs=Invoke-RestMethod -Uri "$api/actions/workflows/lan-tests.yml/runs?branch=multiplayer-lan&head_sha=$sha&event=push&status=completed&per_page=10" -Headers $headers -TimeoutSec 6
-      if(-not (@($runs.workflow_runs | Where-Object {$_.head_sha -eq $sha -and $_.conclusion -eq 'success'}).Count)){Set-UpdateIndicator '';Show-Notice 'Latest LAN revision has not passed all automated checks. Keep your current build.';if(-not $Quiet){[void][Windows.MessageBox]::Show('The latest GitHub build has pending or failed tests. Your current installation has not been changed.','Play Box updates')};return}
-      Set-UpdateIndicator $sha
+      $result=& $script:queryUpdate $script:appRoot
+      Complete-UpdateCheck $result
+      $sha=[string]$result.sha
+      if($result.status -eq 'current'){if(-not $Quiet){Show-Notice "Up to date ($($sha.Substring(0,8))).";[void][Windows.MessageBox]::Show('You are already running the latest LAN build.','Play Box updates')};return}
+      if($result.status -ne 'available'){
+        $message=switch($result.status){'pending'{'Latest LAN build is awaiting verification.'};'failed'{'Latest LAN build failed verification.'};default{"Could not check GitHub: $($result.detail)"}}
+        Show-Notice $message
+        if(-not $Quiet){[void][Windows.MessageBox]::Show("$message Your current installation has not been changed.",'Play Box updates')}
+        return
+      }
       if($Quiet){Show-Notice "Verified update $($sha.Substring(0,8)) available. Select Updates to install.";return}
       $reply=[Windows.MessageBox]::Show("Install verified LAN build $($sha.Substring(0,8))? The launcher will close, back up application files, update and reopen. Connected devices will reconnect automatically. If an active game cannot be safely resumed, everyone will return to the lobby. Your saved voices, logos, game data and AI installations will be kept.",'Play Box update',[Windows.MessageBoxButton]::YesNo)
       if($reply -eq [Windows.MessageBoxResult]::Yes){$script:updateSha=$sha;$approved=$true}
     }catch{if(-not $Quiet){Show-Notice "Update check failed: $($_.Exception.Message)";[void][Windows.MessageBox]::Show("Could not check GitHub: $($_.Exception.Message)",'Play Box updates')}}
-    finally{$script:busy=$false;Update-Controls}
+    finally{$script:busy=$false;Update-Controls;Render-UpdateCheck}
     if($approved){
       $script:serverState=Read-Status
       if($script:serverState){
@@ -413,6 +477,7 @@ try{
     try{[void](New-Item -ItemType Directory -Path $directory -Force);Start-Process explorer.exe -ArgumentList ('"'+$directory+'"')}catch{Show-Notice $_.Exception.Message}
   }
   $script:ui.UpdateButton.Add_Click({Check-Update})
+  $script:ui.CheckNowButton.Add_Click({Request-UpdateCheck})
   $script:ui.InventoryRefresh.Add_Click({Refresh-Inventory -Force})
   $script:ui.GamesTab.Add_Click({Select-InventoryTab 'games'})
   $script:ui.SystemsTab.Add_Click({Select-InventoryTab 'systems'})
@@ -429,8 +494,8 @@ try{
   $script:ui.LogsButton.Add_Click({Open-Folder $script:logDirectory})
   $script:ui.CopyAddress.Add_Click({if($script:joinUrls.Count){try{[Windows.Clipboard]::SetText([string]$script:joinUrls[$script:joinIndex]);Show-Notice 'LAN address copied.'}catch{Show-Notice $_.Exception.Message}}})
   $script:ui.NextAddress.Add_Click({if($script:joinUrls.Count -gt 1){$script:joinIndex=($script:joinIndex+1)%$script:joinUrls.Count;Render-Join}})
-  $script:ui.NightRadio.Add_Checked({$script:operatingMode='Games Night';Update-Controls})
-  $script:ui.DevRadio.Add_Checked({$script:operatingMode='Development';Update-Controls})
+  $script:ui.NightRadio.Add_Checked({Set-OperatingMode 'Games Night'})
+  $script:ui.DevRadio.Add_Checked({Set-OperatingMode 'Development'})
   $script:window.Add_Closing({
     param($sender,$e)
     if($script:serverProcess -and -not $script:serverProcess.HasExited){
@@ -469,6 +534,20 @@ try{
     if($script:ui.InventoryList.Items.Count -ne 4){throw 'Game inventory filter failed'}
     $script:ui.DevRadio.IsChecked=$true
     if($script:operatingMode -ne 'Development' -or -not $script:ui.RestartButton.IsEnabled){throw 'Development mode failed'}
+    if((Get-UpdateInterval) -ne 60){throw 'Development update interval invalid'}
+    Complete-UpdateCheck @{status='pending';sha=('a'*40)}
+    if($script:ui.UpdateStatus.Text -ne 'Awaiting verification' -or $script:ui.UpdateNext.Text -notmatch 'Next check in:' -or ($script:nextProbe-$script:lastProbe).TotalSeconds -ne 60){throw 'Pending result or countdown failed'}
+    Complete-UpdateCheck @{status='failed';sha=('a'*40)}
+    if($script:ui.UpdateStatus.Text -ne 'Build failed verification' -or $script:availableSha){throw 'Failed build must not be installable'}
+    Complete-UpdateCheck @{status='available';sha=('a'*40)}
+    if($script:ui.UpdateStatus.Text -ne 'Update available' -or $script:ui.UpdateButton.Content -ne 'Update ready'){throw 'Available result failed'}
+    $script:ui.NightRadio.IsChecked=$true
+    if((Get-UpdateInterval) -ne 300 -or ($script:nextProbe-$script:lastProbe).TotalSeconds -ne 300){throw 'Games Night interval invalid'}
+    $script:ui.CheckNowButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
+    if($script:checkNowTestClicks -ne 1 -or $script:ui.UpdateNext.Text -ne 'Next check: due now'){throw 'Check now handler failed'}
+    $script:ui.DevRadio.IsChecked=$true
+    Complete-UpdateCheck @{status='current';sha=('a'*40)}
+    if($script:ui.UpdateStatus.Text -ne 'Up to date' -or $script:ui.UpdateButton.Content -ne 'Updates'){throw 'Current build indicator failed'}
     $oldPid=$script:serverProcess.Id
     if(-not (Stop-Server $true)){throw 'Restart refused'}
     Await-State {(Is-OwnServer) -and $script:serverProcess.Id -ne $oldPid}
@@ -485,11 +564,14 @@ try{
   }else{
     $script:pollTimer=[Windows.Threading.DispatcherTimer]::new();$script:pollTimer.Interval=[TimeSpan]::FromSeconds(2)
     $script:pollTimer.Add_Tick({try{Refresh-Status;if($script:closing -and -not $script:serverProcess){$script:window.Close()}}catch{Show-Notice $_.Exception.Message}})
-    $script:window.Add_ContentRendered({$script:pollTimer.Start();Refresh-Status;if(-not $NoAutoStart -and -not $script:serverState){Start-Server}})
+    $script:updateTimer=[Windows.Threading.DispatcherTimer]::new();$script:updateTimer.Interval=[TimeSpan]::FromSeconds(1)
+    $script:updateTimer.Add_Tick({try{Refresh-UpdateIndicator}catch{Show-Notice $_.Exception.Message}})
+    $script:window.Add_ContentRendered({$script:pollTimer.Start();$script:updateTimer.Start();Refresh-Status;if(-not $NoAutoStart -and -not $script:serverState){Start-Server};Refresh-UpdateIndicator})
     [void]$script:window.ShowDialog()
   }
 }finally{
   if($script:pollTimer){$script:pollTimer.Stop()}
+  if($script:updateTimer){$script:updateTimer.Stop()}
   if($script:updateProbe){try{$script:updateProbe.Stop()}catch{};$script:updateProbe.Dispose()}
   if($SelfTest -and $script:serverProcess -and -not $script:serverProcess.HasExited){$script:serverProcess.Kill();$script:serverProcess.WaitForExit()}
   $mutex.ReleaseMutex();$mutex.Dispose()
