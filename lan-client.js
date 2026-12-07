@@ -18,6 +18,7 @@
   let cosSelected=[],cosKey='',cosStarCard=null,joinAddressIndex=0,availableTaken=[];
   const joinAddresses=Array.isArray(window.lanJoinOptions)?window.lanJoinOptions:[];
   const brand=window.pavBrand||{};
+  warmLobbyArtwork(!!brand.logo);
   if(brand.logo||brand.icon){const old=document.querySelector('header .brand .logo');if(old){const img=document.createElement('img');img.className=brand.logo?'pav-brand-image':'pav-app-image';img.src=brand.logo?'/Logo/PAPB.png':'/Logo/APP.png';img.alt='Park Ave Play Box';img.onerror=()=>img.replaceWith(old);old.replaceWith(img);}}
   function joinQRCard(){const opt=joinAddresses[joinAddressIndex];return '<aside class="lan-join-card"><strong>JOIN THE PARTY</strong>'+(opt?'<img alt="Scan to join Park Ave Play Box" src="'+esc(opt.image)+'"><span>Scan with your phone camera</span><small>'+esc(opt.url)+'</small>'+(joinAddresses.length>1?'<button class="chip" onclick="lanNextAddress()">Other network '+(joinAddressIndex+1)+' / '+joinAddresses.length+'</button>':''):'<span>No local network address found. Connect the PC to your home network and reload.</span>')+'</aside>'}
   window.lanNextAddress=()=>{if(joinAddresses.length>1){joinAddressIndex=(joinAddressIndex+1)%joinAddresses.length;renderPartyLobby()}};

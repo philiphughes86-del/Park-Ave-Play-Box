@@ -249,7 +249,7 @@ try{
       $group=if($c.id -in @('launcher','server')){'server'}elseif($g -or $c.id -in @('fortunes','stupidity','sheep','avalie','dicebluff')){'games'}else{'systems'}
       if($group -ne $script:inventoryTab){continue}
       $short=if($c.revision){$c.revision.Substring(0,8)}else{'Unknown'}
-      $version=if($g){"$($g.version) / $short"}elseif($c.version){"$($c.version) / $short"}else{$short}
+      $version=if($g){[string]$g.version}elseif($c.version){[string]$c.version}else{'Unknown'}
       $health='#81E1B0';$status='Installed';$voice='Not applicable';$voiceColour='#9DAEC9'
       if(@($c.missing|Where-Object {$_}).Count){$health='#FF9292';$status='Missing files'}
       elseif($c.id -eq 'server'){
