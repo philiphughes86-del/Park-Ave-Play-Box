@@ -148,6 +148,8 @@ try{
   $backup=Join-Path $backupRoot ((Get-Date -Format 'yyyyMMdd-HHmmss')+'-'+$Sha.Substring(0,8)+'-'+[Guid]::NewGuid().ToString('N').Substring(0,6))
   [void][IO.Directory]::CreateDirectory($backup)
   if(Test-Path -LiteralPath $marker){Copy-Item -LiteralPath $marker -Destination (Join-Path $backup 'previous-version.json')}
+  # Capture the prior local component hashes before replacing source files.
+  $inventory=Join-Path $Root 'launcher-inventory.js';if(Test-Path -LiteralPath $inventory){& $node $inventory $Root | Out-Null}
   Apply-Files $Root $stage $backup $files
   $applied=$true
   @{sha=$Sha;installed=(Get-Date).ToString('o')} | ConvertTo-Json | Set-Content -LiteralPath $marker -Encoding UTF8

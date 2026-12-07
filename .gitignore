@@ -27,3 +27,5 @@ launcher-logs/
 Park Ave Play Box.lnk
 
 .playbox-session.json*
+
+.playbox-inventory.json*

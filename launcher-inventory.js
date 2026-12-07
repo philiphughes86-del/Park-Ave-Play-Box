@@ -1,0 +1,38 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const definitions=[
+ ['launcher','Control Centre','07',['Play Box Launcher.ps1','launcher.xaml','Update Play Box.ps1','launcher-inventory.js']],
+ ['server','LAN server','',['server.js','lan-client.js','lan-qr.js','launcher-server.js']],
+ ['lobby','Lobby & interface','',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
+ ['avatars','Bloobies & cosmetics','',['avatars']],
+ ['voice','Voice Studio & engine','',['voice-studio.js','voice-bank.js','voice-engine.js','voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py']],
+ ['saves','Session & game saves','1',['game-save.js','server.js']],
+ ['fortunes','Survey Says!','',['survey-engine.js','survey-content.js','index.html','dialogue/fortunes.js','assets/presenters']],
+ ['stupidity','Cards of Stupidity','',['cards-engine.js','cards-browser.js','dialogue/stupidity.js']],
+ ['sheep',"Don't Be A Sheep",'',['sheep-engine.js','sheep-lan.js','sheep-browser.js','sheep-questions.js','sheep-shared.js','dialogue/sheep.js']],
+ ['avalie',"Avalie's Adventure",'',['adventure-engine.js','adventure-lan.js','adventure-guide.js','dialogue/avalie.js','assets/adventure','assets/adventure-guide.css']]
+];
+function inventory(root=__dirname,{persist=true}={}){
+ const marker=path.join(root,'.playbox-inventory.json');let previous={};
+ try{previous=JSON.parse(fs.readFileSync(marker,'utf8'));}catch{}
+ const result=[];
+ for(const [id,name,version,files] of definitions){
+  const hash=crypto.createHash('sha256');let latest=0,count=0;
+  function walk(rel){
+   const file=path.join(root,rel);let stat;try{stat=fs.lstatSync(file)}catch{return}
+   if(stat.isSymbolicLink())return;
+   if(stat.isDirectory()){for(const n of fs.readdirSync(file).sort())walk(rel+'/'+n);return;}
+   if(!stat.isFile())return;
+   hash.update(rel+'\0');hash.update(fs.readFileSync(file));latest=Math.max(latest,stat.mtimeMs);count++;
+  }
+  for(const file of files)walk(file);
+  if(!count)continue;
+  const revision=hash.digest('hex'),old=previous[id];const date=old?.revision===revision&&Number.isFinite(Date.parse(old.updated))?old.updated:new Date(latest).toISOString();
+  result.push({id,name,version,revision,updated:date});
+ }
+ const next=Object.fromEntries(result.map(x=>[x.id,{revision:x.revision,updated:x.updated}]));
+ if(persist&&JSON.stringify(next)!==JSON.stringify(previous)){try{fs.writeFileSync(marker+'.tmp',JSON.stringify(next),{mode:0o600});fs.renameSync(marker+'.tmp',marker);}catch{}}
+ return result;
+}
+if(require.main===module)console.log(JSON.stringify(inventory(process.argv[2]||__dirname)));
+module.exports={inventory};

@@ -190,9 +190,13 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
       const url=new URL(req.url,'http://localhost'),route=url.pathname;
       if(maintenance&&(route.startsWith('/api/')||route.startsWith('/admin/voices')))return json(503,{error:'Play Box is updating.',maintenance:true});
       if(shuttingDown&&route!=='/admin/server/status')fail('Server is shutting down.',503);
-      if(route==='/admin/server/status'||route==='/admin/server/stop'){
+      if(route==='/admin/server/status'||route==='/admin/server/stop'||route==='/admin/server/inventory'){
         if(!localAdmin(req))fail('Server control is available only on the desktop via localhost.',403);
         const generating=bank.active()||!!voice.progress?.().active;
+        if(route.endsWith('/inventory')&&req.method==='GET'){
+          const playable=bank.games().filter(g=>Object.hasOwn(saves.versions,g.id));
+          return json(200,{components:require('./launcher-inventory').inventory(),games:playable.map(g=>({id:g.id,title:g.title,version:saves.versions[g.id].release,rules:saves.versions[g.id].rules,save:saves.versions[g.id].save,voice:bank.inventory(g.id)}))});
+        }
         if(route.endsWith('/status')&&req.method==='GET'){
           const port=req.socket.localPort,lan=joinOptions(port,req.socket.localAddress,os.networkInterfaces()).map(x=>x.url),qr=lan.map(url=>({url,matrix:qrMatrix(url)}));
           const progress=voice.progress?.()||{};return json(200,{app:'Park Ave Play Box',instance,pid:process.pid,...room.serverStatus(),maintenance,generating,voiceInstalled:!!voice.available,chatterboxInstalled:room.studio.installed(),device:progress.device||null,lan,qr,managed:!!launcherToken});

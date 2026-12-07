@@ -25,6 +25,13 @@ function createBank(studio,voice,{isPlaying=()=>false,onChange=()=>{},contentLin
  function fingerprint(game,lines=catalog(game)){const a=studio.draft(game);return crypto.createHash('sha256').update(JSON.stringify([a.primary,a.secondary,!!a.live,lines.map(l=>[l.id,l.slot,l.voice,l.text,l.spoken])])).digest('hex');}
  function publish(game){if(isPlaying()||running||batch?.active||queue.length)fail('Finish generation or the current game first.',409);const s=status(game);if(!s.scriptAvailable||!s.assignment.explicit||!s.total||s.ready!==s.total)fail('Generate all missing dialogue for both assigned presenters before saving to game.',409);studio.publish(game,fingerprint(game,s.lines),s.lines);onChange();return status(game);}
  function status(game){if(!Object.hasOwn(titles,game))fail('Unknown game.');const lines=catalog(game);return {game,title:titles[game],assignment:studio.draft(game),activeAssignment:assignment(game),published:studio.published(game)===fingerprint(game,lines)&&lines.length>0&&lines.every(l=>l.ready),slots:[1,2].map(slot=>({slot,total:lines.filter(l=>l.slot===slot).length,ready:lines.filter(l=>l.slot===slot&&l.ready).length})),scriptAvailable:!!manifestFor(game),lines,total:lines.length,ready:lines.filter(l=>l.ready).length,bytes:lines.reduce((n,l)=>n+l.bytes,0),batch:batch?{...batch}:null,busy:!!running,queued:queue.length,error:lastError};}
+ function inventory(game){
+  if(!Object.hasOwn(titles,game))return null;
+  const a=studio.draft(game),m=manifestFor(game);
+  if(!m)return {scriptAvailable:false,total:0,ready:0,published:false};
+  const lines=[...m.lines,...contentLines(game)].filter(l=>l.slot===1||a.secondary).map(l=>{const id=l.slot===2?a.secondary:a.primary,text=render(l,a),spoken=studio.speech(game,l.slot,id,text),file=location(game,l.slot,id,text,spoken);let ready=false;try{ready=!!file&&fs.statSync(file).size>44;}catch{}return {...l,text,spoken,voice:id,ready};});
+  const ready=lines.filter(l=>l.ready).length;return {scriptAvailable:true,total:lines.length,ready,published:!!lines.length&&ready===lines.length&&studio.published(game)===fingerprint(game,lines),presenters:[a.primary,a.secondary].filter(Boolean).map(name)};
+ }
  function games(){return Object.entries(titles).map(([id,title])=>({id,title,scriptAvailable:!!manifestFor(id)}));}
  function enqueue(game,slot,id,text,{priority=0,force=false,spoken=studio.speech(game,slot,id,text,true)}={}){
   if(closed||typeof text!=='string'||!text.trim()||text.length>500||typeof spoken!=='string'||!spoken.trim()||spoken.length>1000||!location(game,slot,id,text,spoken))return Promise.reject(Error('Invalid voice bank request.'));
@@ -80,6 +87,6 @@ function createBank(studio,voice,{isPlaying=()=>false,onChange=()=>{},contentLin
  function chooseSequence(game,texts){const a=assignment(game);if(!a.explicit||!a.primary)return null;const wave=sequence(game,texts);return wave?{voice:a.primary,slot:1,parts:texts.slice(),bank:true,duration:wavDuration(wave)}:null;}
  function cancelPreparation(game){if(matchPrep?.game!==game)return;const p=matchPrep;matchPrep=null;const removed=queue.filter(j=>j.game===game&&j.priority===30);queue=queue.filter(j=>!removed.includes(j));for(const j of removed){pending.delete(j.k);j.reject(Error('Match preparation ended'));}}
  function removeVoice(id){if(running?.id===id||queue.some(j=>j.id===id))fail('Voice generation is active.',409);for(const game of Object.keys(titles))fs.rmSync(path.join(root,game,id),{recursive:true,force:true});}
- return {games,status,build,publish,override,readDraft,stop,prepare,prepareMatch,preparation,cancelPreparation,chooseSequence,sequence,choose,read,removeVoice,batchActive:()=>!!batch?.active,active:()=>!!running||!!batch?.active||queue.length>0,close(){closed=true;for(const j of queue)j.reject(Error('Voice bank closed'));queue=[];}};
+ return {games,status,inventory,build,publish,override,readDraft,stop,prepare,prepareMatch,preparation,cancelPreparation,chooseSequence,sequence,choose,read,removeVoice,batchActive:()=>!!batch?.active,active:()=>!!running||!!batch?.active||queue.length>0,close(){closed=true;for(const j of queue)j.reject(Error('Voice bank closed'));queue=[];}};
 }
 module.exports={createBank,wavDuration,titles,manifestFor};

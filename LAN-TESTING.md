@@ -153,3 +153,7 @@ Game checkpoint smoke tests: `node --test game-save.test.js` covers committed Ad
 ### Launcher 06 hotfix
 
 Restores missing Updates button click wiring and enables TLS 1.2 for GitHub requests. Explicit update checks show a dialog for up-to-date, failed/pending verification and network errors. The Windows smoke test raises the WPF Click event on the actual Updates control and asserts that the handler executes (network/download is intentionally bypassed in this test). Existing Launcher 05 installations need a one-time manual launcher repair before they can self-update.
+
+### Launcher 07 inventory
+
+Resizable 1180x780 default, 1000x680 minimum. The local inventory shows source-derived component hashes, declared game release versions, source-change dates and local voice draft/published counts. First observation uses installed file modification dates; subsequent unchanged hashes retain the previous date. Counts are file presence checks, not WAV integrity tests. No voice scan occurs during a live match or generation; refresh every two minutes when idle or manually. GitHub checks at startup and every five minutes in an independent runspace; a green button indicates a verified revision different from the recorded installed SHA. Manual ZIP installations may leave the SHA marker unknown or stale. No automatic install. GPU readiness remains evidence-based; no test is forced merely to populate the dashboard.

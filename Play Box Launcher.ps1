@@ -28,6 +28,12 @@ $script:closing=$false
 $script:updateSha=$null
 $script:checkedDevelopment=$false
 $script:updateTestClicks=0
+$script:updateProbe=$null
+$script:probeHandle=$null
+$script:nextProbe=[DateTime]::MinValue
+$script:inventoryAt=[DateTime]::MinValue
+$script:inventoryKey=''
+$script:availableSha=$null
 $script:operatingMode='Games Night'
 $script:logDirectory=Join-Path $script:appRoot 'launcher-logs'
 $script:stdoutPath=Join-Path $script:logDirectory 'server.log'
@@ -42,7 +48,7 @@ try{
   $reader=[Xml.XmlReader]::Create((Join-Path $script:appRoot 'launcher.xaml'))
   try{$script:window=[Windows.Markup.XamlReader]::Load($reader)}finally{$reader.Dispose()}
   $script:ui=@{}
-  foreach($name in @('ModePill','ServerValue','ServerDetail','DeviceValue','DeviceDetail','VoiceValue','VoiceDetail','AddressValue','CopyAddress','NextAddress','AddressCount','JoinQR','QrLabel','StartButton','RestartButton','StopButton','EndAllButton','ActivityDetail','LobbyButton','StudioButton','SamplesButton','DataButton','NightRadio','DevRadio','ModeDetail','LogsButton','UpdateButton','Notice')){
+  foreach($name in @('ModePill','ServerValue','ServerDetail','DeviceValue','DeviceDetail','VoiceValue','VoiceDetail','AddressValue','CopyAddress','NextAddress','AddressCount','JoinQR','QrLabel','StartButton','RestartButton','StopButton','EndAllButton','ActivityDetail','LobbyButton','StudioButton','SamplesButton','DataButton','NightRadio','DevRadio','ModeDetail','LogsButton','UpdateButton','Notice','BuildDetail','InventoryList','InventoryRefresh','InventoryHint')){
     $control=$script:window.FindName($name);if(-not $control){throw "Launcher control missing: $name"};$script:ui[$name]=$control
   }
   function Read-BrandImage([string]$filename){
@@ -86,6 +92,71 @@ try{
   function Is-OwnServer{
     if(-not $script:serverState -or -not $script:serverProcess -or -not $script:ownerToken){return $false}
     try{return (-not $script:serverProcess.HasExited -and [int]$script:serverState.pid -eq $script:serverProcess.Id -and $script:serverState.managed)}catch{return $false}
+  }
+  function Set-UpdateIndicator([string]$revision){
+    $script:availableSha=$revision
+    $script:ui.UpdateButton.Content=if($revision){'Update ready'}else{'Updates'}
+    $script:ui.UpdateButton.Background=Brush $(if($revision){'#21764D'}else{'#26364F'})
+    $script:ui.UpdateButton.BorderBrush=Brush $(if($revision){'#57C88C'}else{'#3C506E'})
+    $script:ui.UpdateButton.ToolTip=if($revision){"Verified LAN revision $($revision.Substring(0,8)) available; click to install when safe."}else{'Check and install verified LAN updates'}
+  }
+  function Refresh-UpdateIndicator{
+    if($SelfTest){return}
+    if($script:updateProbe){
+      if(-not $script:probeHandle.IsCompleted){return}
+      try{
+        $result=@($script:updateProbe.EndInvoke($script:probeHandle))
+        if($result.Count -and $result[-1].status -eq 'ok'){Set-UpdateIndicator ([string]$result[-1].sha)}
+        else{Set-UpdateIndicator ''; $script:ui.UpdateButton.ToolTip='Update availability not verified; click to check again.'}
+      }catch{Set-UpdateIndicator ''}finally{$script:updateProbe.Dispose();$script:updateProbe=$null;$script:probeHandle=$null}
+    }
+    if($script:busy -or $script:stopping -or $script:updateSha -or [DateTime]::UtcNow -lt $script:nextProbe){return}
+    $script:nextProbe=[DateTime]::UtcNow.AddMinutes(5)
+    $script:updateProbe=[PowerShell]::Create()
+    [void]$script:updateProbe.AddScript({
+      param($root)
+      $ErrorActionPreference='Stop'
+      try{
+        [Net.ServicePointManager]::SecurityProtocol=[Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        $headers=@{'User-Agent'='Park-Ave-Play-Box-Launcher';Accept='application/vnd.github+json'}
+        $api='https://api.github.com/repos/philiphughes86-del/Park-Ave-Play-Box'
+        $branch=Invoke-RestMethod -Uri "$api/branches/multiplayer-lan" -Headers $headers -TimeoutSec 6
+        $sha=[string]$branch.commit.sha
+        if($sha -notmatch '^[a-f0-9]{40}$'){throw 'Invalid revision'}
+        $installed='';$marker=Join-Path $root '.playbox-installed.json'
+        if(Test-Path -LiteralPath $marker){try{$installed=(Get-Content -LiteralPath $marker -Raw|ConvertFrom-Json).sha}catch{}}
+        if($installed -eq $sha){return @{status='ok';sha=''}}
+        $runs=Invoke-RestMethod -Uri "$api/actions/workflows/lan-tests.yml/runs?branch=multiplayer-lan&head_sha=$sha&event=push&status=completed&per_page=10" -Headers $headers -TimeoutSec 6
+        if(@($runs.workflow_runs|Where-Object {$_.head_sha -eq $sha -and $_.conclusion -eq 'success'}).Count){return @{status='ok';sha=$sha}}
+        return @{status='ok';sha=''}
+      }catch{return @{status='error';sha=''}}
+    }.ToString()).AddArgument($script:appRoot)
+    $script:probeHandle=$script:updateProbe.BeginInvoke()
+  }
+  function Refresh-Inventory([switch]$Force){
+    $s=$script:serverState
+    if(-not $s){$script:ui.InventoryHint.Text='Server offline; last known inventory retained.';return}
+    if($s.matchActive -or $s.generating){$script:ui.InventoryHint.Text='Live game or voice generation active; inventory refresh deferred.';return}
+    if(-not $Force -and [DateTime]::UtcNow -lt $script:inventoryAt){return}
+    $script:inventoryAt=[DateTime]::UtcNow.AddMinutes(2)
+    try{
+      $data=Invoke-RestMethod -Uri "$script:baseUrl/admin/server/inventory" -TimeoutSec 6
+      $rows=@(foreach($c in $data.components){
+        $g=$data.games|Where-Object {$_.id -eq $c.id}|Select-Object -First 1
+        $short=$c.revision.Substring(0,8)
+        $version=if($g){"$($g.version) / $short"}elseif($c.version){"$($c.version) / $short"}else{$short}
+        $voice='—'
+        if($g){$v=$g.voice;$voice=if(-not $v.scriptAvailable){'No script'}elseif($v.published){"Published · $($v.ready)/$($v.total)"}else{"Draft · $($v.ready)/$($v.total)"}}
+        elseif($c.id -eq 'voice'){$voice=if($s.device -eq 'cuda'){'CUDA confirmed'}elseif($s.device -eq 'cpu'){'CPU confirmed'}elseif($s.chatterboxInstalled){'Chatterbox installed'}else{'Local playback'}}
+        [pscustomobject]@{Name=$c.name;Version=$version;Updated=([DateTimeOffset]::Parse($c.updated).ToLocalTime().ToString('dd MMM yyyy'));Status=$(if($g){'Ready to play'}else{'Installed'});Voice=$voice}
+      })
+      $key=ConvertTo-Json -InputObject $rows -Compress
+      if($key -ne $script:inventoryKey){$script:ui.InventoryList.ItemsSource=$rows;$script:inventoryKey=$key}
+      $marker=Join-Path $script:appRoot '.playbox-installed.json';$detail='Installed build: manual / unknown revision'
+      if(Test-Path -LiteralPath $marker){try{$m=Get-Content -LiteralPath $marker -Raw|ConvertFrom-Json;if($m.sha -match '^[a-f0-9]{40}$'){$detail="Installed GitHub build: $($m.sha.Substring(0,8))"}}catch{}}
+      $script:ui.BuildDetail.Text=$detail
+      $script:ui.InventoryHint.Text='Source change dates retained locally; voice counts are local draft clip files, not playback tests.'
+    }catch{$script:ui.InventoryHint.Text="Inventory unavailable: $($_.Exception.Message)"}
   }
   function Update-Controls{
     $s=$script:serverState;$own=Is-OwnServer;$blocked=[bool]($s -and ($s.matchActive -or $s.generating))
@@ -142,8 +213,8 @@ try{
       $script:ui.ServerDetail.Text=if($own){"Managed by this launcher / port $script:serverPort"}else{'External server / read-only'}
       $script:ui.DeviceValue.Text=[string]([int]$s.players+[int]$s.displays)
       $script:ui.DeviceDetail.Text="$($s.players) players/controllers  /  $($s.displays) displays"
-      $script:ui.VoiceValue.Text=if($s.device -eq 'cuda'){'GPU ready'}elseif($s.device -eq 'cpu'){'CPU mode'}elseif($s.voiceInstalled){'Installed'}else{'Playback only'}
-      $script:ui.VoiceDetail.Text=if($s.device -eq 'cuda'){'CUDA confirmed by voice worker'}elseif($s.device -eq 'cpu'){'Voice worker running on CPU'}elseif($s.chatterboxInstalled){'Chatterbox installed; GPU not yet tested'}elseif($s.voiceInstalled){'Local voice generator installed'}else{'Existing WAVs can still play'}
+      $script:ui.VoiceValue.Text=if($s.device -eq 'cuda'){if($s.generating){'Generating (GPU)'}else{'GPU ready'}}elseif($s.device -eq 'cpu'){if($s.generating){'Generating (CPU)'}else{'CPU mode'}}elseif($s.voiceInstalled){'Installed'}else{'Playback only'}
+      $script:ui.VoiceDetail.Text=if($s.device -eq 'cuda'){'CUDA confirmed by voice worker'}elseif($s.device -eq 'cpu'){'Voice worker running on CPU'}elseif($s.chatterboxInstalled){'Chatterbox installed; ready for generation'}elseif($s.voiceInstalled){'Local voice generator installed'}else{'Existing WAVs can still play'}
       $script:ui.ActivityDetail.Text=if($s.matchActive){'Match active - shutdown locked'}elseif($s.generating){'Voice generation active - shutdown locked'}else{'Lobby idle - safe to stop'}
       $urls=@($s.lan | Where-Object {$_})
       if(($script:joinUrls -join '|') -ne ($urls -join '|')){$script:joinUrls=$urls;$script:joinIndex=0;$script:renderedQR=''}
@@ -159,6 +230,8 @@ try{
       if($script:starting -and ([DateTime]::UtcNow-$script:startedAt).TotalSeconds -gt 20){$script:starting=$false;Show-Notice "Startup not responding: $script:lastStatusError. Open logs for details."}
     }
     Render-Join;Update-Controls
+    Refresh-Inventory
+    Refresh-UpdateIndicator
   }
   function Start-Server{
     if($script:busy -or $script:serverProcess -or $script:closing -or $script:updateSha){return}
@@ -260,10 +333,11 @@ try{
       $marker=Join-Path $script:appRoot '.playbox-installed.json'
       $installed=$null
       if(Test-Path -LiteralPath $marker){try{$installed=(Get-Content -LiteralPath $marker -Raw | ConvertFrom-Json).sha}catch{}}
-      if($sha -eq $installed){if(-not $Quiet){Show-Notice "Up to date ($($sha.Substring(0,8))).";[void][Windows.MessageBox]::Show('You are already running the latest LAN build.','Play Box updates')};return}
+      if($sha -eq $installed){Set-UpdateIndicator '';if(-not $Quiet){Show-Notice "Up to date ($($sha.Substring(0,8))).";[void][Windows.MessageBox]::Show('You are already running the latest LAN build.','Play Box updates')};return}
       $runs=Invoke-RestMethod -Uri "$api/actions/workflows/lan-tests.yml/runs?branch=multiplayer-lan&head_sha=$sha&event=push&status=completed&per_page=10" -Headers $headers -TimeoutSec 6
-      if(-not (@($runs.workflow_runs | Where-Object {$_.head_sha -eq $sha -and $_.conclusion -eq 'success'}).Count)){Show-Notice 'Latest LAN revision has not passed all automated checks. Keep your current build.';if(-not $Quiet){[void][Windows.MessageBox]::Show('The latest GitHub build has pending or failed tests. Your current installation has not been changed.','Play Box updates')};return}
-      if($Quiet){$script:ui.UpdateButton.Content='Update ready';Show-Notice "Verified update $($sha.Substring(0,8)) available. Select Updates to install.";return}
+      if(-not (@($runs.workflow_runs | Where-Object {$_.head_sha -eq $sha -and $_.conclusion -eq 'success'}).Count)){Set-UpdateIndicator '';Show-Notice 'Latest LAN revision has not passed all automated checks. Keep your current build.';if(-not $Quiet){[void][Windows.MessageBox]::Show('The latest GitHub build has pending or failed tests. Your current installation has not been changed.','Play Box updates')};return}
+      Set-UpdateIndicator $sha
+      if($Quiet){Show-Notice "Verified update $($sha.Substring(0,8)) available. Select Updates to install.";return}
       $reply=[Windows.MessageBox]::Show("Install verified LAN build $($sha.Substring(0,8))? The launcher will close, back up application files, update and reopen. Connected devices will reconnect automatically. If an active game cannot be safely resumed, everyone will return to the lobby. Your saved voices, logos, game data and AI installations will be kept.",'Play Box update',[Windows.MessageBoxButton]::YesNo)
       if($reply -eq [Windows.MessageBoxResult]::Yes){$script:updateSha=$sha;$approved=$true}
     }catch{if(-not $Quiet){Show-Notice "Update check failed: $($_.Exception.Message)";[void][Windows.MessageBox]::Show("Could not check GitHub: $($_.Exception.Message)",'Play Box updates')}}
@@ -293,6 +367,7 @@ try{
     try{[void](New-Item -ItemType Directory -Path $directory -Force);Start-Process explorer.exe -ArgumentList ('"'+$directory+'"')}catch{Show-Notice $_.Exception.Message}
   }
   $script:ui.UpdateButton.Add_Click({Check-Update})
+  $script:ui.InventoryRefresh.Add_Click({Refresh-Inventory -Force})
   $script:ui.EndAllButton.Add_Click({End-AllServers})
   $script:ui.StartButton.Add_Click({Start-Server})
   $script:ui.StopButton.Add_Click({[void](Stop-Server $false)})
@@ -324,7 +399,7 @@ try{
       do{Refresh-Status;if(& $predicate){return};Start-Sleep -Milliseconds 300}while([DateTime]::UtcNow -lt $deadline)
       if(Test-Path -LiteralPath $script:stdoutPath){Get-Content -LiteralPath $script:stdoutPath -Tail 15 | Write-Host};if(Test-Path -LiteralPath $script:stderrPath){Get-Content -LiteralPath $script:stderrPath -Tail 15 | Write-Host};throw "Launcher smoke test timed out: $($script:ui.Notice.Text) | $script:lastStatusError"
     }
-    if($script:window.MinWidth -ne 640 -or $script:window.MinHeight -ne 320 -or -not $script:window.FindName('Dashboard')){throw 'Compact layout invalid'}
+    if($script:window.MinWidth -ne 1000 -or $script:window.MinHeight -ne 680 -or -not $script:window.FindName('Dashboard')){throw 'Compact layout invalid'}
     if($script:operatingMode -ne 'Games Night' -or $script:ui.RestartButton.IsEnabled){throw 'Default mode invalid'}
     if(-not [IO.Path]::IsPathRooted($script:logDirectory)){throw 'Log path invalid'}
     if(-not (Test-Path -LiteralPath (Join-Path $script:appRoot 'Park Ave Play Box.lnk') -PathType Leaf)){throw 'Launcher shortcut was not created'}
@@ -333,6 +408,9 @@ try{
     if(-not $script:ui.UpdateButton.IsEnabled){throw 'Update button should be available when lobby is idle'}
     $script:ui.UpdateButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
     if($script:updateTestClicks -ne 1){throw 'Updates button click did not reach update handler'}
+    Set-UpdateIndicator ('a'*40);if($script:ui.UpdateButton.Content -ne 'Update ready' -or $script:ui.UpdateButton.Background.Color.ToString() -ne '#FF21764D'){throw 'Update ready indicator failed'}
+    Set-UpdateIndicator '';if($script:ui.UpdateButton.Content -ne 'Updates'){throw 'Update indicator did not clear'}
+    Refresh-Inventory -Force;if($script:ui.InventoryList.Items.Count -lt 10){throw 'Installed inventory missing rows'}
     $script:ui.DevRadio.IsChecked=$true
     if($script:operatingMode -ne 'Development' -or -not $script:ui.RestartButton.IsEnabled){throw 'Development mode failed'}
     $oldPid=$script:serverProcess.Id
@@ -356,6 +434,7 @@ try{
   }
 }finally{
   if($script:pollTimer){$script:pollTimer.Stop()}
+  if($script:updateProbe){try{$script:updateProbe.Stop()}catch{};$script:updateProbe.Dispose()}
   if($SelfTest -and $script:serverProcess -and -not $script:serverProcess.HasExited){$script:serverProcess.Kill();$script:serverProcess.WaitForExit()}
   $mutex.ReleaseMutex();$mutex.Dispose()
 }
