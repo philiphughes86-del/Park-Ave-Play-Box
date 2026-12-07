@@ -161,3 +161,7 @@ Resizable 1180x780 default, 1000x680 minimum. The local inventory shows source-d
 ### Launcher 08 inventory polish
 
 Games, Systems and Server / Launcher filter buttons display a single explicitly-columned star-width DataGrid (no row headers or filler column). Voice pack column appears only for games. Health dots distinguish installed/available/running, attention/unverified, and missing/stopped; they are not an assertion of complete gameplay testing. Voice pack states distinguish presenter not assigned, not generated, partial, ready to publish and published. Avalie's Adventure does not currently consume voice packs during LAN gameplay. ASCII status text avoids Windows PowerShell 5.1 encoding artefacts. Inventory checks required local source files, not merely whether a component has some files. Windows smoke test clicks all three tabs, checks row counts and visibility and verifies running server health; a Node test covers missing files.
+
+### Survey answer submission regression
+
+The phone now disables Send while an answer request is outstanding, preserves the draft on failed/blocked submissions, and tags its form with the server action window. The browser test checks the exact turn, waits for the POST acknowledgement and verifies the authoritative revealed answer; it deliberately delays one phone reply until the TV has revealed the answer to cover the race. No rule or timer changes. The historical timeout alone did not establish a unique root cause.

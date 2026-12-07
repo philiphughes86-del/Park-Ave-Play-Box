@@ -64,19 +64,32 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   await a.reload();
   await a.locator('#guess').waitFor();
   const q=room.testState().questions[0],answer=q.a[0][0];
-  await a.locator('#guess').fill(answer);
-  await a.locator('form:has(#guess) button').click();
-  await tv.locator('.answerword').getByText(answer,{exact:true}).waitFor();
+  // The TV may receive the authoritative next turn before the phone receives its POST reply.
+  // Wait for the exact action window and the accepted command, not simply an existing input.
+  async function submitCorrect(value,index,{delayReply=false}={}){
+    const before=room.testState(),serial=before.serial,phase=before.phase;
+    await a.waitForFunction(({serial,phase})=>{const form=document.querySelector('form:has(#guess)');return form?.dataset.actionWindow?.includes(':'+serial+':0:'+phase+':')&&!form.querySelector('button[type=submit]').disabled;},{serial,phase});
+    let release;const gate=new Promise(r=>release=r);let intercept;
+    if(delayReply){intercept=async route=>{const response=await route.fetch();await gate;await route.fulfill({response});};await a.route('**/api/action',intercept,{times:1});}
+    try{
+      const responsePromise=a.waitForResponse(r=>r.url().endsWith('/api/action')&&r.request().method()==='POST'&&r.request().postDataJSON()?.value?.type==='guess');
+      await a.locator('#guess').fill(value);await a.locator('form:has(#guess) button').click();
+      if(delayReply){await tv.locator('.answerword').getByText(value,{exact:true}).waitFor();assert.equal(await a.locator('form:has(#guess) button').isDisabled(),true,'pending answer must not accept a second submission');release();}
+      const response=await responsePromise;assert.equal(response.status(),200,await response.text());
+      assert.ok(room.testState().opened.includes(index),'server did not record the expected answer');
+      await tv.locator('.answerword').getByText(value,{exact:true}).waitFor();
+    }finally{release();if(intercept)await a.unroute('**/api/action',intercept);}
+  }
+  await submitCorrect(answer,0);
   await fitTV();
   await a.getByRole('button',{name:'Play',exact:true}).click();
   await a.locator('#guess').waitFor();
-  const g=room.testState();
-  while(g.phase==='play'){
-    const next=q.a.find((_,i)=>!g.opened.includes(i))[0];
-    await a.locator('#guess').fill(next);
-    await a.locator('form:has(#guess) button').click();
-    await tv.locator('.answerword').getByText(next,{exact:true}).waitFor();
+  let delayed=false;
+  while(room.testState().phase==='play'){
+    const index=q.a.findIndex((_,i)=>!room.testState().opened.includes(i));assert.ok(index>=0);
+    await submitCorrect(q.a[index][0],index,{delayReply:!delayed});delayed=true;
   }
+  assert.equal(room.testState().opened.length,q.a.length,'every answer should be recorded');
   await host.getByRole('button',{name:'Next round →',exact:true}).waitFor();
   assert.equal(await b.getByRole('button',{name:'Next round →',exact:true}).count(),0);
   assert.equal(await tv.getByRole('button',{name:'Next round →',exact:true}).count(),0);

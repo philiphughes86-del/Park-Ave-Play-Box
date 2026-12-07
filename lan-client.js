@@ -152,11 +152,11 @@
     setTimeout(poll,state?.match?180:500);
   }
   async function send(type,value,extra={}){
-    if(!state||busy||offline)return;
-    const current=token,epoch=generation;busy=true;
-    try{const result=await request('action',{type,value,...extra},current);if(epoch!==generation||current!==token)return;if(result.left)reset();else apply(result);}
-    catch(e){if(epoch!==generation)return;if(e.maintenance){showMaintenance();return;}if(e.status===401)reset();notify(e.message);}
-    finally{busy=false;}
+    if(!state||busy||offline)return false;
+    const current=token,epoch=generation;busy=true;paintGuessPending();
+    try{const result=await request('action',{type,value,...extra},current);if(epoch!==generation||current!==token)return false;if(result.left)reset();else apply(result);return true;}
+    catch(e){if(epoch!==generation)return false;if(e.maintenance){showMaintenance();return false;}if(e.status===401)reset();notify(e.message);return false;}
+    finally{busy=false;paintGuessPending();}
   }
   partyRoster=()=>state?.roster||[];
   canChoose=()=>!!(state&&role==='host'&&!offline);
@@ -230,6 +230,8 @@
   }
   window.addEventListener('message',ev=>{const frame=$('adventureFrame'),m=state?.match;if(ev.origin!==location.origin||!frame||ev.source!==frame.contentWindow||m?.gameId!=='avalie')return;const data=ev.data;if(data?.type==='papb-adventure-ready'){postAdventure();return}if(data?.type!=='papb-adventure-command'||data.command?.match!==m.id)return;send('matchCommand',data.command)});
 
+  let guessPending=false;
+  function paintGuessPending(){const form=$('guess')?.closest('form');if(!form)return;form.dataset.actionWindow=state?.match?.actionWindow||'';const button=form.querySelector('button[type=submit]');if(button){button.disabled=guessPending||busy||offline;button.textContent=guessPending?'Sending…':'Send';}}
   function drawMatch(m,previous){
     const reviewDraft=m.gameId==='sheep'&&previous?.id===m.id&&previous?.serial===m.serial?{open:$('main').querySelector('.sheep-live details')?.open,owner:$('lanSheepOwner')?.value,rows:[...$('main').querySelectorAll('[data-sheep-review-mode],[data-sheep-review-answer]')].map(e=>({mode:e.dataset.sheepReviewMode,id:e.dataset.sheepReviewAnswer,value:e.value}))}:null;
     const previousTeams=$('main').querySelector('.survey-team-reveal.revealed'),previousCaption=$('main').querySelector('.survey-presenter'),active=document.activeElement, draftIds=['guess','suggestion','finaleInput','lanSheepAnswer'];
@@ -248,21 +250,25 @@
     if(offline)$('main').querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
     for(const d of drafts){const el=$(d.id);if(el){el.value=d.value;if(d.focused){el.focus({preventScroll:true});try{el.setSelectionRange(d.start,d.end);}catch{}}}}
     if(reviewDraft){const d=$('main').querySelector('.sheep-live details');if(d)d.open=!!reviewDraft.open;if($('lanSheepOwner')&&reviewDraft.owner)$('lanSheepOwner').value=reviewDraft.owner;for(const row of reviewDraft.rows){const el=[...$('main').querySelectorAll('[data-sheep-review-mode],[data-sheep-review-answer]')].find(e=>row.mode?e.dataset.sheepReviewMode===row.mode:e.dataset.sheepReviewAnswer===row.id);if(el)el.value=row.value;}}
-    refreshClock();
+    paintGuessPending();refreshClock();
   }
   const holdingMessages=['Shuffling the deck…','Turning off filters…','Lowering the tone…','Removing basic decency…','Preparing terrible choices…','Warming up the host…','Ignoring better judgement…','Loading utter bollocks…','Hiding the evidence…','Pretending this is respectable…','Adding unnecessary filth…','Finalising tonight’s nonsense…'];
   const surveyHoldingMessages=["Warming up the buzzers…","Polishing the survey board…","Counting the imaginary money…","Checking Jerry's cue cards…","Giving Janine the last word…","Untangling the studio cables…","Dusting off the top answers…","Testing the big red X…","Hiding tonight's mystery prize…","Asking the audience to settle down…","Practising our dramatic pauses…","Getting ready for Survey Says!"];
   function refreshClock(){const m=state?.match;if(m?.gameId==='sheep'&&m.phase==='loading'){const el=$('main').querySelector('[data-sheep-holding]');if(el){const lines=['Counting the sheep…','Checking the fences…','Fluffing the wool…','Opening the gate…','Finding the flock…','Polishing the imaginary coins…','Practising our baa…','Untangling the hay…','Checking for escapees…','Warming up the meadow…','Getting the flock together…','One last head count…'];el.textContent=lines[Math.floor(Math.max(0,Date.now()-clockOffset-m.loadingStarted)/1800)%lines.length];}return;}if(m?.gameId==='fortunes'&&m.phase==='loading'){const el=$('main').querySelector('[data-survey-holding-message]');if(el){const elapsed=Math.max(0,Date.now()-clockOffset-m.loadingStarted),line=surveyHoldingMessages[Math.floor(elapsed/1800)%surveyHoldingMessages.length];if(el.textContent!==line)el.textContent=line;}return;}if(m?.gameId==='stupidity'&&m.phase==='loading'){const el=$('main').querySelector('[data-cos-holding-message]');if(el){const elapsed=Math.max(0,Date.now()-clockOffset-m.loadingStarted),line=holdingMessages[Math.floor(elapsed/1800)%holdingMessages.length];if(el.textContent!==line)el.textContent=line;}return;}if(!state?.match?.deadline||state.match.paused)return;const left=Math.max(0,Math.ceil((state.match.deadline+clockOffset-Date.now())/1000));document.querySelectorAll('[data-clock]').forEach(el=>{el.textContent=left+'s';el.classList.toggle('urgent',left<=5);});}
   setInterval(refreshClock,200);
   window.lanSkipSurveyLoading=()=>notify('The show starts automatically.');window.lanSkipSurveyScene=()=>cmd('skipScene');
-  function cmd(type,value){const m=state?.match;if(!m)return;send('matchCommand',{type,value,matchId:m.id,serial:m.serial,phase:m.phase,round:m.round,finaleIndex:m.finaleIndex,revision:state.revision});}
+  function cmd(type,value){const m=state?.match;if(!m)return Promise.resolve(false);return send('matchCommand',{type,value,matchId:m.id,serial:m.serial,phase:m.phase,round:m.round,finaleIndex:m.finaleIndex,revision:state.revision});}
   window.lanSheepCommand=(type,value)=>cmd(type,value);window.lanSheepSubmit=()=>cmd('sheepSubmit',$('lanSheepAnswer')?.value||'');window.lanSheepChoice=el=>cmd('sheepSubmit',state.match.choices[Number(el.dataset.sheepChoice)]);window.lanSheepAbort=()=>{if(confirm('End this game?'))cmd('sheepAbort');};window.lanSheepReview=uphold=>{const corrections={};for(const el of document.querySelectorAll('[data-sheep-review-mode]')){const id=el.dataset.sheepReviewMode;if(el.value==='invalid')corrections[id]=null;else if(el.value==='accept'){const a=[...document.querySelectorAll('[data-sheep-review-answer]')].find(x=>x.dataset.sheepReviewAnswer===id);if(!a?.value.trim()){notify('Enter the accepted answer.');return;}corrections[id]=a.value.trim();}}const v=$('lanSheepOwner')?.value||'auto';cmd('sheepReview',{uphold,corrections,sheep:v==='none'?null:v});};
   function cosPaint(){const m=state?.match,required=m?.phase==='submit'?m.slotTypes?.[cosSelected.length]:null;if(!cosSelected.includes(cosStarCard))cosStarCard=null;for(const el of document.querySelectorAll('[data-cos-card]')){const i=cosSelected.indexOf(Number(el.dataset.cosCard));if(el.dataset.baseDisabled===undefined)el.dataset.baseDisabled=el.disabled?'1':'0';const blocked=i<0&&!!required&&required!=='any'&&el.dataset.cosType!==required;el.disabled=el.dataset.baseDisabled==='1'||blocked;el.style.opacity=blocked?'.45':'';el.style.outline=i>=0?'3px solid #e4aa42':'';el.style.outlineOffset=i>=0?'-3px':'';el.setAttribute('aria-pressed',String(i>=0));if(!el.dataset.originalText)el.dataset.originalText=el.textContent;el.textContent=(i>=0?(i+1)+'. ':'')+(cosStarCard===Number(el.dataset.cosCard)?'★ ':'')+el.dataset.originalText;el.classList.toggle('cos-star-selected',cosStarCard===Number(el.dataset.cosCard));if(i>=0)el.dataset.order=String(i+1);else delete el.dataset.order;}const sb=$('cosStar');if(sb){sb.disabled=!!m?.paused||!m?.starsRemaining||!cosSelected.length;sb.textContent=cosStarCard!==null?'★ Star attached · tap to remove or move':'☆ Attach star to selected card';sb.setAttribute('aria-pressed',String(cosStarCard!==null));}const b=$('cosSubmit');if(b){const n=Number(document.querySelector('[data-cos-card]')?.dataset.cosLimit||1),refresh=state?.match?.phase==='result';b.disabled=!!m?.paused||(!refresh&&cosSelected.length!==n);b.textContent=refresh?(cosSelected.length?'Exchange '+cosSelected.length+' card'+(cosSelected.length===1?'':'s'):'Keep hand / ready'):cosSelected.length===n?'Lock answer':('Pick '+(cosSelected.length+1)+' / '+n+' · '+(required==='character'?'RED':required==='answer'?'WHITE':'ANY'));}}
   window.cosPick=(el,id,n)=>{if(el.disabled||state?.match?.paused)return;const m=state?.match,i=cosSelected.indexOf(id);if(i>=0){cosSelected=m?.phase==='submit'?cosSelected.slice(0,i):cosSelected.filter(x=>x!==id);}else if(cosSelected.length<n){const required=m?.phase==='submit'?m.slotTypes?.[cosSelected.length]:null;if(required&&required!=='any'&&required!==el.dataset.cosType){notify('Match the colour of the blank.');return;}cosSelected.push(id);}cosPaint();};
   window.cosToggleStar=()=>{const m=state?.match;if(m?.phase!=='submit'||m.paused||!m.starsRemaining||!cosSelected.length)return;const last=cosSelected.at(-1);cosStarCard=cosStarCard===last?null:last;cosPaint();};window.cosSubmit=()=>{const refresh=state?.match?.phase==='result';cmd(refresh?'exchange':'submit',refresh?cosSelected.slice():{cards:cosSelected.slice(),starCard:cosStarCard});};window.cosVote=id=>cmd('vote',id);window.cosAdvance=()=>cmd('advance');window.cosPause=()=>cmd('pause');window.cosSkip=()=>cmd('advance','skip');
   beginShow=()=>cmd('beginShow');
   buzzPlayer=()=>cmd('buzz');
-  submitGuess=e=>{e?.preventDefault();const el=$('guess');if(el?.value.trim()){cmd('guess',el.value.trim());el.value='';}};
+  submitGuess=async e=>{e?.preventDefault();const el=$('guess'),value=el?.value.trim(),windowId=state?.match?.actionWindow;if(!value||!windowId||busy||guessPending||offline)return;
+    guessPending=true;paintGuessPending();
+    try{const accepted=await cmd('guess',value);if(accepted&&state?.match?.actionWindow===windowId&&$('guess')?.value.trim()===value)$('guess').value='';}
+    finally{guessPending=false;paintGuessPending();}
+  };
   choice=v=>cmd('choice',v);
   sendSuggestion=e=>{e.preventDefault();const el=$('suggestion');if(el?.value.trim()){cmd('suggest',el.value.trim());el.value='';}};
   retractSuggestion=j=>cmd('retract',j);lockSuggestion=j=>cmd('lock',j);
