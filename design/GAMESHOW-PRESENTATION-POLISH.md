@@ -1,0 +1,3 @@
+# Gameshow presentation polish
+
+Shared visual update inspired by the raised controls, glossy answer tiles and strong score hierarchy in the supplied work reference. No work content, assets or game logic imported. Use Inter across UI and a 900 weight display treatment for scores and reveals. Retain current game colours and approved lobby layout. New styles are in assets/typography.css. Survey Says receives rank-only hidden tiles, clear revealed ranks, a gold top answer, a short reveal effect, stronger score panels and improved player controller styling. No new sound cue or round phase. Respect reduced motion. Verify long answers, 2–8 players, phone keyboard, TV fit and LAN / browser separately before release.
