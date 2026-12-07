@@ -27,6 +27,7 @@ $script:restartPending=$false
 $script:closing=$false
 $script:updateSha=$null
 $script:checkedDevelopment=$false
+$script:updateTestClicks=0
 $script:operatingMode='Games Night'
 $script:logDirectory=Join-Path $script:appRoot 'launcher-logs'
 $script:stdoutPath=Join-Path $script:logDirectory 'server.log'
@@ -245,9 +246,12 @@ try{
   }
   function Check-Update([switch]$Quiet){
     if($script:busy -or -not $script:ui.UpdateButton.IsEnabled){return}
+    if($SelfTest){$script:updateTestClicks++;Show-Notice 'Update button handler reached.';return}
+    Show-Notice 'Checking GitHub for updates...'
     $script:busy=$true
     $approved=$false
     try{
+      [Net.ServicePointManager]::SecurityProtocol=[Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
       $headers=@{'User-Agent'='Park-Ave-Play-Box-Launcher';Accept='application/vnd.github+json'}
       $api='https://api.github.com/repos/philiphughes86-del/Park-Ave-Play-Box'
       $branch=Invoke-RestMethod -Uri "$api/branches/multiplayer-lan" -Headers $headers -TimeoutSec 6
@@ -256,13 +260,13 @@ try{
       $marker=Join-Path $script:appRoot '.playbox-installed.json'
       $installed=$null
       if(Test-Path -LiteralPath $marker){try{$installed=(Get-Content -LiteralPath $marker -Raw | ConvertFrom-Json).sha}catch{}}
-      if($sha -eq $installed){if(-not $Quiet){Show-Notice "Up to date ($($sha.Substring(0,8)))."};return}
+      if($sha -eq $installed){if(-not $Quiet){Show-Notice "Up to date ($($sha.Substring(0,8))).";[void][Windows.MessageBox]::Show('You are already running the latest LAN build.','Play Box updates')};return}
       $runs=Invoke-RestMethod -Uri "$api/actions/workflows/lan-tests.yml/runs?branch=multiplayer-lan&head_sha=$sha&event=push&status=completed&per_page=10" -Headers $headers -TimeoutSec 6
-      if(-not (@($runs.workflow_runs | Where-Object {$_.head_sha -eq $sha -and $_.conclusion -eq 'success'}).Count)){Show-Notice 'Latest LAN revision has not passed all automated checks. Keep your current build.';return}
+      if(-not (@($runs.workflow_runs | Where-Object {$_.head_sha -eq $sha -and $_.conclusion -eq 'success'}).Count)){Show-Notice 'Latest LAN revision has not passed all automated checks. Keep your current build.';if(-not $Quiet){[void][Windows.MessageBox]::Show('The latest GitHub build has pending or failed tests. Your current installation has not been changed.','Play Box updates')};return}
       if($Quiet){$script:ui.UpdateButton.Content='Update ready';Show-Notice "Verified update $($sha.Substring(0,8)) available. Select Updates to install.";return}
       $reply=[Windows.MessageBox]::Show("Install verified LAN build $($sha.Substring(0,8))? The launcher will close, back up application files, update and reopen. Connected devices will reconnect automatically. If an active game cannot be safely resumed, everyone will return to the lobby. Your saved voices, logos, game data and AI installations will be kept.",'Play Box update',[Windows.MessageBoxButton]::YesNo)
       if($reply -eq [Windows.MessageBoxResult]::Yes){$script:updateSha=$sha;$approved=$true}
-    }catch{if(-not $Quiet){Show-Notice "Update check failed: $($_.Exception.Message)"}}
+    }catch{if(-not $Quiet){Show-Notice "Update check failed: $($_.Exception.Message)";[void][Windows.MessageBox]::Show("Could not check GitHub: $($_.Exception.Message)",'Play Box updates')}}
     finally{$script:busy=$false;Update-Controls}
     if($approved){
       $script:serverState=Read-Status
@@ -288,6 +292,7 @@ try{
   function Open-Folder([string]$directory){
     try{[void](New-Item -ItemType Directory -Path $directory -Force);Start-Process explorer.exe -ArgumentList ('"'+$directory+'"')}catch{Show-Notice $_.Exception.Message}
   }
+  $script:ui.UpdateButton.Add_Click({Check-Update})
   $script:ui.EndAllButton.Add_Click({End-AllServers})
   $script:ui.StartButton.Add_Click({Start-Server})
   $script:ui.StopButton.Add_Click({[void](Stop-Server $false)})
@@ -325,6 +330,9 @@ try{
     if(-not (Test-Path -LiteralPath (Join-Path $script:appRoot 'Park Ave Play Box.lnk') -PathType Leaf)){throw 'Launcher shortcut was not created'}
     Start-Server;Await-State {Is-OwnServer}
     if($script:ui.ServerValue.Text -ne 'Running' -or -not $script:ui.StopButton.IsEnabled -or $script:ui.RestartButton.IsEnabled){throw 'Running controls invalid'}
+    if(-not $script:ui.UpdateButton.IsEnabled){throw 'Update button should be available when lobby is idle'}
+    $script:ui.UpdateButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
+    if($script:updateTestClicks -ne 1){throw 'Updates button click did not reach update handler'}
     $script:ui.DevRadio.IsChecked=$true
     if($script:operatingMode -ne 'Development' -or -not $script:ui.RestartButton.IsEnabled){throw 'Development mode failed'}
     $oldPid=$script:serverProcess.Id
