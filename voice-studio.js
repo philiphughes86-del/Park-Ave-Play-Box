@@ -6,6 +6,15 @@ const MAX=8*1024*1024;
 const {speakText,canonical,clipKey}=require('./speech-text');
 const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
 function fail(message,status=400){throw Object.assign(Error(message),{status});}
+const turboDefaults=Object.freeze({temperature:0.8,top_p:0.95,top_k:1000,repetition_penalty:1.2});
+const turboBounds={temperature:[0.2,1.4],top_p:[0.5,1],top_k:[50,2000],repetition_penalty:[1,2]};
+function voiceSettings(input){
+ if(input===undefined||input===null)return {...turboDefaults};
+ if(typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!Object.hasOwn(turboBounds,k)))fail('Unknown Chatterbox Turbo setting.');
+ const out={...turboDefaults};
+ for(const [k,v] of Object.entries(input)){const [min,max]=turboBounds[k];if(typeof v!=='number'||!Number.isFinite(v)||v<min||v>max||k==='top_k'&&!Number.isInteger(v))fail('Invalid voice setting: '+k);out[k]=v;}
+ return out;
+}
 function localAdmin(req){
  const ip=req.socket.remoteAddress;
  if(!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(ip))return false;
@@ -40,6 +49,21 @@ function createStudio(root=__dirname){
   fs.mkdirSync(folder,{recursive:true});fs.writeFileSync(path.join(folder,id+'.wav'),wav,{flag:'wx'});
   const p={id,name,engine:'chatterbox',createdAt:new Date().toISOString(),sourceHash};data.profiles.push(p);save();return p;
  }
+ function variant(b){
+  const original=profile(b?.id),name=typeof b?.name==='string'?b.name.trim().slice(0,40):'';
+  if(!original||!name||!b.settings)fail('Choose an imported presenter, settings and a variant name.');
+  const settings=voiceSettings(b.settings);
+  if(data.profiles.length>=64)fail('Voice library limit reached.');
+  const id='cb_'+crypto.randomBytes(12).toString('hex'),target=path.join(folder,id+'.wav');
+  const p={id,name,engine:'chatterbox',createdAt:new Date().toISOString(),sourceHash:original.sourceHash||hash(fs.readFileSync(path.join(folder,original.id+'.wav'))),settings,variantOf:original.id};
+  const rules=data.dictionary.filter(r=>r.voice===original.id);
+  if(data.dictionary.length+rules.length>500)fail('Pronunciation dictionary limit reached.');
+  const previous=data;
+  fs.copyFileSync(path.join(folder,original.id+'.wav'),target,fs.constants.COPYFILE_EXCL);
+  data={...data,profiles:[...data.profiles,p],dictionary:[...data.dictionary,...rules.map(r=>({...r,id:crypto.randomBytes(12).toString('hex'),voice:id}))]};
+  try{save();}catch(e){data=previous;try{fs.unlinkSync(target);}catch{}throw e;}
+  return p;
+ }
  function assign(b){
   if(!b||b.category!=='gameshows'||(b.id!==null&&!profile(b.id)))fail('Choose a saved presenter or restore the default.');
   data.gameshow=b.id;save();return info();
@@ -67,7 +91,7 @@ function createStudio(root=__dirname){
  function assignGame(b){const valid=id=>voices.some(v=>v.id===id)||profile(id);if(!b||!Object.hasOwn(require('./voice-bank').titles,b.game)||!valid(b.primary)||b.secondary!==null&&(!valid(b.secondary)||b.secondary===b.primary))fail('Choose a primary presenter and an optional different secondary presenter.');const old=data.assignments;data.assignments={...old,[b.game]:{primary:b.primary,secondary:b.secondary}};try{save();}catch(e){data.assignments=old;throw e;}return info();}
  function choices(overrides={}){const result={...defaultVoices};if(data.gameshow)for(const id of SHOWS)result[id]=data.gameshow;return {...result,...Object.fromEntries(Object.entries(overrides).filter(([,id])=>voices.some(v=>v.id===id)||profile(id))),...Object.fromEntries(Object.entries(data.assignments).map(([g,a])=>[g,a.primary]))};}
  function info(){return {profiles:data.profiles.slice(),gameshow:data.gameshow,assignments:structuredClone(data.assignments),installed:installed()};}
- return {folder,python,cache,installed,samplesFolder,samples,sample,dictionary,editRule,editOverride,speech,hasOverride,add,assign,assignGame,assignment,draft,saveDraft,publish,published:game=>data.published[game]||null,liveEnabled:game=>data.live[game]===true,rename,remove,profile,choices,info,catalog:()=>[...voices,...data.profiles],wavPath:id=>profile(id)?path.join(folder,id+'.wav'):null};
+ return {folder,python,cache,installed,samplesFolder,samples,sample,dictionary,editRule,editOverride,speech,hasOverride,add,variant,assign,assignGame,assignment,draft,saveDraft,publish,published:game=>data.published[game]||null,liveEnabled:game=>data.live[game]===true,rename,remove,profile,choices,info,catalog:()=>[...voices,...data.profiles],wavPath:id=>profile(id)?path.join(folder,id+'.wav'):null};
 }
 function createVoiceStack(studio=createStudio(),{kokoro=createVoiceEngine(),liveWait=1000,spawnWorker=spawn,previewTimeout=300000}={}){
  let child=null,job=null,sequence=0,closed=false,ready=false,device=null;const cache=new Map();
@@ -93,14 +117,15 @@ function createVoiceStack(studio=createStudio(),{kokoro=createVoiceEngine(),live
   });
   const ended=()=>{if(child===p){child=null;ready=false;finish(Error('Chatterbox worker stopped'));}};p.on('exit',ended);p.on('error',ended);
  }
- function preview(text,id,{force=false}={}){
+ function preview(text,id,{force=false,settings:override}={}){
   if(closed||!studio.installed()||!studio.profile(id)||typeof text!=='string'||!text.trim()||text.length>1000)return Promise.reject(Error('Install Chatterbox and import an authorised WAV first.'));
-  const key=id+':'+text;if(cache.has(key)&&!force)return Promise.resolve(cache.get(key));if(job)return job.key===key?job.promise:Promise.reject(Error('Chatterbox is busy; try again.'));
+  let settings;try{settings=voiceSettings(override??studio.profile(id).settings);}catch(e){return Promise.reject(e);}
+  const key=id+':'+JSON.stringify(settings)+':'+text;if(cache.has(key)&&!force)return Promise.resolve(cache.get(key));if(job)return job.key===key?job.promise:Promise.reject(Error('Chatterbox is busy; try again.'));
   startedAt=Date.now();endedAt=null;lastError=null;mark(ready?'preparing':'starting');
   start();if(!child)return Promise.reject(Error('Chatterbox unavailable.'));
   let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});const idNum=++sequence;
   const timer=setTimeout(()=>{finish(Error('Generation timed out. Try a shorter script.'));const old=child;child=null;ready=false;old?.kill();},previewTimeout);
-  job={id:idNum,key,promise,resolve,reject,timer};child.stdin.write(JSON.stringify({id:idNum,text,reference:studio.wavPath(id)})+'\n');return promise;
+  job={id:idNum,key,promise,resolve,reject,timer};child.stdin.write(JSON.stringify({id:idNum,text,reference:studio.wavPath(id),settings})+'\n');return promise;
  }
  async function synthesize(text,id,fallback=defaultVoices.default){
   if(!studio.profile(id))return kokoro.synthesize(text,id);
@@ -111,4 +136,4 @@ function createVoiceStack(studio=createStudio(),{kokoro=createVoiceEngine(),live
  }
  return {get available(){return kokoro.available||studio.installed();},preview,progress,synthesize,exact:(text,id)=>studio.profile(id)?preview(text,id):kokoro.synthesize(text,id),forget(id){for(const key of cache.keys())if(key.startsWith(id+':'))cache.delete(key);},close(){closed=true;finish(Error('Voice stack closed'));const old=child;child=null;old?.kill();kokoro.close();cache.clear();}};
 }
-module.exports={createStudio,createVoiceStack,localAdmin};
+module.exports={createStudio,createVoiceStack,localAdmin,voiceSettings,turboDefaults};

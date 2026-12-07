@@ -183,3 +183,28 @@ test('pronunciation edits preserve active WAV until publish and survive restart'
  b.close();
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('Turbo settings validate, variants persist independently and preserve original published assignment',()=>{
+ const {voiceSettings,turboDefaults}=require('./voice-studio');const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-turbo-'));
+ try{
+  assert.deepEqual(voiceSettings(),turboDefaults);assert.throws(()=>voiceSettings({cfg_weight:.5}),/Unknown/);assert.throws(()=>voiceSettings({temperature:9}),/Invalid/);assert.throws(()=>voiceSettings({top_k:100.5}),/Invalid/);
+  const s=createStudio(dir),wav=Buffer.alloc(44);wav.write('RIFF');wav.write('WAVE',8);
+  const p=s.add({name:'Original',permitted:true,wav:wav.toString('base64')});s.saveDraft({game:'fortunes',primary:p.id,secondary:null});s.publish('fortunes','old-fingerprint');
+  s.editRule({word:'Test',spoken:'Testy',voice:p.id});
+  const v=s.variant({id:p.id,name:'Steady',settings:{temperature:.65,top_p:.85,top_k:500,repetition_penalty:1.2}});
+  const again=createStudio(dir);assert.notEqual(v.id,p.id);assert.equal(again.profile(p.id).settings,undefined);assert.equal(again.profile(v.id).settings.temperature,.65);assert.equal(again.assignment('fortunes').primary,p.id);assert.equal(again.published('fortunes'),'old-fingerprint');assert.deepEqual(fs.readFileSync(again.wavPath(p.id)),fs.readFileSync(again.wavPath(v.id)));assert.equal(again.speech('preview',1,v.id,'Test'),'Testy');
+  again.remove({id:v.id,confirmed:true});assert.ok(fs.existsSync(again.wavPath(p.id)));
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+test('Turbo preview sends settings to worker and separates cache by generation settings',async()=>{
+ const {EventEmitter}=require('node:events'),{PassThrough}=require('node:stream');
+ const child=new EventEmitter();child.stdout=new PassThrough();child.stderr=new PassThrough();child.stdin=new PassThrough();child.kill=()=>{};
+ const jobs=[];child.stdin.on('data',b=>jobs.push(JSON.parse(String(b))));
+ const s=createVoiceStack({installed:()=>true,profile:()=>({settings:{temperature:.65}}),python:'fake',cache:'fake',wavPath:()=>'/fake.wav'},{kokoro:{available:true,close(){}},spawnWorker:()=>child,previewTimeout:1000});
+ const wav=Buffer.alloc(44);wav.write('RIFF');const done=id=>child.stdout.write(JSON.stringify({id,wav:wav.toString('base64')})+'\n');
+ try{const a=s.preview('Hello','cb_test');assert.equal(jobs[0].settings.temperature,.65);done(1);await a;
+ const b=s.preview('Hello','cb_test',{settings:{temperature:.9}});assert.equal(jobs[1].settings.temperature,.9);done(2);await b;
+ await s.preview('Hello','cb_test');assert.equal(jobs.length,2);
+ await assert.rejects(s.preview('Hello','cb_test',{settings:{exaggeration:1}}),/Unknown/);
+ }finally{s.close();}
+});

@@ -5,6 +5,7 @@ import json
 import base64
 import contextlib
 import time
+import inspect
 
 out = sys.stdout
 setup = '--setup' in sys.argv
@@ -34,7 +35,24 @@ for line in sys.stdin:
         report('preparing', job['id'], device)
         with contextlib.redirect_stdout(sys.stderr):
             report('generating', job['id'], device)
-            wav = model.generate(job["text"], audio_prompt_path=job["reference"])
+            settings = job.get("settings", {})
+            bounds = {"temperature": (0.2, 1.4), "top_p": (0.5, 1.0),
+                      "top_k": (50, 2000), "repetition_penalty": (1.0, 2.0)}
+            defaults = {"temperature": 0.8, "top_p": 0.95, "top_k": 1000, "repetition_penalty": 1.2}
+            if not isinstance(settings, dict) or set(settings) - set(bounds):
+                raise ValueError("Unknown Turbo setting")
+            supported = inspect.signature(model.generate).parameters
+            kwargs = {}
+            for key, value in settings.items():
+                lo, hi = bounds[key]
+                if type(value) not in (int, float) or not lo <= value <= hi or (key == "top_k" and int(value) != value):
+                    raise ValueError("Invalid Turbo setting: " + key)
+                if value == defaults[key]:
+                    continue  # Preserve the original default call for existing voices.
+                if key not in supported:
+                    raise ValueError("Installed Turbo does not support " + key)
+                kwargs[key] = int(value) if key == "top_k" else float(value)
+            wav = model.generate(job["text"], audio_prompt_path=job["reference"], **kwargs)
             # Give the browser/HDMI/speakers time to open the audio output.
             # Padding cannot restore words missing from the model output itself.
             wav = torch.nn.functional.pad(wav, (int(model.sr * 1.0), 0))

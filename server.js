@@ -228,7 +228,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         if(req.method==='GET'&&route==='/admin/voices/bank')return json(200,bank.status(url.searchParams.get('game')));
         if(req.method==='GET'&&route==='/admin/voices/clip'){const s=bank.status(url.searchParams.get('game')),l=s.lines.find(x=>x.id===url.searchParams.get('id'));const wave=l&&(url.searchParams.get('previous')==='1'?bank.read(s.game,l.slot,l.voice,l.text):bank.readDraft(s.game,l.slot,l.voice,l.text));if(!wave)fail('Clip not generated.',404);res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':wave.length,'Cache-Control':'no-store'});return res.end(wave);}
         if(req.method==='GET'&&route==='/admin/voices/progress')return json(200,voice.progress?.()||{stage:'idle',active:false});
-        if(req.method!=='POST'||!['/admin/voices/import','/admin/voices/preview','/admin/voices/assign','/admin/voices/remove','/admin/voices/assign-game','/admin/voices/build-bank','/admin/voices/stop-bank','/admin/voices/rename','/admin/voices/save-to-game','/admin/voices/dictionary','/admin/voices/override'].includes(route))fail('Unknown studio action.',404);
+        if(req.method!=='POST'||!['/admin/voices/import','/admin/voices/variant','/admin/voices/preview','/admin/voices/assign','/admin/voices/remove','/admin/voices/assign-game','/admin/voices/build-bank','/admin/voices/stop-bank','/admin/voices/rename','/admin/voices/save-to-game','/admin/voices/dictionary','/admin/voices/override'].includes(route))fail('Unknown studio action.',404);
         if(room.isPlaying())fail('Finish the current game before editing or testing voices.',409);
         if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))fail('Expected JSON.',415);
         let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>12*1024*1024)fail('Voice upload too large.',413);}
@@ -244,11 +244,13 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
           if(room.isPlaying()||voice.progress?.().active)fail('Finish the game or voice generation before removing a presenter.',409);
           const result=room.studio.remove(b);voice.forget?.(result.removed);try{bank.removeVoice(result.removed);}catch(e){result.warning='Presenter removed; some cached audio could not be deleted.';}room.voicesChanged();return json(200,result);
         }
+        if(route.endsWith('/variant')){if(voice.progress?.().active)fail('Finish voice generation first.',409);const result=room.studio.variant(b);room.voicesChanged();return json(200,result);}
         if(route.endsWith('/import')){const result=room.studio.add(b);room.voicesChanged();return json(200,result);}
         if(route.endsWith('/assign'))fail('Category-wide assignments are retired. Use Game Voice Packs.',410);
         const profile=room.studio.profile(b.id);
         if(!profile||typeof b.text!=='string'||!b.text.trim()||b.text.length>500)fail('Choose an imported voice and enter up to 500 characters.');
-        const start=Date.now();let wave;try{wave=await voice.preview(room.studio.speech('preview',1,profile.id,b.text),profile.id,{force:b.force===true});}catch(e){fail('Chatterbox preview failed: '+e.message,503);}
+        const settings=b.settings==null?undefined:require('./voice-studio').voiceSettings(b.settings);
+        const start=Date.now();let wave;try{wave=await voice.preview(room.studio.speech('preview',1,profile.id,b.text),profile.id,{force:b.force===true,settings});}catch(e){fail('Chatterbox preview failed: '+e.message,503);}
         if(res.destroyed)return;
         res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':wave.length,'Cache-Control':'no-store','X-Generation-Ms':String(Date.now()-start),'X-Content-Type-Options':'nosniff'});return res.end(wave);
       }
