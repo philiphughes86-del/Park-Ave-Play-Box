@@ -16,3 +16,15 @@ test('launcher status and safe stop require loopback and owning token; busy serv
  assert.equal((await stop('test-owner')).status,409);room.close();
  const closed=new Promise(r=>server.once('close',r));const res=await stop('test-owner');assert.equal(res.status,200);assert.deepEqual(await res.json(),{stopping:true});await closed;
 });
+
+test('maintenance hands over real lobby sessions without exposing tokens',async t=>{
+ const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-session-')),sessionFile=path.join(dir,'session.json');
+ const room=createRoom(Date.now,{sessionFile}),voice={available:false,progress:()=>({active:false}),close(){}};
+ const server=createServer(room,{voice,launcherToken:'owner'});await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
+ t.after(()=>{server.closeAllConnections();server.close();fs.rmSync(dir,{recursive:true,force:true});});
+ const a=room.join({role:'player',name:'Host'}),b=room.join({role:'player',name:'Player'}),tv=room.join({role:'tv',name:'TV'});
+ room.action(a.token,{type:'game',value:'avalie'});room.action(b.token,{type:'vote',game:'avalie',value:'yes'});
+ const closed=new Promise(r=>server.once('close',r));const stop=await fetch(base+'/admin/server/stop',{method:'POST',headers:{Authorization:'Bearer owner','X-PAV-Update':'1'}});assert.equal(stop.status,200);
+ const during=await fetch(base+'/api/state',{headers:{Authorization:'Bearer '+a.token}});assert.equal(during.status,503);assert.equal((await during.json()).maintenance,true);await closed;
+ const resumed=createRoom(Date.now,{sessionFile});try{const s=resumed.state(a.token);assert.equal(s.self.id,a.state.self.id);assert.equal(s.self.role,'host');assert.equal(s.selectedGame,'avalie');assert.equal(s.votes.avalie[b.state.self.id],'yes');assert.equal(resumed.state(tv.token).self.role,'tv');assert.equal(JSON.stringify(s).includes(b.token),false);assert.equal(fs.existsSync(sessionFile),false);}finally{resumed.close();}
+});

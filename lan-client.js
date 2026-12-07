@@ -84,8 +84,15 @@
   async function request(path,data,t=token){
     const response=await fetch('/api/'+path,{method:data===undefined?'GET':'POST',headers:{...(t?{Authorization:'Bearer '+t}:{}),...(data===undefined?{}:{'Content-Type':'application/json'})},...(data===undefined?{}:{body:JSON.stringify(data)}),cache:'no-store',signal:AbortSignal.timeout(5000)});
     const body=await response.json();
-    if(!response.ok)throw Object.assign(new Error(body.error||'Request failed'),{status:response.status});
+    if(!response.ok)throw Object.assign(new Error(body.error||'Request failed'),{status:response.status,maintenance:!!body.maintenance});
     return body;
+  }
+  let updating=false;
+  function showMaintenance(){
+    if(updating)return;updating=true;offline=true;stopLocalVoice();window.speechSynthesis?.cancel();stopMusic();closeModal();
+    const layer=document.createElement('div');layer.id='pav-maintenance';layer.setAttribute('role','status');layer.style.cssText='position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:radial-gradient(ellipse at top,#3b285e,#111426 75%);color:#fff;text-align:center;padding:24px';
+    layer.innerHTML='<div style="width:min(520px,95vw)">'+(brand.logo?'<img src="/Logo/PAPB.png" alt="Park Ave Play Box" style="width:min(220px,50vw);height:auto">':'<h2>PARK AVE PLAY BOX</h2>')+'<div style="display:flex;justify-content:center;gap:10px;margin:20px 0">'+PAPBAvatar.palette.slice(0,4).map(c=>PAPBAvatar.render(c)).join('')+'</div><h1>A little upgrade is underway...</h1><p style="margin:16px 0;color:#d4c9ed">Stay connected. We will bring you back automatically.</p><p class="small">Waiting for Play Box to restart</p></div>';
+    document.body.append(layer);setStatus();
   }
   function reset(){
     stopLocalVoice();window.speechSynthesis?.cancel();generation++;token='';stash();state=null;game=null;lastMatchId='';joined=false;offline=false;lobbyEmotes={};lobbyVotes={};guideGame=null;guidePage=0;clearTimeout(reactionTimer);joinDraft={...profile};tab='join';stopMusic();render();setStatus();
@@ -99,6 +106,7 @@
     if(active.length)reactionTimer=setTimeout(()=>{if(tab!=='lobby')return;for(const [i,e] of Object.entries(lobbyEmotes)){if(Date.now()-e.at>=1800){delete lobbyEmotes[i];refreshLobbyEmote(Number(i));}}},Math.max(20,1805-Math.min(...active.map(([,e])=>Date.now()-e.at))));
   }
   function apply(next){
+    if(updating||(next.handover&&state&&next.handover!==state.handover)){location.reload();return;}
     if(state&&next.revision<state.revision)return;
     const wasOffline=offline,redraw=!state||next.revision!==state.revision||offline;
     const previousState=state,priorMatch=state?.match,priorRole=state?.self.role;
@@ -137,7 +145,7 @@
     const current=token, epoch=generation;
     if(current&&!busy){
       try{const s=await request('state',undefined,current);if(epoch===generation&&token===current)apply(s);}
-      catch(e){if(epoch===generation&&token===current){if(e.status===401){reset();notify('Session expired. Please join again.');}else if(!offline&&Date.now()-lastSeen>1500){offline=true;setStatus();if(state){if(state.match?.gameId==='avalie')drawAdventure(state.match);else if(state.match)drawMatch(state.match,state.match);else renderPartyLobby();}}}}
+      catch(e){if(epoch===generation&&token===current){if(e.maintenance){showMaintenance();}else if(e.status===401){if(updating){location.reload();return;}reset();notify('Session expired. Please join again.');}else if(!offline&&Date.now()-lastSeen>1500){offline=true;setStatus();if(state){if(state.match?.gameId==='avalie')drawAdventure(state.match);else if(state.match)drawMatch(state.match,state.match);else renderPartyLobby();}}}}
     }
     if(!current&&!busy){try{const a=await request('avatar-colours',undefined,'');availableTaken=a.taken||[];paintJoinColours();}catch{}}
     setTimeout(poll,state?.match?180:500);
@@ -146,7 +154,7 @@
     if(!state||busy||offline)return;
     const current=token,epoch=generation;busy=true;
     try{const result=await request('action',{type,value,...extra},current);if(epoch!==generation||current!==token)return;if(result.left)reset();else apply(result);}
-    catch(e){if(epoch!==generation)return;if(e.status===401)reset();notify(e.message);}
+    catch(e){if(epoch!==generation)return;if(e.maintenance){showMaintenance();return;}if(e.status===401)reset();notify(e.message);}
     finally{busy=false;}
   }
   partyRoster=()=>state?.roster||[];

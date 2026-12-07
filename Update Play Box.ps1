@@ -158,7 +158,11 @@ try{
   if($applied -and $backup){
     try{Restore-Files $Root $backup;$old=Join-Path $backup 'previous-version.json';if(Test-Path -LiteralPath $old){Copy-Item -LiteralPath $old -Destination $marker -Force}else{Remove-Item -LiteralPath $marker -Force -ErrorAction SilentlyContinue}}catch{$message+="; rollback failed: $($_.Exception.Message). Backup: $backup"}
   }
-  [void][Windows.Forms.MessageBox]::Show("Update not completed: $message. Open your existing Play Box shortcut to retry.",'Play Box update')
+  # Resume the old application automatically after a clean rollback/download failure.
+  if($message -notmatch 'rollback failed'){
+    try{Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList ('-NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File "'+(Join-Path $Root 'Play Box Launcher.ps1')+'"') -WindowStyle Hidden}catch{$message+="; could not reopen launcher: $($_.Exception.Message)"}
+  }
+  [void][Windows.Forms.MessageBox]::Show("Update not completed: $message.",'Play Box update')
 }finally{
   $form.Close();$form.Dispose()
   Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue

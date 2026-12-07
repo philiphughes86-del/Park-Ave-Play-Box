@@ -19,7 +19,7 @@ const avatars = ['🦊','🐼','🦁','🐸','🐱','🐵','🐨','🐙','🐶',
 const emotes = new Set(['👏','😂','❤️','🔥','🙌','😮','🎉','👍','👎','😡','jump','wave','dance','cheer','laugh','shock','bow','spin']);
 const games = ['fortunes','avalie','sheep','journey','bomb','undercover','above','bingo','traitors','lyrics','marble','bluff','ranking','draw','lost','escape','auction','press','one','chase','pointless','quiz','couples','reaction','musicbingo','stupidity'];
 function fail(message,status=400){throw Object.assign(new Error(message),{status});}
-function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=null, packUsageFile=null, studio=createStudio()}={}){
+function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=null, packUsageFile=null, sessionFile=null, studio=createStudio()}={}){
   const members = new Map();
   let revision=0, selectedGame=null, hostPlays=true, bots=0, guidePage=null;
   const votes={}, reactions={};
@@ -35,6 +35,29 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   const sheep=createSheepLan({...options,now,prepareNames:lines=>voiceBank?.prepareMatch('sheep',lines),nameProgress:()=>{const p=voiceBank?.preparation();return p?.game==='sheep'?p:null;},cancelNames:()=>voiceBank?.cancelPreparation('sheep'),chooseVoice:(text,opts)=>voiceBank?.choose('sheep',text,opts),chooseSequence:parts=>voiceBank?.chooseSequence('sheep',parts),presenterName:()=>studio.catalog().find(p=>p.id===studio.assignment('sheep').primary)?.name||'Emma'});
   const current=()=>sheep.active()?sheep:adventure.active()?adventure:cards.active()?cards:survey;
   const engine={active:()=>survey.active()||cards.active()||adventure.active()||sheep.active(),view:(...a)=>current().view(...a),command:(m,c)=>current().command(m,c,[...members.values()].some(x=>x.role==='tv'&&x.online)),start:(...a)=>(selectedGame==='stupidity'?cards:survey).start(...a),stop:()=>{survey.stop();cards.stop();adventure.stop();sheep.stop();},testState:()=>current().testState()};
+  // Private one-shot handover. Never served by the static file routes.
+  let handover=null,restoreNotice=null;
+  function saveHandover(){
+    if(!sessionFile)fail('Session handover is not configured.',409);
+    const data={schema:1,created:Date.now(),revision,selectedGame,hostPlays,bots,guidePage,votes,members:[...members],surveyMode,cardsMode};
+    fs.writeFileSync(sessionFile+'.tmp',JSON.stringify(data),{mode:0o600});fs.renameSync(sessionFile+'.tmp',sessionFile);
+  }
+  function restoreHandover(){
+    if(!sessionFile||!fs.existsSync(sessionFile))return;
+    try{
+      const d=JSON.parse(fs.readFileSync(sessionFile,'utf8'));
+      if(d.schema!==1||Date.now()-d.created>86400000||!Array.isArray(d.members)||d.members.length>12||!Number.isSafeInteger(d.revision))throw Error('Invalid or expired handover');
+      const ids=new Set(),tokens=new Set();
+      for(const [token,m] of d.members){if(!/^[a-f0-9]{48}$/.test(token)||tokens.has(token)||!m||!['host','player','tv'].includes(m.role)||! /^[a-f0-9]{20}$/.test(m.id)||ids.has(m.id)||typeof m.name!=='string')throw Error('Invalid saved member');tokens.add(token);ids.add(m.id);}
+      if(d.members.filter(([,m])=>m.role==='host').length>1)throw Error('Duplicate host');
+      for(const [token,m] of d.members)members.set(token,{...m,lastSeen:now(),online:false});
+      selectedGame=games.includes(d.selectedGame)?d.selectedGame:null;hostPlays=d.hostPlays!==false;bots=Math.max(0,Math.min(7,Number(d.bots)||0));guidePage=Number.isInteger(d.guidePage)?d.guidePage:null;
+      for(const [id,v] of Object.entries(d.votes||{}))if(games.includes(id))votes[id]=v;
+      surveyMode=d.surveyMode||surveyMode;cardsMode=d.cardsMode||cardsMode;revision=d.revision+1;handover=d.created;restoreNotice='Update complete. Welcome back!';
+      fs.unlinkSync(sessionFile);
+    }catch(e){members.clear();console.error('Session handover restore failed:',e.message);try{fs.renameSync(sessionFile,sessionFile+'.rejected')}catch{}}
+  }
+  restoreHandover();
   const HOST_GRACE=45000;
   function promote(next){
     const old=[...members.values()].find(x=>x.role==='host');
@@ -86,7 +109,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   function surveyStats(){const rows=results.filter(r=>r.gameId==='fortunes'&&(r.contentMode||'demo')===surveyMode),by=new Map();for(const r of rows)for(const p of r.players||[]){let key=p.name.trim().toLowerCase(),x=by.get(key)||{name:p.name,wins:0,cash:0,correct:0};x.wins+=Number(r.winner===p.team);x.cash+=p.stats?.winningsPence||0;x.correct+=p.stats?.correct||0;by.set(key,x)}let players=[...by.values()].sort((a,b)=>b.wins-a.wins||b.cash-a.cash);return {played:rows.length,players,correct:players.reduce((n,p)=>n+p.correct,0),cash:players.reduce((n,p)=>n+p.cash,0),mode:surveyMode}}
   function snapshot(m){
     adventure.tick();sheep.tick();const p=roster();
-    return {voiceChoices:studio.choices(),voices:studio.catalog(),revision,selectedGame,hostPlays,bots,guidePage,roster:p,screenCount:[...members.values()].filter(x=>x.role==='tv'&&x.online).length,hostOnline:[...members.values()].some(x=>x.role==='host'&&x.online),votes:structuredClone(votes),reactions:Object.fromEntries(Object.entries(reactions).filter(([,v])=>now()-v.at<1800)),serverTime:now(),match:engine.view(m,[...members.values()].some(x=>x.role==='tv'&&x.online)),results:results.slice(-100),glory:glory(),productionGlory:glory('full'),cardsStats:summarizeCards(cardRecords(activeCardsMode())),cardsFamilyStats:summarizeCards(cardRecords('family')),cardsTestStats:summarizeCards(cardRecords('test')),cardsRecordMode:activeCardsMode(),sheepStats:{played:results.filter(r=>r.gameId==='sheep').length,sheep:results.findLast(r=>r.gameId==='sheep')?.sheep||null,top:results.filter(r=>r.gameId==='sheep').flatMap(r=>r.players||[]).sort((a,b)=>(b.stats?.winningsPence||0)-(a.stats?.winningsPence||0))[0]?.name||null},surveyStats:surveyStats(),surveyPacks:surveyDeck.summary(),champions:Object.fromEntries(games.map(id=>[id,results.findLast(r=>r.gameId===id&&(id!=='fortunes'||(r.contentMode||'demo')===surveyMode&&r.winner!==-1)&&(id!=='stupidity'||cardRecordMode(r)===activeCardsMode()))?.winningPlayers||[]])),self:{id:m.id,role:m.role,name:m.name,avatar:m.avatar}};
+    return {handover,restoreNotice,voiceChoices:studio.choices(),voices:studio.catalog(),revision,selectedGame,hostPlays,bots,guidePage,roster:p,screenCount:[...members.values()].filter(x=>x.role==='tv'&&x.online).length,hostOnline:[...members.values()].some(x=>x.role==='host'&&x.online),votes:structuredClone(votes),reactions:Object.fromEntries(Object.entries(reactions).filter(([,v])=>now()-v.at<1800)),serverTime:now(),match:engine.view(m,[...members.values()].some(x=>x.role==='tv'&&x.online)),results:results.slice(-100),glory:glory(),productionGlory:glory('full'),cardsStats:summarizeCards(cardRecords(activeCardsMode())),cardsFamilyStats:summarizeCards(cardRecords('family')),cardsTestStats:summarizeCards(cardRecords('test')),cardsRecordMode:activeCardsMode(),sheepStats:{played:results.filter(r=>r.gameId==='sheep').length,sheep:results.findLast(r=>r.gameId==='sheep')?.sheep||null,top:results.filter(r=>r.gameId==='sheep').flatMap(r=>r.players||[]).sort((a,b)=>(b.stats?.winningsPence||0)-(a.stats?.winningsPence||0))[0]?.name||null},surveyStats:surveyStats(),surveyPacks:surveyDeck.summary(),champions:Object.fromEntries(games.map(id=>[id,results.findLast(r=>r.gameId===id&&(id!=='fortunes'||(r.contentMode||'demo')===surveyMode&&r.winner!==-1)&&(id!=='stupidity'||cardRecordMode(r)===activeCardsMode()))?.winningPlayers||[]])),self:{id:m.id,role:m.role,name:m.name,avatar:m.avatar}};
   }
   function join(data){
     sweep();
@@ -152,27 +175,33 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
     }else fail('Unknown action.');
     touch();return snapshot(m);
   }
-  return {studio,avatarAvailability:()=>{sweep();return {taken:roster().map(p=>avatarColours.colourId(p.avatar))};},serverStatus:()=>{sweep();return {players:[...members.values()].filter(m=>m.role!=='tv'&&m.online).length,displays:[...members.values()].filter(m=>m.role==='tv'&&m.online).length,selectedGame,matchActive:engine.active()};},setVoiceBank:b=>{voiceBank=b;},isPlaying:()=>engine.active(),voicesChanged:touch,voiceContent:game=>{if(game==='sheep'){const seen=new Set();return sheepDemo.flatMap(q=>[q.prompt,...q.answers.map(a=>a.label)]).filter(x=>!seen.has(x)&&seen.add(x)).map(text=>({id:'content-'+require('node:crypto').createHash('sha256').update(text).digest('hex').slice(0,20),slot:1,text,kind:'content'}));}if(game==='stupidity')return cardsVoiceContent();if(game!=='fortunes')return [];const qs=[...survey.content(),...(privatePacks||[]).flatMap(p=>[...p.main,...p.finale].map(q=>({q:q.q,a:q.a.map(a=>a[0])})))];const seen=new Set(),lines=[];for(const q of qs){for(const [text,kind] of [[q.q,'question'],...q.a.map(a=>[a+'!','answer'])]){if(seen.has(text))continue;seen.add(text);lines.push({id:'content-'+require('node:crypto').createHash('sha256').update(text).digest('hex').slice(0,20),slot:1,text,kind});}}const points=new Set();for(const q of qs)for(const p of q.points||[])points.add(p);for(const p of (privatePacks||[]))for(const q of [...p.main,...p.finale])for(const a of q.a)points.add(a[1]);for(let p=1;p<=100;p++)if(points.has(p)){for(const text of [p+' points!',p+' points.','Top answer! '+p+' points.',...(p>=25?['A very nice '+p+' points!']:p<=10?['Ooh, just '+p+' points.']:[])]){if(!seen.has(text)){seen.add(text);lines.push({id:'content-'+require('node:crypto').createHash('sha256').update(text).digest('hex').slice(0,20),slot:1,text,kind:'score'});}}}return lines;},join,action,state:token=>snapshot(identify(token)),close:()=>engine.stop(),...(fast?{testState:engine.testState}:{})};
+  return {studio,saveHandover,avatarAvailability:()=>{sweep();return {taken:roster().map(p=>avatarColours.colourId(p.avatar))};},serverStatus:()=>{sweep();return {players:[...members.values()].filter(m=>m.role!=='tv'&&m.online).length,displays:[...members.values()].filter(m=>m.role==='tv'&&m.online).length,selectedGame,matchActive:engine.active()};},setVoiceBank:b=>{voiceBank=b;},isPlaying:()=>engine.active(),voicesChanged:touch,voiceContent:game=>{if(game==='sheep'){const seen=new Set();return sheepDemo.flatMap(q=>[q.prompt,...q.answers.map(a=>a.label)]).filter(x=>!seen.has(x)&&seen.add(x)).map(text=>({id:'content-'+require('node:crypto').createHash('sha256').update(text).digest('hex').slice(0,20),slot:1,text,kind:'content'}));}if(game==='stupidity')return cardsVoiceContent();if(game!=='fortunes')return [];const qs=[...survey.content(),...(privatePacks||[]).flatMap(p=>[...p.main,...p.finale].map(q=>({q:q.q,a:q.a.map(a=>a[0])})))];const seen=new Set(),lines=[];for(const q of qs){for(const [text,kind] of [[q.q,'question'],...q.a.map(a=>[a+'!','answer'])]){if(seen.has(text))continue;seen.add(text);lines.push({id:'content-'+require('node:crypto').createHash('sha256').update(text).digest('hex').slice(0,20),slot:1,text,kind});}}const points=new Set();for(const q of qs)for(const p of q.points||[])points.add(p);for(const p of (privatePacks||[]))for(const q of [...p.main,...p.finale])for(const a of q.a)points.add(a[1]);for(let p=1;p<=100;p++)if(points.has(p)){for(const text of [p+' points!',p+' points.','Top answer! '+p+' points.',...(p>=25?['A very nice '+p+' points!']:p<=10?['Ooh, just '+p+' points.']:[])]){if(!seen.has(text)){seen.add(text);lines.push({id:'content-'+require('node:crypto').createHash('sha256').update(text).digest('hex').slice(0,20),slot:1,text,kind:'score'});}}}return lines;},join,action,state:token=>snapshot(identify(token)),close:()=>engine.stop(),...(fast?{testState:engine.testState}:{})};
 }
 function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),launcherToken=null}={}){
-  let shuttingDown=false;const instance=randomBytes(16).toString('hex');
+  let shuttingDown=false,maintenance=false;const instance=randomBytes(16).toString('hex');
   const bank=createBank(room.studio,voice,{isPlaying:room.isPlaying,onChange:room.voicesChanged,contentLines:room.voiceContent});room.setVoiceBank(bank);
   const server=http.createServer(async(req,res)=>{
     const json=(code,data)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));};
     try{
       const url=new URL(req.url,'http://localhost'),route=url.pathname;
-      if(shuttingDown)fail('Server is shutting down.',503);
+      if(maintenance&&route.startsWith('/api/'))return json(503,{error:'Play Box is updating.',maintenance:true});
+      if(shuttingDown&&route!=='/admin/server/status')fail('Server is shutting down.',503);
       if(route==='/admin/server/status'||route==='/admin/server/stop'){
         if(!localAdmin(req))fail('Server control is available only on the desktop via localhost.',403);
         const generating=bank.active()||!!voice.progress?.().active;
         if(route.endsWith('/status')&&req.method==='GET'){
           const port=req.socket.localPort,lan=joinOptions(port,req.socket.localAddress,os.networkInterfaces()).map(x=>x.url),qr=lan.map(url=>({url,matrix:qrMatrix(url)}));
-          const progress=voice.progress?.()||{};return json(200,{app:'Park Ave Play Box',instance,pid:process.pid,...room.serverStatus(),generating,voiceInstalled:!!voice.available,chatterboxInstalled:room.studio.installed(),device:progress.device||null,lan,qr,managed:!!launcherToken});
+          const progress=voice.progress?.()||{};return json(200,{app:'Park Ave Play Box',instance,pid:process.pid,...room.serverStatus(),maintenance,generating,voiceInstalled:!!voice.available,chatterboxInstalled:room.studio.installed(),device:progress.device||null,lan,qr,managed:!!launcherToken});
         }
         if(route.endsWith('/stop')&&req.method==='POST'){
           if(!launcherToken||req.headers.authorization!=='Bearer '+launcherToken)fail('Only the launcher that started this server can stop it.',403);
           if(room.isPlaying()||generating)fail('Finish the game and voice generation before stopping the server.',409);
-          if(req.headers['x-pav-update']==='1'){const s=room.serverStatus();if(s.players||s.displays)fail('Disconnect all players and displays before updating.',409);}
+          if(req.headers['x-pav-update']==='1'){
+            room.saveHandover();maintenance=true;
+            // Allow several state polls to see maintenance before closing the listener.
+            res.setHeader('Connection','close');const timer=setTimeout(()=>{shuttingDown=true;server.close();server.closeAllConnections?.();},1200);timer.unref?.();
+            return json(200,{stopping:true,maintenance:true});
+          }
           shuttingDown=true;res.setHeader('Connection','close');res.once('finish',()=>{server.close();server.closeIdleConnections?.();});return json(200,{stopping:true});
         }
         fail('Unknown server control action.',405);
@@ -291,7 +320,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
 }
 function startServer(){
   const port=Number(process.env.PORT||8080);
-  return createServer(createRoom(Date.now,{historyFile:path.join(__dirname,'lan-history.json'),privatePacks:loadSurveyPacks(),packUsageFile:path.join(__dirname,'survey-pack-usage.json')}),{launcherToken:process.env.PAV_LAUNCHER_TOKEN||null}).listen(port,'0.0.0.0',()=>{
+  return createServer(createRoom(Date.now,{historyFile:path.join(__dirname,'lan-history.json'),sessionFile:path.join(__dirname,'.playbox-session.json'),privatePacks:loadSurveyPacks(),packUsageFile:path.join(__dirname,'survey-pack-usage.json')}),{launcherToken:process.env.PAV_LAUNCHER_TOKEN||null}).listen(port,'0.0.0.0',()=>{
     console.log('Park Ave Play Box LAN lobby: http://localhost:'+port);
     for(const list of Object.values(os.networkInterfaces()))for(const n of list||[])if(n.family==='IPv4'&&!n.internal)console.log('On your phone: http://'+n.address+':'+port);
   });
