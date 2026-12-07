@@ -275,10 +275,11 @@ function paintPersonal(me,eligible,done){const panel=$('controller'),c=phoneColo
 const dialogue=PAPBAvalieDialogue;let lastCue={},commentTimer=null,commentSerial=0,commentLine='',nearAnnounced=new Set(),rollReactionAt=-99;
 let lanPresenterName='Avalie';const preparedCommentary=new Map();
 function cue(scene){const choices=dialogue.lines.filter(l=>l.scene===scene);if(!choices.length)return '';const available=choices.filter(l=>l.id!==lastCue[scene]),pool=available.length?available:choices;const line=pool[Math.floor(Math.random()*pool.length)];lastCue[scene]=line.id;const text=line.text.replace(/\{\{voice1\}\}/g,lanFrame?lanPresenterName:'Avalie');preparedCommentary.set(text,line.id);return text}
+function rollCommentary(ev){const text=player(ev.id).name+' just spun a '+(ev.total===6?'six':'one')+'!';preparedCommentary.set(text,'roll-result|'+ev.id+'|'+ev.total);return text}
 function dynamicCue(id,vars){const t=dialogue.templates.find(x=>x.id===id);return t?t.text.replace(/\{(\w+)\}/g,(_,k)=>String(vars[k]??'')):''}
 function clearComment(){commentLine='';if($('avaliePresenter'))$('avaliePresenter').hidden=true;$('tvOverlay')?.querySelector('.overlay-comment')?.remove();commentSerial++;if(commentTimer!==null){clearTimeout(commentTimer);commentTimer=null}const n=$('goldNotice');if(n)n.innerHTML=''}
-let adventureVoiceRequest=0;const adventureVoiceWaiters=new Map();
-function awaitAdventureVoice(clipId){if(!lanFrame||!lanDisplay||!lanMatch||!clipId)return Promise.resolve();const request=++adventureVoiceRequest;return new Promise(resolve=>{const finish=()=>{clearTimeout(timer);adventureVoiceWaiters.delete(request);resolve()};const timer=setTimeout(finish,22000);adventureVoiceWaiters.set(request,finish);window.parent.postMessage({type:'papb-adventure-commentary',match:lanMatch.id,line:clipId,request},location.origin)})}
+let adventureVoiceRequest=0,activeAdventureVoiceRequest=0;const adventureVoiceWaiters=new Map();
+function awaitAdventureVoice(clipId){if(!lanFrame||!lanDisplay||!lanMatch||!clipId)return Promise.resolve();const request=++adventureVoiceRequest;return new Promise(resolve=>{const finish=()=>{clearTimeout(timer);adventureVoiceWaiters.delete(request);resolve()};const timer=setTimeout(finish,22000);adventureVoiceWaiters.set(request,finish);activeAdventureVoiceRequest=request;window.parent.postMessage({type:'papb-adventure-commentary',match:lanMatch.id,line:clipId,request},location.origin)})}
 let commentaryPending=Promise.resolve();
 function comment(text,ms=2200){
  if(!text)return Promise.resolve();
@@ -290,7 +291,7 @@ function comment(text,ms=2200){
  commentaryPending=pending;return pending;
 }
 function overlayComment(){return !$('avaliePresenter')&&commentLine&&$('commentarySubs').checked?'<div class="overlay-comment">'+safe(commentLine)+'</div>':''}
-function commentJump(id,from,to){const up=to>from,scenes={classic:['ladder','snake'],demon:['portal','demonAttack'],capybara:['river','mud'],unicorn:['bridge','storm'],duck:['slide','whirlpool']},scene=scenes[boardKey][up?0:1];comment(dynamicCue(scene+'-destination',{player:player(id).name,space:to}),3000)}
+function commentJump(id,from,to){const up=to>from,scenes={classic:['ladder','snake'],demon:['portal','demonAttack'],capybara:['river','mud'],unicorn:['bridge','storm'],duck:['slide','whirlpool']},scene=scenes[boardKey][up?0:1];comment(cue(scene),3000)}
 const awardScenes={'Treasure Hunter':'treasure','Shortcut Superstar':'shortcut','Disaster Magnet':'disaster','Rainbow Collector':'collector','Globetrotter':'globe','Sweet Tooth':'choc','Speed Runner':'speed'};
 const loadingMessages=['Polishing the stepping stones…','Untangling the rainbows…','Preparing the treats…','Waking the sleepy capybaras…','Checking the water slides…','Shining the Golden Tile…','Dusting the crystals…','Testing the spinner…','Chasing away the storm clouds…','Gathering our adventurers…','Checking the portals…','Getting the adventure ready…'];
 async function adventureIntro(e){const o=$('tvOverlay');o.hidden=false;o.innerHTML='<div class="event"><h2>Avalie’s Adventure</h2><p>'+safe(loadingMessages[Math.floor(Math.random()*loadingMessages.length)])+'</p></div>';await sleep(850);if(e!==epoch)return;o.hidden=true;
@@ -327,14 +328,14 @@ function podiumMarkup(stage,awardIndex){
  if(award){narration=cue(awardScenes[award.title]);detail=safe(award.title);lower='<div class="ceremony-award"><b>'+safe(award.ids.map(id=>player(id).name).join(' & '))+'</b><span>'+safe(awardText(award))+'</span></div>'}
  else if(awardIndex>=awards.length&&complete){detail='Final results';narration=cue('farewell');lower='<div class="ceremony-stats">'+view.players.map(p=>'<div><b>'+safe(p.name)+'</b><span>'+(view.podium.includes(p.id)?'#'+(view.podium.indexOf(p.id)+1)+' · £'+A.prizes[view.podium.indexOf(p.id)]:'Not finished · £0 · Tile '+p.pos)+' · '+p.rolls+' spins</span><small>'+p.stats.ladders+' up · '+p.stats.snakes+' back · '+p.stats.rainbows+' cards</small></div>').join('')+'</div>'}
  const confetti=complete&&awardIndex===-1&&!reduced?'<div class="podium-confetti">'+Array.from({length:32},(_,i)=>'<i style="--x:'+((i*71)%100)+'%;--delay:'+((i*13)%18/10)+'s;--rot:'+((i*53)%360)+'deg;--cc:'+RAIN[i%RAIN.length]+'"></i>').join('')+'</div>':'';
- return '<div class="ceremony '+material+'" style="--award-world:url(\''+worldArtworkPath(boardKey)+'\')">'+confetti+'<div class="ceremony-heading"><small>'+safe(B.name)+' · AWARDS CEREMONY</small><h2>'+title+'</h2><p>'+detail+'</p>'+($('commentarySubs').checked&&narration?'<span class="ceremony-subtitle">'+safe(narration)+'</span>':'')+'</div><div class="podium-line">'+podium+'</div>'+lower+'</div>';
+ return '<div class="ceremony '+material+'" style="--award-world:url(\''+worldArtworkPath(boardKey)+'\')">'+confetti+'<div class="ceremony-heading"><small>'+safe(B.name)+' · AWARDS CEREMONY</small><h2>'+title+'</h2><p>'+detail+'</p>'+''+'</div><div class="podium-line">'+podium+'</div>'+lower+'</div>';
 }
-function renderCeremony(){const o=$('tvOverlay');o.classList.remove('card-overlay','starter-overlay');o.classList.add('podium-overlay');o.hidden=false;o.innerHTML=podiumMarkup(ceremonyStage,ceremonyAward)}
+function renderCeremony(narrate=false){const o=$('tvOverlay');o.classList.remove('card-overlay','starter-overlay');o.classList.add('podium-overlay');o.hidden=false;o.innerHTML=podiumMarkup(ceremonyStage,ceremonyAward);if(!narrate)return Promise.resolve();const awards=A.awards(view),rank=view.podium.length-ceremonyStage;const scene=ceremonyAward>=awards.length?'farewell':ceremonyAward>=0?awardScenes[awards[ceremonyAward]?.title]:ceremonyStage<0?'ceremony':({1:'gold',2:'silver',3:'bronze'})[rank];return scene?comment(cue(scene),1800):Promise.resolve()}
 async function showPodium(e){
- clearComment();ceremony=true;ceremonyStage=-1;ceremonyAward=-1;busy=true;saveChampion();savePreviewResult();renderCeremony();controls();await sleep(1100);if(e!==epoch||!ceremony)return;
- for(let i=0;i<view.podium.length;i++){ceremonyStage=i;renderCeremony();if(i===view.podium.length-1)celebrationSound();await sleep(i===view.podium.length-1?3000:1800);if(e!==epoch||!ceremony)return}
- const awards=A.awards(view);for(let i=0;i<awards.length;i++){ceremonyAward=i;renderCeremony();await sleep(2500);if(e!==epoch||!ceremony)return}
- ceremonyAward=awards.length;renderCeremony();busy=false;controls();
+ clearComment();ceremony=true;ceremonyStage=-1;ceremonyAward=-1;busy=true;saveChampion();savePreviewResult();controls();await Promise.all([renderCeremony(true),sleep(1100)]);if(e!==epoch||!ceremony)return;
+ for(let i=0;i<view.podium.length;i++){ceremonyStage=i;const narration=renderCeremony(true);if(i===view.podium.length-1)celebrationSound();await Promise.all([narration,sleep(i===view.podium.length-1?3000:1800)]);if(e!==epoch||!ceremony)return}
+ const awards=A.awards(view);for(let i=0;i<awards.length;i++){ceremonyAward=i;await Promise.all([renderCeremony(true),sleep(2500)]);if(e!==epoch||!ceremony)return}
+ ceremonyAward=awards.length;await renderCeremony(true);if(e!==epoch)return;busy=false;controls();
 }
 function closeCeremony(){ceremony=false;$('tvOverlay').hidden=true;$('tvOverlay').classList.remove('podium-overlay')}
 function returnToLobby(){if(busy)return;if(query.get('lobby')==='1')location.href='index.html?return=avalie';else{closeCeremony();setMode('host');openWorlds()}}
@@ -350,9 +351,9 @@ function syncGolden(){
 }
 function goldBanner(title,detail){$('goldNotice').innerHTML=r(190,156,706,78,'#24192d',{rx:16,stroke:'#ffdf82','stroke-width':2,opacity:.96})+tx(543,185,title,28,'#ffe5a0',{'text-anchor':'middle','font-weight':900})+tx(543,213,detail,18,'#fff7df',{'text-anchor':'middle'});}
 async function revealGolden(e){
- const n=view.golden.space;notice='A Golden Tile is hidden on the board…';goldBanner('THE GOLDEN TILE',$('commentarySubs').checked?cue('goldIntro'):'One reward. First player to land on it wins.');hudState();await sleep(1300);if(e!==epoch)return;
+ const n=view.golden.space;notice='A Golden Tile is hidden on the board…';const intro=comment(cue('goldIntro'),1300);goldBanner('THE GOLDEN TILE','One reward. First player to land on it wins.');hudState();await Promise.all([sleep(1300),intro]);if(e!==epoch)return;
  setCamera(n);camera.cx=543;camera.cy=470;camera.zoom=1.65;await sleep(renderPieces(null,'handover')+120);if(e!==epoch)return;
- goldShown=true;syncGolden();const tile=$('tile-'+n);tile.classList.add('golden-reveal');notice='Golden Tile · Space '+n;goldBanner('SPACE '+n+' HAS TURNED GOLD!',$('commentarySubs').checked?cue('goldReveal'):'Land exactly on this tile to claim the reward.');hudState();await sleep(2500);if(e!==epoch)return;
+ goldShown=true;syncGolden();const tile=$('tile-'+n);tile.classList.add('golden-reveal');notice='Golden Tile · Space '+n;const reveal=comment(cue('goldReveal'),2500);goldBanner('SPACE '+n+' HAS TURNED GOLD!','Land exactly on this tile to claim the reward.');hudState();await Promise.all([sleep(2500),reveal]);if(e!==epoch)return;
  tile.classList.remove('golden-reveal');$('goldNotice').innerHTML='';setCamera(0);await sleep(renderPieces(null,'handover')+100);if(e!==epoch)return;
 }
 let botMode=!remote&&query.get('demo')==='1',botRunning=botMode,botTimer=null;
@@ -716,7 +717,7 @@ async function act(action,value,remoteActor=null,fromBot=false){
 }
 async function animateAdventure(next,action,who,e){view=next;let firstMove=true;
  for(const ev of next.events){if(e!==epoch)return;await commentaryPending;if(e!==epoch)return;
- if(ev.type==='roll'){lastRoll=ev.dice.map(n=>face[n-1]).join(' ')+'  '+ev.total;notice=player(ev.id).name+' is spinning…';spinnerDisplay(ev.dice,ev.total,true);hudState();await sleep(SPINNER_MS);if(e!==epoch)return;spinnerDisplay(ev.dice,ev.total,false);notice=player(ev.id).name+' spun '+ev.total;hudState();if((ev.total===1||ev.total===6)&&next.revision-rollReactionAt>=4&&Math.random()<.7){rollReactionAt=next.revision;comment(cue(ev.total===1?'one':'six'),1350)}await sleep(TIMING.roll)}
+ if(ev.type==='roll'){lastRoll=ev.dice.map(n=>face[n-1]).join(' ')+'  '+ev.total;notice=player(ev.id).name+' is spinning…';spinnerDisplay(ev.dice,ev.total,true);hudState();await sleep(SPINNER_MS);if(e!==epoch)return;spinnerDisplay(ev.dice,ev.total,false);notice=player(ev.id).name+' spun '+ev.total;hudState();if(ev.total===6||ev.total===1&&next.revision-rollReactionAt>=4&&Math.random()<.7){rollReactionAt=next.revision;comment(rollCommentary(ev),1800)}await sleep(TIMING.roll)}
  else if(ev.type==='move'){
   let from=positions[ev.id]??ev.from,to=ev.to,changed=activeId!==ev.id;
   activeId=ev.id;setCamera(from);
@@ -734,8 +735,8 @@ async function animateAdventure(next,action,who,e){view=next;let firstMove=true;
    if(e!==epoch)return;if(to>0)flash(to);notice='Landed on space '+to;hudState();if(to<N&&N-to<=6&&!nearAnnounced.has(ev.id)&&!B.jumps[to]&&!B.rainbows.includes(to)){nearAnnounced.add(ev.id);comment(cue('near'),2500)}await sleep(TIMING.landing);
   }firstMove=false;
  }
- else if(ev.type==='overshoot'){notice=player(ev.id).name+' needs exactly '+ev.remaining;hudState();comment(dynamicCue('exact-needed',{player:player(ev.id).name,remaining:ev.remaining}),2000);await sleep(1500)}
- else if(ev.type==='golden'){notice=player(ev.id).name+' claimed the Golden Tile!';hudState();comment(dynamicCue('gold-player',{player:player(ev.id).name}),2800);await overlay('🏆','Golden Tile claimed!',player(ev.id).name+' wins the cosmetic prize'+(botMode?' (demo)':' (preview)')+'!',2800);if(e!==epoch)return;goldClaimed=ev.id;syncGolden()}
+ else if(ev.type==='overshoot'){notice=player(ev.id).name+' needs exactly '+ev.remaining;hudState();comment(cue('exact'),2000);await sleep(1500)}
+ else if(ev.type==='golden'){notice=player(ev.id).name+' claimed the Golden Tile!';hudState();comment(cue('goldClaim'),2800);await overlay('🏆','Golden Tile claimed!',player(ev.id).name+' wins the cosmetic prize'+(botMode?' (demo)':' (preview)')+'!',2800);if(e!==epoch)return;goldClaimed=ev.id;syncGolden()}
  else if(ev.type==='card'){pendingCard=ev.card;if(activeId!==ev.id){activeId=ev.id;setCamera(positions[ev.id]??player(ev.id).pos);await sleep(renderPieces(null,'handover')+45);if(e!==epoch)return}notice=ev.chain?'Another rainbow for '+player(ev.id).name+'!':'Rainbow card!';hudState();comment(cue(ev.chain?'chain':'card'),2800);await revealCard(ev)}
  else if(ev.type==='treat'){const treat=A.boardTreats[boardKey];notice=treat.label+'!';hudState();comment(cue('treat-'+boardKey),2500);await overlay(treat.emoji,ev.winner?treat.label+' for the winner!':treat.label+' time!',player(ev.id).name+', enjoy your '+treat.label.toLowerCase()+'!',TIMING.treat)}
  else if(ev.type==='skip'){notice=player(ev.id).name+' misses this turn';hudState();comment(cue('skip'),1800);await sleep(950)}
@@ -760,11 +761,11 @@ async function starterReveal(e){
  overlay.innerHTML='<div class="starter-show"><div class="starter-kicker">AVALIE’S ADVENTURE</div><h2>Who goes first?</h2><div class="starter-reel"><div class="starter-strip" style="--reel-end:-'+((roster.length-1)*100)+'%;--entry-height:'+100/roster.length+'%;height:'+roster.length*100+'%">'+roster.map(p=>entry(p)).join('')+'</div></div><p>Every player is in the draw!</p></div>';
  // Percent translation is relative to the strip, not the viewport.
  const strip=overlay.querySelector('.starter-strip');if(strip)strip.style.setProperty('--reel-end',(-100*(roster.length-1)/roster.length)+'%');
- overlay.hidden=false;overlay.querySelector('.starter-show p').textContent=$('commentarySubs').checked?cue('starter'):'Every player is in the draw!';await sleep(STARTER_SPIN_MS);if(e!==epoch||id!==overlayId)return;
+ overlay.hidden=false;await Promise.all([sleep(STARTER_SPIN_MS),comment(cue('starter'),STARTER_SPIN_MS)]);if(e!==epoch||id!==overlayId)return;
  revealed=true;starting=false;if(mode==='host'&&!lanFrame)selected=winner.id;$('identity').value=selected;notice=winner.name+' goes first!';
  initScene();setCamera(0,true);renderPieces();hudState();controls();
  overlay.innerHTML='<div class="starter-show starter-winner"><div class="starter-kicker">THE RAINBOW PLAYER</div><h2>'+safe(winner.name)+' goes first!</h2><div class="starter-reel winner-reel">'+entry(winner,true)+'</div><p>'+safe($('commentarySubs').checked?dynamicCue('starter-name',{player:winner.name}):'Rainbow colours for this whole adventure!')+'</p></div>';
- await sleep(STARTER_HOLD_MS);if(e!==epoch||id!==overlayId)return;
+ await Promise.all([sleep(STARTER_HOLD_MS),comment(cue('rainbowPlayer'),STARTER_HOLD_MS)]);if(e!==epoch||id!==overlayId)return;
  overlay.hidden=true;overlay.classList.remove('starter-overlay');await revealGolden(e);if(e!==epoch)return;busy=false;notice='Ready to spin';hudState();controls();
 }
 function setMode(m){if(remote)return;mode=m;$('shell').className='shell '+m+'mode';document.querySelectorAll('[data-mode]').forEach(b=>{b.classList.toggle('on',b.dataset.mode===m);b.setAttribute('aria-pressed',String(b.dataset.mode===m))});showWorldUI();if(!choosing)controls()}
@@ -847,7 +848,7 @@ async function lanApply(msg){
  }catch(err){console.error('Adventure presentation failed',err);if(e===epoch)lanBoard(m.adventure,true)}
  finally{if(e===epoch){lanAnimating=false;busy=true;controls();lanSend({type:'adventureAck',seq:gate.seq});lanReactState(msg.reactions)}}
 }
-if(lanFrame)window.addEventListener('message',ev=>{if(ev.origin!==location.origin||ev.source!==window.parent)return;const msg=ev.data;if(msg?.type==='papb-adventure-commentary-finished'&&msg.match===lanMatch?.id){adventureVoiceWaiters.get(msg.request)?.();return}if(msg?.type==='papb-adventure-state')lanApply(msg).catch(console.error)});
+if(lanFrame)window.addEventListener('message',ev=>{if(ev.origin!==location.origin||ev.source!==window.parent)return;const msg=ev.data;if(msg?.type==='papb-adventure-commentary-text'&&msg.match===lanMatch?.id&&msg.request===activeAdventureVoiceRequest&&adventureVoiceWaiters.has(msg.request)&&typeof msg.text==='string'){commentLine=msg.text;if($('avalieCaption'))$('avalieCaption').textContent=msg.text;return}if(msg?.type==='papb-adventure-commentary-finished'&&msg.match===lanMatch?.id){adventureVoiceWaiters.get(msg.request)?.();return}if(msg?.type==='papb-adventure-state')lanApply(msg).catch(console.error)});
 
 $('restart').onclick=start;$('identity').onchange=()=>{selected=$('identity').value;controls()};$('followTurn').onclick=()=>{if(view){selected=view.actor;$('identity').value=selected;controls()}};
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));$('fs').onclick=()=>{setMode('tv');if(document.fullscreenElement)document.exitFullscreen?.();else $('stage').requestFullscreen?.().catch(()=>{})};
