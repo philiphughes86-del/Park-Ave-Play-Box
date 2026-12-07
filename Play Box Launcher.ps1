@@ -33,6 +33,7 @@ $script:probeHandle=$null
 $script:nextProbe=[DateTime]::MinValue
 $script:lastProbe=[DateTime]::MinValue
 $script:updateCheckState='unknown'
+$script:manualUpdateRequested=$false
 $script:updateCheckDetail=''
 $script:checkNowTestClicks=0
 $script:updateTimer=$null
@@ -175,7 +176,8 @@ try{
     $interval=Get-UpdateInterval
     $paused=$script:busy -or $script:stopping -or $script:updateSha -or $script:closing
     if($script:updateCheckState -eq 'checking'){$script:ui.UpdateNext.Text='Next check: after result';$script:ui.UpdateProgress.Value=0}
-    elseif($paused){$script:ui.UpdateNext.Text='Next check: temporarily paused';$script:ui.UpdateProgress.Value=0}
+    elseif($now -ge $script:githubCooldownUntil){$script:ui.UpdateNext.Text='Automatic checks off';$script:ui.UpdateProgress.Value=0}
+    elseif($paused){$script:ui.UpdateNext.Text='Manual checks temporarily paused';$script:ui.UpdateProgress.Value=0}
     else{
       $left=0
       if($script:nextProbe -gt $now){$left=[int][Math]::Ceiling(($script:nextProbe-$now).TotalSeconds)}
@@ -210,6 +212,7 @@ try{
     if($SelfTest){$script:checkNowTestClicks++;$script:nextProbe=[DateTime]::MinValue;Render-UpdateCheck;return}
     if($script:updateProbe -or $script:busy -or $script:stopping -or $script:updateSha -or [DateTime]::UtcNow -lt $script:githubCooldownUntil){return}
     $script:nextProbe=[DateTime]::MinValue
+    $script:manualUpdateRequested=$true
     Refresh-UpdateIndicator
   }
   function Refresh-UpdateIndicator{
@@ -223,7 +226,8 @@ try{
       if(-not $result){$result=@{status='error';detail='No response from update check'}}
       Complete-UpdateCheck $result
     }
-    if($script:busy -or $script:stopping -or $script:updateSha -or $script:closing -or [DateTime]::UtcNow -lt $script:nextProbe -or [DateTime]::UtcNow -lt $script:githubCooldownUntil){Render-UpdateCheck;return}
+    if(-not $script:manualUpdateRequested -or $script:busy -or $script:stopping -or $script:updateSha -or $script:closing -or [DateTime]::UtcNow -lt $script:nextProbe -or [DateTime]::UtcNow -lt $script:githubCooldownUntil){Render-UpdateCheck;return}
+    $script:manualUpdateRequested=$false
     try{
       $script:updateCheckState='checking'
       $script:updateProbe=[PowerShell]::Create()
@@ -564,12 +568,12 @@ try{
     if($script:ui.InventoryList.Items.Count -ne 4){throw 'Game inventory filter failed'}
     $script:lastProbe=[DateTime]::MinValue;$script:nextProbe=[DateTime]::MinValue
     Render-UpdateCheck
-    if($script:ui.UpdateNext.Text -ne 'Next check: due now'){throw 'Initial countdown sentinel failed'}
+    if($script:ui.UpdateNext.Text -ne 'Automatic checks off'){throw 'Initial countdown sentinel failed'}
     $script:ui.DevRadio.IsChecked=$true
     if($script:operatingMode -ne 'Development' -or -not $script:ui.RestartButton.IsEnabled){throw 'Development mode failed'}
     if((Get-UpdateInterval) -ne 180){throw 'Development update interval invalid'}
     Complete-UpdateCheck @{status='pending';sha=('a'*40)}
-    if($script:ui.UpdateStatus.Text -ne 'Awaiting verification' -or $script:ui.UpdateNext.Text -notmatch 'Next check in:' -or ($script:nextProbe-$script:lastProbe).TotalSeconds -ne 180){throw 'Pending result or countdown failed'}
+    if($script:ui.UpdateStatus.Text -ne 'Awaiting verification' -or $script:ui.UpdateNext.Text -ne 'Automatic checks off' -or ($script:nextProbe-$script:lastProbe).TotalSeconds -ne 180){throw 'Pending result or countdown failed'}
     $retryAt=[DateTime]::UtcNow.AddMinutes(10)
     Complete-UpdateCheck @{status='limited';retryUtc=$retryAt;detail='HTTP 403'}
     if($script:ui.UpdateStatus.Text -ne 'GitHub cooldown' -or $script:ui.CheckNowButton.IsEnabled -or $script:nextProbe -ne $retryAt){throw 'Rate limit cooldown failed'}
@@ -580,7 +584,7 @@ try{
     $script:ui.NightRadio.IsChecked=$true
     if((Get-UpdateInterval) -ne 300 -or ($script:nextProbe-$script:lastProbe).TotalSeconds -ne 300){throw 'Games Night interval invalid'}
     $script:ui.CheckNowButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
-    if($script:checkNowTestClicks -ne 1 -or $script:ui.UpdateNext.Text -ne 'Next check: due now'){throw 'Check now handler failed'}
+    if($script:checkNowTestClicks -ne 1 -or $script:ui.UpdateNext.Text -ne 'Automatic checks off'){throw 'Check now handler failed'}
     $script:ui.DevRadio.IsChecked=$true
     Complete-UpdateCheck @{status='current';sha=('a'*40)}
     if($script:ui.UpdateStatus.Text -ne 'Up to date' -or $script:ui.UpdateButton.Content -ne 'Updates'){throw 'Current build indicator failed'}
