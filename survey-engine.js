@@ -15,6 +15,9 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
   function later(fn,ms){let id=setTimeout(()=>{timers.delete(id);fn();},fast?Math.min(ms,10):ms);timers.add(id);id.unref?.();return id;}
   function cancel(id){clearTimeout(id);timers.delete(id);}
   const context=vm.createContext({document,window:{scrollTo:noop},localStorage:{getItem:()=>null,setItem:noop},setTimeout:later,clearTimeout:cancel,console,PAPBAvatar:require('./avatars/legacy-bridge')});
+  // Load the shared guide dependencies before the inline hub code, as the browser does.
+  context.PAPBAdventure=require('./adventure-engine');
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'adventure-guide.js'),'utf8'),context,{filename:'adventure-guide.js'});
   vm.runInContext(source,context,{filename:'survey-original.js'});
   context.surveyScript=dialogue;context.prepareNames=prepareNames;context.nameProgress=nameProgress;context.cancelNames=cancelNames;context.fastPreparation=fast;context.autoStartSurvey=autoStart;
   context.changed=onChange;context.result=onResult;context.prepareVoice=prepareVoice;context.prepareMatchVoice=prepareMatchVoice;context.chooseVoice=chooseVoice;context.voiceAssignment=voiceAssignment;context.newId=()=>randomBytes(12).toString('hex');
