@@ -108,8 +108,9 @@ try{
     $script:ui.UpdateButton.BorderBrush=Brush $(if($revision){'#57C88C'}else{'#3C506E'})
     $script:ui.UpdateButton.ToolTip=if($revision){"Verified LAN revision $($revision.Substring(0,8)) available; click to install when safe."}else{'Check and install verified LAN updates'}
   }
+  $script:githubCooldownUntil=[DateTime]::MinValue
   function Get-UpdateInterval{
-    if($script:operatingMode -eq 'Development'){return 60}
+    if($script:operatingMode -eq 'Development'){return 180}
     return 300
   }
   $script:queryUpdate={
@@ -130,7 +131,29 @@ try{
       if(@($matching|Where-Object {$_.status -eq 'completed' -and $_.conclusion -eq 'success'}).Count){return @{status='available';sha=$sha}}
       if(@($matching|Where-Object {$_.status -ne 'completed'}).Count -or -not $matching.Count){return @{status='pending';sha=$sha}}
       return @{status='failed';sha=$sha}
-    }catch{return @{status='error';sha='';detail=$_.Exception.Message}}
+    }catch{
+      $response=$_.Exception.Response
+      $code=0
+      if($response){try{$code=[int]$response.StatusCode}catch{}}
+      if($code -in @(403,429)){
+        $until=[DateTime]::UtcNow.AddMinutes(5)
+        try{
+          $remaining=[string]$response.Headers['X-RateLimit-Remaining']
+          $reset=[long]0
+          if($remaining -eq '0' -and [long]::TryParse([string]$response.Headers['X-RateLimit-Reset'],[ref]$reset)){
+            $until=[DateTimeOffset]::FromUnixTimeSeconds($reset).UtcDateTime.AddSeconds(5)
+          }
+          $retry=[int]0
+          if([int]::TryParse([string]$response.Headers['Retry-After'],[ref]$retry)){
+            $retryAt=[DateTime]::UtcNow.AddSeconds([Math]::Max(60,$retry)+5)
+            if($retryAt -gt $until){$until=$retryAt}
+          }
+        }catch{}
+        if($until -lt [DateTime]::UtcNow.AddSeconds(60)){$until=[DateTime]::UtcNow.AddSeconds(60)}
+        return @{status='limited';sha='';detail="GitHub HTTP $code. Automatic retry after $($until.ToLocalTime().ToString('HH:mm:ss')).";retryUtc=$until}
+      }
+      return @{status='error';sha='';detail=$_.Exception.Message}
+    }
   }
   function Render-UpdateCheck{
     $now=[DateTime]::UtcNow
@@ -141,6 +164,7 @@ try{
       'available' {$label='Update available';$colour='#81E1B0'}
       'pending' {$label='Awaiting verification';$colour='#F4C779'}
       'failed' {$label='Build failed verification';$colour='#FF9292'}
+      'limited' {$label='GitHub cooldown';$colour='#F4C779'}
       'error' {$label='Could not check GitHub';$colour='#F4C779'}
     }
     $script:ui.UpdateStatus.Text=$label
@@ -154,32 +178,37 @@ try{
     elseif($paused){$script:ui.UpdateNext.Text='Next check: temporarily paused';$script:ui.UpdateProgress.Value=0}
     else{
       $left=0
-      if($script:nextProbe -gt $now){$left=[int][Math]::Min([double]$interval,[Math]::Ceiling(($script:nextProbe-$now).TotalSeconds))}
+      if($script:nextProbe -gt $now){$left=[int][Math]::Ceiling(($script:nextProbe-$now).TotalSeconds)}
       $script:ui.UpdateNext.Text=if($left -eq 0){'Next check: due now'}else{('Next check in: {0:00}m {1:00}s' -f [int][Math]::Floor($left/60),($left%60))}
       $script:ui.UpdateProgress.Value=[Math]::Max(0,[Math]::Min(100,[double](100*(1-$left/$interval))))
     }
-    $script:ui.CheckNowButton.IsEnabled=(-not $paused -and -not $script:updateProbe -and $script:updateCheckState -ne 'checking')
+    $script:ui.CheckNowButton.IsEnabled=(-not $paused -and -not $script:updateProbe -and $script:updateCheckState -ne 'checking' -and $now -ge $script:githubCooldownUntil)
   }
   function Complete-UpdateCheck($result){
     $status=[string]$result.status;$sha=[string]$result.sha
-    if($status -notin @('current','available','pending','failed','error')){$status='error'}
+    if($status -notin @('current','available','pending','failed','limited','error')){$status='error'}
     if($status -eq 'available' -and $sha -notmatch '^[a-f0-9]{40}$'){$status='error'}
     $script:updateCheckState=$status
     $script:updateCheckDetail=if($result.detail){[string]$result.detail}elseif($sha){"GitHub revision: $sha"}else{''}
     $script:lastProbe=[DateTime]::UtcNow
     $script:nextProbe=$script:lastProbe.AddSeconds((Get-UpdateInterval))
+    if($status -eq 'limited'){
+      $script:githubCooldownUntil=if($result.retryUtc){[DateTime]$result.retryUtc}else{$script:lastProbe.AddMinutes(5)}
+      $script:nextProbe=$script:githubCooldownUntil
+    }else{$script:githubCooldownUntil=[DateTime]::MinValue}
     Set-UpdateIndicator $(if($status -eq 'available'){$sha}else{''})
     Render-UpdateCheck
   }
   function Set-OperatingMode([string]$mode){
     $script:operatingMode=$mode
     $script:nextProbe=if($script:lastProbe -eq [DateTime]::MinValue){[DateTime]::MinValue}else{$script:lastProbe.AddSeconds((Get-UpdateInterval))}
+    if($script:githubCooldownUntil -gt $script:nextProbe){$script:nextProbe=$script:githubCooldownUntil}
     Update-Controls;Render-UpdateCheck
     if(-not $SelfTest){Refresh-UpdateIndicator}
   }
   function Request-UpdateCheck{
     if($SelfTest){$script:checkNowTestClicks++;$script:nextProbe=[DateTime]::MinValue;Render-UpdateCheck;return}
-    if($script:updateProbe -or $script:busy -or $script:stopping -or $script:updateSha){return}
+    if($script:updateProbe -or $script:busy -or $script:stopping -or $script:updateSha -or [DateTime]::UtcNow -lt $script:githubCooldownUntil){return}
     $script:nextProbe=[DateTime]::MinValue
     Refresh-UpdateIndicator
   }
@@ -194,7 +223,7 @@ try{
       if(-not $result){$result=@{status='error';detail='No response from update check'}}
       Complete-UpdateCheck $result
     }
-    if($script:busy -or $script:stopping -or $script:updateSha -or $script:closing -or [DateTime]::UtcNow -lt $script:nextProbe){Render-UpdateCheck;return}
+    if($script:busy -or $script:stopping -or $script:updateSha -or $script:closing -or [DateTime]::UtcNow -lt $script:nextProbe -or [DateTime]::UtcNow -lt $script:githubCooldownUntil){Render-UpdateCheck;return}
     try{
       $script:updateCheckState='checking'
       $script:updateProbe=[PowerShell]::Create()
@@ -432,6 +461,7 @@ try{
     if($script:busy -or -not $script:ui.UpdateButton.IsEnabled){return}
     if($SelfTest){$script:updateTestClicks++;Show-Notice 'Update button handler reached.';return}
     if($script:updateProbe){Show-Notice 'An update check is already running. See update status.';return}
+    if([DateTime]::UtcNow -lt $script:githubCooldownUntil){Show-Notice $script:updateCheckDetail;return}
     Show-Notice 'Checking GitHub for updates...'
     $script:updateCheckState='checking';Render-UpdateCheck
     $script:busy=$true
@@ -537,9 +567,12 @@ try{
     if($script:ui.UpdateNext.Text -ne 'Next check: due now'){throw 'Initial countdown sentinel failed'}
     $script:ui.DevRadio.IsChecked=$true
     if($script:operatingMode -ne 'Development' -or -not $script:ui.RestartButton.IsEnabled){throw 'Development mode failed'}
-    if((Get-UpdateInterval) -ne 60){throw 'Development update interval invalid'}
+    if((Get-UpdateInterval) -ne 180){throw 'Development update interval invalid'}
     Complete-UpdateCheck @{status='pending';sha=('a'*40)}
-    if($script:ui.UpdateStatus.Text -ne 'Awaiting verification' -or $script:ui.UpdateNext.Text -notmatch 'Next check in:' -or ($script:nextProbe-$script:lastProbe).TotalSeconds -ne 60){throw 'Pending result or countdown failed'}
+    if($script:ui.UpdateStatus.Text -ne 'Awaiting verification' -or $script:ui.UpdateNext.Text -notmatch 'Next check in:' -or ($script:nextProbe-$script:lastProbe).TotalSeconds -ne 180){throw 'Pending result or countdown failed'}
+    $retryAt=[DateTime]::UtcNow.AddMinutes(10)
+    Complete-UpdateCheck @{status='limited';retryUtc=$retryAt;detail='HTTP 403'}
+    if($script:ui.UpdateStatus.Text -ne 'GitHub cooldown' -or $script:ui.CheckNowButton.IsEnabled -or $script:nextProbe -ne $retryAt){throw 'Rate limit cooldown failed'}
     Complete-UpdateCheck @{status='failed';sha=('a'*40)}
     if($script:ui.UpdateStatus.Text -ne 'Build failed verification' -or $script:availableSha){throw 'Failed build must not be installable'}
     Complete-UpdateCheck @{status='available';sha=('a'*40)}
