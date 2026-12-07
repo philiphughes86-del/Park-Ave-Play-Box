@@ -215,3 +215,18 @@ test('connected TV and phone automatically reload and keep session after mainten
  }
  assert.equal(room.state(h.token).self.role,'host');assert.equal(room.state(p.token).votes.fortunes[p.state.self.id],'yes');
 });
+
+
+test('Adventure podium keeps revealed Bloobies mounted and shows ceremony captions',async t=>{
+ const room=createRoom(Date.now,{fast:true}),server=createServer(room);await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const browser=await chromium.launch({headless:true});t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));});
+ const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:'+server.address().port+'/adventure-preview.html?podium=1');
+ await page.locator('#avaliePresenter').waitFor({state:'visible'});
+ assert.ok((await page.locator('#avalieCaption').textContent()).trim());
+ await page.locator('.award-place.arrived').first().waitFor({timeout:15000});
+ await page.evaluate(()=>{window.firstRevealedBloobie=document.querySelector('.award-place.arrived .podium-person')});
+ await page.waitForFunction(()=>document.querySelectorAll('.award-place.arrived').length>=2,{},{timeout:15000});
+ assert.ok(await page.evaluate(()=>window.firstRevealedBloobie.isConnected&&[...document.querySelectorAll('.award-place.arrived .podium-person')].includes(window.firstRevealedBloobie)));
+ assert.deepEqual(errors,[]);
+});

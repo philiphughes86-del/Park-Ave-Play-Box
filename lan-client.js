@@ -222,7 +222,7 @@
   function drawAdventure(m){
     document.body.dataset.game='yes';document.body.dataset.screen='game';document.body.dataset.view=m.mainScreen?'tv':'player';delete document.body.dataset.surveyTeam;document.body.dataset.surveyTv='no';document.body.dataset.surveyPhone='no';document.body.dataset.cosTv='no';
     $('nav').innerHTML='';$('previewbar').innerHTML='';
-    let frame=$('adventureFrame');if(!frame||frame.dataset.match!==m.id){$('main').innerHTML='<iframe id="adventureFrame" title="Avalie’s Adventure" data-match="'+esc(m.id)+'" src="/adventure-preview.html?lanFrame=1&v=221" style="display:block;border:0;width:100%;height:75dvh;min-height:360px;border-radius:12px;background:#100c24"></iframe><div id="adventureHostTools"></div>';frame=$('adventureFrame');frame.addEventListener('load',postAdventure)}
+    let frame=$('adventureFrame');if(!frame||frame.dataset.match!==m.id){$('main').innerHTML='<iframe id="adventureFrame" title="Avalie’s Adventure" data-match="'+esc(m.id)+'" src="/adventure-preview.html?lanFrame=1&v=222" style="display:block;border:0;width:100%;height:75dvh;min-height:360px;border-radius:12px;background:#100c24"></iframe><div id="adventureHostTools"></div>';frame=$('adventureFrame');frame.addEventListener('load',postAdventure)}
     const fullTV=role==='tv'&&m.mainScreen;
     frame.style.position=fullTV?'fixed':'';
     frame.style.inset=fullTV?'0':'';
