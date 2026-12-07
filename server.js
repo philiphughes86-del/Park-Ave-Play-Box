@@ -258,6 +258,20 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         const token=(req.headers.authorization||'').replace(/^Bearer /,'');
         if(req.method==='GET'&&route==='/api/avatar-colours')return json(200,room.avatarAvailability());
         if(req.method==='GET'&&route==='/api/state')return json(200,room.state(token));
+        if(req.method==='GET'&&route==='/api/adventure-voice'){
+          const state=room.state(token),m=state.match;
+          if(!m||m.gameId!=='avalie'||url.searchParams.get('match')!==m.id||!(state.self.role==='tv'||state.self.role==='host'&&state.screenCount===0))fail('Adventure commentary unavailable.',403);
+          const assignment=room.studio.assignment('avalie');
+          if(!assignment.explicit||!room.studio.published('avalie'))fail('Publish the adventure presenter first.',404);
+          const manifest=require('./dialogue/avalie');
+          const line=manifest.lines.find(l=>l.id===url.searchParams.get('line')&&l.slot===1);
+          if(!line)fail('Unknown adventure commentary.',404);
+          const name=room.studio.catalog().find(p=>p.id===assignment.primary)?.name||'Presenter';
+          const text=line.text.replace(/\{\{voice1\}\}/g,name);
+          const wave=bank.read('avalie',1,assignment.primary,text);
+          if(!wave)fail('Prepared adventure audio unavailable.',404);
+          res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':wave.length,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(wave);
+        }
         if(req.method==='GET'&&route==='/api/voice'){
           const state=room.state(token),m=state.match;
           let text,gameId=state.selectedGame||'fortunes',chosen=null;
