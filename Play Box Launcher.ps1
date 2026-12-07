@@ -33,6 +33,9 @@ $script:probeHandle=$null
 $script:nextProbe=[DateTime]::MinValue
 $script:inventoryAt=[DateTime]::MinValue
 $script:inventoryKey=''
+$script:inventoryData=$null
+$script:inventoryTab='games'
+$script:inventoryLiveKey=''
 $script:availableSha=$null
 $script:operatingMode='Games Night'
 $script:logDirectory=Join-Path $script:appRoot 'launcher-logs'
@@ -48,7 +51,7 @@ try{
   $reader=[Xml.XmlReader]::Create((Join-Path $script:appRoot 'launcher.xaml'))
   try{$script:window=[Windows.Markup.XamlReader]::Load($reader)}finally{$reader.Dispose()}
   $script:ui=@{}
-  foreach($name in @('ModePill','ServerValue','ServerDetail','DeviceValue','DeviceDetail','VoiceValue','VoiceDetail','AddressValue','CopyAddress','NextAddress','AddressCount','JoinQR','QrLabel','StartButton','RestartButton','StopButton','EndAllButton','ActivityDetail','LobbyButton','StudioButton','SamplesButton','DataButton','NightRadio','DevRadio','ModeDetail','LogsButton','UpdateButton','Notice','BuildDetail','InventoryList','InventoryRefresh','InventoryHint')){
+  foreach($name in @('ModePill','ServerValue','ServerDetail','DeviceValue','DeviceDetail','VoiceValue','VoiceDetail','AddressValue','CopyAddress','NextAddress','AddressCount','JoinQR','QrLabel','StartButton','RestartButton','StopButton','EndAllButton','ActivityDetail','LobbyButton','StudioButton','SamplesButton','DataButton','NightRadio','DevRadio','ModeDetail','LogsButton','UpdateButton','Notice','BuildDetail','InventoryList','InventoryRefresh','InventoryHint','GamesTab','SystemsTab','ServerTab','InventorySummary')){
     $control=$script:window.FindName($name);if(-not $control){throw "Launcher control missing: $name"};$script:ui[$name]=$control
   }
   function Read-BrandImage([string]$filename){
@@ -133,29 +136,72 @@ try{
     }.ToString()).AddArgument($script:appRoot)
     $script:probeHandle=$script:updateProbe.BeginInvoke()
   }
+  function Render-Inventory{
+    $s=$script:serverState;$data=$script:inventoryData
+    foreach($pair in @(@('games','GamesTab'),@('systems','SystemsTab'),@('server','ServerTab'))){
+      $selected=$script:inventoryTab -eq $pair[0]
+      $script:ui[$pair[1]].Background=Brush $(if($selected){'#4779D4'}else{'#26364F'})
+    }
+    $script:ui.InventoryList.Columns[4].Visibility=if($script:inventoryTab -eq 'games'){'Visible'}else{'Collapsed'}
+    if(-not $data){$script:ui.InventorySummary.Text='Awaiting local status';return}
+    $rows=@(foreach($c in $data.components){
+      $g=$data.games|Where-Object {$_.id -eq $c.id}|Select-Object -First 1
+      $group=if($c.id -in @('launcher','server')){'server'}elseif($g -or $c.id -in @('fortunes','stupidity','sheep','avalie')){'games'}else{'systems'}
+      if($group -ne $script:inventoryTab){continue}
+      $short=if($c.revision){$c.revision.Substring(0,8)}else{'Unknown'}
+      $version=if($g){"$($g.version) / $short"}elseif($c.version){"$($c.version) / $short"}else{$short}
+      $health='#81E1B0';$status='Installed';$voice='Not applicable';$voiceColour='#9DAEC9'
+      if(@($c.missing|Where-Object {$_}).Count){$health='#FF9292';$status='Missing files'}
+      elseif($c.id -eq 'server'){
+        if($s){$status=if(Is-OwnServer){'Running'}else{'External server'};if(-not (Is-OwnServer)){$health='#F4C779'}}
+        else{$health='#FF9292';$status='Stopped'}
+      }elseif($c.id -eq 'launcher'){$status='Running'}
+      elseif($c.id -eq 'voice'){
+        if(-not $s){$health='#F4C779';$status='Not verified'}
+        elseif($s.generating){$status='Generating'}
+        elseif($s.chatterboxInstalled -or $s.voiceInstalled){$status='Installed'}
+        else{$health='#F4C779';$status='Playback only'}
+      }elseif($g){if($s){$status='Available'}else{$status='Offline';$health='#F4C779'}}
+      elseif($group -eq 'games'){$health='#F4C779';$status='Not registered'}
+      if($g){
+        $v=$g.voice
+        if($c.id -eq 'avalie'){$voice='Not used in gameplay';$voiceColour='#9DAEC9'}
+        elseif(-not $v.scriptAvailable){$voice='No script';$voiceColour='#F4C779'}
+        elseif($v.published){$voice="Published ($($v.ready)/$($v.total))";$voiceColour='#81E1B0'}
+        elseif(-not $v.assigned){$voice='Choose presenter';$voiceColour='#F4C779'}
+        elseif($v.total -gt 0 -and $v.ready -eq $v.total){$voice="Ready to publish ($($v.ready)/$($v.total))";$voiceColour='#F4C779'}
+        elseif($v.ready -eq 0){$voice="Not generated (0/$($v.total))";$voiceColour='#F4C779'}
+        else{$voice="Generating required: $($v.ready)/$($v.total)";$voiceColour='#F4C779'}
+        if(-not $s -and $c.id -ne 'avalie'){$voiceColour='#9DAEC9';$voice="Last known: $voice"}
+      }
+      $date=if($c.updated){[DateTimeOffset]::Parse($c.updated).ToLocalTime().ToString('dd MMM yyyy')}else{'Unknown'}
+      [pscustomobject]@{Name=$c.name;Version=$version;Updated=$date;Status=$status;HealthColour=$health;HealthBrush=(Brush $health);Voice=$voice;VoiceColour=$voiceColour;VoiceBrush=(Brush $voiceColour)}
+    })
+    $script:ui.InventoryList.ItemsSource=$rows
+    $good=@($rows|Where-Object {$_.HealthColour -eq '#81E1B0'}).Count
+    $warn=@($rows|Where-Object {$_.HealthColour -eq '#F4C779'}).Count
+    $bad=@($rows|Where-Object {$_.HealthColour -eq '#FF9292'}).Count
+    $script:ui.InventorySummary.Text="$good OK  |  $warn attention  |  $bad issue"
+  }
+  function Select-InventoryTab([string]$tab){
+    $script:inventoryTab=$tab;Render-Inventory
+  }
   function Refresh-Inventory([switch]$Force){
     $s=$script:serverState
-    if(-not $s){$script:ui.InventoryHint.Text='Server offline; last known inventory retained.';return}
+    $liveKey=if($s){"$($s.pid)/$($s.generating)/$($s.device)/$($s.chatterboxInstalled)/$($s.voiceInstalled)"}else{'offline'}
+    if($liveKey -ne $script:inventoryLiveKey){$script:inventoryLiveKey=$liveKey;Render-Inventory}
+    if(-not $s){$script:inventoryAt=[DateTime]::MinValue;$script:ui.InventoryHint.Text='Server offline. Last known inventory retained; start server to refresh.';return}
     if($s.matchActive -or $s.generating){$script:ui.InventoryHint.Text='Live game or voice generation active; inventory refresh deferred.';return}
     if(-not $Force -and [DateTime]::UtcNow -lt $script:inventoryAt){return}
     $script:inventoryAt=[DateTime]::UtcNow.AddMinutes(2)
     try{
       $data=Invoke-RestMethod -Uri "$script:baseUrl/admin/server/inventory" -TimeoutSec 6
-      $rows=@(foreach($c in $data.components){
-        $g=$data.games|Where-Object {$_.id -eq $c.id}|Select-Object -First 1
-        $short=$c.revision.Substring(0,8)
-        $version=if($g){"$($g.version) / $short"}elseif($c.version){"$($c.version) / $short"}else{$short}
-        $voice='—'
-        if($g){$v=$g.voice;$voice=if(-not $v.scriptAvailable){'No script'}elseif($v.published){"Published · $($v.ready)/$($v.total)"}else{"Draft · $($v.ready)/$($v.total)"}}
-        elseif($c.id -eq 'voice'){$voice=if($s.device -eq 'cuda'){'CUDA confirmed'}elseif($s.device -eq 'cpu'){'CPU confirmed'}elseif($s.chatterboxInstalled){'Chatterbox installed'}else{'Local playback'}}
-        [pscustomobject]@{Name=$c.name;Version=$version;Updated=([DateTimeOffset]::Parse($c.updated).ToLocalTime().ToString('dd MMM yyyy'));Status=$(if($g){'Ready to play'}else{'Installed'});Voice=$voice}
-      })
-      $key=ConvertTo-Json -InputObject $rows -Compress
-      if($key -ne $script:inventoryKey){$script:ui.InventoryList.ItemsSource=$rows;$script:inventoryKey=$key}
+      $script:inventoryData=$data
+      Render-Inventory
       $marker=Join-Path $script:appRoot '.playbox-installed.json';$detail='Installed build: manual / unknown revision'
       if(Test-Path -LiteralPath $marker){try{$m=Get-Content -LiteralPath $marker -Raw|ConvertFrom-Json;if($m.sha -match '^[a-f0-9]{40}$'){$detail="Installed GitHub build: $($m.sha.Substring(0,8))"}}catch{}}
       $script:ui.BuildDetail.Text=$detail
-      $script:ui.InventoryHint.Text='Source change dates retained locally; voice counts are local draft clip files, not playback tests.'
+      $script:ui.InventoryHint.Text='Green = available / installed / published. Amber = attention. Red = stopped or missing. Voice counts are local file checks.'
     }catch{$script:ui.InventoryHint.Text="Inventory unavailable: $($_.Exception.Message)"}
   }
   function Update-Controls{
@@ -368,6 +414,10 @@ try{
   }
   $script:ui.UpdateButton.Add_Click({Check-Update})
   $script:ui.InventoryRefresh.Add_Click({Refresh-Inventory -Force})
+  $script:ui.GamesTab.Add_Click({Select-InventoryTab 'games'})
+  $script:ui.SystemsTab.Add_Click({Select-InventoryTab 'systems'})
+  $script:ui.ServerTab.Add_Click({Select-InventoryTab 'server'})
+  Select-InventoryTab 'games'
   $script:ui.EndAllButton.Add_Click({End-AllServers})
   $script:ui.StartButton.Add_Click({Start-Server})
   $script:ui.StopButton.Add_Click({[void](Stop-Server $false)})
@@ -410,7 +460,13 @@ try{
     if($script:updateTestClicks -ne 1){throw 'Updates button click did not reach update handler'}
     Set-UpdateIndicator ('a'*40);if($script:ui.UpdateButton.Content -ne 'Update ready' -or $script:ui.UpdateButton.Background.Color.ToString() -ne '#FF21764D'){throw 'Update ready indicator failed'}
     Set-UpdateIndicator '';if($script:ui.UpdateButton.Content -ne 'Updates'){throw 'Update indicator did not clear'}
-    Refresh-Inventory -Force;if($script:ui.InventoryList.Items.Count -lt 10){throw 'Installed inventory missing rows'}
+    Refresh-Inventory -Force;if($script:ui.InventoryList.Items.Count -ne 4 -or $script:ui.InventoryList.Columns[4].Visibility -ne 'Visible'){throw 'Game inventory missing rows'}
+    $script:ui.SystemsTab.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
+    if($script:ui.InventoryList.Items.Count -ne 4 -or $script:ui.InventoryList.Columns[4].Visibility -ne 'Collapsed'){throw 'Systems inventory filter failed'}
+    $script:ui.ServerTab.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
+    if($script:ui.InventoryList.Items.Count -ne 2 -or @($script:ui.InventoryList.ItemsSource|Where-Object {$_.Status -eq 'Running'}).Count -ne 2){throw 'Server inventory health failed'}
+    $script:ui.GamesTab.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
+    if($script:ui.InventoryList.Items.Count -ne 4){throw 'Game inventory filter failed'}
     $script:ui.DevRadio.IsChecked=$true
     if($script:operatingMode -ne 'Development' -or -not $script:ui.RestartButton.IsEnabled){throw 'Development mode failed'}
     $oldPid=$script:serverProcess.Id

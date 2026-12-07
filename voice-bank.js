@@ -30,7 +30,7 @@ function createBank(studio,voice,{isPlaying=()=>false,onChange=()=>{},contentLin
   const a=studio.draft(game),m=manifestFor(game);
   if(!m)return {scriptAvailable:false,total:0,ready:0,published:false};
   const lines=[...m.lines,...contentLines(game)].filter(l=>l.slot===1||a.secondary).map(l=>{const id=l.slot===2?a.secondary:a.primary,text=render(l,a),spoken=studio.speech(game,l.slot,id,text),file=location(game,l.slot,id,text,spoken);let ready=false;try{ready=!!file&&fs.statSync(file).size>44;}catch{}return {...l,text,spoken,voice:id,ready};});
-  const ready=lines.filter(l=>l.ready).length;return {scriptAvailable:true,total:lines.length,ready,published:!!lines.length&&ready===lines.length&&studio.published(game)===fingerprint(game,lines),presenters:[a.primary,a.secondary].filter(Boolean).map(name)};
+  const ready=lines.filter(l=>l.ready).length;return {scriptAvailable:true,assigned:!!a.explicit,total:lines.length,ready,published:!!lines.length&&ready===lines.length&&studio.published(game)===fingerprint(game,lines),presenters:[a.primary,a.secondary].filter(Boolean).map(name)};
  }
  function games(){return Object.entries(titles).map(([id,title])=>({id,title,scriptAvailable:!!manifestFor(id)}));}
  function enqueue(game,slot,id,text,{priority=0,force=false,spoken=studio.speech(game,slot,id,text,true)}={}){
