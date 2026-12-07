@@ -527,6 +527,19 @@ body .party-stage .survey-lobby-presenters{min-width:0;flex:0 1 44%;align-conten
 @media(max-width:700px){#lan-dual-pane{inset:0 0 54% 0;border-right:0;border-bottom:1px solid #536080}body[data-lan-dual=yes]{padding-left:0;padding-top:46vh}.browser-lobby-split{grid-template-columns:1fr}.browser-lobby-split .party-stage{min-height:0}.browser-lobby-split .survey-lobby-presenters img{max-height:85px}}
 @media(prefers-reduced-motion:reduce){.party-stage .survey-bokeh{display:none}}
 
+/* Shared TV canvas: one 16:9 design surface, edge-to-edge theme, no page scroll. */
+body[data-pav-tv-canvas=yes]{overflow:hidden}
+body[data-pav-tv-canvas=yes] #main{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;margin:0;padding:0;display:block;overflow:hidden;background:var(--pav-tv-backdrop,#0b1638)}
+body[data-pav-tv-canvas=yes] header,body[data-pav-tv-canvas=yes] #nav{display:none}
+body[data-pav-tv-canvas=yes] #main>.party-stage,body[data-pav-tv-canvas=yes] #main>.show,body[data-pav-tv-canvas=yes] #main>.cos-tv-stage,body[data-pav-tv-canvas=yes] #main>.sheep-live,body[data-pav-tv-canvas=yes] #main>.db-live{
+ position:absolute;top:50%;left:50%;width:1600px!important;max-width:none!important;min-height:900px!important;height:auto;aspect-ratio:auto;box-sizing:border-box;margin:0!important;padding:36px!important;border:0!important;border-radius:0!important;box-shadow:none!important;transform:translate(-50%,-50%) scale(var(--pav-tv-scale,.45))!important;transform-origin:center;overflow:visible;
+}
+body[data-pav-tv-canvas=yes] #main>.party-stage:not(.shared-guide){justify-content:space-between}
+body[data-pav-tv-canvas=yes] #main>.sheep-live{font-size:25px;gap:18px;justify-content:center}
+body[data-pav-tv-canvas=yes] #main>.sheep-live .sheep-person{font-size:24px}
+body[data-pav-tv-canvas=yes] #main>.db-live{font-size:24px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+body[data-pav-tv-canvas=yes] #main>.db-live .db-table{width:1080px;max-width:100%;max-height:none;flex-shrink:0}
+body[data-pav-tv-canvas=yes] #main>.survey-tv-status,body[data-pav-tv-canvas=yes] #main>.cos-tv-status{position:fixed;top:4px;right:4px;z-index:95;max-width:45vw}
 </style><link rel="stylesheet" href="assets/typography.css?v=217"><link rel="stylesheet" href="assets/adventure-guide.css?v=214"><script src="avatars/cosmetics.js?v=215"></script><script src="avatars/blob-renderer.js?v=215"></script><script src="avatars/legacy-bridge.js?v=215"></script><script src="adventure-engine.js?v=215"></script><script src="adventure-guide.js?v=215"></script></head><body><header><div class="brand"><div class="logo">✦</div><div><div class="wordmark">PARK AVE <span>PLAY BOX</span></div><div class="eyebrow">Family games • v0.22.4</div></div></div><span class="status" id="status">● DEMO</span></header><div id="previewbar" class="previewwrap"></div><main id="main"></main><nav class="nav" id="nav"></nav><div id="modal" class="modal" hidden><div class="dialog" id="dialog" role="dialog" aria-modal="true"></div></div><div id="toast" class="toast" role="status" hidden></div><script>
 'use strict';
 const $=id=>document.getElementById(id), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -955,16 +968,22 @@ let answerBoard='<div class="answer-columns"><div class="answer-column">'+q.a.sl
 let scene=g.presentation?.scene,sceneOverlay=scene==='round'||scene==='theme'?'<div class="show-overlay round-splash" role="status"><div class="splash-rays"></div>'+surveyLogo()+'<div class="splash-kicker">'+(scene==='theme'?'THE BIG NIGHT IN':'ROUND '+(g.r+1))+'</div><h1>'+esc(scene==='theme'?'LET THE SHOW BEGIN':roundTitle().toUpperCase())+'</h1><strong>'+(scene==='theme'?'':roundType()==='duel'?'100 BONUS POINTS':'POINTS × '+multiplier())+'</strong>'+(scene==='round'?'<p>'+esc(roundExplanation())+'</p>':'')+'</div>':['prizeAlert','prizeSpin','prizeReveal'].includes(scene)?'<div class="show-overlay prize-splash" role="status"><div class="splash-rays"></div><div class="splash-kicker">MYSTERY PRIZE</div><div class="prize-art">'+(scene==='prizeAlert'?'🎁':scene==='prizeSpin'?prizeReelHTML():g.hiddenPrize.icon)+'</div><h1>'+esc(scene==='prizeReveal'?g.hiddenPrize.name:scene==='prizeSpin'?'WHAT WILL IT BE?':'YOU FOUND A PRIZE!')+'</h1>'+(scene==='prizeReveal'?rarityHTML(g.hiddenPrize)+'<strong>'+cash(g.hiddenPrize.valuePence||0)+'</strong><p>'+esc(who(g.hiddenPrize.claimedBy))+' · added to your collection</p>':'<p>What could it be?</p>')+(g.settings.subtitles!==false?'<p class="splash-caption">'+esc(g.message)+'</p>':'')+'</div>':'';let board='<section class="show stage-show">'+sceneOverlay+(g.crossAt!=null&&Date.now()-g.crossAt<1400?'<div class="big-cross" style="animation-delay:-'+(Date.now()-g.crossAt)+'ms" aria-label="Incorrect answer">✕</div>':'')+'<div class="row showtop"><span class="eyebrow">ROUND '+(g.r+1)+'/'+g.questions.length+' · '+roundTitle()+' · '+(roundType()==='duel'?'100 BONUS POINTS':multiplier()+'× POINTS')+'</span>'+clockHTML()+'</div><div class="board-logo">'+surveyLogo('compact')+'</div>'+(g.prizeVisible&&g.hiddenPrize?.claimedBy!==null&&g.hiddenPrize&&g.hiddenPrize.r===g.r?'<div class="prizebanner">🎁 '+esc(who(g.hiddenPrize.claimedBy))+' wins '+g.hiddenPrize.icon+' '+esc(g.hiddenPrize.name)+' · '+cash(g.hiddenPrize.valuePence||0)+'!</div>':'')+'<div class="stage-layout">'+teamRail(0)+'<div class="stage-center"><div class="phasebanner">'+phaseLabel()+'</div>'+(!g.boardVisible&&!showAll?(g.faceInvited!==false?faceScene():'<div class="face-question">Get ready for the next round…</div>'):'<div class="question">'+esc(q.q)+'</div>'+answerBoard+latestSubmission(g)+'<div class="strikes">'+Array.from({length:3},(_,i)=>'<span style="opacity:'+(i<g.strikes?1:.18)+'">✕</span>').join('')+'</div><div class="row"><span class="small muted">ROUND BANK</span><strong class="big">'+(roundType()==='duel'?(g.roundAwarded?g.awardPoints:100):pot())+'</strong></div>'+publicConference(g))+surveyCaption(g)+'</div>'+teamRail(1)+'</div></section>';
 if(viewMode==='tv')$('main').innerHTML=board;else if(viewMode==='player')$('main').innerHTML=playerPanel(g,q)+(role==='host'?roundHostControls():'');else $('main').innerHTML='<div class="gamegrid splitpreview">'+board+playerPanel(g,q)+'</div>'+roundHostControls()+devPanel(g,q)}
 
-/* A TV fits the full measured canvas in the safe viewport. Refit on phase/size change. */
+/* Fit one design canvas; never let short scenes shrink the outer frame.
+   Tall scenes retain a safety fallback rather than clipping controls or answers. */
+function fitSharedTVStage(stage){
+ const w=window.innerWidth,h=window.innerHeight,sw=1600,sh=Math.max(900,stage.offsetHeight||900,stage.scrollHeight||0);
+ const scale=Math.min(w/sw,h/sh),value=String(scale),rounded=scale.toFixed(3);
+ if(stage.style.getPropertyValue('--pav-tv-scale')!==value)stage.style.setProperty('--pav-tv-scale',value);
+ if(stage.dataset.fitScale!==rounded)stage.dataset.fitScale=rounded;
+ if(stage.dataset.fitHeight!==String(sh))stage.dataset.fitHeight=String(sh);
+ const main=$('main'),theme=typeof getComputedStyle==='function'?getComputedStyle(stage).background:null;
+ if(theme&&main.style.getPropertyValue('--pav-tv-backdrop')!==theme)main.style.setProperty('--pav-tv-backdrop',theme);
+}
 function cardsScreenLayout(){
  if(typeof window==='undefined'||!window.innerWidth||!document.body||!$('main')?.querySelector)return;
  const active=tab==='game'&&game?.gameId==='stupidity'||tab==='lobby'&&catalog[selectedGame]?.[0]==='stupidity';
  const tv=active&&(tab==='game'?viewMode==='tv':lobbyView==='tv'),phone=active&&!tv&&tab==='game'&&viewMode==='player';
  document.body.dataset.cosTv=tv?'yes':'no';document.body.dataset.cosPhone=phone?'yes':'no';
- if(!tv)return;
- const stage=$('main').querySelector(':scope > .cos-tv-stage, :scope > .party-stage.stupidity');if(!stage)return;
- const sw=stage.offsetWidth||1600,sh=Math.max(stage.offsetHeight||900,stage.scrollHeight||0),inset=tab==='lobby'?.98:.94,scale=Math.min(window.innerWidth*inset/sw,window.innerHeight*inset/sh);
- stage.style.setProperty('--cos-tv-scale',String(scale));stage.dataset.fitScale=scale.toFixed(3);stage.dataset.fitHeight=String(sh);
 }
 function surveyScreenLayout(){
  cardsScreenLayout();
@@ -972,18 +991,18 @@ function surveyScreenLayout(){
  const active=tab==='game'&&(!game?.gameId||game.gameId==='fortunes')||tab==='lobby'&&catalog[selectedGame]?.[0]!=='stupidity';
  const tv=active&&(tab==='game'?viewMode==='tv':lobbyView==='tv'),phone=active&&!tv&&tab==='game'&&viewMode==='player';
  document.body.dataset.surveyTv=tv?'yes':'no';document.body.dataset.surveyPhone=phone?'yes':'no';
- if(!tv)return;
- const stage=$('main').querySelector(':scope > .show, :scope > .party-stage');if(!stage)return;
- const w=window.innerWidth,h=window.innerHeight,sw=stage.offsetWidth||1600,sh=Math.max(stage.offsetHeight||900,stage.scrollHeight||0);if(sh>stage.offsetHeight+1)stage.style.minHeight=sh+'px';const inset=tab==='lobby'?.98:.94;const scale=Math.min(w*inset/sw,h*inset/sh);
- stage.style.setProperty('--survey-tv-scale',String(scale));
- stage.dataset.fitScale=scale.toFixed(3);stage.dataset.fitHeight=String(sh);
+ const extra=tab==='game'&&viewMode==='tv'&&document.body.dataset.pavLanTv==='yes'&&['sheep','dicebluff'].includes(game?.gameId);
+ const stage=tv?$('main').querySelector(':scope > .show, :scope > .party-stage'):document.body.dataset.cosTv==='yes'?$('main').querySelector(':scope > .cos-tv-stage, :scope > .party-stage.stupidity'):extra?$('main').querySelector(':scope > .sheep-live, :scope > .db-live'):null;
+ const enabled=stage?'yes':'no';
+ if(document.body.dataset.pavTvCanvas!==enabled)document.body.dataset.pavTvCanvas=enabled;
+ if(stage)fitSharedTVStage(stage);
 }
 function surveyPageTick(){
  if(typeof document.querySelectorAll!=='function')return;
- document.querySelectorAll('.survey-steal-pages').forEach(root=>{const pages=root.querySelectorAll('.survey-steal-page');if(!pages.length)return;const i=Math.floor(Date.now()/4000)%pages.length;pages.forEach((p,j)=>p.hidden=j!==i);let label=root.querySelector('.survey-steal-index');const text='Page '+(i+1)+' / '+pages.length;if(label&&label.textContent!==text)label.textContent=text;});
+ document.querySelectorAll('.survey-steal-pages').forEach(root=>{const pages=root.querySelectorAll('.survey-steal-page');if(!pages.length)return;const i=Math.floor(Date.now()/4000)%pages.length;pages.forEach((p,j)=>{if(p.hidden!==(j!==i))p.hidden=j!==i;});let label=root.querySelector('.survey-steal-index');const text='Page '+(i+1)+' / '+pages.length;if(label&&label.textContent!==text)label.textContent=text;});
 }
 if(typeof MutationObserver!=='undefined'&&typeof window.requestAnimationFrame==='function'){
- const refit=()=>{window.requestAnimationFrame(()=>{surveyPageTick();surveyScreenLayout()})};
+ let fitQueued=false;const refit=()=>{if(fitQueued)return;fitQueued=true;window.requestAnimationFrame(()=>{fitQueued=false;surveyPageTick();surveyScreenLayout()})};
  new MutationObserver(refit).observe($('main'),{childList:true,subtree:true});
  window.addEventListener('resize',refit);window.setInterval(()=>{surveyPageTick();surveyScreenLayout()},1000);refit();
 }
