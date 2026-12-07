@@ -232,14 +232,13 @@ try{
       elseif($group -eq 'games'){$health='#F4C779';$status='Not registered'}
       if($g){
         $v=$g.voice
-        if($c.id -eq 'avalie'){$voice='Not used in gameplay';$voiceColour='#9DAEC9'}
-        elseif(-not $v.scriptAvailable){$voice='No script';$voiceColour='#F4C779'}
+        if(-not $v.scriptAvailable){$voice='No script';$voiceColour='#F4C779'}
         elseif($v.published){$voice="Published ($($v.ready)/$($v.total))";$voiceColour='#81E1B0'}
         elseif(-not $v.assigned){$voice='Choose presenter';$voiceColour='#F4C779'}
         elseif($v.total -gt 0 -and $v.ready -eq $v.total){$voice="Ready to publish ($($v.ready)/$($v.total))";$voiceColour='#F4C779'}
         elseif($v.ready -eq 0){$voice="Not generated (0/$($v.total))";$voiceColour='#F4C779'}
         else{$voice="Generating required: $($v.ready)/$($v.total)";$voiceColour='#F4C779'}
-        if(-not $s -and $c.id -ne 'avalie'){$voiceColour='#9DAEC9';$voice="Last known: $voice"}
+        if(-not $s){$voiceColour='#9DAEC9';$voice="Last known: $voice"}
       }
       $date=if($c.updated){[DateTimeOffset]::Parse($c.updated).ToLocalTime().ToString('dd MMM yyyy')}else{'Unknown'}
       [pscustomobject]@{Name=$c.name;Version=$version;Updated=$date;Status=$status;HealthColour=$health;HealthBrush=(Brush $health);Voice=$voice;VoiceColour=$voiceColour;VoiceBrush=(Brush $voiceColour)}
