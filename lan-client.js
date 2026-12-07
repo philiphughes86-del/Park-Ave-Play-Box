@@ -25,6 +25,7 @@
   const devScreen=new URLSearchParams(location.search).get('devTV')==='1',entry=devScreen?'tv':window.pavEntry||'legacy';const storageKey=devScreen?'pav-lan-dev-tv-session':entry==='tv'?'pav-lan-tv-session':'pav-lan-session';
   let playerProfileKey='';try{playerProfileKey=localStorage.getItem('pav-player-profile-key')||'';}catch{}
   function savePlayerKey(key){playerProfileKey=key||'';try{if(key)localStorage.setItem('pav-player-profile-key',key);else localStorage.removeItem('pav-player-profile-key');}catch{}}
+  let nameDraft=null;
   let phonePage='lobby',gloryFilter='all',glorySort='cash',gloryTab='rankings',newsScope='',newsSignature='',newsIndex=0,newsOrder=[],newsAt=0;
   let token='', state=null, busy=false, offline=false, lastSeen=0, generation=0, reactionTimer=null, clockOffset=0, heardMatch='',heardCue=0, lastMatchId='';
   try{token=sessionStorage.getItem(storageKey)||'';}catch{}
@@ -133,7 +134,7 @@
     document.body.append(layer);setStatus();
   }
   function reset(){
-    phonePage='lobby';setupEditing=false;unmountPhoneSettings();lobbyAudioKey='';cancelLobbyAudio();stopLocalVoice();window.speechSynthesis?.cancel();generation++;token='';stash();state=null;game=null;lastMatchId='';joined=false;offline=false;lobbyEmotes={};lobbyVotes={};guideGame=null;guidePage=0;clearTimeout(reactionTimer);joinDraft={...profile};tab='join';stopMusic();render();setStatus();
+    phonePage='lobby';nameDraft=null;setupEditing=false;unmountPhoneSettings();lobbyAudioKey='';cancelLobbyAudio();stopLocalVoice();window.speechSynthesis?.cancel();generation++;token='';stash();state=null;game=null;lastMatchId='';joined=false;offline=false;lobbyEmotes={};lobbyVotes={};guideGame=null;guidePage=0;clearTimeout(reactionTimer);joinDraft={...profile};tab='join';stopMusic();render();setStatus();
   }
   const lobbyKey=s=>{if(!s)return '';const {revision,serverTime,reactions,match,...rest}=s;return JSON.stringify(rest);};
   function paintLobbyReactions(previous,next,force=false){
@@ -503,14 +504,14 @@
   window.lanConfirmTransfer=id=>{const p=state.roster.find(x=>x.id===id);if(!p)return;modal('<h2>Change host?</h2><p>Pass host controls to '+esc(p.name)+'?</p><div class="actions"><button class="btn" onclick="lanExecuteTransfer(\''+id+'\')">Confirm change host</button><button class="btn secondary" onclick="closeModal()">Cancel</button></div>');};
   window.lanExecuteTransfer=id=>{closeModal();send('transferHost',id);};
   cardsStatsData=()=>({...state?.cardsStats||{played:0,champions:[],players:[],totalCash:0},mode:state?.cardsRecordMode||'test'});
-  window.phoneDestination=id=>{if(role==='tv'||!state||state.match||!['lobby','glory','bloobie','party'].includes(id))return;phonePage=id;renderPartyLobby();window.scrollTo(0,0);};
+  window.phoneDestination=id=>{if(role==='tv'||!state||state.match||!['lobby','glory','bloobie','party'].includes(id))return;if(id!==phonePage)nameDraft=null;phonePage=id;renderPartyLobby();window.scrollTo(0,0);};
   window.lanGlory=()=>phoneDestination('glory');
   window.gloryScope=id=>{gloryFilter=id;renderPartyLobby();};
   window.gloryMetric=id=>{glorySort=id;renderPartyLobby();};
   window.glorySection=id=>{gloryTab=id;renderPartyLobby();};
   window.lanReady=()=>send('ready',!state.ready?.includes(state.self.id));
-  window.editPlayerName=()=>modal('<h2>Change display name</h2><p class="muted">All your Glory records and champion titles stay with your player ID.</p><input id="editPlayerName" class="field" maxlength="24" value="'+esc(state.self.name)+'"><div class="actions"><button class="btn" onclick="savePlayerName()">Save name</button><button class="btn secondary" onclick="closeModal()">Cancel</button></div>');
-  window.savePlayerName=async()=>{const name=$('editPlayerName')?.value.trim();if(name&&await send('renamePlayer',name))closeModal();};
+  window.playerNameDraft=value=>{nameDraft=value;};
+  window.savePlayerName=async()=>{const name=$('editPlayerName')?.value.trim();if(!name)return;const previous=nameDraft;nameDraft=null;if(await send('renamePlayer',name)){notify('Display name saved.');renderPartyLobby();}else{nameDraft=previous;renderPartyLobby();}};
   window.showPlayerRecovery=()=>{if(!state?.self?.profileKey)return;modal('<h2>Your player recovery key</h2><p class="small muted">Keep this private. Use it on another device to recover your player profile. Anyone with this key can use your profile.</p><input class="field" readonly value="'+esc(state.self.profileKey)+'" onclick="this.select()"><button class="btn secondary" onclick="closeModal()">Close</button>');};
   function newsFor(id){return (id==='neutral'?state?.familyGlory?.all:state?.familyGlory?.games?.[id])?.news||['The first family record is waiting to be set.'];}
   function syncNews(){
@@ -580,7 +581,7 @@
       const logo=brand.logo?'<img class="pav-brand-image" src="/Logo/PAPB.png" alt="Park Ave Play Box">':'';
       let content=stage+controls;
       if(phonePage==='glory')content=gloryView(state.familyGlory,gloryFilter,glorySort,gloryTab,own.name,state.self.profileId);
-      if(phonePage==='bloobie')content=bloobieScene(own,new Set(state.roster.filter(p=>p.id!==state.self.id).map(p=>p.avatar))).replace('</section>','<button class="btn secondary" onclick="editPlayerName()">Change display name</button><button class="chip" onclick="showPlayerRecovery()">Player recovery key</button></section>');
+      if(phonePage==='bloobie')content=bloobieScene(own,new Set(state.roster.filter(p=>p.id!==state.self.id).map(p=>p.avatar))).replace('<h2>Choose your colour</h2>',playerNameEditor(nameDraft??own.name)+'<h2>Choose your colour</h2>').replace('</section>','<button class="chip" onclick="showPlayerRecovery()">Player recovery key</button></section>');
       if(phonePage==='party')content='<section class="pav-console-page"><h1>Party management</h1>'+roster+(host?'<button class="btn" onclick="lanTransferHost()">Change host</button><div class="panel partytools"><div class="row"><span>Simulated players</span><div class="actions"><button class="chip" onclick="setBotCount(-1)" '+(bots===0?'disabled':'')+'>−</button><button class="chip" onclick="setBotCount(1)" '+(bots>=7||state.roster.filter(p=>p.contestant).length>=8?'disabled':'')+'>+</button></div></div><label class="label"><input type="checkbox" '+(hostPlays?'checked':'')+' onchange="toggleHostPlays()"> Party host also plays</label></div><button class="chip" onclick="lanDevTV()">Dual View · TV + phone</button>':'')+vibrationButton()+'<button class="btn secondary" onclick="changeDevice()">Leave party</button></section>';
       // Keep the legacy testing disclosure on the host lobby until developer tools are split out.
       lobbyHTML='<div class="pav-phone-shell lobbyfoot">'+phoneConsoleTop(host,logo)+(offline?'<div class="notice">Connection lost. Reconnecting automatically…</div>':'')+content+phoneConsoleNav(phonePage)+'</div>';

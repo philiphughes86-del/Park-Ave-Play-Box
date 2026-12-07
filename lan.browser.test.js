@@ -80,9 +80,10 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   await a.getByText('Most used',{exact:true}).waitFor();
   await a.getByRole('button',{name:'● My Bloobie',exact:true}).click();
   await a.getByText('Choose your colour',{exact:true}).waitFor();
+  assert.equal(await a.locator('#modal').isVisible(),false);assert.equal(await a.locator('#main #editPlayerName').isVisible(),true);
   const stableId=await a.evaluate(async()=>{const token=sessionStorage.getItem('pav-lan-session');return (await (await fetch('/api/state',{headers:{Authorization:'Bearer '+token}})).json()).self.profileId;});
-  await a.getByRole('button',{name:'Change display name',exact:true}).click();await a.locator('#editPlayerName').fill('Alicia');await a.getByRole('button',{name:'Save name',exact:true}).click();await tv.locator('[data-voter]').filter({hasText:'Alicia'}).waitFor();
-  await a.getByRole('button',{name:'Change display name',exact:true}).click();await a.locator('#editPlayerName').fill('Alice');await a.getByRole('button',{name:'Save name',exact:true}).click();await tv.locator('[data-voter]').filter({hasText:'Alice'}).waitFor();
+  await a.locator('#editPlayerName').fill('Alicia');await a.getByRole('button',{name:'Save name',exact:true}).click();await tv.locator('[data-voter]').filter({hasText:'Alicia'}).waitFor();
+  await a.locator('#editPlayerName').fill('Alice');await a.getByRole('button',{name:'Save name',exact:true}).click();await tv.locator('[data-voter]').filter({hasText:'Alice'}).waitFor();
   assert.equal(await a.evaluate(async()=>{const token=sessionStorage.getItem('pav-lan-session');return (await (await fetch('/api/state',{headers:{Authorization:'Bearer '+token}})).json()).self.profileId;}),stableId);
   await a.getByRole('button',{name:'🎮 Lobby',exact:true}).click();
   await tv.locator('.pav-glory-news[data-news-scope="fortunes"]').waitFor();
