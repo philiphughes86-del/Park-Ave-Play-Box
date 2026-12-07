@@ -277,13 +277,24 @@ let lanPresenterName='Avalie';const preparedCommentary=new Map();
 function cue(scene){const choices=dialogue.lines.filter(l=>l.scene===scene);if(!choices.length)return '';const available=choices.filter(l=>l.id!==lastCue[scene]),pool=available.length?available:choices;const line=pool[Math.floor(Math.random()*pool.length)];lastCue[scene]=line.id;const text=line.text.replace(/\{\{voice1\}\}/g,lanFrame?lanPresenterName:'Avalie');preparedCommentary.set(text,line.id);return text}
 function dynamicCue(id,vars){const t=dialogue.templates.find(x=>x.id===id);return t?t.text.replace(/\{(\w+)\}/g,(_,k)=>String(vars[k]??'')):''}
 function clearComment(){commentLine='';if($('avaliePresenter'))$('avaliePresenter').hidden=true;$('tvOverlay')?.querySelector('.overlay-comment')?.remove();commentSerial++;if(commentTimer!==null){clearTimeout(commentTimer);commentTimer=null}const n=$('goldNotice');if(n)n.innerHTML=''}
-function comment(text,ms=2200){if(!text)return;const clipId=preparedCommentary.get(text);if(lanFrame&&lanDisplay&&clipId){window.parent.postMessage({type:'papb-adventure-commentary',match:lanMatch.id,line:clipId},location.origin)}if(!$('commentarySubs').checked)return;clearComment();commentLine=text;const serial=commentSerial;if(mode!=='player'&&$('avaliePresenter')){$('avalieCaption').textContent=text;$('avaliePresenter').hidden=false;commentTimer=setTimeout(()=>{if(serial===commentSerial)clearComment()},reduced?Math.min(ms,300):ms);return;}const rows=[];let line='';for(const word of text.split(/\s+/)){if(line&&(line+' '+word).length>57){rows.push(line);line=word}else line+=(line?' ':'')+word}if(line)rows.push(line);const height=22+rows.length*24;$('goldNotice').innerHTML=r(105,152,876,height,'#21192ee8',{rx:13,stroke:'#c9b4e5','stroke-width':1.2})+rows.map((t,i)=>tx(543,177+i*24,t,20,'#fff8ed',{'text-anchor':'middle','font-weight':700})).join('');commentTimer=setTimeout(()=>{if(serial===commentSerial)clearComment()},reduced?Math.min(ms,300):ms)}
+let adventureVoiceRequest=0;const adventureVoiceWaiters=new Map();
+function awaitAdventureVoice(clipId){if(!lanFrame||!lanDisplay||!lanMatch||!clipId)return Promise.resolve();const request=++adventureVoiceRequest;return new Promise(resolve=>{const finish=()=>{clearTimeout(timer);adventureVoiceWaiters.delete(request);resolve()};const timer=setTimeout(finish,22000);adventureVoiceWaiters.set(request,finish);window.parent.postMessage({type:'papb-adventure-commentary',match:lanMatch.id,line:clipId,request},location.origin)})}
+let commentaryPending=Promise.resolve();
+function comment(text,ms=2200){
+ if(!text)return Promise.resolve();
+ clearComment();commentLine=text;const serial=commentSerial,clipId=preparedCommentary.get(text);
+ if($('commentarySubs').checked&&mode!=='player'&&$('avaliePresenter')){$('avalieCaption').textContent=text;$('avaliePresenter').hidden=false}
+ const minimum=$('commentarySubs').checked?sleep(ms):Promise.resolve();
+ const audio=awaitAdventureVoice(clipId);
+ const pending=Promise.all([minimum,audio]).then(()=>{if(serial===commentSerial)clearComment()});
+ commentaryPending=pending;return pending;
+}
 function overlayComment(){return !$('avaliePresenter')&&commentLine&&$('commentarySubs').checked?'<div class="overlay-comment">'+safe(commentLine)+'</div>':''}
 function commentJump(id,from,to){const up=to>from,scenes={classic:['ladder','snake'],demon:['portal','demonAttack'],capybara:['river','mud'],unicorn:['bridge','storm'],duck:['slide','whirlpool']},scene=scenes[boardKey][up?0:1];comment(dynamicCue(scene+'-destination',{player:player(id).name,space:to}),3000)}
 const awardScenes={'Treasure Hunter':'treasure','Shortcut Superstar':'shortcut','Disaster Magnet':'disaster','Rainbow Collector':'collector','Globetrotter':'globe','Sweet Tooth':'choc','Speed Runner':'speed'};
 const loadingMessages=['Polishing the stepping stones…','Untangling the rainbows…','Preparing the treats…','Waking the sleepy capybaras…','Checking the water slides…','Shining the Golden Tile…','Dusting the crystals…','Testing the spinner…','Chasing away the storm clouds…','Gathering our adventurers…','Checking the portals…','Getting the adventure ready…'];
 async function adventureIntro(e){const o=$('tvOverlay');o.hidden=false;o.innerHTML='<div class="event"><h2>Avalie’s Adventure</h2><p>'+safe(loadingMessages[Math.floor(Math.random()*loadingMessages.length)])+'</p></div>';await sleep(850);if(e!==epoch)return;o.hidden=true;
- if(!$('commentarySubs').checked)return;for(const line of [cue('welcome'),cue(boardKey),cue('players')]){comment(line,3000);await sleep(3000);if(e!==epoch)return}for(const p of view.players){comment(dynamicCue('player-intro',{player:p.name}),1150);await sleep(1150);if(e!==epoch)return}clearComment()}
+ if(!$('commentarySubs').checked)return;for(const line of [cue('welcome'),cue(boardKey),cue('players')]){await comment(line,3000);if(e!==epoch)return}for(const p of view.players){await comment(dynamicCue('player-intro',{player:p.name}),1150);if(e!==epoch)return}clearComment()}
 
 
 const CROWN_KEY='papb-avalie-preview-champion-v1',DEMO_CROWN_KEY='papb-avalie-bot-champion-v1',STANDALONE_CROWN_KEY='papb-avalie-standalone-champion-v1',LOBBY_ROSTER_KEY='papb-avalie-lobby-roster-v1';
@@ -704,7 +715,7 @@ async function act(action,value,remoteActor=null,fromBot=false){
  let next=game.view();await animateAdventure(next,action,who,e);
 }
 async function animateAdventure(next,action,who,e){view=next;let firstMove=true;
- for(const ev of next.events){if(e!==epoch)return;
+ for(const ev of next.events){if(e!==epoch)return;await commentaryPending;if(e!==epoch)return;
  if(ev.type==='roll'){lastRoll=ev.dice.map(n=>face[n-1]).join(' ')+'  '+ev.total;notice=player(ev.id).name+' is spinning…';spinnerDisplay(ev.dice,ev.total,true);hudState();await sleep(SPINNER_MS);if(e!==epoch)return;spinnerDisplay(ev.dice,ev.total,false);notice=player(ev.id).name+' spun '+ev.total;hudState();if((ev.total===1||ev.total===6)&&next.revision-rollReactionAt>=4&&Math.random()<.7){rollReactionAt=next.revision;comment(cue(ev.total===1?'one':'six'),1350)}await sleep(TIMING.roll)}
  else if(ev.type==='move'){
   let from=positions[ev.id]??ev.from,to=ev.to,changed=activeId!==ev.id;
@@ -730,7 +741,7 @@ async function animateAdventure(next,action,who,e){view=next;let firstMove=true;
  else if(ev.type==='skip'){notice=player(ev.id).name+' misses this turn';hudState();comment(cue('skip'),1800);await sleep(950)}
  else if(ev.type==='finish'){notice=player(ev.id).name+' finished '+['1st','2nd','3rd'][ev.rank-1]+'!';hudState();comment(cue('finish'+ev.rank),1700);await overlay('★','Finish!',notice,TIMING.finish)}
  }
- if(e!==epoch)return;
+ await commentaryPending;if(e!==epoch)return;
  positions=Object.fromEntries(next.players.map(p=>[p.id,p.pos]));
  if(next.phase==='done'){notice='Congratulations!';hudState();await showPodium(e);return}
  let changed=activeId!==next.actor;activeId=next.actor;setCamera(player(activeId).pos);
@@ -836,7 +847,7 @@ async function lanApply(msg){
  }catch(err){console.error('Adventure presentation failed',err);if(e===epoch)lanBoard(m.adventure,true)}
  finally{if(e===epoch){lanAnimating=false;busy=true;controls();lanSend({type:'adventureAck',seq:gate.seq});lanReactState(msg.reactions)}}
 }
-if(lanFrame)window.addEventListener('message',ev=>{if(ev.origin!==location.origin||ev.source!==window.parent||ev.data?.type!=='papb-adventure-state')return;lanApply(ev.data).catch(console.error)});
+if(lanFrame)window.addEventListener('message',ev=>{if(ev.origin!==location.origin||ev.source!==window.parent)return;const msg=ev.data;if(msg?.type==='papb-adventure-commentary-finished'&&msg.match===lanMatch?.id){adventureVoiceWaiters.get(msg.request)?.();return}if(msg?.type==='papb-adventure-state')lanApply(msg).catch(console.error)});
 
 $('restart').onclick=start;$('identity').onchange=()=>{selected=$('identity').value;controls()};$('followTurn').onclick=()=>{if(view){selected=view.actor;$('identity').value=selected;controls()}};
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));$('fs').onclick=()=>{setMode('tv');if(document.fullscreenElement)document.exitFullscreen?.();else $('stage').requestFullscreen?.().catch(()=>{})};

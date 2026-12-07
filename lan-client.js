@@ -222,7 +222,7 @@
   function drawAdventure(m){
     document.body.dataset.game='yes';document.body.dataset.screen='game';document.body.dataset.view=m.mainScreen?'tv':'player';delete document.body.dataset.surveyTeam;document.body.dataset.surveyTv='no';document.body.dataset.surveyPhone='no';document.body.dataset.cosTv='no';
     $('nav').innerHTML='';$('previewbar').innerHTML='';
-    let frame=$('adventureFrame');if(!frame||frame.dataset.match!==m.id){$('main').innerHTML='<iframe id="adventureFrame" title="Avalie’s Adventure" data-match="'+esc(m.id)+'" src="/adventure-preview.html?lanFrame=1&v=218" style="display:block;border:0;width:100%;height:75dvh;min-height:360px;border-radius:12px;background:#100c24"></iframe><div id="adventureHostTools"></div>';frame=$('adventureFrame');frame.addEventListener('load',postAdventure)}
+    let frame=$('adventureFrame');if(!frame||frame.dataset.match!==m.id){$('main').innerHTML='<iframe id="adventureFrame" title="Avalie’s Adventure" data-match="'+esc(m.id)+'" src="/adventure-preview.html?lanFrame=1&v=219" style="display:block;border:0;width:100%;height:75dvh;min-height:360px;border-radius:12px;background:#100c24"></iframe><div id="adventureHostTools"></div>';frame=$('adventureFrame');frame.addEventListener('load',postAdventure)}
     const fullTV=role==='tv'&&m.mainScreen;
     frame.style.position=fullTV?'fixed':'';
     frame.style.inset=fullTV?'0':'';
@@ -237,7 +237,9 @@
   }
   window.addEventListener('message',ev=>{const frame=$('adventureFrame'),m=state?.match;if(ev.origin!==location.origin||!frame||ev.source!==frame.contentWindow||m?.gameId!=='avalie')return;const data=ev.data;if(data?.type==='papb-adventure-ready'){postAdventure();return}if(data?.type==='papb-adventure-commentary'&&data.match===m.id&&m.mainScreen&&(role==='tv'||role==='host'&&state.screenCount===0)&&typeof data.line==='string'){
       stopLocalVoice();const epoch=voiceEpoch;const abort=new AbortController();voiceRequest=abort;
-      fetch('/api/adventure-voice?match='+encodeURIComponent(m.id)+'&line='+encodeURIComponent(data.line),{headers:{Authorization:'Bearer '+token},signal:abort.signal,cache:'no-store'}).then(r=>{if(!r.ok)throw Error('No prepared clip');return r.blob()}).then(blob=>{if(epoch!==voiceEpoch||state?.match?.id!==m.id)return;voiceUrl=URL.createObjectURL(blob);voiceAudio=new Audio(voiceUrl);voiceAudio.onended=()=>{if(epoch===voiceEpoch)stopLocalVoice()};return voiceAudio.play()}).catch(()=>{if(epoch===voiceEpoch)stopLocalVoice()});return;
+      let finished=false;const finish=()=>{if(finished)return;finished=true;clearTimeout(watchdog);if(epoch===voiceEpoch)stopLocalVoice();frame.contentWindow?.postMessage({type:'papb-adventure-commentary-finished',match:m.id,request:data.request},location.origin)};
+      const watchdog=setTimeout(finish,20000);
+      fetch('/api/adventure-voice?match='+encodeURIComponent(m.id)+'&line='+encodeURIComponent(data.line),{headers:{Authorization:'Bearer '+token},signal:abort.signal,cache:'no-store'}).then(r=>{if(!r.ok)throw Error('No prepared clip');return r.blob()}).then(blob=>{if(epoch!==voiceEpoch||state?.match?.id!==m.id){finish();return}voiceUrl=URL.createObjectURL(blob);voiceAudio=new Audio(voiceUrl);voiceAudio.onended=finish;voiceAudio.onerror=finish;return voiceAudio.play()}).catch(finish);return;
     }if(data?.type!=='papb-adventure-command'||data.command?.match!==m.id)return;send('matchCommand',data.command)});
 
   let guessPending=false;
