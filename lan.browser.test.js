@@ -38,12 +38,14 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   const qr=tv.locator('.lan-join-card img');if(await qr.count()){await qr.evaluate(img=>img.decode());assert.ok(await qr.evaluate(img=>img.complete&&img.naturalWidth>0));assert.match(await tv.locator('.lan-join-card small').textContent(),/^http:\/\/\d+\.\d+\.\d+\.\d+:\d+$/);}
   async function fitTV(){for(const [width,height] of [[1280,650],[1280,720],[1920,1080],[2560,1440],[3840,2160]]){await tv.setViewportSize({width,height});await tv.waitForTimeout(250);const dims=await tv.evaluate(()=>{let stage=document.querySelector('#main>.show,#main>.party-stage'),r=stage.getBoundingClientRect();return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,left:r.left,right:r.right,top:r.top,bottom:r.bottom,scale:stage.dataset.fitScale}});assert.ok(dims.scale&&dims.scrollWidth<=width+1&&dims.scrollHeight<=height+1&&dims.left>=-1&&dims.top>=-1&&dims.right<=width+1&&dims.bottom<=height+1,JSON.stringify(dims));}await tv.setViewportSize({width:2560,height:1440});}
   await fitTV();
+  await tv.evaluate(()=>{window.__lobbyArtwork=document.querySelector('#main .stage-art');window.__lobbyTitle=document.querySelector('#main .stage-title');window.__lobbyRoot=document.querySelector('#main .party-stage');});
   const a=await connect('Player','Alice',true);
   const b=await connect('Player','Bob',true);
   const playerBrand=a.locator('#main .pav-phone-brand img');await playerBrand.waitFor();await playerBrand.evaluate(img=>img.decode());assert.ok(await playerBrand.evaluate(img=>img.naturalWidth>0));
   await tv.locator('[data-voter]').filter({hasText:'Bob'}).waitFor();
   await a.getByRole('button',{name:'React 👏',exact:true}).click();
   await tv.locator('[data-voter]').filter({hasText:'Alice'}).waitFor();
+  assert.ok(await tv.evaluate(()=>window.__lobbyArtwork===document.querySelector('#main .stage-art')&&window.__lobbyTitle===document.querySelector('#main .stage-title')&&window.__lobbyRoot===document.querySelector('#main .party-stage')),'TV lobby artwork, title and root must remain mounted across joins and reactions');
   await host.getByRole('button',{name:'Game settings',exact:true}).click();
   await host.locator('#lanLength').selectOption('quick');
   await host.locator('#lan-pacing').uncheck();

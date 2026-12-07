@@ -559,13 +559,13 @@ try{
     if($script:updateTestClicks -ne 1){throw 'Updates button click did not reach update handler'}
     Set-UpdateIndicator ('a'*40);if($script:ui.UpdateButton.Content -ne 'Update ready' -or $script:ui.UpdateButton.Background.Color.ToString() -ne '#FF21764D'){throw 'Update ready indicator failed'}
     Set-UpdateIndicator '';if($script:ui.UpdateButton.Content -ne 'Updates'){throw 'Update indicator did not clear'}
-    Refresh-Inventory -Force;if($script:ui.InventoryList.Items.Count -ne 4 -or $script:ui.InventoryList.Columns[4].Visibility -ne 'Visible'){throw 'Game inventory missing rows'}
+    Refresh-Inventory -Force;if($script:ui.InventoryList.Items.Count -ne 5 -or $script:ui.InventoryList.Columns[4].Visibility -ne 'Visible'){throw 'Game inventory missing rows'}
     $script:ui.SystemsTab.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
     if($script:ui.InventoryList.Items.Count -ne 4 -or $script:ui.InventoryList.Columns[4].Visibility -ne 'Collapsed'){throw 'Systems inventory filter failed'}
     $script:ui.ServerTab.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
     if($script:ui.InventoryList.Items.Count -ne 2 -or @($script:ui.InventoryList.ItemsSource|Where-Object {$_.Status -eq 'Running'}).Count -ne 2){throw 'Server inventory health failed'}
     $script:ui.GamesTab.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
-    if($script:ui.InventoryList.Items.Count -ne 4){throw 'Game inventory filter failed'}
+    if($script:ui.InventoryList.Items.Count -ne 5){throw 'Game inventory filter failed'}
     $script:lastProbe=[DateTime]::MinValue;$script:nextProbe=[DateTime]::MinValue
     Render-UpdateCheck
     if($script:ui.UpdateNext.Text -ne 'Automatic checks off'){throw 'Initial countdown sentinel failed'}
