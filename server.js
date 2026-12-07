@@ -138,7 +138,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
       if(m.role!=='host')fail('Only the party host can start.',403);
       if(!['fortunes','stupidity','avalie','sheep'].includes(selectedGame))fail('Choose a playable game first.');
       if(engine.active())fail('A match is already running.',409);
-      if(selectedGame==='sheep'){sheep.start(roster(),value&&typeof value==='object'?value:{});}else if(selectedGame==='avalie'){const champion=results.findLast(r=>r.gameId==='avalie')?.winningPlayers?.[0]||null;adventure.start(roster(),value&&typeof value==='object'?value:{},champion);}else if(selectedGame==='fortunes'){const config=value&&typeof value==='object'?value:{},count=(config.length==='quick'?3:config.length==='extended'?7:5)+(config.duel===true?1:0);const draw=surveyDeck.prepare(config.pack||'demo',count,config.finale!==false);survey.start(roster(),config,draw);surveyMode=draw?'full':'demo';if(draw)try{draw.commit()}catch(e){console.error('Private content usage save failed',e.message);}}else {const config=value&&typeof value==='object'?value:{},mode=bots===0&&config.recordMode==='family'?'family':'test';engine.start(roster(),{...config,recordMode:mode});cardsMode=mode;}guidePage=null;touch();return snapshot(m);
+      if(selectedGame==='sheep'){sheep.start(roster(),value&&typeof value==='object'?value:{});}else if(selectedGame==='avalie'){const champion=results.findLast(r=>r.gameId==='avalie')?.winningPlayers?.[0]||null;adventure.start(roster(),value&&typeof value==='object'?value:{},champion);if(studio.published('avalie')){const players=roster().filter(p=>p.contestant&&p.online);voiceBank?.prepareMatch('avalie',[...players.map(p=>p.name+' just spun a six!'),...players.map(p=>p.name+' just spun a one!')]);}}else if(selectedGame==='fortunes'){const config=value&&typeof value==='object'?value:{},count=(config.length==='quick'?3:config.length==='extended'?7:5)+(config.duel===true?1:0);const draw=surveyDeck.prepare(config.pack||'demo',count,config.finale!==false);survey.start(roster(),config,draw);surveyMode=draw?'full':'demo';if(draw)try{draw.commit()}catch(e){console.error('Private content usage save failed',e.message);}}else {const config=value&&typeof value==='object'?value:{},mode=bots===0&&config.recordMode==='family'?'family':'test';engine.start(roster(),{...config,recordMode:mode});cardsMode=mode;}guidePage=null;touch();return snapshot(m);
     }
     if(type==='matchCommand'){if(['lock','retract'].includes(value?.type)&&value.revision!==revision)fail('The suggestion list changed. Please choose again.',409);engine.command(m,value||{});if(adventure.active()&&value?.type==='adventureReact'){const old=reactions[m.id];if(!old||now()-old.at>=800)reactions[m.id]={kind:value.kind,at:now()};}touch();return snapshot(m);}
     if(type==='leave'&&m.role==='tv'){members.delete(token);touch();return {left:true};}
@@ -263,14 +263,28 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
           if(!m||m.gameId!=='avalie'||url.searchParams.get('match')!==m.id||!(state.self.role==='tv'||state.self.role==='host'&&state.screenCount===0))fail('Adventure commentary unavailable.',403);
           const assignment=room.studio.assignment('avalie');
           if(!assignment.explicit||!room.studio.published('avalie'))fail('Publish the adventure presenter first.',404);
-          const manifest=require('./dialogue/avalie');
-          const line=manifest.lines.find(l=>l.id===url.searchParams.get('line')&&l.slot===1);
-          if(!line)fail('Unknown adventure commentary.',404);
+          const manifest=require('./dialogue/avalie'),lineId=url.searchParams.get('line')||'';
           const name=room.studio.catalog().find(p=>p.id===assignment.primary)?.name||'Presenter';
-          const text=line.text.replace(/\{\{voice1\}\}/g,name);
-          const wave=bank.read('avalie',1,assignment.primary,text);
+          let text,wave;
+          if(lineId.startsWith('roll-result|')){
+            const [,id,totalString]=lineId.split('|'),total=Number(totalString);
+            const player=m.adventure.players.find(p=>p.id===id);
+            if(!player||![1,6].includes(total)||m.gate?.kind!=='action'||!m.adventure.events.some(e=>e.type==='roll'&&e.id===id&&e.total===total))fail('Unknown spinner result.',404);
+            text=player.name+' just spun a '+(total===6?'six':'one')+'!';
+            wave=bank.read('avalie',1,assignment.primary,text);
+            if(!wave){
+              const fallback=manifest.lines.filter(l=>l.scene===(total===6?'six':'one')).map(l=>l.id);
+              const chosen=bank.choose('avalie',text,{fallback});
+              if(chosen?.bank){text=chosen.text;wave=bank.read('avalie',1,assignment.primary,text);}
+            }
+          }else{
+            const line=manifest.lines.find(l=>l.id===lineId&&l.slot===1);
+            if(!line)fail('Unknown adventure commentary.',404);
+            text=line.text.replace(/\{\{voice1\}\}/g,name);
+            wave=bank.read('avalie',1,assignment.primary,text);
+          }
           if(!wave)fail('Prepared adventure audio unavailable.',404);
-          res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':wave.length,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(wave);
+          res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':wave.length,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Adventure-Text':encodeURIComponent(text)});return res.end(wave);
         }
         if(req.method==='GET'&&route==='/api/voice'){
           const state=room.state(token),m=state.match;
