@@ -2,14 +2,15 @@
 (() => {
   'use strict';
   const originalJoin = renderJoin;
-  if(!catalog.some(g=>g[0]==='avalie'))catalog.splice(2,0,['avalie',"Avalie's Adventure",'🌈','Board & Strategy','2–8','#7855b0']);
+  if(!catalog.some(g=>g[0]==='avalie'))catalog.splice(1,0,['avalie',"Avalie's Adventure",'🌈','Board & Strategy','2–8','#7855b0']);
   gameTaglines.avalie='Five worlds. One magical adventure.';
-  if(!catalog.some(g=>g[0]==='stupidity'))catalog.splice(1,0,['stupidity','Cards of Stupidity','🃏','Cards','3–8','#794494']);
+  if(!catalog.some(g=>g[0]==='stupidity'))catalog.push(['stupidity','Cards of Stupidity','🃏','Cards','3–8','#794494']);
   const obsolete=catalog.findIndex(g=>g[0]==='wrong');if(obsolete>=0)catalog.splice(obsolete,1);
   gameTaglines.stupidity='Adults only · The crudest answer wins.';
+  window.sheepLobbyStatsHTML=()=>{const s=state?.sheepStats||{};return '<div class="cos-lobby-stats"><div class="cos-stat-summary"><div><small>TEST GAMES</small><b>'+(s.played||0)+'</b></div><div><small>TOP CASH</small><b>'+esc(s.top||'—')+'</b></div><div><small>PREVIOUS SHEEP</small><b>'+esc(s.sheep?.name||'—')+'</b></div></div></div>';};
   surveyLobbyData=()=>state?.surveyStats||{played:0,players:[],correct:0,cash:0,mode:'demo'};
   const originalStage=partyStage;partyStage=()=>originalStage().replace(['stupidity','avalie','sheep'].includes(catalog[selectedGame][0])?'COMING SOON':'__never__','READY TO PLAY');
-  const originalPicker=gamePicker;gamePicker=()=>{originalPicker();if($('dialog'))for(const row of $('dialog').querySelectorAll('.directoryrow'))if(row.textContent.includes('Cards of Stupidity')||row.textContent.includes("Avalie's Adventure"))row.lastElementChild.textContent='Playable';};
+  const originalPicker=gamePicker;gamePicker=()=>{originalPicker();if($('dialog'))for(const row of $('dialog').querySelectorAll('.directoryrow'))if(row.textContent.includes('Cards of Stupidity'))row.lastElementChild.textContent='Playable · 18+';else if(row.textContent.includes("Avalie's Adventure"))row.lastElementChild.textContent='Playable';};
   let cosSelected=[],cosKey='',cosStarCard=null,joinAddressIndex=0,availableTaken=[];
   const joinAddresses=Array.isArray(window.lanJoinOptions)?window.lanJoinOptions:[];
   const brand=window.pavBrand||{};
@@ -30,10 +31,12 @@
     if(!preview&&(!game?.settings.voice||game.settings.host==='human'))return;
     stopLocalVoice();window.speechSynthesis?.cancel();
     const epoch=voiceEpoch;
+    const sheepDone=()=>{if(m?.gameId==='sheep'&&state?.match?.id===m.id&&state.match.serial===m.serial&&!state.match.paused)cmd('sheepAck');};
+    const sheepFallback=()=>{if(m?.gameId!=='sheep'||cue.voice||cue.preparedOnly)return false;try{const u=new SpeechSynthesisUtterance(cue.text);u.lang='en-GB';u.rate=.94;u.onend=()=>{if(epoch===voiceEpoch)sheepDone();};window.speechSynthesis.speak(u);return true;}catch{return false;}};
     const fallback=()=>{
       if(epoch!==voiceEpoch)return;
       if(preview){try{const u=new SpeechSynthesisUtterance('Welcome to Park Avenue Play Box! Players, get ready. Let the games begin!');u.lang='en-GB';window.speechSynthesis.speak(u);}catch{}}
-      else if(!cue.voice&&!cue.preparedOnly&&state?.match?.id===m.id&&!state.match.paused)present(cue.text,null);else if(!preview)console.warn('Prepared presenter clip unavailable; retaining captions.',cue.id);
+      else if(!cue.voice&&!cue.preparedOnly&&state?.match?.id===m.id&&!state.match.paused){if(!sheepFallback())present(cue.text,null);}else if(!preview)console.warn('Prepared presenter clip unavailable; retaining captions.',cue.id);
     };
     if((preview&&!window.lanVoiceAvailable)||(!preview&&(cue.voice||cue.preparedOnly)&&!cue.bank)){fallback();return;}
     try{
@@ -44,9 +47,9 @@
       }finally{clearTimeout(timer);if(voiceRequest===abort)voiceRequest=null;}
       if(epoch!==voiceEpoch||(!preview&&(state?.match?.id!==m.id||state.match.paused)))return;
       voiceUrl=URL.createObjectURL(blob);voiceAudio=new Audio(voiceUrl);voiceAudio.preload='auto';
-      voiceAudio.onended=()=>{if(epoch===voiceEpoch){if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=null;voiceAudio=null;}};
+      voiceAudio.onended=()=>{if(epoch===voiceEpoch){if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=null;voiceAudio=null;sheepDone();}};
       await voiceAudio.play();
-    }catch{if(epoch===voiceEpoch){stopLocalVoice();if(preview)notify('Local voice unavailable; check the voice installation.');else if(!cue.voice&&!cue.preparedOnly&&state?.match?.id===m.id&&!state.match.paused)present(cue.text,null);else if(!preview)console.warn('Prepared presenter clip unavailable; retaining captions.',cue.id);}}
+    }catch{if(epoch===voiceEpoch){stopLocalVoice();if(preview)notify('Local voice unavailable; check the voice installation.');else if(!cue.voice&&!cue.preparedOnly&&state?.match?.id===m.id&&!state.match.paused){if(!sheepFallback())present(cue.text,null);}else if(!preview)console.warn('Prepared presenter clip unavailable; retaining captions.',cue.id);}}
   }
   function alertTurn(m){
     if(role==='tv'||offline||!m.actionWindow||document.visibilityState==='hidden'||m.paused||lastAlert===m.actionWindow)return;
@@ -118,7 +121,7 @@
       // Only the main TV speaks when it is present; otherwise the host device does.
       const audible=role==='tv'||(role==='host'&&next.screenCount===0);
       if(!audible){game.settings.sound=false;game.settings.voice=false;game.settings.music=false;}if(m.paused&&!priorMatch?.paused){stopLocalVoice();window.speechSynthesis?.cancel();}
-      if(heardMatch!==m.id){heardMatch=m.id;heardCue=m.phase==='intro'?m.cueSeq:Math.max(0,m.cueSeq-1);}
+      if(heardMatch!==m.id){heardMatch=m.id;heardCue=m.phase==='intro'&&m.gameId!=='sheep'?m.cueSeq:Math.max(0,m.cueSeq-1);}
       if(audible){const fresh=m.cues.filter(c=>c.id>heardCue),lastSpeech=fresh.filter(c=>c.speak&&c.text).at(-1);const stop=fresh.filter(x=>x.kind==='stopSpeech').at(-1);if(stop){stopLocalVoice();window.speechSynthesis?.cancel();}for(const cue of fresh)if(cue.kind&&cue.kind!=='stopSpeech'&&(!stop||cue.id>stop.id))tone(cue.kind);if(lastSpeech&&(!stop||lastSpeech.id>stop.id))speakLocal(lastSpeech,m);heardCue=Math.max(heardCue,m.cueSeq||0);}
       else heardCue=m.cueSeq||heardCue;
       const keepHolding=priorRole===role&&!wasOffline&&['stupidity','fortunes'].includes(m.gameId)&&m.phase==='loading'&&priorMatch?.id===m.id&&priorMatch.phase==='loading'&&priorMatch.mainScreen===m.mainScreen&&$('main').querySelector(m.gameId==='stupidity'?'[data-cos-holding-message]':'[data-survey-holding-message]');
@@ -219,6 +222,7 @@
   window.addEventListener('message',ev=>{const frame=$('adventureFrame'),m=state?.match;if(ev.origin!==location.origin||!frame||ev.source!==frame.contentWindow||m?.gameId!=='avalie')return;const data=ev.data;if(data?.type==='papb-adventure-ready'){postAdventure();return}if(data?.type!=='papb-adventure-command'||data.command?.match!==m.id)return;send('matchCommand',data.command)});
 
   function drawMatch(m,previous){
+    const reviewDraft=m.gameId==='sheep'&&previous?.id===m.id&&previous?.serial===m.serial?{open:$('main').querySelector('.sheep-live details')?.open,owner:$('lanSheepOwner')?.value,rows:[...$('main').querySelectorAll('[data-sheep-review-mode],[data-sheep-review-answer]')].map(e=>({mode:e.dataset.sheepReviewMode,id:e.dataset.sheepReviewAnswer,value:e.value}))}:null;
     const previousTeams=$('main').querySelector('.survey-team-reveal.revealed'),previousCaption=$('main').querySelector('.survey-presenter'),active=document.activeElement, draftIds=['guess','suggestion','finaleInput','lanSheepAnswer'];
     const same=previous?.id===m.id&&previous.serial===m.serial&&previous.phase===m.phase&&previous.finaleIndex===m.finaleIndex;
     const drafts=same?draftIds.map(id=>({id,value:$(id)?.value,focused:active?.id===id,start:$(id)?.selectionStart,end:$(id)?.selectionEnd})).filter(d=>d.value!==undefined):[];
@@ -234,6 +238,7 @@
     if(m.gameId==='stupidity'){const key=m.id+':'+m.serial;if(key!==cosKey){cosKey=key;cosSelected=[];cosStarCard=null;}cosPaint();}
     if(offline)$('main').querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
     for(const d of drafts){const el=$(d.id);if(el){el.value=d.value;if(d.focused){el.focus({preventScroll:true});try{el.setSelectionRange(d.start,d.end);}catch{}}}}
+    if(reviewDraft){const d=$('main').querySelector('.sheep-live details');if(d)d.open=!!reviewDraft.open;if($('lanSheepOwner')&&reviewDraft.owner)$('lanSheepOwner').value=reviewDraft.owner;for(const row of reviewDraft.rows){const el=[...$('main').querySelectorAll('[data-sheep-review-mode],[data-sheep-review-answer]')].find(e=>row.mode?e.dataset.sheepReviewMode===row.mode:e.dataset.sheepReviewAnswer===row.id);if(el)el.value=row.value;}}
     refreshClock();
   }
   const holdingMessages=['Shuffling the deck…','Turning off filters…','Lowering the tone…','Removing basic decency…','Preparing terrible choices…','Warming up the host…','Ignoring better judgement…','Loading utter bollocks…','Hiding the evidence…','Pretending this is respectable…','Adding unnecessary filth…','Finalising tonight’s nonsense…'];

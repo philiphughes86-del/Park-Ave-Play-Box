@@ -11,6 +11,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node --check sheep-engine.js && node --check sheep-lan.js && node --check sheep-browser.js && node --check sheep-shared.js
+      - run: node dev-tools/sheep-test.cjs && node tests/sheep-audit.cjs && node --test sheep-lan.test.js
       - run: node --check server.js
       - run: node --check lan-client.js
       - run: node --check voice-engine.js
