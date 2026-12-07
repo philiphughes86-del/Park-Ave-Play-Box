@@ -535,7 +535,10 @@ body[data-pav-tv-canvas=yes] header,body[data-pav-tv-canvas=yes] #nav{display:no
 body[data-pav-tv-canvas=yes] #main>.party-stage,body[data-pav-tv-canvas=yes] #main>.show,body[data-pav-tv-canvas=yes] #main>.cos-tv-stage,body[data-pav-tv-canvas=yes] #main>.sheep-live,body[data-pav-tv-canvas=yes] #main>.db-live{
  position:absolute;top:50%;left:50%;width:1600px!important;max-width:none!important;min-height:900px!important;height:auto;aspect-ratio:auto;box-sizing:border-box;margin:0!important;padding:36px!important;border:0!important;border-radius:0!important;box-shadow:none!important;transform:translate(-50%,-50%) scale(var(--pav-tv-scale,.45))!important;transform-origin:center;overflow:visible;
 }
-body[data-pav-tv-canvas=yes] #main>.party-stage:not(.shared-guide){justify-content:space-between}
+body[data-pav-tv-canvas=yes] #main>.party-stage:not(.shared-guide){justify-content:space-between;overflow:hidden}
+body[data-pav-tv-canvas=yes] #main>.party-stage:not(.shared-guide)>.stage-art{overflow:hidden;contain:paint}
+body[data-pav-tv-canvas=yes] #main>.party-stage:not(.shared-guide) .stage-title>.surveylogo{max-height:300px;object-fit:contain}
+body[data-pav-tv-canvas=yes] #main>.party-stage:not(.shared-guide) .pav-lobby-brand .pav-brand-image{height:80px;width:117px;object-fit:contain}
 body[data-pav-tv-canvas=yes] #main>.sheep-live{font-size:25px;gap:18px;justify-content:center}
 body[data-pav-tv-canvas=yes] #main>.sheep-live .sheep-person{font-size:24px}
 body[data-pav-tv-canvas=yes] #main>.db-live{font-size:24px;display:flex;flex-direction:column;justify-content:center;gap:10px}
@@ -961,7 +964,11 @@ if(viewMode==='tv')$('main').innerHTML=board;else if(viewMode==='player')$('main
 /* Fit one design canvas; never let short scenes shrink the outer frame.
    Tall scenes retain a safety fallback rather than clipping controls or answers. */
 function fitSharedTVStage(stage){
- const w=window.innerWidth,h=window.innerHeight,sw=1600,sh=Math.max(900,stage.offsetHeight||900,stage.scrollHeight||0);
+ const w=window.innerWidth,h=window.innerHeight,sw=1600;
+ // A lobby's absolutely positioned art must not determine layout size. Its
+ // in-flow content naturally expands the auto-height stage if it needs room.
+ const lobby=stage.matches('.party-stage:not(.shared-guide)');
+ const sh=Math.max(900,stage.offsetHeight||900,lobby?0:stage.scrollHeight||0);
  const scale=Math.min(w/sw,h/sh),value=String(scale),rounded=scale.toFixed(3);
  if(stage.style.getPropertyValue('--pav-tv-scale')!==value)stage.style.setProperty('--pav-tv-scale',value);
  if(stage.dataset.fitScale!==rounded)stage.dataset.fitScale=rounded;

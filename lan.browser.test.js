@@ -39,9 +39,16 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   async function fitTV(){for(const [width,height] of [[1280,650],[1280,720],[1920,1080],[2560,1440],[3840,2160]]){await tv.setViewportSize({width,height});await tv.waitForTimeout(250);const dims=await tv.evaluate(()=>{let stage=document.querySelector('#main>.show,#main>.party-stage'),r=stage.getBoundingClientRect();return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,left:r.left,right:r.right,top:r.top,bottom:r.bottom,scale:stage.dataset.fitScale}});assert.ok(dims.scale&&dims.scrollWidth<=width+1&&dims.scrollHeight<=height+1&&dims.left>=-1&&dims.top>=-1&&dims.right<=width+1&&dims.bottom<=height+1,JSON.stringify(dims));}await tv.setViewportSize({width:2560,height:1440});}
   await fitTV();
   await tv.setViewportSize({width:1920,height:1080});
-  await tv.waitForFunction(()=>document.querySelector('#main>.party-stage')?.dataset.fitScale==='1.200');
-  const canvas=await tv.locator('#main>.party-stage').evaluate(el=>({w:el.offsetWidth,h:el.offsetHeight,border:getComputedStyle(el).borderTopWidth,radius:getComputedStyle(el).borderRadius,shared:document.body.dataset.pavTvCanvas}));
-  assert.deepEqual(canvas,{w:1600,h:900,border:'0px',radius:'0px',shared:'yes'},'TV lobby should use the full shared 16:9 design canvas');
+  await tv.waitForFunction(()=>{const el=document.querySelector('#main>.party-stage');return el?.dataset.fitScale===Math.min(innerWidth/1600,innerHeight/Math.max(900,el.offsetHeight)).toFixed(3);});
+  const canvas=await tv.locator('#main>.party-stage').evaluate(el=>{const r=el.getBoundingClientRect(),main=document.querySelector('#main').getBoundingClientRect();return {w:el.offsetWidth,h:el.offsetHeight,fitHeight:Number(el.dataset.fitHeight),scale:Number(el.dataset.fitScale),border:getComputedStyle(el).borderTopWidth,radius:getComputedStyle(el).borderRadius,shared:document.body.dataset.pavTvCanvas,mainW:main.width,mainH:main.height,contentFits:[...el.children].filter(x=>!x.matches('.stage-art')).every(x=>{const b=x.getBoundingClientRect();return b.top>=r.top-1&&b.bottom<=r.bottom+1&&b.left>=r.left-1&&b.right<=r.right+1;})};});
+  assert.equal(canvas.w,1600,JSON.stringify(canvas));
+  assert.ok(canvas.h>=900&&canvas.fitHeight===canvas.h&&Math.abs(canvas.scale-Math.min(1.2,1080/canvas.h))<.001,JSON.stringify(canvas));
+  assert.deepEqual({border:canvas.border,radius:canvas.radius,shared:canvas.shared,mainW:canvas.mainW,mainH:canvas.mainH,contentFits:canvas.contentFits},{border:'0px',radius:'0px',shared:'yes',mainW:1920,mainH:1080,contentFits:true},JSON.stringify(canvas));
+  // Force a taller in-flow section: the backdrop stays full-screen while
+  // the content canvas must safely scale instead of hiding the bottom.
+  await tv.locator('#main>.party-stage').evaluate(el=>{const x=document.createElement('div');x.id='testTallLobby';x.style.cssText='height:480px;flex:none';el.append(x);});
+  await tv.waitForFunction(()=>{const el=document.querySelector('#main>.party-stage');return el.offsetHeight>900&&Number(el.dataset.fitHeight)===el.offsetHeight&&Number(el.dataset.fitScale)<1.2;});
+  await tv.locator('#testTallLobby').evaluate(el=>el.remove());
   await tv.setViewportSize({width:2560,height:1440});
   await tv.evaluate(()=>{window.__lobbyArtwork=document.querySelector('#main .stage-art');window.__lobbyTitle=document.querySelector('#main .stage-title');window.__lobbyRoot=document.querySelector('#main .party-stage');});
   const a=await connect('Player','Alice',true);
