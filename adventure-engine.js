@@ -7,6 +7,7 @@
  unicorn:{name:"Unicorn Kingdom",size:91,shape:"cloud",rainbows:[5,12,17,23,29,35,41,47,53,59,65,71,77,83,87],jumps:{10:20,21:14,25:35,40:30,44:54,58:49,62:73,75:64,79:87,89:80}},
  duck:{name:"Duck Splash!",size:25,shape:"triangle",rainbows:[5,9,13,17,22],jumps:{4:11,12:6,15:21,23:16}}
  };
+ const boardTreats={"classic":{"label":"Chocolate","emoji":"🍫"},"capybara":{"label":"Watermelon","emoji":"🍉"},"demon":{"label":"Popcorn","emoji":"🍿"},"duck":{"label":"Gummy bears","emoji":"🍬"},"unicorn":{"label":"Chocolate drops","emoji":"🍬"}};
  const cards=[
  ["forward3","Lucky Three","Move forward 3 spaces",7],["forward5","High Five","Move forward 5 spaces",5],["forward7","Lucky Seven","Move forward 7 spaces",3],["back3","Wrong Way","Move back 3 spaces",6],["back5","Bad Luck","Move back 5 spaces",4],["back10","Disaster","Move back 10 spaces",2],["express","Rainbow Express","Move to the next rainbow space",3],["previous","Take Me Back","Return to your previous position",3],["catchup","Catch Up","Move to the player immediately ahead",3],["follow","Follow the Leader","Move up to five spaces behind the leader",2],
  ["again","Encore","Roll again immediately",5],["doubleDice","Double Dice","Roll two dice next turn",5],["tripleDice","Triple Dice","Roll three dice next turn",1],["double","Double Trouble","Double your next roll",3],["half","Half Measures","Halve your next roll",4],["six","Guaranteed Six","Your next roll is a six",3],["one","Unlucky One","Your next roll is a one",4],["boost","Lucky Boost","Add three to your next roll",4],["deduct","Dice Thief","Roll a dice and deduct it from the next player's next roll",3],["copy","Copycat","Choose a player to copy their next roll",3],["opposite","Opposites","Your next die becomes seven minus its value",3],["reroll","Second Chance","Reroll your next low die once",3],
@@ -63,10 +64,10 @@ function results(v){if(v.phase!=='done')return [];return v.players.map(p=>{const
 function awards(v){
  const result=[],ps=v.players;
  const best=(title,field,unit)=>{const high=Math.max(...ps.map(p=>p.stats[field]||0));if(high>0)result.push({title,ids:ps.filter(p=>p.stats[field]===high).map(p=>p.id),value:high,unit})};
- best("Shortcut Superstar","ladders","advances");best("Disaster Magnet","snakeSpaces","spaces lost");best("Rainbow Collector","rainbows","cards");best("Globetrotter","distance","spaces travelled");best("Chocoholic","chocolates","treat tiles");
+ best("Shortcut Superstar","ladders","advances");best("Disaster Magnet","snakeSpaces","spaces lost");best("Rainbow Collector","rainbows","cards");best("Globetrotter","distance","spaces travelled");best("Sweet Tooth","chocolates","treat tiles");
  if(v.golden.claimedBy!==null)result.unshift({title:"Treasure Hunter",ids:[v.golden.claimedBy],value:v.golden.space,unit:"golden tile"});
  const finishers=ps.filter(p=>v.podium.includes(p.id));if(finishers.length){const min=Math.min(...finishers.map(p=>p.rolls));result.push({title:"Speed Runner",ids:finishers.filter(p=>p.rolls===min).map(p=>p.id),value:min,unit:"spins to finish"})}
  return result;
 }
- return {boards,cards,create,awards,results,prizes:PRIZES.slice()};
+ return {boards,boardTreats,cards,create,awards,results,prizes:PRIZES.slice()};
 })();if(typeof module==='object'&&module.exports)module.exports=api;else root.PAPBAdventure=api;})(typeof globalThis!=='undefined'?globalThis:this);

@@ -1,8 +1,8 @@
-/* Original family-friendly commentary. Shared between Voice Studio and the browser preview. */
+/* Original family-friendly commentary. */
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "1.0",
+  "version": "1.1",
   "lines": [
     {
       "id": "welcome-1",
@@ -546,7 +546,7 @@
     {
       "id": "choc-1",
       "slot": 1,
-      "text": "Our Chocoholic found the most chocolate spaces.",
+      "text": "Our Sweet Tooth found the most treat spaces.",
       "scene": "choc",
       "kind": "fixed"
     },
@@ -569,6 +569,76 @@
       "slot": 1,
       "text": "What an adventure! Until next time.",
       "scene": "farewell",
+      "kind": "fixed"
+    },
+    {
+      "id": "treat-classic-1",
+      "slot": 1,
+      "text": "Chocolate time!",
+      "scene": "treat-classic",
+      "kind": "fixed"
+    },
+    {
+      "id": "treat-classic-2",
+      "slot": 1,
+      "text": "Enjoy your chocolate!",
+      "scene": "treat-classic",
+      "kind": "fixed"
+    },
+    {
+      "id": "treat-capybara-1",
+      "slot": 1,
+      "text": "Watermelon time!",
+      "scene": "treat-capybara",
+      "kind": "fixed"
+    },
+    {
+      "id": "treat-capybara-2",
+      "slot": 1,
+      "text": "Enjoy your watermelon!",
+      "scene": "treat-capybara",
+      "kind": "fixed"
+    },
+    {
+      "id": "treat-demon-1",
+      "slot": 1,
+      "text": "Popcorn time!",
+      "scene": "treat-demon",
+      "kind": "fixed"
+    },
+    {
+      "id": "treat-demon-2",
+      "slot": 1,
+      "text": "Enjoy your popcorn!",
+      "scene": "treat-demon",
+      "kind": "fixed"
+    },
+    {
+      "id": "treat-duck-1",
+      "slot": 1,
+      "text": "Gummy bears time!",
+      "scene": "treat-duck",
+      "kind": "fixed"
+    },
+    {
+      "id": "treat-duck-2",
+      "slot": 1,
+      "text": "Enjoy your gummy bears!",
+      "scene": "treat-duck",
+      "kind": "fixed"
+    },
+    {
+      "id": "treat-unicorn-1",
+      "slot": 1,
+      "text": "Chocolate drops time!",
+      "scene": "treat-unicorn",
+      "kind": "fixed"
+    },
+    {
+      "id": "treat-unicorn-2",
+      "slot": 1,
+      "text": "Enjoy your chocolate drops!",
+      "scene": "treat-unicorn",
       "kind": "fixed"
     }
   ],
