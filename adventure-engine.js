@@ -59,7 +59,7 @@
    return {kind:'number',raw,value:n,weight:(equal?100:100-p)*(n===6&&e.sixWeight?1.3:1)};
   });
   if(equal&&!locked)wedges.push({kind:'rainbow',value:0,weight:100});else if(p)wedges.push({kind:'rainbow',value:0,weight:wedges.reduce((sum,w)=>sum+w.weight,0)*p/(100-p)});
-  if(pranks&&!locked)wedges.push({kind:'prank',value:0,weight:equal?100:wedges.filter(w=>w.kind==='number').reduce((n,w)=>n+w.weight,0)/6});
+  if(pranks&&!locked){const afterThree=wedges.findIndex(w=>w.kind==='number'&&w.raw===4);wedges.splice(afterThree<0?3:afterThree,0,{kind:'prank',value:0,weight:equal?100:wedges.filter(w=>w.kind==='number').reduce((n,w)=>n+w.weight,0)/6});}
   return wedges;
  }
  function wheelAngle(wheel,index){const sum=wheel.reduce((n,w)=>n+w.weight,0);return ((-(wheel.slice(0,index).reduce((n,w)=>n+w.weight,0)+wheel[index].weight/2-wheel[0].weight/2)*360/sum)%360+360)%360}
