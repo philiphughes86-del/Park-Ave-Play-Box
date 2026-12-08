@@ -70,6 +70,10 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   const b=await connect('Player','Bob',true);
   assert.equal(await a.locator('header').isVisible(),false);
   assert.equal(await a.locator('#main .pav-phone-brand').count(),0);
+  assert.ok(await a.locator('.personal-lobby .pav-game-logo').isVisible());
+  assert.ok(await host.locator('.pav-remote-current .pav-game-logo').isVisible());
+  assert.equal(await tv.getByRole('button',{name:'Leave TV',exact:true}).count(),0);
+  assert.equal(await tv.locator('.party-stage .stage-top .lobby-pill:visible').count(),0);
   assert.ok(await a.getByRole('button',{name:'Toggle full screen',exact:true}).isVisible());
   for(const page of [a,host]){for(const [width,height] of [[360,640],[390,844],[375,560]]){await page.setViewportSize({width,height});const dims=await page.evaluate(()=>{const s=document.querySelector('.pav-phone-shell'),c=s.querySelector('.pav-phone-content'),n=s.querySelector('.pav-phone-nav');return {h:innerHeight,doc:document.documentElement.scrollHeight,box:s.getBoundingClientRect().height,content:c.clientHeight,scroll:c.scrollHeight,nav:n.getBoundingClientRect().bottom};});assert.ok(dims.doc<=height+1&&dims.box<=height+1&&dims.scroll<=dims.content+2&&dims.nav<=height+1,JSON.stringify(dims));}await page.setViewportSize({width:390,height:844});}
   await a.getByRole('button',{name:'Jump',exact:true}).click();
