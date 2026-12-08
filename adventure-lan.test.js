@@ -39,3 +39,37 @@ test('Adventure records opt-in excludes bots and default launch skips guide',()=
  test('Random adventure layouts protect every special tile and survive saves',()=>{const A=require('./adventure-engine'),players=[{id:'a',name:'A'},{id:'b',name:'B'}];for(const [board,sizes] of Object.entries(A.worldSizes))for(const size of Object.keys(sizes))for(let run=0;run<20;run++){const game=A.create({board,size,players,procedural:true,treats:run%2===0});const v=game.view(),b=v.b,j=Object.entries(b.jumps),all=[...j.flatMap(([x,y])=>[+x,y]),b.goldSpace,...(b.treatSpace?[b.treatSpace]:[]),...b.rainbows];assert.equal(b.size,sizes[size]);assert.equal(j.filter(([x,y])=>+x<y).length,2);assert.equal(j.filter(([x,y])=>+x>y).length,2);assert.equal(new Set(all).size,all.length);assert.ok(all.every(n=>n>=3&&n<=b.size-2));assert.equal(b.treatSpace!==null,run%2===0);assert.equal(v.golden.bonus,100);assert.deepEqual(A.create({board,players,saved:game.checkpoint()}).view().b,b)}});
 
  test('A missed human turn advances automatically without a spin or action window',()=>{let now=0;const a=createAdventureLan({now:()=>now}),tv={id:'tv',role:'tv'},roster=[{id:'a',name:'A',contestant:true,online:true},{id:'b',name:'B',contestant:true,online:true}];a.start(roster,{board:'capybara'});let m=a.view(tv,true);a.command(tv,{match:m.id,type:'adventureAck',seq:m.gate.seq},true);const saved=a.checkpoint(),actor=a.view(tv,true).adventure.actor;saved.game.players.find(p=>p.id===actor).effects.skip=true;a.restore(saved);assert.equal(a.view({id:actor,role:'player'},true).actionWindow,null);now+=1000;a.tick();m=a.view(tv,true);assert.equal(m.gate.kind,'action');assert.ok(m.adventure.events.some(e=>e.type==='skip'&&e.id===actor));assert.ok(!m.adventure.events.some(e=>e.type==='roll'));assert.notEqual(m.adventure.actor,actor);assert.equal(m.adventure.players.find(p=>p.id===actor).rolls,0);});
+
+test('Magic wheel probabilities, duplicate sixes, actual displayed modifiers and no Rainbow tiles',()=>{
+ const A=require('./adventure-engine');
+ const w=A.wheelFor({boost:2},20),numbers=w.filter(x=>x.kind==='number');
+ assert.deepEqual(numbers.map(x=>x.value),[3,4,5,6,7,8]);
+ assert.equal(w.at(-1).weight/w.reduce((n,x)=>n+x.weight,0),.2);
+ const more=A.wheelFor({extraSixes:3},0);assert.equal(more.length,9);assert.equal(more.filter(x=>x.raw===6).length,4);
+ assert.deepEqual(A.wheelFor({highWheel:1},30).map(x=>x.value),[4,5,6]);
+ assert.equal(A.pickWedge(w,()=>0).value,3);assert.equal(A.pickWedge(w,()=>.999).kind,'rainbow');
+ for(const key of Object.keys(A.boards))assert.deepEqual(A.generateBoard(key).rainbows,[]);
+});
+test('Sequential extra spins retain their state, move only after final spin, and strength never changes outcome',()=>{
+ const A=require('./adventure-engine'),players=[{id:'a',name:'A'},{id:'b',name:'B'}];
+ const initial=A.create({board:'capybara',players,procedural:true,rainbowPercent:0}),saved=initial.checkpoint(),id=initial.view().actor;
+ const p=saved.players.find(x=>x.id===id);p.effects={dice:2,boost:2,extraSixes:3};
+ saved.boardLayout.jumps={};saved.boardLayout.goldSpace=34;saved.golden.space=34;
+ let a=A.create({board:'capybara',players,saved,rng:()=>0});
+ assert.ok(a.command(id,'roll',{strength:0},a.view().revision));let v=a.view();
+ assert.equal(v.actor,id);assert.equal(v.players.find(p=>p.id===id).pos,0);assert.equal(v.spinSequence.total,3);assert.equal(v.events[0].complete,false);
+ assert.equal(v.events[0].wedge.value,3);assert.equal(v.wheel[0].value,1);
+ const partial=a.checkpoint();
+ a=A.create({board:'capybara',players,saved:partial,rng:()=>.999});
+ const b=A.create({board:'capybara',players,saved:partial,rng:()=>.999});
+ assert.ok(a.command(id,'roll',{strength:1},a.view().revision));
+ assert.ok(b.command(id,'roll',{strength:0},b.view().revision));
+ v=a.view();assert.equal(v.events[0].wedge.value,6);assert.equal(v.events[0].wedge.index,b.view().events[0].wedge.index);
+ assert.equal(v.players.find(p=>p.id===id).pos,9);assert.equal(v.players.find(p=>p.id===id).effects.extraSixes,undefined);assert.equal(v.spinSequence,null);
+});
+test('A Rainbow wedge draws a card instead of landing on a Rainbow tile',()=>{
+ const A=require('./adventure-engine'),players=[{id:'a',name:'A'},{id:'b',name:'B'}],game=A.create({board:'capybara',players,procedural:true,rainbowPercent:20}),save=game.checkpoint();
+ const x=A.create({board:'capybara',players,saved:save,rng:()=>.999});const v=x.view();
+ assert.ok(x.command(v.actor,'roll',{strength:.5},v.revision));
+ const result=x.view();assert.equal(result.events[0].wedge.kind,'rainbow');assert.ok(result.events.some(e=>e.type==='card'));assert.deepEqual(result.b.rainbows,[]);
+});

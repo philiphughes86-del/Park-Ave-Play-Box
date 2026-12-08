@@ -406,7 +406,7 @@ test('Adventure phone keeps logo, spinner and action inside small viewports',asy
   assert.ok(inner.top>=0&&inner.bottom<=inner.height+1&&inner.wheelWidth>20&&inner.wheelTop>=0&&inner.wheelBottom<=inner.height+1&&inner.scroll<=inner.height+2,JSON.stringify(inner));
  }
  // A physical swipe on the visible wheel submits one authorised spin.
- const wheel=frame.locator('#phoneSpinnerWheels .spin-wheel').first();
+ const wheel=frame.locator('#phoneSpinnerWheels .spin-unit.arc').first();
  await wheel.waitFor({state:'visible'});const wb=await wheel.boundingBox();assert.ok(wb&&wb.width>20,JSON.stringify(wb));
  await page.mouse.move(wb.x+wb.width*.2,wb.y+wb.height*.5);await page.mouse.down();await page.mouse.move(wb.x+wb.width*.8,wb.y+wb.height*.5,{steps:5});await page.mouse.up();
  await page.waitForFunction(()=>document.querySelector('#adventureFrame')?.contentDocument?.querySelector('#phoneSpinnerLabel')?.textContent.includes('Spinning'));
