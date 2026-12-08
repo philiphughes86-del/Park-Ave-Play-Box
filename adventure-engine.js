@@ -76,7 +76,7 @@
    while(bonusRolls.length){const p=bonusRolls.shift();if(podium.includes(p.id))continue;cardActor=p;phase="roll";emit("turn",{id:p.id,bonus:true});return}
    advance();
   }
-  function land(p,changed){if(phase==="done")return;if(!podium.includes(p.id)&&changed){if(b.jumps[p.pos]!=null){let options=jumpOptions(b,p.pos),dest=options[rand(options.length)];if(dest>=p.pos||!block(p,"escape")){let from=p.pos;move(p,dest);if(p.pos===dest)emit("jump",{id:p.id,from,to:dest,direction:dest>from?"up":"down"})}}else queueRainbow(p,p.pos,false)}drainRainbow()}
+  function land(p,changed){if(phase==="done")return;if(!podium.includes(p.id)&&changed){if(b.jumps[p.pos]!=null){let options=jumpOptions(b,p.pos),dest=options.length===1?options[0]:options[rand(options.length)];if(dest>=p.pos||!block(p,"escape")){let from=p.pos;move(p,dest);if(p.pos===dest)emit("jump",{id:p.id,from,to:dest,direction:dest>from?"up":"down"})}}else queueRainbow(p,p.pos,false)}drainRainbow()}
   function resolve(k,t){const p=actor(),o=others(),eventStart=events.length;let m=(n)=>move(p,p.pos+n);switch(k){
    case "forward2":m(2);break;case "forward3":m(3);break;case "forward5":m(5);break;case "forward7":m(7);break;case "back2":m(-2);break;case "back3":m(-3);break;case "back5":m(-5);break;case "back10":m(-10);break;
    case "express":move(p,b.rainbows.find(x=>x>p.pos)??p.pos);break;case "previous":move(p,previous);break;case "catchup":move(p,Math.min(...o.filter(x=>x.pos>p.pos).map(x=>x.pos),p.pos+b.size)===p.pos+b.size?p.pos:Math.min(...o.filter(x=>x.pos>p.pos).map(x=>x.pos)));break;case "follow":move(p,Math.max(p.pos,Math.max(...active().map(x=>x.pos))-5));break;

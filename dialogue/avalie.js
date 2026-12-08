@@ -82,14 +82,14 @@
     {
       "id": "classic-1",
       "slot": 1,
-      "text": "Welcome to the original rainbow adventure. Forty-eight tiles stand between you and the finish.",
+      "text": "Welcome to the original rainbow adventure. Let's see where the path takes us!",
       "scene": "classic",
       "kind": "fixed"
     },
     {
       "id": "demon-1",
       "slot": 1,
-      "text": "Welcome to Demon Hunter Adventure. Sixty-one neon platforms, mysterious portals and a few demons along the way.",
+      "text": "Welcome to Demon Hunter Adventure. Neon platforms, mysterious portals and a few demons along the way.",
       "scene": "demon",
       "kind": "fixed"
     },
@@ -103,14 +103,14 @@
     {
       "id": "unicorn-1",
       "slot": 1,
-      "text": "Welcome to Unicorn Kingdom. Ninety-one magical tiles. This is our longest adventure!",
+      "text": "Welcome to Unicorn Kingdom. A magical adventure awaits!",
       "scene": "unicorn",
       "kind": "fixed"
     },
     {
       "id": "duck-1",
       "slot": 1,
-      "text": "Welcome to Duck Splash. Twenty-five bubbly tiles. Let's make a splash!",
+      "text": "Welcome to Duck Splash. Let's make a splash!",
       "scene": "duck",
       "kind": "fixed"
     },
