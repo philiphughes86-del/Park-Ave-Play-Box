@@ -2093,4 +2093,4 @@ lines.push(
  {id:'finale-effort',slot:1,scene:'finale',text:'Great effort from our finalists!'},
  {id:'finale-jackpot-points',slot:2,scene:'finale',text:'And you have reached the five hundred pound bonus too! The full fifteen hundred pounds is yours!'}
 );
-lines.push({id:'reveal-missed-intro',slot:2,scene:'round',text:"Let's reveal those answers!"},{id:'face-winner-purple',slot:1,scene:'round',text:'Team Purple wins the face-off!'},{id:'face-winner-yellow',slot:1,scene:'round',text:'Team Yellow wins the face-off!'});module.exports={id:'fortunes',title:'Survey Says!',version:'2.6',lines,exchanges,templates};
+lines.push({id:'reveal-missed-intro',slot:2,scene:'round',text:"Let's reveal those answers!"},{id:'face-winner-purple',slot:1,scene:'round',text:'Team Purple wins the face-off!'},{id:'face-winner-yellow',slot:1,scene:'round',text:'Team Yellow wins the face-off!'});lines.push({id:'award-fallback',slot:2,scene:'awards',text:'And here is our next star of the night!'},{id:'award-fallback-single',slot:1,scene:'awards',text:'And here is our next star of the night!'});module.exports={id:'fortunes',title:'Survey Says!',version:'2.7',lines,exchanges,templates};

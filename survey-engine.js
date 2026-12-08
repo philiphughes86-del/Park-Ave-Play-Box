@@ -11,16 +11,20 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
   const elements=new Map(), noop=()=>{};
   const node=()=>({innerHTML:'',textContent:'',value:'',hidden:false,dataset:{},classList:{toggle:noop,remove:noop,add:noop},addEventListener:noop,querySelectorAll:()=>[]});
   const document={getElementById:id=>{if(!elements.has(id))elements.set(id,node());return elements.get(id);},querySelectorAll:()=>[],addEventListener:noop,body:node(),visibilityState:'visible'};
-  const timers=new Set();
-  function later(fn,ms){let id=setTimeout(()=>{timers.delete(id);fn();},fast?Math.min(ms,10):ms);timers.add(id);id.unref?.();return id;}
-  function cancel(id){clearTimeout(id);timers.delete(id);}
+  const timers=new Map();let sequence=0,suspended=false;
+  function arm(id,t){t.due=Date.now()+t.remaining;t.handle=setTimeout(()=>{timers.delete(id);t.fn();},t.remaining);t.handle.unref?.();}
+  function later(fn,ms){const id=++sequence,t={fn,remaining:Math.max(0,fast?Math.min(ms,10):ms),handle:null};timers.set(id,t);if(!suspended)arm(id,t);return id;}
+  function cancel(id){const t=timers.get(id);if(t)clearTimeout(t.handle);timers.delete(id);}
+  function suspendTimers(){if(suspended)return;suspended=true;for(const t of timers.values()){clearTimeout(t.handle);t.remaining=Math.max(0,t.due-Date.now());t.handle=null;}}
+  function resumeTimers(){if(!suspended)return;suspended=false;for(const [id,t] of timers)arm(id,t);}
+  function resetTimers(){for(const id of timers.keys())cancel(id);suspended=false;}
   const context=vm.createContext({document,window:{scrollTo:noop},localStorage:{getItem:()=>null,setItem:noop},setTimeout:later,clearTimeout:cancel,console,PAPBAvatar:require('./avatars/legacy-bridge')});
   // Load the shared guide dependencies before the inline hub code, as the browser does.
   context.PAPBAdventure=require('./adventure-engine');
   vm.runInContext(fs.readFileSync(path.join(__dirname,'adventure-guide.js'),'utf8'),context,{filename:'adventure-guide.js'});
   vm.runInContext(source,context,{filename:'survey-original.js'});
   context.surveyScript=dialogue;context.prepareNames=prepareNames;context.nameProgress=nameProgress;context.cancelNames=cancelNames;context.fastPreparation=fast;context.autoStartSurvey=autoStart;
-  context.changed=onChange;context.result=onResult;context.prepareVoice=prepareVoice;context.prepareMatchVoice=prepareMatchVoice;context.chooseVoice=chooseVoice;context.voiceAssignment=voiceAssignment;context.newId=()=>randomBytes(12).toString('hex');
+  context.suspendTimers=suspendTimers;context.resumeTimers=resumeTimers;context.resetTimers=resetTimers;context.changed=onChange;context.result=onResult;context.prepareVoice=prepareVoice;context.prepareMatchVoice=prepareMatchVoice;context.chooseVoice=chooseVoice;context.voiceAssignment=voiceAssignment;context.newId=()=>randomBytes(12).toString('hex');
   const engine=vm.runInContext(`
     (() => {
       const draw=renderGame;
@@ -79,7 +83,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
       newRound=()=>{originalNewRound();if(ssEnabled()){for(const a of current().a){const text=a[0]+'!';if(!chooseVoice(text,{slot:1,fallback:[]})?.bank)prepareVoice(text,1,45);} }};
       const originalBeginShow=beginShow;
       beginShow=()=>{if(game?.phase==='intro'&&ssEnabled()&&paced()){game.opening=true;if(game.settings.sound&&game.settings.music!==false)say('Survey Says!','intro',{label:'WELCOME TO SURVEY SAYS!',scene:'theme',silent:true,duration:1800});ssLine('intro-jerry');if(ssDual()){ssLine('intro-janine');ssBanter('opening');}ssLine(ssDual()?'intro-teams-janine':'intro-teams',null,{revealTeams:true});for(const t of [0,1])say(teamIntro(t),null,{slot:ssDual()?2:1,noFallback:true});let lines=game.lines;game.lines=[];runPresentation(lines,null,()=>{game.opening=false;newRound()});return;}originalBeginShow();};
-      const originalFinish=finishMatch;
+      const originalFinish=finishMatch;const originalAwards=playAwards;playAwards=winner=>{if(ssEnabled()){const g=game;for(const a of g.awards){const text=(a.teams?a.teams.map(t=>'Team '+teamName(t)).join(' and '):a.players.map(i=>who(i)).join(' and '))+', '+a.title.toLowerCase()+' tonight, with '+a.value+' '+a.unit+'.';prepareVoice(text,ssDual()?2:1,100);}prepareVoice('Team Purple, you scored '+g.scores[0]+' points. Team Yellow, you scored '+g.scores[1]+' points.',ssDual()?2:1,100);}originalAwards(winner);};
       finishMatch=()=>{
         if(!game||game.done)return;
         originalFinish();
@@ -146,7 +150,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
             }
           }
           if(i>=0)html='<div class="notice">'+esc(g.roster[i].name)+(g.teamsRevealed?' · TEAM '+teamName(g.roster[i].team).toUpperCase():'')+'</div>'+html;if(admin&&g.phase==='presentation'&&g.skipPresentation)html+=control(g.opening?'⏩ Skip to face-off':g.roundAwarded&&!g.finale?'⏩ Skip to next round / results':'⏩ Skip commentary','lanSkipSurveyScene()');if(admin&&g.phase==='finaleReveal'&&g.skipFinaleNarration)html+=control('⏩ Next reveal','lanSkipSurveyScene()');
-          if(admin)html+='<details class="panel"><summary>Party host controls</summary>'+control('End match / return to lobby','lanReturn()')+'</details>';
+          if(admin&&g.phase!=='loading'&&!(g.done&&g.awardsComplete))html+=control(g.paused?'▶ Resume game':'Ⅱ Pause game','lanPauseSurvey()');if(admin)html+='<details class="panel"><summary>Party host controls</summary>'+control('End match / return to lobby','lanReturn()')+'</details>';
           const phase=g.phase,f=g.finale;
           let action=null;
           if(!g.done){
@@ -162,7 +166,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
           }
           const actionWindow=action?matchId+':'+g.serial+':'+g.r+':'+phase+':'+(f?.index??-1)+':'+action:null;
           const waitingForHost=(!g.settings.autoAdvance&&(['intro','roundEnd','finaleResult'].includes(phase)||(phase==='finaleSetup'&&f?.selectionLocked)))||(phase==='finish'&&g.awardsComplete);
-          return {action,actionWindow,waitingForHost,id:matchId,gameId:'fortunes',phase:g.phase,loadingStarted:g.phase==='loading'?g.loadingStarted:undefined,serial:g.serial,round:g.r,finaleIndex:g.finale?.index??-1,deadline:g.deadline,html:stripPreview(html),playerIndex:i,team:i>=0&&g.teamsRevealed?g.roster[i].team:null,teamsRevealed:!!g.teamsRevealed,mainScreen:main,cueSeq,presentationScene:g.presentation?.scene||null,settings:{sound:g.settings.sound,music:g.settings.music,voice:g.settings.voice,host:g.settings.host,backgroundMusic:g.settings.backgroundMusic,keepAwake:g.settings.keepAwake,animations:g.settings.animations},message:g.message,cues:audible?cues.slice():[],done:g.done,ceremonyReady:g.done&&!!g.awardsComplete,ceremonyResult:g.done&&g.awardsComplete?{winner:g.scores[0]===g.scores[1]?-1:g.scores[0]>g.scores[1]?0:1,scores:g.scores.slice(),players:g.roster.map((p,i)=>({id:p.id,name:p.name,avatar:p.avatar,bot:!!p.bot,team:p.team,stats:{winningsPence:g.stats[i]?.winningsPence||0}}))}:null};
+          return {action:g.paused?null:action,actionWindow:g.paused?null:actionWindow,waitingForHost:!g.paused&&waitingForHost,paused:!!g.paused,id:matchId,gameId:'fortunes',phase:g.phase,loadingStarted:g.phase==='loading'?g.loadingStarted:undefined,serial:g.serial,round:g.r,finaleIndex:g.finale?.index??-1,deadline:g.deadline,html:stripPreview(html),playerIndex:i,team:i>=0&&g.teamsRevealed?g.roster[i].team:null,teamsRevealed:!!g.teamsRevealed,mainScreen:main,cueSeq,presentationScene:g.presentation?.scene||null,settings:{sound:g.settings.sound,music:g.settings.music,voice:g.settings.voice,host:g.settings.host,backgroundMusic:g.settings.backgroundMusic,keepAwake:g.settings.keepAwake,animations:g.settings.animations},message:g.message,cues:audible?cues.slice():[],done:g.done,ceremonyReady:g.done&&!!g.awardsComplete,ceremonyResult:g.done&&g.awardsComplete?{winner:g.scores[0]===g.scores[1]?-1:g.scores[0]>g.scores[1]?0:1,scores:g.scores.slice(),players:g.roster.map((p,i)=>({id:p.id,name:p.name,avatar:p.avatar,bot:!!p.bot,team:p.team,stats:{winningsPence:g.stats[i]?.winningsPence||0}}))}:null};
         }finally{role=previous.role;playerIndex=previous.playerIndex;viewMode=previous.viewMode;}
       }
       function start(roster,config={},privateQuestions=null){
@@ -195,7 +199,9 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
         const g=game,i=index(m),admin=m.role==='host',type=data.type,v=data.value;
         check(m.role!=='tv','The TV is display only.',403);
         check(type==='return'||(data.serial===g.serial&&data.phase===g.phase&&data.round===g.r&&data.finaleIndex===(g.finale?.index??-1)),'The game has moved on.');
-        if(type==='return'){check(admin,'Only the party host can end the match.',403);cancelNames();stopClocks();game=null;changed();return;}
+        if(type==='return'){check(admin,'Only the party host can end the match.',403);cancelNames();stopClocks();resetTimers();game=null;changed();return;}
+        if(type==='pause'){check(admin,'Only the party host can pause.',403);check(g.phase!=='loading'&&!(g.done&&g.awardsComplete),'Cannot pause now.');if(g.paused){const elapsed=Date.now()-g.pausedAt;for(const key of ['deadline','buzzReadyAt','crossAt','prizeFlashAt'])if(g[key])g[key]+=elapsed;if(g.finale?.starAt)g.finale.starAt+=elapsed;g.paused=false;g.pausedAt=0;resumeTimers();}else{g.paused=true;g.pausedAt=Date.now();suspendTimers();}changed();return;}
+        check(!g.paused,'Game paused.');
         if(type==='gameReact'){check(i>=0&&g.phase!=='intro','Only contestants can react.',403);check(Object.hasOwn(avatarActions,v)||reactions.includes(v),'Unknown reaction.');g.emotes[i]={kind:v,at:Date.now()};changed();return;}
         if(type==='skipScene'){check(admin,'Only the party host can do that.',403);check((g.phase==='presentation'&&g.skipPresentation)||(g.done&&g.skipAwards)||(g.phase==='finaleReveal'&&g.skipFinaleNarration),'No presentation to skip.');emit('', 'stopSpeech',false);if(g.done)g.skipAwards();else if(g.phase==='finaleReveal')g.skipFinaleNarration();else{if(g.opening)g.skipOpeningToBuzz=true;const advance=g.roundAwarded&&!g.finale;g.skipPresentation();if(advance&&g.phase==='roundEnd')nextRound();}changed();return;}
         check(!g.done,'Match has finished.');
@@ -227,7 +233,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
       }
       const checkpoint=()=>{
         if(!game||!['intro','buzz','face1','face2','choice','play','steal','review','roundEnd','finaleSetup','finalePlay','finish'].includes(game.phase)||game.opening||game.phase==='finish'&&!game.awardsComplete)return null;
-        if(game.revealSequence||Object.values(game).some(v=>typeof v==='function'))return null;
+        if(game.paused||game.revealSequence||Object.values(game).some(v=>typeof v==='function'))return null;
         const data=JSON.parse(JSON.stringify({game,matchId,cueSeq,saved,roomRoster}));
         data.game.deadline=game.deadline?Math.max(1,game.deadline-Date.now()):0;
         return data;
@@ -237,9 +243,9 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
         stopClocks();game=d.game;matchId=d.matchId;cueSeq=d.cueSeq;saved=d.saved;roomRoster=d.roomRoster;cues=[];
         game.deadline=game.deadline?Date.now()+game.deadline:0;game.emotes={};tab='game';schedulePhase();
       };
-      return {checkpoint,restore,content:()=>[...seed,...finaleBank].map(q=>({q:q.q,a:q.a.map(a=>a[0]),points:q.a.map(a=>a[1])})),start,command,view,active:()=>!!game,stop:()=>{cancelNames();stopClocks();game=null;},testState:()=>game};
+      return {checkpoint,restore,content:()=>[...seed,...finaleBank].map(q=>({q:q.q,a:q.a.map(a=>a[0]),points:q.a.map(a=>a[1])})),start,command,view,active:()=>!!game,stop:()=>{cancelNames();stopClocks();resetTimers();game=null;},testState:()=>game};
     })()
   `,context,{filename:'survey-lan-bridge.js'});
-  return {checkpoint:engine.checkpoint,restore:engine.restore,content:engine.content,start:engine.start,command:engine.command,view:engine.view,active:engine.active,stop(){engine.stop();for(const id of timers)cancel(id);},...(fast?{testState:engine.testState}:{})};
+  return {checkpoint:engine.checkpoint,restore:engine.restore,content:engine.content,start:engine.start,command:engine.command,view:engine.view,active:engine.active,stop(){engine.stop();resetTimers();},...(fast?{testState:engine.testState}:{})};
 }
 module.exports={createEngine};

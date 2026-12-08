@@ -62,10 +62,10 @@
         response=await fetch('/api/voice?'+(preview?'preview=1':'match='+encodeURIComponent(m.id)+'&cue='+cue.id),{headers:{Authorization:'Bearer '+token},signal:abort.signal,cache:'no-store'});
         if(!response.ok)throw Error('Voice unavailable');blob=await response.blob();
       }finally{clearTimeout(timer);if(voiceRequest===abort)voiceRequest=null;}
-      if(epoch!==voiceEpoch||(!preview&&(state?.match?.id!==m.id||state.match.paused)))return;
+      if(epoch!==voiceEpoch||(!preview&&state?.match?.id!==m.id))return;
       voiceUrl=URL.createObjectURL(blob);voiceAudio=new Audio(voiceUrl);voiceAudio.preload='auto';
       voiceAudio.onended=()=>{if(epoch===voiceEpoch){if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=null;voiceAudio=null;sheepDone();}};
-      await voiceAudio.play();
+      if(!state?.match?.paused||preview)await voiceAudio.play();
     }catch{if(epoch===voiceEpoch){stopLocalVoice();if(preview)notify('Local voice unavailable; check the voice installation.');else if(!cue.voice&&!cue.preparedOnly&&state?.match?.id===m.id&&!state.match.paused){if(!sheepFallback())present(cue.text,null);}else if(!preview)console.warn('Prepared presenter clip unavailable; retaining captions.',cue.id);}}
   }
   let lobbyAudioKey='',lobbyAudioTimer=null,lobbyGuideTimer=null,lobbySpeech=null,lobbyAudioBlocked=false;
@@ -186,10 +186,10 @@
       game={gameId:m.gameId||'fortunes',paused:!!m.paused,settings:{...m.settings},phase:m.phase,done:m.done,deadline:m.deadline+clockOffset,presentation:m.presentationScene?{scene:m.presentationScene}:null};
       // Only the main TV speaks when it is present; otherwise the host device does.
       const audible=role==='tv'||(role==='host'&&next.screenCount===0);
-      if(!audible){game.settings.sound=false;game.settings.voice=false;game.settings.music=false;}if(m.paused&&!priorMatch?.paused){stopLocalVoice();window.speechSynthesis?.cancel();}
+      if(!audible){game.settings.sound=false;game.settings.voice=false;game.settings.music=false;}if(m.paused&&!priorMatch?.paused){if(m.gameId==='fortunes'){voiceAudio?.pause();window.speechSynthesis?.pause();stopMusic();}else{stopLocalVoice();window.speechSynthesis?.cancel();}}if(m.gameId==='fortunes'&&!m.paused&&priorMatch?.paused&&audible){voiceAudio?.play().catch(()=>{});window.speechSynthesis?.resume();}
       if(heardMatch!==m.id){heardMatch=m.id;heardCue=m.phase==='intro'&&m.gameId!=='sheep'?m.cueSeq:Math.max(0,m.cueSeq-1);}
-      if(audible){const fresh=m.cues.filter(c=>c.id>heardCue),lastSpeech=fresh.filter(c=>c.speak&&c.text).at(-1);const stop=fresh.filter(x=>x.kind==='stopSpeech').at(-1);if(stop){stopLocalVoice();window.speechSynthesis?.cancel();}for(const cue of fresh)if(cue.kind&&cue.kind!=='stopSpeech'&&(!stop||cue.id>stop.id))tone(cue.kind);if(lastSpeech&&(!stop||lastSpeech.id>stop.id))speakLocal(lastSpeech,m);heardCue=Math.max(heardCue,m.cueSeq||0);}
-      else heardCue=m.cueSeq||heardCue;
+      if(audible&&!m.paused){const fresh=m.cues.filter(c=>c.id>heardCue),lastSpeech=fresh.filter(c=>c.speak&&c.text).at(-1);const stop=fresh.filter(x=>x.kind==='stopSpeech').at(-1);if(stop){stopLocalVoice();window.speechSynthesis?.cancel();}for(const cue of fresh)if(cue.kind&&cue.kind!=='stopSpeech'&&(!stop||cue.id>stop.id))tone(cue.kind);if(lastSpeech&&(!stop||lastSpeech.id>stop.id))speakLocal(lastSpeech,m);heardCue=Math.max(heardCue,m.cueSeq||0);}
+      else if(!audible)heardCue=m.cueSeq||heardCue;
       const keepHolding=priorRole===role&&!wasOffline&&['stupidity','fortunes'].includes(m.gameId)&&m.phase==='loading'&&priorMatch?.id===m.id&&priorMatch.phase==='loading'&&priorMatch.mainScreen===m.mainScreen&&$('main').querySelector(m.gameId==='stupidity'?'[data-cos-holding-message]':'[data-survey-holding-message]');
       if((redraw||entering)&&!keepHolding){if(entering)closeModal();drawMatch(m,priorMatch);offerFinalResults();}
       alertTurn(m);syncWakeLock();syncMusic();duckMusic();setStatus();return;
@@ -432,6 +432,7 @@ function hostSetupRemote(g){
     $('main').innerHTML=role==='tv'&&['fortunes','stupidity','sheep'].includes(m.gameId||'fortunes')?m.html+'<div class="'+(m.gameId==='stupidity'?'cos-tv-status':'survey-tv-status')+'">'+(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+soundButton+'</div>':(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+soundButton+m.html;const holdingLogo=$('main').querySelector('[data-cos-holding-logo]');if(holdingLogo)holdingLogo.innerHTML=cosLogo();surveyScreenLayout();surveyPageTick();
     decorateExperience(m);
     mountMatchConsole(m);
+    if(m.gameId==='fortunes'&&m.paused){if(role==='tv'){const overlay=document.createElement('div');overlay.className='pav-paused-overlay';overlay.innerHTML='<strong>Ⅱ</strong><span>GAME PAUSED</span>';($('main').querySelector('.show')||$('main')).append(overlay);}else{const body=$('main').querySelector('.pav-match-body');if(body){for(const el of body.querySelectorAll('button,input,select,textarea'))if(el.getAttribute('onclick')!=='lanPauseSurvey()')el.disabled=true;body.prepend(Object.assign(document.createElement('h2'),{textContent:'Ⅱ GAME PAUSED'}));}}}
     if(m.gameId==='fortunes'&&previous?.id===m.id)$('main').querySelectorAll('.railscore[data-team]').forEach(el=>{if(previousScores[el.dataset.team]!=null&&previousScores[el.dataset.team]!==el.textContent)el.classList.add('pav-score-changed');});
     const nextTeams=$('main').querySelector('.survey-team-reveal.revealed');if(previousTeams&&nextTeams&&previous?.id===m.id)nextTeams.style.animation='none';
     const nextCaption=$('main').querySelector('.survey-presenter');if(previousCaption&&nextCaption&&previousCaption.textContent===nextCaption.textContent)nextCaption.replaceWith(previousCaption);
@@ -447,7 +448,7 @@ function hostSetupRemote(g){
   const surveyHoldingMessages=["Warming up the buzzers…","Polishing the survey board…","Counting the imaginary money…","Checking Jerry's cue cards…","Giving Janine the last word…","Untangling the studio cables…","Dusting off the top answers…","Testing the big red X…","Hiding tonight's mystery prize…","Asking the audience to settle down…","Practising our dramatic pauses…","Getting ready for Survey Says!"];
   function refreshClock(){const m=state?.match;if(m?.gameId==='sheep'&&m.phase==='loading'){const el=$('main').querySelector('[data-sheep-holding]');if(el){const lines=globalThis.PAPBSheepDialogue.loading;el.textContent=lines[Math.floor(Math.max(0,Date.now()-clockOffset-m.loadingStarted)/1800)%lines.length];}return;}if(m?.gameId==='fortunes'&&m.phase==='loading'){const el=$('main').querySelector('[data-survey-holding-message]');if(el){const elapsed=Math.max(0,Date.now()-clockOffset-m.loadingStarted),line=surveyHoldingMessages[Math.floor(elapsed/1800)%surveyHoldingMessages.length];if(el.textContent!==line)el.textContent=line;}return;}if(m?.gameId==='stupidity'&&m.phase==='loading'){const el=$('main').querySelector('[data-cos-holding-message]');if(el){const elapsed=Math.max(0,Date.now()-clockOffset-m.loadingStarted),line=holdingMessages[Math.floor(elapsed/1800)%holdingMessages.length];if(el.textContent!==line)el.textContent=line;}return;}if(!state?.match?.deadline||state.match.paused)return;const left=Math.max(0,Math.ceil((state.match.deadline+clockOffset-Date.now())/1000));document.querySelectorAll('[data-clock]').forEach(el=>{el.textContent=left+'s';el.classList.toggle('urgent',left<=5);});}
   setInterval(refreshClock,200);
-  window.lanSkipSurveyLoading=()=>notify('The show starts automatically.');window.lanSkipSurveyScene=()=>cmd('skipScene');
+  window.lanSkipSurveyLoading=()=>notify('The show starts automatically.');window.lanSkipSurveyScene=()=>cmd('skipScene');window.lanPauseSurvey=()=>cmd('pause');
 
   let dbDraftKey='',dbFace=2,dbQty=1,dbTargets=[],dbCovered=false,dbMotion=false,dbShake=0,dbMotionAt=0;
   const dbFaceGlyph=['','⚀','⚁','⚂','⚃','⚄','⚅'];
@@ -559,6 +560,9 @@ let tvActivation=null;
   window.lanExecuteTransfer=id=>{closeModal();send('transferHost',id);};
   cardsStatsData=()=>({...state?.cardsStats||{played:0,champions:[],players:[],totalCash:0},mode:state?.cardsRecordMode||'test'});
   window.phoneDestination=id=>{if(role==='tv'||!state||!['lobby','glory','bloobie','party'].includes(id))return;if(state.match){if(id==='party')toggleGamePartyMenu();return;}if(id==='party'&&phonePage==='party')id='lobby';if(id!==phonePage)nameDraft=null;phonePage=id;renderPartyLobby();window.scrollTo(0,0);};
+  const devKey=()=> 'pav-dev-profile-'+(state?.self?.profileId||'none');const isDev=()=>{try{return localStorage.getItem(devKey())==='1'}catch{return false}};
+  window.lanDevMode=on=>{try{localStorage.setItem(devKey(),on?'1':'0')}catch{}renderPartyLobby();};
+  window.lanFlagAudio=async()=>{try{const data=await request('voice-flags');if(!data.clips.length){notify('No prepared audio clips have played yet.');return;}const items=data.clips.map((x,i)=>(i+1)+'. Voice '+x.slot+': '+x.text).join('\n');const pick=prompt('Flag which recent audio clip?\n'+items,'1');if(pick===null)return;const clip=data.clips[Number(pick)-1];if(!clip){notify('Choose a listed clip.');return;}const reason=prompt('What was wrong?','Pronunciation / delivery');if(reason===null)return;await request('voice-flags',{id:clip.id,reason});notify('Audio flagged for Voice Studio.');}catch(e){notify(e.message)}};
   function toggleGamePartyMenu(){
     const old=document.querySelector('.pav-game-menu');if(old){old.remove();return}
     const menu=document.createElement('section');menu.className='pav-game-menu';menu.setAttribute('role','dialog');menu.setAttribute('aria-label','Party management');
@@ -571,7 +575,7 @@ let tvActivation=null;
     const own=state.roster[selfIndex()]||profile,g=catalog.find(x=>x[0]===m.gameId)||catalog[selectedGame];
     const body=document.createElement('div');body.className='pav-match-body';while(root.firstChild)body.append(root.firstChild);
     root.innerHTML='<div class="pav-phone-shell" data-phone-page="game" data-phone-host="'+(role==='host'?'yes':'no')+'" style="--bloobie-col:'+(m.gameId==='fortunes'&&m.teamsRevealed&&m.playerIndex>=0?(m.team===1?'#f5cb49':'#9263e9'):bloobieHex(own.avatar))+'">'+phoneConsoleTop(role==='host')+'<div class="pav-phone-content"><div class="pav-match-identity"><div class="avatarwrap">'+avatarMarkup(own.avatar)+'</div><strong>'+esc(own.name)+(m.gameId==='fortunes'&&m.teamsRevealed&&m.playerIndex>=0?'<small class="pav-team-tag">TEAM '+(m.team===1?'YELLOW':'PURPLE')+'</small>':'')+'</strong>'+phoneGameLogo(g)+'</div></div></div>';
-    root.querySelector('.pav-phone-content').append(body);if(m.gameId==='fortunes'&&m.playerIndex>=0&&!body.querySelector('.waiting-emotes')&&!m.done){const reactionsBar=document.createElement('div');reactionsBar.className='emotegrid';reactionsBar.innerHTML=['👏','😂','❤️','🔥','🙌','😮'].map(x=>'<button class="chip" onclick="gameReact(\''+x+'\')">'+x+'</button>').join('');body.append(reactionsBar);}syncPhoneFullscreen();
+    root.querySelector('.pav-phone-content').append(body);if(isDev()&&!m.done){const flag=document.createElement('button');flag.className='chip pav-audio-flag';flag.textContent='⚑ Flag audio';flag.onclick=window.lanFlagAudio;root.querySelector('.pav-match-identity').append(flag);}if(m.gameId==='fortunes'&&m.playerIndex>=0&&!body.querySelector('.waiting-emotes')&&!m.done){const reactionsBar=document.createElement('div');reactionsBar.className='emotegrid';reactionsBar.innerHTML=['👏','😂','❤️','🔥','🙌','😮'].map(x=>'<button class="chip" onclick="gameReact(\''+x+'\')">'+x+'</button>').join('');body.append(reactionsBar);}syncPhoneFullscreen();
   }
   window.lanGlory=()=>phoneDestination('glory');
   window.gloryScope=id=>{gloryFilter=id;renderPartyLobby();};
@@ -655,7 +659,7 @@ let tvActivation=null;
       const own=state.roster[selfIndex()]||profile;
       let content=host&&state.setup&&!guideGame?controls:stage+controls;
       if(phonePage==='glory')content=gloryView(state.familyGlory,gloryFilter,glorySort,gloryTab,own.name,state.self.profileId);
-      if(phonePage==='bloobie')content=bloobieScene(own,new Set(state.roster.filter(p=>p.id!==state.self.id).map(p=>p.avatar))).replace('<h2>Choose your colour</h2>',playerNameEditor(nameDraft??own.name)+'<h2>Choose your colour</h2>').replace('</section>','<button class="chip" onclick="showPlayerRecovery()">Player recovery key</button></section>');
+      if(phonePage==='bloobie')content=bloobieScene(own,new Set(state.roster.filter(p=>p.id!==state.self.id).map(p=>p.avatar))).replace('<h2>Choose your colour</h2>',playerNameEditor(nameDraft??own.name)+'<h2>Choose your colour</h2>').replace('</section>','<label class="label"><input type="checkbox" '+(isDev()?'checked':'')+' onchange="lanDevMode(this.checked)"> Developer mode · audio reporting</label><button class="chip" onclick="showPlayerRecovery()">Player recovery key</button></section>');
       if(phonePage==='party')content='<section class="pav-console-page"><div class="row"><h1>Party management</h1><button class="chip" aria-label="Close party management" onclick="phoneDestination(\'lobby\')">✕</button></div><button class="btn" onclick="phoneDestination(\'lobby\')">Return to lobby</button>'+roster+(host?'<button class="btn" onclick="lanTransferHost()">Change host</button><div class="panel partytools"><div class="row"><span>Simulated players</span><div class="actions"><button class="chip" onclick="setBotCount(-1)" '+(bots===0?'disabled':'')+'>−</button><button class="chip" onclick="setBotCount(1)" '+(bots>=7||state.roster.filter(p=>p.contestant).length>=8?'disabled':'')+'>+</button></div></div><label class="label"><input type="checkbox" '+(hostPlays?'checked':'')+' onchange="toggleHostPlays()"> Party host also plays</label></div>'+(dualViewEnabled?'<button class="chip" onclick="lanDevTV()">Dual View · TV + phone</button>':''):'')+vibrationButton()+'<button class="btn secondary" onclick="changeDevice()">Leave party</button></section>';
       // Keep the legacy testing disclosure on the host lobby until developer tools are split out.
       lobbyHTML=phoneShellHTML(own,host,phonePage,(offline?'<div class="notice">Connection lost. Reconnecting automatically…</div>':'')+content);if(host&&state.setup&&!guideGame&&phonePage==='lobby')lobbyHTML=lobbyHTML.replace('data-phone-host="yes"','data-phone-host="yes" data-setup-host="yes"');
