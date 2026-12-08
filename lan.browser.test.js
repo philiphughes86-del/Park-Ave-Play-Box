@@ -38,16 +38,20 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   const qr=tv.locator('.lan-join-card img');if(await qr.count()){await qr.evaluate(img=>img.decode());assert.ok(await qr.evaluate(img=>img.complete&&img.naturalWidth>0));assert.match(await tv.locator('.lan-join-card small').textContent(),/^http:\/\/\d+\.\d+\.\d+\.\d+:\d+\/join$/);}
   async function fitTV(){for(const [width,height] of [[1280,650],[1280,720],[1920,1080],[2560,1440],[3840,2160]]){await tv.setViewportSize({width,height});await tv.waitForTimeout(250);const dims=await tv.evaluate(()=>{let stage=document.querySelector('#main>.show,#main>.party-stage'),r=stage.getBoundingClientRect();return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,left:r.left,right:r.right,top:r.top,bottom:r.bottom,scale:stage.dataset.fitScale}});assert.ok(dims.scale&&dims.scrollWidth<=width+1&&dims.scrollHeight<=height+1&&dims.left>=-1&&dims.top>=-1&&dims.right<=width+1&&dims.bottom<=height+1,JSON.stringify(dims));}await tv.setViewportSize({width:2560,height:1440});}
   await fitTV();
-  // Developer split has independent halves and a reachable close button.
-  await host.evaluate(()=>window.lanDevTV());await host.locator('#lan-dual-pane').waitFor();await host.frameLocator('#lan-dual-pane iframe').locator('.party-stage').waitFor();
-  for(const size of [{width:1440,height:900},{width:390,height:844}]){await host.setViewportSize(size);const rects=await host.evaluate(()=>{const tv=document.querySelector('#lan-dual-pane').getBoundingClientRect(),phone=document.querySelector('#main').getBoundingClientRect();return {tv:tv.height,phone:phone.height,phoneTop:phone.top,height:innerHeight};});assert.ok(Math.abs(rects.tv-rects.height/2)<2&&Math.abs(rects.phone-rects.height/2)<2&&Math.abs(rects.phoneTop-rects.height/2)<2,JSON.stringify(rects));}
-  // Log the actual hit target and geometry if a browser's preview layer blocks the control.
-  const closeDual=host.getByRole('button',{name:'Close Dual View',exact:true});
-  await host.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-  const hit=await closeDual.evaluate(btn=>{const r=btn.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,at=document.elementFromPoint(x,y),toolbar=document.querySelector('#lan-dual-toolbar'),iframe=document.querySelector('#lan-dual-pane iframe');return {reachable:!!at&&btn.contains(at),target:at?.tagName+'#'+(at?.id||''),button:r.toJSON(),toolbar:toolbar?.getBoundingClientRect().toJSON(),iframe:iframe?.getBoundingClientRect().toJSON(),iframePointerEvents:iframe&&getComputedStyle(iframe).pointerEvents,viewport:{width:innerWidth,height:innerHeight,visualWidth:visualViewport?.width,visualHeight:visualViewport?.height},topLayer:toolbar?.matches(':popover-open'),fullscreen:document.fullscreenElement?.tagName||null};});
-  console.log('Dual View close hit-test: '+JSON.stringify(hit));
-  assert.ok(hit.reachable,'Dual View close control must receive real pointer input: '+JSON.stringify(hit));
-  await closeDual.click();await host.locator('#lan-dual-pane').waitFor({state:'detached'});await host.locator('#lan-dual-toolbar').waitFor({state:'detached'});assert.equal(await host.evaluate(()=>document.body.dataset.lanDual),undefined);await host.setViewportSize({width:1440,height:900});
+  // Dual View is temporarily unavailable: verify it cannot open, including direct invocation.
+  await host.getByRole('button',{name:'Party management',exact:true}).click();
+  assert.equal(await host.getByRole('button',{name:/Dual View/}).count(),0);
+  await host.evaluate(()=>window.lanDevTV());
+  assert.equal(await host.locator('#lan-dual-pane,#lan-dual-toolbar').count(),0);
+  assert.equal(await host.evaluate(()=>document.body.dataset.lanDual),undefined);
+  await host.getByRole('button',{name:'🎮 Lobby',exact:true}).click();
+  assert.equal(await host.getByRole('button',{name:/Dual View/}).count(),0);
+  // A stale direct developer preview must not silently join as a TV.
+  const stalePreview=await host.context().newPage();
+  await stalePreview.goto(base+'/tv?devTV=1');
+  await stalePreview.getByRole('heading',{name:'Dual View temporarily unavailable'}).waitFor();
+  assert.equal(await stalePreview.locator('button.joinbtn').count(),0);
+  await stalePreview.close();
 
   await host.getByRole('button',{name:'All games',exact:true}).click();
   assert.equal(await host.locator('#dialog .pav-library-tile').count(),5);
