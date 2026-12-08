@@ -527,7 +527,7 @@ function syncGolden(){
  const n=view.golden.space,live=goldShown&&!goldClaimed,main=$('tile-'+n),mini=$('mini-'+n);
  if(main)main.classList.toggle('golden-live',live);
  if(mini){mini.classList.toggle('golden-mini',live);if(live)mini.setAttribute('opacity','1')}
- const label=$('goldStatus'),treatSpace=B.procedural?B.treatSpace:7,treatText=$('treats').checked&&treatSpace?'🍉 '+A.boardTreats[boardKey].label+' · Tile '+treatSpace:'';if(label)label.innerHTML=tx(1319,820,live?'Golden Tile: '+n+' · £'+(view.golden.bonus||100):goldClaimed?'£'+(view.golden.bonus||100)+' claimed by '+player(goldClaimed).name:'',18,'#ffe5a0',{'text-anchor':'middle','font-weight':800})+(treatText?el('text',{x:1319,y:844,'font-size':17,fill:'#fff0e4','text-anchor':'middle','font-weight':800},safe(treatText)):'');
+ const label=$('goldStatus'),treatSpace=B.procedural?B.treatSpace:7,treatText=$('treats').checked&&treatSpace?A.boardTreats[boardKey].emoji+' '+A.boardTreats[boardKey].label+' · Tile '+treatSpace:'';if(label)label.innerHTML=tx(1319,820,live?'Golden Tile: '+n+' · £'+(view.golden.bonus||100):goldClaimed?'£'+(view.golden.bonus||100)+' claimed by '+player(goldClaimed).name:'',18,'#ffe5a0',{'text-anchor':'middle','font-weight':800})+(treatText?el('text',{x:1319,y:844,'font-size':17,fill:'#fff0e4','text-anchor':'middle','font-weight':800},safe(treatText)):'');
 }
 function goldBanner(title,detail){$('goldNotice').innerHTML=r(190,156,706,78,'#24192d',{rx:16,stroke:'#ffdf82','stroke-width':2,opacity:.96})+tx(543,185,title,28,'#ffe5a0',{'text-anchor':'middle','font-weight':900})+tx(543,213,detail,18,'#fff7df',{'text-anchor':'middle'});}
 async function revealGolden(e){
