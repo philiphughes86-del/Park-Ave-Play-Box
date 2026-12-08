@@ -363,3 +363,34 @@ test('Adventure podium keeps revealed Bloobies mounted and shows ceremony captio
  assert.ok(await page.evaluate(()=>window.firstRevealedBloobie.isConnected&&[...document.querySelectorAll('.award-place.arrived .podium-person')].includes(window.firstRevealedBloobie)));
  assert.deepEqual(errors,[]);
 });
+
+
+test('Adventure phone keeps logo, spinner and action inside small viewports',async t=>{
+ const room=createRoom(Date.now,{fast:true}),server=createServer(room,{voice:{available:false,progress:()=>({active:false}),close(){}}});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const browser=await chromium.launch({headless:true});t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));});
+ const h=room.join({role:'player',name:'Host'}),p=room.join({role:'player',name:'Phil'}),q=room.join({role:'player',name:'Craig'}),d=room.join({role:'tv',name:'Display'});
+ room.action(h.token,{type:'game',value:'avalie'});
+ room.action(h.token,{type:'matchStart',value:{board:'capybara',showGuide:false,voice:false}});
+ let m=room.state(d.token).match;
+ room.action(d.token,{type:'matchCommand',value:{type:'adventureAck',match:m.id,seq:m.gate.seq}});
+ m=room.state(d.token).match;
+ const actor=[h,p,q].find(x=>x.state.self.id===m.adventure.actor);assert.ok(actor);
+ const ctx=await browser.newContext({viewport:{width:360,height:640},isMobile:true,hasTouch:true});const page=await ctx.newPage();
+ await page.addInitScript(token=>sessionStorage.setItem('pav-lan-session',token),actor.token);
+ await page.goto('http://127.0.0.1:'+server.address().port+'/join');
+ await page.locator('.pav-adventure-console').waitFor();
+ const frame=page.frameLocator('#adventureFrame');
+ await frame.locator('.spin-action').waitFor({timeout:15000});
+ // Test a real replaced image even if private logo artwork is absent from CI.
+ await page.locator('.pav-adventure-console .avalie-logo').evaluate(img=>{img.nextElementSibling.hidden=true;img.hidden=false;img.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000"><rect width="1200" height="1000" fill="purple"/></svg>');});
+ for(const [width,height] of [[360,640],[390,844],[430,932]]){
+  await page.setViewportSize({width,height});
+  const outer=await page.locator('.pav-adventure-console').evaluate(el=>{const logo=el.querySelector('.pav-game-logo').getBoundingClientRect(),f=el.querySelector('iframe').getBoundingClientRect();return {logo:logo.height,top:f.top,bottom:f.bottom,height:f.height,scroll:el.scrollHeight,client:el.clientHeight};});
+  assert.ok(outer.logo<=65&&outer.height>=400&&outer.bottom<=height+1&&outer.scroll<=outer.client+2,JSON.stringify(outer));
+  const inner=await frame.locator('.spin-action').evaluate(el=>{const b=el.getBoundingClientRect(),w=document.querySelector('#phoneSpinner').getBoundingClientRect();return {top:b.top,bottom:b.bottom,wheelTop:w.top,wheelBottom:w.bottom,height:innerHeight,scroll:document.documentElement.scrollHeight};});
+  assert.ok(inner.top>=0&&inner.bottom<=inner.height+1&&inner.wheelTop>=0&&inner.wheelBottom<=inner.height+1&&inner.scroll<=inner.height+2,JSON.stringify(inner));
+ }
+ await frame.locator('.spin-action').click();
+ assert.ok(room.state(d.token).match.adventure.revision>=1);
+});

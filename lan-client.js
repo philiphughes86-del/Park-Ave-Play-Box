@@ -399,18 +399,19 @@ function hostSetupRemote(g){
   function fitAdventureController(){
     const frame=$('adventureFrame'),tools=$('adventureHostTools');
     if(!frame||frame.dataset.playerFrame!=='yes')return;
+    // The shared shell allocates all remaining height with flexbox.
+    // Do not calculate from an iframe offset or impose a minimum viewport height.
+    if(frame.closest('.pav-adventure-console')){frame.style.height='0px';frame.style.minHeight='0';return;}
     const viewport=Math.min(window.innerHeight,window.visualViewport?.height||window.innerHeight);
-    const top=frame.getBoundingClientRect().top+window.scrollY;
-    const bottomPadding=parseFloat(getComputedStyle($('main')).paddingBottom)||0;
-    const reserved=(tools?.getBoundingClientRect().height||0)+bottomPadding+12;
-    frame.style.height=Math.max(240,Math.floor(viewport-top-reserved))+'px';
+    const top=frame.getBoundingClientRect().top;
+    frame.style.height=Math.max(0,Math.floor(viewport-top-(tools?.getBoundingClientRect().height||0)))+'px';
    }
    window.addEventListener('resize',fitAdventureController);
    window.visualViewport?.addEventListener('resize',fitAdventureController);
   function drawAdventure(m){
     document.body.dataset.game='yes';document.body.dataset.screen='game';document.body.dataset.view=m.mainScreen?'tv':'player';delete document.body.dataset.surveyTeam;document.body.dataset.surveyTv='no';document.body.dataset.surveyPhone='no';document.body.dataset.cosTv='no';
     $('nav').innerHTML='';$('previewbar').innerHTML='';
-    let frame=$('adventureFrame');if(!frame||frame.dataset.match!==m.id||frame.dataset.mainScreen!==String(m.mainScreen)){$('main').innerHTML='<iframe id="adventureFrame" title="Avalie’s Adventure" data-match="'+esc(m.id)+'" src="/adventure-preview.html?lanFrame=1&v=224" style="display:block;border:0;width:100%;height:75dvh;min-height:360px;border-radius:12px;background:#100c24"></iframe><div id="adventureHostTools"></div>';frame=$('adventureFrame');frame.dataset.mainScreen=String(m.mainScreen);frame.addEventListener('load',postAdventure);if(!m.mainScreen){const root=$('main'),own=state.roster[selfIndex()]||profile,g=catalog.find(x=>x[0]==='avalie');const tools=$('adventureHostTools'),shell=document.createElement('div');shell.className='pav-phone-shell';shell.dataset.phonePage='game';shell.dataset.phoneHost=role==='host'?'yes':'no';shell.style.setProperty('--bloobie-col',bloobieHex(own.avatar));shell.innerHTML=phoneConsoleTop(role==='host')+'<div class="pav-phone-content pav-adventure-console">'+phoneGameLogo(g)+'</div>';root.append(shell);shell.querySelector('.pav-phone-content').append(frame,tools);syncPhoneFullscreen();}}
+    let frame=$('adventureFrame');if(!frame||frame.dataset.match!==m.id||frame.dataset.mainScreen!==String(m.mainScreen)){$('main').innerHTML='<iframe id="adventureFrame" title="Avalie’s Adventure" data-match="'+esc(m.id)+'" src="/adventure-preview.html?lanFrame=1&v=225" style="display:block;border:0;width:100%;height:75dvh;min-height:360px;border-radius:12px;background:#100c24"></iframe><div id="adventureHostTools"></div>';frame=$('adventureFrame');frame.dataset.mainScreen=String(m.mainScreen);frame.addEventListener('load',postAdventure);if(!m.mainScreen){const root=$('main'),own=state.roster[selfIndex()]||profile,g=catalog.find(x=>x[0]==='avalie');const tools=$('adventureHostTools'),shell=document.createElement('div');shell.className='pav-phone-shell';shell.dataset.phonePage='game';shell.dataset.phoneHost=role==='host'?'yes':'no';shell.style.setProperty('--bloobie-col',bloobieHex(own.avatar));shell.innerHTML=phoneConsoleTop(role==='host')+'<div class="pav-phone-content pav-adventure-console">'+phoneGameLogo(g)+'</div>';root.append(shell);shell.querySelector('.pav-phone-content').append(frame,tools);syncPhoneFullscreen();}}
     const fullTV=role==='tv'&&m.mainScreen;
     frame.style.position=fullTV?'fixed':'';
     frame.style.inset=fullTV?'0':'';
