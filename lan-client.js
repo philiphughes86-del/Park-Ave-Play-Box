@@ -60,7 +60,7 @@
       await voiceAudio.play();
     }catch{if(epoch===voiceEpoch){stopLocalVoice();if(preview)notify('Local voice unavailable; check the voice installation.');else if(!cue.voice&&!cue.preparedOnly&&state?.match?.id===m.id&&!state.match.paused){if(!sheepFallback())present(cue.text,null);}else if(!preview)console.warn('Prepared presenter clip unavailable; retaining captions.',cue.id);}}
   }
-  let lobbyAudioKey='',lobbyAudioTimer=null,lobbyGuideTimer=null,lobbySpeech=null;
+  let lobbyAudioKey='',lobbyAudioTimer=null,lobbyGuideTimer=null,lobbySpeech=null,lobbyAudioBlocked=false;
   function cancelLobbyAudio(){
     clearTimeout(lobbyAudioTimer);clearTimeout(lobbyGuideTimer);lobbyAudioTimer=lobbyGuideTimer=null;
     if(lobbySpeech){window.speechSynthesis?.cancel();lobbySpeech=null;}
@@ -69,6 +69,7 @@
   function refreshLobbyAudio(){
     const s=state,id=s?.selectedGame,guide=s?.setup?.screen==='guide',page=s?.guidePage;
     const key=!s||s.match||offline||!s.lobbyAudio||!id||s.setup&&!guide||guide&&s.setup.paused?'':id+':'+(guide?'guide:'+page+':'+s.guideEpoch:'title');
+    if(key&& !guide && (lobbyAudioBlocked||!audioCtx||audioCtx.state!=='running'))return;
     if(key===lobbyAudioKey)return;lobbyAudioKey=key;cancelLobbyAudio();if(!key)return;
     const p=guide?gameGuides[id]?.[page]:null;
     const line=guide?'lobby-guide-'+page:'lobby-title';
@@ -86,7 +87,7 @@
         if(musicBus&&audioCtx&&musicKey.startsWith('lobby:'))musicBus.gain.setTargetAtTime(.018,audioCtx.currentTime,.1);
         voiceUrl=URL.createObjectURL(blob);voiceAudio=new Audio(voiceUrl);voiceAudio.onended=()=>{if(key===lobbyAudioKey){if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=null;voiceAudio=null;done();}};voiceAudio.onerror=fallback;await voiceAudio.play();
         if(guide)lobbyGuideTimer=setTimeout(done,Math.max(10000,text.split(/\s+/).length*700));
-      }catch{if(key===lobbyAudioKey)fallback();}finally{if(voiceRequest===abort)voiceRequest=null;}
+      }catch(e){if(key===lobbyAudioKey){if(!guide&&e?.name==='NotAllowedError'){lobbyAudioBlocked=true;lobbyAudioKey='';cancelLobbyAudio();paintTVActivation();}else fallback();}}finally{if(voiceRequest===abort)voiceRequest=null;}
     },guide?120:250);
   }
   function alertTurn(m){
@@ -152,6 +153,8 @@
     lastSeen=Date.now();offline=false;clockOffset=lastSeen-next.serverTime;
     if(!state&&next.restoreNotice)notify(next.restoreNotice);
     state=next;joined=true;role=next.self.role;lobbyView=role;viewMode=role==='tv'?'tv':'player';
+    if(role==='tv'&&!previousState){unlockAudio();if(document.documentElement.requestFullscreen&&!document.fullscreenElement)try{document.documentElement.requestFullscreen().catch(()=>{});}catch{}}
+    paintTVActivation();
     if(next.match)phonePage='lobby';
     if(priorRole&&priorRole!==role)phonePage='lobby';
     if(next.match&&lobbyAudioKey){lobbyAudioKey='';cancelLobbyAudio();}
@@ -185,7 +188,7 @@
     if(game){delete document.body.dataset.surveyTeam;stopLocalVoice();game=null;stopMusic();window.speechSynthesis?.cancel();syncWakeLock();document.body.classList.remove('noanimations');}
     lastMatchId='';tab='lobby';
     if(!previousState||priorMatch||wasOffline||lobbyKey(previousState)!==lobbyKey(next)){render();paintLobbyReactions(previousState,next,true);}else paintLobbyReactions(previousState,next);
-    setStatus();syncMusic();refreshLobbyAudio();
+    setStatus();syncMusic();refreshLobbyAudio();paintTVActivation();
   }
   async function poll(){
     const current=token, epoch=generation;
@@ -393,6 +396,7 @@
   function offerFinalResults(){if(role!=='host'||!state?.winner||state.winner.shown)return;const root=$('main');for(const b of root.querySelectorAll('button[onclick]')){if(/^(lanReturn\(\)|lanSheepCommand\('return'\)|lanDiceCommand\('diceReturn'\)|lanAdventureCommand\('adventureReturn'\))$/.test(b.getAttribute('onclick'))){b.textContent='View final results →';b.setAttribute('onclick',"winnerAction('show')");}}}
   function drawMatch(m,previous){
     const reviewDraft=m.gameId==='sheep'&&previous?.id===m.id&&previous?.serial===m.serial?{open:$('main').querySelector('.sheep-live details')?.open,owner:$('lanSheepOwner')?.value,rows:[...$('main').querySelectorAll('[data-sheep-review-mode],[data-sheep-review-answer]')].map(e=>({mode:e.dataset.sheepReviewMode,id:e.dataset.sheepReviewAnswer,value:e.value}))}:null;
+    const previousScores=Object.fromEntries([...$('main').querySelectorAll('.railscore[data-team]')].map(el=>[el.dataset.team,el.textContent]));
     const previousTeams=$('main').querySelector('.survey-team-reveal.revealed'),previousCaption=$('main').querySelector('.survey-presenter'),active=document.activeElement, draftIds=['guess','suggestion','finaleInput','lanSheepAnswer'];
     const same=previous?.id===m.id&&previous.serial===m.serial&&previous.phase===m.phase&&previous.finaleIndex===m.finaleIndex;
     const drafts=same?draftIds.map(id=>({id,value:$(id)?.value,focused:active?.id===id,start:$(id)?.selectionStart,end:$(id)?.selectionEnd})).filter(d=>d.value!==undefined):[];
@@ -401,6 +405,7 @@
     const soundButton=(m.mainScreen||role==='host'&&state?.screenCount===0)&&(m.settings.sound||m.settings.music||m.settings.voice)&&(!audioCtx||audioCtx.state!=='running')?'<button class="chip" onclick="lanSound(this)">🔊 Enable sound on this screen</button>':'';
     $('main').innerHTML=role==='tv'&&['fortunes','stupidity','sheep'].includes(m.gameId||'fortunes')?m.html+'<div class="'+(m.gameId==='stupidity'?'cos-tv-status':'survey-tv-status')+'">'+(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+soundButton+'</div>':(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+soundButton+m.html;const holdingLogo=$('main').querySelector('[data-cos-holding-logo]');if(holdingLogo)holdingLogo.innerHTML=cosLogo();surveyScreenLayout();surveyPageTick();
     decorateExperience(m);
+    if(m.gameId==='fortunes'&&previous?.id===m.id)$('main').querySelectorAll('.railscore[data-team]').forEach(el=>{if(previousScores[el.dataset.team]!=null&&previousScores[el.dataset.team]!==el.textContent)el.classList.add('pav-score-changed');});
     const nextTeams=$('main').querySelector('.survey-team-reveal.revealed');if(previousTeams&&nextTeams&&previous?.id===m.id)nextTeams.style.animation='none';
     const nextCaption=$('main').querySelector('.survey-presenter');if(previousCaption&&nextCaption&&previousCaption.textContent===nextCaption.textContent)nextCaption.replaceWith(previousCaption);
     surveyScreenLayout();
@@ -493,8 +498,23 @@
   finalePick=(slot,id)=>cmd('finalePick',[slot,id]);confirmFinalists=()=>cmd('confirmFinalists');beginFinale=()=>cmd('beginFinale');
   finaleSend=e=>{e.preventDefault();const el=$('finaleInput');if(el?.value.trim()){cmd('finaleAnswer',el.value.trim());el.value='';}};finaleSkip=()=>cmd('finaleAnswer','');
   finishMatch=()=>cmd('finishMatch');gameReact=v=>cmd('gameReact',v);
-  window.lanSound=el=>{unlockAudio();if(audioCtx?.state==='running')el.hidden=true;else audioCtx?.resume()?.then(()=>{if(audioCtx.state==='running'){el.hidden=true;syncMusic();duckMusic();}}).catch(()=>{});};
-  document.addEventListener('pointerdown',()=>{if(role==='tv'&&(!audioCtx||audioCtx.state!=='running'))unlockAudio();},{passive:true});
+let tvActivation=null;
+  function paintTVActivation(){
+    if(role!=='tv'||!state||offline||updating){tvActivation?.remove();tvActivation=null;return;}
+    const sound=!!state.lobbyAudio&&(!audioCtx||audioCtx.state!=='running'||lobbyAudioBlocked);
+    const full=!!document.fullscreenElement||Math.abs(window.innerHeight-(window.screen?.height||0))<6;
+    const wantFull=!full&&!!document.documentElement.requestFullscreen;
+    if(!sound&&!wantFull){tvActivation?.remove();tvActivation=null;return;}
+    if(!tvActivation){tvActivation=document.createElement('button');tvActivation.type='button';tvActivation.className='chip';tvActivation.style.cssText='position:fixed;top:12px;right:12px;z-index:2147480000;background:#192944;color:white;border:1px solid #ffda87;min-height:42px;padding:8px 12px';tvActivation.addEventListener('click',()=>{
+      if(!document.fullscreenElement&&document.documentElement.requestFullscreen)try{document.documentElement.requestFullscreen().catch(()=>{});}catch{}
+      lobbyAudioBlocked=false;unlockAudio();const p=audioCtx?.resume();if(p?.then)p.then(()=>{syncMusic();refreshLobbyAudio();paintTVActivation();}).catch(()=>{});else{syncMusic();refreshLobbyAudio();paintTVActivation();}
+    });document.body.append(tvActivation);}
+    tvActivation.textContent=sound&&wantFull?'⛶ Full screen & sound':sound?'🔊 Enable TV sound':'⛶ Full screen';
+  }
+  window.addEventListener('resize',paintTVActivation);
+  document.addEventListener('fullscreenchange',paintTVActivation);
+    window.lanSound=el=>{unlockAudio();if(audioCtx?.state==='running')el.hidden=true;else audioCtx?.resume()?.then(()=>{if(audioCtx.state==='running'){el.hidden=true;syncMusic();duckMusic();}}).catch(()=>{});};
+  document.addEventListener('pointerdown',()=>{if(role==='tv'&&(!audioCtx||audioCtx.state!=='running'||lobbyAudioBlocked)){lobbyAudioBlocked=false;unlockAudio();audioCtx?.resume()?.then(()=>{syncMusic();refreshLobbyAudio();paintTVActivation();}).catch(()=>{});}},{passive:true});
   window.lanReturn=()=>{if(state?.match?.done||confirm('End the match for everyone?'))cmd('return');};
   setPreviewPlayer=()=>{};devSkipRound=devSkipFinale=()=>{};
   const originalDesiredMusic=desiredMusic;

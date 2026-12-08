@@ -42,7 +42,7 @@ module.exports={
       "id": "lobby-guide-5",
       "slot": 1,
       "scene": "how-to-play",
-      "text": "Win Big Money!. The winning team’s highest scorer (including double points) chooses two finalists. Teams of one or two qualify automatically. Both answer the same five questions privately, with 15 seconds per question. Duplicate answers score once. Reach 200 points for £500; find all five top answers for another £1,000. Solo finalists need 100 points."
+      "text": "Win Big Money!. The winning team’s highest scorer (including double points) chooses two finalists. Teams of one or two qualify automatically. Both answer the same five questions privately, with 20 seconds per question. Duplicate answers score once. Reach 200 points for £500; find all five top answers for another £1,000. Solo finalists need 100 points."
     },
     {
       "id": "lobby-guide-6",
