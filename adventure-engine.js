@@ -50,7 +50,8 @@
  function wheelModified(e={}){return ['extraSixes','sixWeight','highWheel','fixed','mult','boost','deduct','opposite','dice'].some(k=>!!e[k])}
  function pickWedge(wheel,rng=Math.random){let n=Math.max(0,Math.min(1-Number.EPSILON,rng()))*wheel.reduce((sum,w)=>sum+w.weight,0);let index=wheel.findIndex(w=>(n-=w.weight)<0);if(index<0)index=wheel.length-1;return {index,...wheel[index]}}
  const targets=new Set(["copy","swap","start","bothBack","help","sabotage","freeze","friends","race"]);
- function jumpOptions(b,from){const dest=b.jumps[from];if(!b.magicWheel||dest==null)return dest==null?[]:[dest];const direction=Math.sign(dest-from),max=Math.max(3,Math.floor(b.size*.25)),blocked=new Set([...Object.keys(b.jumps).map(Number),b.goldSpace,b.treatSpace]);const options=[];for(let n=dest-2;n<=dest+2;n++)if(n>=3&&n<=b.size-2&&!blocked.has(n)&&Math.sign(n-from)===direction&&Math.abs(n-from)>=3&&Math.abs(n-from)<=max)options.push(n);return options.length?options:[dest]}
+ function wheelLanding(wheel,index,revision){const center=wheelAngle(wheel,index),arc=360*wheel[index].weight/wheel.reduce((n,w)=>n+w.weight,0);const hash=Math.imul((revision+1)^0x9e3779b9,0x85ebca6b)^Math.imul(index+1,0xc2b2ae35);const fraction=((hash>>>0)%10001)/10000;const offset=(fraction-.5)*arc*.84;return {angle:((center+offset)%360+360)%360,offset,arc}}
+ function jumpOptions(b,from){const dest=b.jumps[from];if(!b.magicWheel||dest==null)return dest==null?[]:[dest];const direction=Math.sign(dest-from),max=Math.max(3,Math.floor(b.size*.25)),blocked=new Set([...Object.keys(b.jumps).map(Number),b.goldSpace,b.treatSpace]);const options=[];for(let n=dest-2;n<=dest+2;n++)if(n>=3&&n<=b.size-2&&!blocked.has(n)&&Math.sign(n-from)===direction&&Math.abs(n-from)>=3&&Math.abs(n-from)<=max)options.push(n);return options.length?options:[]}
  function openingLines(v){const b=v.b,cap=v.board==='capybara',up=Object.entries(b.jumps).filter(([a,z])=>z>+a).map(([a])=>a),down=Object.entries(b.jumps).filter(([a,z])=>z<+a).map(([a])=>a);return [{key:'gold',tiles:[v.golden.space],text:'The Golden Tile is on space '+v.golden.space+'.'},...(b.treatSpace?[{key:'treat',tiles:[b.treatSpace],text:boardTreats[v.board].label+' is on space '+b.treatSpace+'.'}]:[]),{key:'down',tiles:down,text:(cap?'Mud slides':'Setbacks')+' are on spaces '+down.join(' and ')+'.'},{key:'up',tiles:up,text:(cap?'Water rides':'Shortcuts')+' are on spaces '+up.join(' and ')+'.'}]}
  function create({board="classic",players,rng=Math.random,treats=true,exactFinish=false,demo=false,saved=null,procedural=false,size=defaultSize(board),rainbowPercent=20}={}){
   if(!boards[board]||!Array.isArray(players)||players.length<2||players.length>8||new Set(players.map(p=>p.id)).size!==players.length||players.some(p=>!p.id))throw Error("Invalid board or roster");
@@ -76,7 +77,7 @@
    while(bonusRolls.length){const p=bonusRolls.shift();if(podium.includes(p.id))continue;cardActor=p;phase="roll";emit("turn",{id:p.id,bonus:true});return}
    advance();
   }
-  function land(p,changed){if(phase==="done")return;if(!podium.includes(p.id)&&changed){if(b.jumps[p.pos]!=null){let options=jumpOptions(b,p.pos),dest=options.length===1?options[0]:options[rand(options.length)];if(dest>=p.pos||!block(p,"escape")){let from=p.pos;move(p,dest);if(p.pos===dest)emit("jump",{id:p.id,from,to:dest,direction:dest>from?"up":"down"})}}else queueRainbow(p,p.pos,false)}drainRainbow()}
+  function land(p,changed){if(phase==="done")return;if(!podium.includes(p.id)&&changed){if(b.jumps[p.pos]!=null){let options=jumpOptions(b,p.pos),dest=options.length===1?options[0]:options.length?options[rand(options.length)]:null;const direction=Math.sign(b.jumps[p.pos]-p.pos);if(dest!==null&&direction!==0&&Math.sign(dest-p.pos)===direction&&(direction>0||!block(p,"escape"))){let from=p.pos;move(p,dest);if(p.pos===dest)emit("jump",{id:p.id,from,to:dest,direction:dest>from?"up":"down"})}}else queueRainbow(p,p.pos,false)}drainRainbow()}
   function resolve(k,t){const p=actor(),o=others(),eventStart=events.length;let m=(n)=>move(p,p.pos+n);switch(k){
    case "forward2":m(2);break;case "forward3":m(3);break;case "forward5":m(5);break;case "forward7":m(7);break;case "back2":m(-2);break;case "back3":m(-3);break;case "back5":m(-5);break;case "back10":m(-10);break;
    case "express":move(p,b.rainbows.find(x=>x>p.pos)??p.pos);break;case "previous":move(p,previous);break;case "catchup":move(p,Math.min(...o.filter(x=>x.pos>p.pos).map(x=>x.pos),p.pos+b.size)===p.pos+b.size?p.pos:Math.min(...o.filter(x=>x.pos>p.pos).map(x=>x.pos)));break;case "follow":move(p,Math.max(p.pos,Math.max(...active().map(x=>x.pos))-5));break;
@@ -92,7 +93,7 @@
   function magicSpin(p,value){
    const id=p.id,e=p.effects;
    if(!spinSequence)spinSequence={id,count:Math.max(1,Math.min(3,e.dice||1)),done:0,numericUsed:false,raws:[],moves:[],total:0,rainbows:0,modifiers:{...e}};
-   const seq=spinSequence,wheel=wheelFor(e,b.rainbowPercent,seq),wedge=pickWedge(wheel,rng),fromAngle=wheelRest,modified=wheelModified(e);wheelRest=wheelAngle(wheel,wedge.index);
+   const seq=spinSequence,wheel=wheelFor(e,b.rainbowPercent,seq),wedge=pickWedge(wheel,rng),fromAngle=wheelRest,modified=wheelModified(e);const landing=wheelLanding(wheel,wedge.index,revision);wheelRest=landing.angle;
    const strength=Number.isFinite(value?.strength)?Math.max(0,Math.min(1,value.strength)):.5;
    seq.done++;p.rolls++;
    if(wedge.kind==='rainbow'){seq.rainbows++}else{
@@ -101,7 +102,7 @@
     for(const k of ['opposite','fixed','boost','deduct'])delete e[k];
    }
    const complete=seq.done>=seq.count;
-   emit('roll',{id,dice:wedge.kind==='number'?[wedge.raw]:[],total:complete?seq.total:wedge.value,wheel,wedge,fromAngle,restAngle:wheelRest,modified,spinNumber:seq.done,spinCount:seq.count,complete,runningTotal:seq.total,moves:seq.moves.slice(),strength,modifiers:seq.modifiers});
+   emit('roll',{id,dice:wedge.kind==='number'?[wedge.raw]:[],total:complete?seq.total:wedge.value,wheel,wedge,fromAngle,restAngle:wheelRest,landingOffset:landing.offset,modified,spinNumber:seq.done,spinCount:seq.count,complete,runningTotal:seq.total,moves:seq.moves.slice(),strength,modifiers:seq.modifiers});
    if(!complete)return true;
    const total=seq.total,magic=seq.rainbows;
    delete e.dice;delete e.highWheel;
@@ -153,5 +154,5 @@ function awards(v){
  if(m.deduct)parts.push('− '+m.deduct);
  return parts.length>1?parts.join(' ')+' = '+roll.total:roll.dice.length>1?parts[0]+' = '+roll.total:'Spun '+roll.total;
  }
- return {boards,worldSizes,defaultSize,generateBoard,jumpOptions,openingLines,wheelFor,pickWedge,wheelAngle,wheelModified,boardTreats,cards,create,awards,results,effectDescriptions,spinBreakdown,prizes:PRIZES.slice()};
+ return {boards,worldSizes,defaultSize,generateBoard,jumpOptions,openingLines,wheelFor,pickWedge,wheelAngle,wheelLanding,wheelModified,boardTreats,cards,create,awards,results,effectDescriptions,spinBreakdown,prizes:PRIZES.slice()};
 })();if(typeof module==='object'&&module.exports)module.exports=api;else root.PAPBAdventure=api;})(typeof globalThis!=='undefined'?globalThis:this);

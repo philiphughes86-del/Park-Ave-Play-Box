@@ -388,7 +388,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
             text=line.text.replace(/\{\{voice1\}\}/g,name);
             wave=bank.read('avalie',1,assignment.primary,text);
           }
-          if(!wave)fail('Prepared adventure audio unavailable.',404);
+          const clip={id:m.id+':adventure:'+lineId+':'+Date.now(),match:m.id,game:'avalie',text,slot:1,voice:assignment.primary,at:Date.now(),status:wave?'played':'missing'};heardClips.push(clip);if(heardClips.length>100)heardClips.shift();if(!wave)fail('Prepared adventure audio unavailable.',404);
           res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':wave.length,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Adventure-Text':encodeURIComponent(text)});return res.end(wave);
         }
         if(req.method==='GET'&&route==='/api/voice-flags'){const st=room.state(token);if(st.self.role==='tv'||!st.match)fail('Active player only.',403);return json(200,{clips:heardClips.filter(x=>x.match===st.match.id).slice(-8).reverse().map(({id,text,slot,voice,at,status})=>({id,text,slot,voice,at,status:status||'played'}))});}
