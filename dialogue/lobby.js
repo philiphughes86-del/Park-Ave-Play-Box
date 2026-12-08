@@ -66,7 +66,7 @@ module.exports={
       "id": "lobby-guide-1",
       "slot": 1,
       "scene": "how-to-play",
-      "text": "Get to know your hand. Your phone holds eight private cards: two red characters and six white answers. A red blank requires a character; a white blank requires an answer. ANY accepts either colour. For a double question, select the cards in the correct order."
+      "text": "Get to know your hand. Your phone holds eight private cards: four white phrases, two red characters and two green items. Match the colour shown in each blank. ANY accepts all three colours. Double questions use two different colours, or include ANY. Select cards in the correct order."
     },
     {
       "id": "lobby-guide-2",
@@ -96,7 +96,7 @@ module.exports={
       "id": "lobby-guide-6",
       "slot": 1,
       "scene": "how-to-play",
-      "text": "Refresh, repeat and claim Glory. Played cards are replaced automatically. Between rounds, exchange up to two cards or keep your hand and confirm you are ready. New cards are highlighted; replacements preserve the two-red, six-white balance. The richest player wins, with tied leaders sharing the title. Winnings count towards Glory."
+      "text": "Refresh, repeat and claim Glory. Played cards are replaced automatically. Between rounds, exchange up to two cards or keep your hand and confirm you are ready. New cards are highlighted; replacements preserve the four-white, two-red, two-green balance. The richest player wins, with tied leaders sharing the title. Winnings count towards Glory."
     }
   ],
   "sheep": [
