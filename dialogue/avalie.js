@@ -2,8 +2,10 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "1.1",
+  "version": "1.2",
   "lines": [
+    {"id":"applyWheel-1","slot":1,"text":"Hold on! Let’s apply your rainbow effect!","scene":"applyWheel","kind":"fixed"},
+    {"id":"applyWheel-2","slot":1,"text":"A little rainbow magic for your spinner!","scene":"applyWheel","kind":"fixed"},
     {
       "id": "welcome-1",
       "slot": 1,

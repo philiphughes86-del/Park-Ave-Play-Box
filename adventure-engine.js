@@ -31,7 +31,7 @@
  ["forward3","Lucky Three","Move forward 3 spaces",7],["forward5","High Five","Move forward 5 spaces",5],["forward7","Lucky Seven","Move forward 7 spaces",3],["back3","Wrong Way","Move back 3 spaces",6],["back5","Bad Luck","Move back 5 spaces",4],["back10","Disaster","Move back 10 spaces",2],["express","Rainbow Express","Move to the next rainbow space",3],["previous","Take Me Back","Return to your previous position",3],["catchup","Catch Up","Move to the player immediately ahead",3],["follow","Follow the Leader","Move up to five spaces behind the leader",2],
  ["again","Encore","Roll again immediately",5],["doubleDice","Double Dice","Roll two dice next turn",5],["tripleDice","Triple Dice","Roll three dice next turn",1],["double","Double Trouble","Double your next roll",3],["half","Half Measures","Halve your next roll",4],["six","Guaranteed Six","Your next roll is a six",3],["one","Unlucky One","Your next roll is a one",4],["boost","Lucky Boost","Add three to your next roll",4],["deduct","Dice Thief","Roll a dice and deduct it from the next player's next roll",3],["copy","Copycat","Choose a player to copy their next roll",3],["opposite","Opposites","Your next die becomes seven minus its value",3],["reroll","Second Chance","Reroll your next low die once",3],
  ["swap","Switcheroo","Swap positions with another player",3],["randomSwap","Random Swap","Swap with a random player",2],["start","Back to Start","Choose a player to return to the start",1],["bothBack","Double Disaster","Both you and a chosen player move back five",2],["help","Helping Hand","Choose a player to move forward five",3],["sabotage","Sabotage","Choose a player to move back five",3],["freeze","Frozen","Choose a player to miss a turn",2],["friends","Best Friends","Both you and a chosen player move forward four",3],["all","Everybody Dance","Everyone moves forward three",2],["chaos","Absolute Chaos","Shuffle active positions",1],["reverse","Reverse Order","Reverse the playing order",2],["race","Race Together","Both you and a chosen player move by the same die",3],
- ["shield","Invisible Shield","Block your next negative effect",3],["escape","Lucky Escape","Ignore your next setback",3],["sleep","Sleepy Head","Miss your next turn",4],["jackpot","Jackpot","Roll two dice immediately",2],["nothing","Absolutely Nothing","Nothing happens",4],["forward2","Little Leap","Move forward two spaces",5],["back2","Tiny Trouble","Move back two spaces",5],["boost2","Extra Energy","Add two to your next roll",4],["sixParty","Six Appeal","Add three extra sixes to your spinner until you land on a six",4],["highWheel","High Rollers","Only 4, 5 and 6 on your spinner next turn",4]];
+ ["shield","Invisible Shield","Block your next negative effect",3],["escape","Lucky Escape","Ignore your next setback",3],["sleep","Sleepy Head","Miss your next turn",4],["jackpot","Jackpot","Roll two dice immediately",2],["nothing","Absolutely Nothing","Nothing happens",4],["forward2","Little Leap","Move forward two spaces",5],["back2","Tiny Trouble","Move back two spaces",5],["boost2","Extra Energy","Add two to your next roll",4],["sixParty","Six Appeal","Add three extra sixes to your spinner until you land on a six",4],["highWheel","High Rollers","Only 4, 5 and 6 on your spinner next turn",4],["sixWeight","Super Six","Six wedges carry 30% more weight until you spin a six",4]];
  // The displayed sector sizes and server probability use identical weights.
  function wheelFor(e={},pct=20,sequence=null){
   const first=!sequence?.numericUsed,locked=!!e.highWheel||!!(first&&e.fixed);
@@ -41,24 +41,26 @@
   const wedges=numbers.map(raw=>{
    let n=first&&e.fixed?raw:first&&e.opposite?7-raw:raw;
    n=Math.max(0,Math.ceil(n*(e.mult||1))+(first?((e.boost||0)-(e.deduct||0)):0));
-   return {kind:'number',raw,value:n,weight:100-p};
+   return {kind:'number',raw,value:n,weight:(100-p)*(n===6&&e.sixWeight?1.3:1)};
   });
-  if(p)wedges.push({kind:'rainbow',value:0,weight:p*numbers.length});
+  if(p)wedges.push({kind:'rainbow',value:0,weight:wedges.reduce((sum,w)=>sum+w.weight,0)*p/(100-p)});
   return wedges;
  }
+ function wheelAngle(wheel,index){const sum=wheel.reduce((n,w)=>n+w.weight,0);return ((-(wheel.slice(0,index).reduce((n,w)=>n+w.weight,0)+wheel[index].weight/2-wheel[0].weight/2)*360/sum)%360+360)%360}
+ function wheelModified(e={}){return ['extraSixes','sixWeight','highWheel','fixed','mult','boost','deduct','opposite','dice'].some(k=>!!e[k])}
  function pickWedge(wheel,rng=Math.random){let n=Math.max(0,Math.min(1-Number.EPSILON,rng()))*wheel.reduce((sum,w)=>sum+w.weight,0);let index=wheel.findIndex(w=>(n-=w.weight)<0);if(index<0)index=wheel.length-1;return {index,...wheel[index]}}
  const targets=new Set(["copy","swap","start","bothBack","help","sabotage","freeze","friends","race"]);
  function create({board="classic",players,rng=Math.random,treats=true,exactFinish=false,demo=false,saved=null,procedural=false,size=defaultSize(board),rainbowPercent=20}={}){
   if(!boards[board]||!Array.isArray(players)||players.length<2||players.length>8||new Set(players.map(p=>p.id)).size!==players.length||players.some(p=>!p.id))throw Error("Invalid board or roster");
   if(saved)saved=JSON.parse(JSON.stringify(saved));
-  const b=saved?.boardLayout||(!saved&&procedural?generateBoard(board,size,rainbowPercent,treats,rng):boards[board]),rand=n=>Math.min(n-1,Math.floor(rng()*n)),die=()=>1+rand(6),ps=players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bot:!!p.bot||!!demo,pos:0,effects:{},rolls:0,treats:0,stats:{distance:0,forward:0,backward:0,ladders:0,snakes:0,ladderSpaces:0,snakeSpaces:0,rainbows:0,chains:0,chocolates:0,skips:0,overshoots:0}})); let turn=rand(ps.length),starter=ps[turn].id,dir=1,phase="roll",podium=[],events=[],pending=null,previous=0,extra=0,revision=0,cardActor=null,rainbowQueue=[],bonusRolls=[],spinSequence=null;const golden={space:b.goldSpace??1+rand(b.size-1),claimedBy:null,bonus:b.procedural?100:0};
+  const b=saved?.boardLayout||(!saved&&procedural?generateBoard(board,size,rainbowPercent,treats,rng):boards[board]),rand=n=>Math.min(n-1,Math.floor(rng()*n)),die=()=>1+rand(6),ps=players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bot:!!p.bot||!!demo,pos:0,effects:{},rolls:0,treats:0,stats:{distance:0,forward:0,backward:0,ladders:0,snakes:0,ladderSpaces:0,snakeSpaces:0,rainbows:0,chains:0,chocolates:0,skips:0,overshoots:0}})); let turn=rand(ps.length),starter=ps[turn].id,dir=1,phase="roll",podium=[],events=[],pending=null,previous=0,extra=0,revision=0,cardActor=null,rainbowQueue=[],bonusRolls=[],spinSequence=null,wheelRest=0;const golden={space:b.goldSpace??1+rand(b.size-1),claimedBy:null,bonus:b.procedural?100:0};
   const active=()=>ps.filter(p=>!podium.includes(p.id)), actor=()=>cardActor||ps[turn], others=()=>active().filter(p=>p!==actor());
   function emit(type,detail={}){events.push({type,...detail});const p=ps.find(x=>x.id===detail.id);if(!p)return;const s=p.stats;if(type==="move"){const d=detail.to-detail.from;s.distance+=Math.abs(d);s.forward+=Math.max(0,d);s.backward+=Math.max(0,-d)}else if(type==="jump"){if(detail.to>detail.from){s.ladders++;s.ladderSpaces+=detail.to-detail.from}else{s.snakes++;s.snakeSpaces+=detail.from-detail.to}}else if(type==="card"){s.rainbows++;if(detail.chain)s.chains++}else if(type==="treat"&&!detail.winner)s.chocolates++;else if(type==="skip")s.skips++;else if(type==="overshoot")s.overshoots++}
   function block(p,k="shield"){if(p.effects[k]){delete p.effects[k];emit("blocked",{id:p.id});return true}return false}
   function move(p,to,landing=false){if(phase==="done"||podium.includes(p.id))return;const from=p.pos;if(exactFinish&&to>b.size){emit("overshoot",{id:p.id,from,attempted:to,remaining:b.size-from});return}if(to<from&&block(p))return;p.pos=Math.max(0,Math.min(b.size,to));emit("move",{id:p.id,from,to:p.pos});if(from!==p.pos&&p.pos===golden.space&&golden.claimedBy===null){golden.claimedBy=p.id;emit("golden",{id:p.id,space:p.pos,reward:b.procedural?"cash":"cosmetic",amount:golden.bonus,demo:!!demo||p.bot,previewOnly:!b.procedural})}if(p.pos===b.size){podium.push(p.id);emit("finish",{id:p.id,rank:podium.length});if(podium.length===1&&treats){p.treats++;emit("treat",{id:p.id,winner:true})}if(podium.length>=Math.min(3,ps.length-1)){phase="done";pending=null;}return}if(landing&&p.pos===(b.procedural?b.treatSpace:7)&&treats){p.treats++;emit("treat",{id:p.id,winner:false})}}
   function advance(){if(phase==="done")return;spinSequence=null;extra=0;pending=null;cardActor=null;rainbowQueue=[];bonusRolls=[];do{turn=(turn+dir+ps.length)%ps.length}while(podium.includes(actor().id));phase="roll";emit("turn",{id:actor().id})}
   function effect(p,k,v=1){p.effects[k]=v}
-  function draw(){const pool=cards.filter(c=>b.magicWheel?!["express","reroll","jackpot"].includes(c[0]):!["sixParty","highWheel"].includes(c[0]));const total=pool.reduce((n,c)=>n+c[3],0);let n=rand(total);return pool.find(c=>(n-=c[3])<0)}
+  function draw(){const pool=cards.filter(c=>b.magicWheel?!["express","reroll","jackpot"].includes(c[0]):!["sixParty","highWheel","sixWeight"].includes(c[0]));const total=pool.reduce((n,c)=>n+c[3],0);let n=rand(total);return pool.find(c=>(n-=c[3])<0)}
   function queueRainbow(p,space,chain=true){if(!podium.includes(p.id)&&b.rainbows.includes(space))rainbowQueue.push({p,space,chain})}
   function drainRainbow(){
    if(phase==="done")return;
@@ -77,7 +79,7 @@
    case "forward2":m(2);break;case "forward3":m(3);break;case "forward5":m(5);break;case "forward7":m(7);break;case "back2":m(-2);break;case "back3":m(-3);break;case "back5":m(-5);break;case "back10":m(-10);break;
    case "express":move(p,b.rainbows.find(x=>x>p.pos)??p.pos);break;case "previous":move(p,previous);break;case "catchup":move(p,Math.min(...o.filter(x=>x.pos>p.pos).map(x=>x.pos),p.pos+b.size)===p.pos+b.size?p.pos:Math.min(...o.filter(x=>x.pos>p.pos).map(x=>x.pos)));break;case "follow":move(p,Math.max(p.pos,Math.max(...active().map(x=>x.pos))-5));break;
    case "again":if(extra++<2)bonusRolls.push(p);break;
-   case "sixParty":effect(p,"extraSixes",3);break;case "highWheel":effect(p,"highWheel");break;case "doubleDice":effect(p,"dice",2);break;case "tripleDice":effect(p,"dice",3);break;case "double":effect(p,"mult",2);break;case "half":effect(p,"mult",.5);break;case "six":effect(p,"fixed",6);break;case "one":effect(p,"fixed",1);break;case "boost":effect(p,"boost",3);break;case "boost2":effect(p,"boost",2);break;case "opposite":effect(p,"opposite");break;case "reroll":effect(p,"reroll");break;
+   case "sixWeight":effect(p,"sixWeight",1);break;case "sixParty":effect(p,"extraSixes",3);break;case "highWheel":effect(p,"highWheel");break;case "doubleDice":effect(p,"dice",2);break;case "tripleDice":effect(p,"dice",3);break;case "double":effect(p,"mult",2);break;case "half":effect(p,"mult",.5);break;case "six":effect(p,"fixed",6);break;case "one":effect(p,"fixed",1);break;case "boost":effect(p,"boost",3);break;case "boost2":effect(p,"boost",2);break;case "opposite":effect(p,"opposite");break;case "reroll":effect(p,"reroll");break;
    case "deduct":{let i=ps.indexOf(p);do{i=(i+dir+ps.length)%ps.length}while(podium.includes(ps[i].id));const n=die();if(!block(ps[i]))effect(ps[i],"deduct",n);emit("deduction",{id:ps[i].id,value:n});break}
    case "copy":if(t)effect(p,"copy",t.id);break;
    case "randomSwap":t=o.length?o[rand(o.length)]:null;case "swap":if(t&&!block(t)){let a=p.pos,z=t.pos;move(p,z);move(t,a)}break;
@@ -88,16 +90,16 @@
   function magicSpin(p,value){
    const id=p.id,e=p.effects;
    if(!spinSequence)spinSequence={id,count:Math.max(1,Math.min(3,e.dice||1)),done:0,numericUsed:false,raws:[],moves:[],total:0,rainbows:0,modifiers:{...e}};
-   const seq=spinSequence,wheel=wheelFor(e,b.rainbowPercent,seq),wedge=pickWedge(wheel,rng);
+   const seq=spinSequence,wheel=wheelFor(e,b.rainbowPercent,seq),wedge=pickWedge(wheel,rng),fromAngle=wheelRest,modified=wheelModified(e);wheelRest=wheelAngle(wheel,wedge.index);
    const strength=Number.isFinite(value?.strength)?Math.max(0,Math.min(1,value.strength)):.5;
    seq.done++;p.rolls++;
    if(wedge.kind==='rainbow'){seq.rainbows++}else{
     seq.numericUsed=true;seq.raws.push(wedge.raw);seq.moves.push(wedge.value);seq.total+=wedge.value;
-    if(wedge.raw===6)delete e.extraSixes;
+    if(wedge.raw===6)delete e.extraSixes;if(wedge.value===6)delete e.sixWeight;
     for(const k of ['opposite','fixed','boost','deduct'])delete e[k];
    }
    const complete=seq.done>=seq.count;
-   emit('roll',{id,dice:wedge.kind==='number'?[wedge.raw]:[],total:complete?seq.total:wedge.value,wheel,wedge,spinNumber:seq.done,spinCount:seq.count,complete,runningTotal:seq.total,moves:seq.moves.slice(),strength,modifiers:seq.modifiers});
+   emit('roll',{id,dice:wedge.kind==='number'?[wedge.raw]:[],total:complete?seq.total:wedge.value,wheel,wedge,fromAngle,restAngle:wheelRest,modified,spinNumber:seq.done,spinCount:seq.count,complete,runningTotal:seq.total,moves:seq.moves.slice(),strength,modifiers:seq.modifiers});
    if(!complete)return true;
    const total=seq.total,magic=seq.rainbows;
    delete e.dice;delete e.highWheel;
@@ -114,13 +116,13 @@
    const modifiers={...e};const dice=Array.from({length:e.dice||1},()=>die());let n=dice.reduce((a,b)=>a+b,0);if(e.reroll&&dice.length===1&&n<3){dice[0]=die();n=dice[0]}if(e.opposite&&dice.length===1)n=7-n;if(e.fixed)n=e.fixed;n=Math.max(0,Math.ceil(n*(e.mult||1))+(e.boost||0)-(e.deduct||0));for(const k of ["dice","reroll","opposite","fixed","mult","boost","deduct"])delete e[k];p.rolls++;previous=p.pos;const before=p.pos;emit("roll",{id,dice,total:n,modifiers});move(p,p.pos+n,n>0);
    if(phase!=="done")for(const a of active()){if(a.effects.copy===p.id){delete a.effects.copy;const from=a.pos;move(a,a.pos+n);if(a.pos!==from)queueRainbow(a,a.pos,true);if(phase==="done")break}}
    if(phase!=="done")land(p,p.pos!==before);return true}
-  const view=()=>JSON.parse(JSON.stringify({gameId:"avalie",board,b,exactFinish,golden,players:ps,spinSequence,wheel:b.magicWheel&&phase==="roll"?wheelFor(actor().effects,b.rainbowPercent,spinSequence):null,actor:actor().id,turnOrder:phase==='done'?[]:[actor().id,...Array.from({length:ps.length},(_,i)=>ps[(turn+dir*(i+1)+ps.length)%ps.length]).filter(p=>p.id!==actor().id&&!podium.includes(p.id)).map(p=>p.id)],nextActor:phase==='done'?null:Array.from({length:ps.length-1},(_,i)=>ps[(turn+dir*(i+1)+ps.length)%ps.length]).find(p=>!podium.includes(p.id))?.id||null,starter,phase,podium,events,pending,targets:phase==="target"?others().map(p=>p.id):[],revision}));
-  function checkpoint(){return JSON.parse(JSON.stringify({boardLayout:b,spinSequence,players:ps,turn,starter,dir,phase,podium,events,pending,previous,extra,revision,cardActor:cardActor?.id||null,rainbowQueue:rainbowQueue.map(x=>({id:x.p.id,space:x.space,chain:x.chain})),bonusRolls:bonusRolls.map(p=>p.id),golden}));}
+  const view=()=>JSON.parse(JSON.stringify({gameId:"avalie",board,b,exactFinish,golden,players:ps,spinSequence,wheelRest,wheel:b.magicWheel&&phase==="roll"?wheelFor(actor().effects,b.rainbowPercent,spinSequence):null,actor:actor().id,turnOrder:phase==='done'?[]:[actor().id,...Array.from({length:ps.length},(_,i)=>ps[(turn+dir*(i+1)+ps.length)%ps.length]).filter(p=>p.id!==actor().id&&!podium.includes(p.id)).map(p=>p.id)],nextActor:phase==='done'?null:Array.from({length:ps.length-1},(_,i)=>ps[(turn+dir*(i+1)+ps.length)%ps.length]).find(p=>!podium.includes(p.id))?.id||null,starter,phase,podium,events,pending,targets:phase==="target"?others().map(p=>p.id):[],revision}));
+  function checkpoint(){return JSON.parse(JSON.stringify({boardLayout:b,spinSequence,wheelRest,players:ps,turn,starter,dir,phase,podium,events,pending,previous,extra,revision,cardActor:cardActor?.id||null,rainbowQueue:rainbowQueue.map(x=>({id:x.p.id,space:x.space,chain:x.chain})),bonusRolls:bonusRolls.map(p=>p.id),golden}));}
   if(saved){
     const player=id=>{const p=ps.find(p=>p.id===id);if(!p)throw Error("Invalid saved player");return p;};
     if(saved.players.length!==ps.length||!Number.isInteger(saved.turn)||!ps[saved.turn]||!["roll","target","done"].includes(saved.phase))throw Error("Invalid adventure checkpoint");
     for(const p of saved.players)Object.assign(player(p.id),p);
-    spinSequence=saved.spinSequence||null;turn=saved.turn;starter=saved.starter;dir=saved.dir;phase=saved.phase;podium=saved.podium;events=saved.events;pending=saved.pending;previous=saved.previous;extra=saved.extra;revision=saved.revision;cardActor=saved.cardActor?player(saved.cardActor):null;rainbowQueue=saved.rainbowQueue.map(x=>({p:player(x.id),space:x.space,chain:x.chain}));bonusRolls=saved.bonusRolls.map(player);Object.assign(golden,saved.golden);if(podium.length>=Math.min(3,ps.length-1)){phase='done';pending=null;cardActor=null;rainbowQueue=[];bonusRolls=[];}
+    spinSequence=saved.spinSequence||null;wheelRest=Number.isFinite(saved.wheelRest)?saved.wheelRest:0;turn=saved.turn;starter=saved.starter;dir=saved.dir;phase=saved.phase;podium=saved.podium;events=saved.events;pending=saved.pending;previous=saved.previous;extra=saved.extra;revision=saved.revision;cardActor=saved.cardActor?player(saved.cardActor):null;rainbowQueue=saved.rainbowQueue.map(x=>({p:player(x.id),space:x.space,chain:x.chain}));bonusRolls=saved.bonusRolls.map(player);Object.assign(golden,saved.golden);if(podium.length>=Math.min(3,ps.length-1)){phase='done';pending=null;cardActor=null;rainbowQueue=[];bonusRolls=[];}
   }else emit("spinner",{id:starter});
   return {view,command,checkpoint};
  }
@@ -137,7 +139,7 @@ function awards(v){
  function effectDescriptions(v,id){
  const p=v.players.find(p=>p.id===id);if(!p)return [];
  const name=id=>v.players.find(p=>p.id===id)?.name||'another player';
- const own=Object.entries(p.effects||{}).map(([k,n])=>({dice:'Spin '+n+' times next turn',mult:n===.5?'Halve your next spin':'Multiply next spin by '+n,fixed:'Next spin is fixed at '+n,boost:'Add '+n+' to next spin',deduct:'Subtract '+n+' from next spin',copy:'Copy '+name(n)+'’s next spin',shield:'Block your next negative effect',escape:'Avoid your next setback',skip:'Miss your next turn',opposite:'Next spin becomes 7 minus your result',reroll:'Spin again once if you get 1 or 2',extraSixes:'Three extra sixes until you spin a six',highWheel:'Only 4, 5 and 6 next turn'}[k]||k));
+ const own=Object.entries(p.effects||{}).map(([k,n])=>({dice:'Spin '+n+' times next turn',mult:n===.5?'Halve your next spin':'Multiply next spin by '+n,fixed:'Next spin is fixed at '+n,boost:'Add '+n+' to next spin',deduct:'Subtract '+n+' from next spin',copy:'Copy '+name(n)+'’s next spin',shield:'Block your next negative effect',escape:'Avoid your next setback',skip:'Miss your next turn',opposite:'Next spin becomes 7 minus your result',reroll:'Spin again once if you get 1 or 2',extraSixes:'Three extra sixes until you spin a six',highWheel:'Only 4, 5 and 6 next turn',sixWeight:'Six wedges have 30% more weight until you spin a six'}[k]||k));
  const incoming=v.players.filter(q=>q.id!==id&&!v.podium.includes(q.id)&&q.effects?.copy===id).map(q=>q.name+' moves by your next spin');
  return [...own,...incoming];
  }
@@ -149,5 +151,5 @@ function awards(v){
  if(m.deduct)parts.push('− '+m.deduct);
  return parts.length>1?parts.join(' ')+' = '+roll.total:roll.dice.length>1?parts[0]+' = '+roll.total:'Spun '+roll.total;
  }
- return {boards,worldSizes,defaultSize,generateBoard,wheelFor,pickWedge,boardTreats,cards,create,awards,results,effectDescriptions,spinBreakdown,prizes:PRIZES.slice()};
+ return {boards,worldSizes,defaultSize,generateBoard,wheelFor,pickWedge,wheelAngle,wheelModified,boardTreats,cards,create,awards,results,effectDescriptions,spinBreakdown,prizes:PRIZES.slice()};
 })();if(typeof module==='object'&&module.exports)module.exports=api;else root.PAPBAdventure=api;})(typeof globalThis!=='undefined'?globalThis:this);

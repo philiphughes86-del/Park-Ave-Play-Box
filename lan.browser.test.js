@@ -405,6 +405,9 @@ test('Adventure phone keeps logo, spinner and action inside small viewports',asy
   const inner=await frame.locator('.spin-action').evaluate(el=>{const b=el.getBoundingClientRect(),w=document.querySelector('#phoneSpinner').getBoundingClientRect();return {top:b.top,bottom:b.bottom,wheelTop:w.top,wheelBottom:w.bottom,wheelWidth:document.querySelector('#phoneSpinner .spin-wheel')?.getBoundingClientRect().width||0,height:innerHeight,scroll:document.documentElement.scrollHeight};});
   assert.ok(inner.top>=0&&inner.bottom<=inner.height+1&&inner.wheelWidth>20&&inner.wheelTop>=0&&inner.wheelBottom<=inner.height+1&&inner.scroll<=inner.height+2,JSON.stringify(inner));
  }
+ // The landscape layout keeps the wheel and fallback control accessible.
+ await page.setViewportSize({width:844,height:390});
+ const landscape=await frame.locator('.spin-action').evaluate(el=>{const b=el.getBoundingClientRect(),w=document.querySelector('#phoneSpinner').getBoundingClientRect(),a=document.querySelector('#phoneSpinnerWheels .spin-unit').getBoundingClientRect();return {top:b.top,bottom:b.bottom,wheelBottom:w.bottom,wheelWidth:a.width,height:innerHeight,width:innerWidth}});assert.ok(landscape.top>=0&&landscape.bottom<=landscape.height+1&&landscape.wheelBottom<=landscape.height+1&&landscape.wheelWidth>=landscape.width*.85,JSON.stringify(landscape));
  // A physical swipe on the visible wheel submits one authorised spin.
  const wheel=frame.locator('#phoneSpinnerWheels .spin-unit.arc').first();
  await wheel.waitFor({state:'visible'});const wb=await wheel.boundingBox();assert.ok(wb&&wb.width>20,JSON.stringify(wb));
