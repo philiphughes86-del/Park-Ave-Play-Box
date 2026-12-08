@@ -66,3 +66,24 @@ test('Sheep prepares actual accepted answers live, uses exact audio or fixed rea
  now+=1000;game.tick();v=game.view(tv,true);assert.equal(v.cues[0].text,'Interesting.');assert.equal(v.cues[0].voice,'rich');assert(v.html.includes(b));ready.add(b);assert.equal(game.view(tv,true).cues[0].text,'Interesting.');
  now+=1000;game.tick();v=game.view(tv,true);assert.equal(v.cues[0].text,b);game.stop();
 });
+
+test('Sheep voice catalogue follows active content, includes prompts and fixed choices only, and never consumes rotation',()=>{
+ const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),crypto=require('node:crypto');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sheep-voice-catalogue-')),file=path.join(dir,'private.json'),usage=path.join(dir,'usage.json');
+ try{
+  const game=createSheepLan({fast:true,privatePackFile:file,privateUsageFile:usage});
+  const demo=[...globalThis.SheepQuestions.filter(q=>q.type==='open'),...globalThis.SheepDemoContext];
+  const expected=qs=>new Set([...qs.map(q=>q.prompt),...qs.filter(q=>q.type==='choice').flatMap(q=>q.answers.map(a=>a.label))]);
+  const check=(qs,lines)=>{assert.deepEqual(new Set(lines.map(x=>x.text)),expected(qs));assert.equal(lines.length,expected(qs).size);for(const x of lines){assert.equal(x.id,'content-'+crypto.createHash('sha256').update(x.text).digest('hex').slice(0,20));assert.equal(x.slot,1);assert(['question','answer'].includes(x.kind));}};
+  check(demo,game.voiceContent());
+  const q=(id,type,n)=>({id,type,prompt:type==='open'?'Private prompt '+id:'Would you rather choose '+id+'?',answers:Array.from({length:n},(_,i)=>({label:type==='open'?'Hidden open label '+id+' '+i:'Fixed choice '+i,aliases:['Alias '+id+' '+i]}))});
+  const questions=[...Array.from({length:8},(_,i)=>q('o-'+i,'open',4)),q('b-1','choice',2),q('m-1','choice',3)];
+  fs.writeFileSync(file,JSON.stringify({version:1,packs:[{id:'private-test',label:'Private test',questions}]}));
+  const lines=game.voiceContent();check(questions,lines);
+  assert(!lines.some(x=>x.text.startsWith('Hidden open label')||x.text.startsWith('Alias ')));
+  assert.equal(lines.filter(x=>x.kind==='question').length,10);
+  assert.equal(lines.filter(x=>x.kind==='answer').length,3);
+  assert.deepEqual(game.voiceContent(),lines);assert(!fs.existsSync(usage));
+  fs.unlinkSync(file);check(demo,game.voiceContent());
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});

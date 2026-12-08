@@ -1,7 +1,7 @@
 'use strict';
-// Private production questions are read only on the server, at match start.
+// Private production questions are read only on the server, for gameplay and local voice preparation.
 const fs=require('node:fs'),E=require('./sheep-engine');
-function preparePrivateSheep(filename,usageFile=null,rng=Math.random){
+function loadPrivateSheep(filename){
  if(!filename||!fs.existsSync(filename))return null;
  const bad=()=>{throw Object.assign(Error('The private Sheep pack is invalid. Check the installed file before playing.'),{status:400});};
  let data;try{data=JSON.parse(fs.readFileSync(filename,'utf8'));}catch{bad();}
@@ -23,6 +23,11 @@ function preparePrivateSheep(filename,usageFile=null,rng=Math.random){
  }
  const pools={open:all.filter(q=>q.type==='open'),binary:all.filter(q=>q.type==='choice'&&q.answers.length===2),multi:all.filter(q=>q.type==='choice'&&q.answers.length===3)};
  if(pools.open.length<8||!pools.binary.length||!pools.multi.length)bad();
+ return {all,pools,label:data.packs.length===1?data.packs[0].label:'Mixed private packs'};
+}
+function preparePrivateSheep(filename,usageFile=null,rng=Math.random){
+ const loaded=loadPrivateSheep(filename);if(!loaded)return null;
+ const {pools,label}=loaded;
  let used={open:[],binary:[],multi:[]};
  if(usageFile&&fs.existsSync(usageFile)){try{const old=JSON.parse(fs.readFileSync(usageFile,'utf8'));for(const k of Object.keys(used))if(Array.isArray(old[k]))used[k]=old[k].filter(id=>typeof id==='string');}catch{throw Object.assign(Error('The Sheep question rotation file could not be read. Preserve it and check the file.'),{status:400});}}
  const next={};
@@ -37,6 +42,14 @@ function preparePrivateSheep(filename,usageFile=null,rng=Math.random){
  }
  const open=pick('open',8),specials=[...pick('binary',1),...pick('multi',1)];if(rng()<.5)specials.reverse();
  const questions=Array.from({length:10},(_,i)=>[2,6].includes(i)?specials.shift():open.shift());
- return {questions,label:data.packs.length===1?data.packs[0].label:'Mixed private packs',commit(){if(usageFile){fs.writeFileSync(usageFile+'.tmp',JSON.stringify(next));fs.renameSync(usageFile+'.tmp',usageFile);}}};
+ return {questions,label,commit(){if(usageFile){fs.writeFileSync(usageFile+'.tmp',JSON.stringify(next));fs.renameSync(usageFile+'.tmp',usageFile);}}};
 }
-module.exports={preparePrivateSheep};
+// Stable content IDs and exact text retain previously generated audio.
+function sheepVoiceContent(questions){
+ const seen=new Set(),lines=[],hash=require('node:crypto').createHash;
+ function add(text,kind){if(seen.has(text))return;seen.add(text);lines.push({id:'content-'+hash('sha256').update(text).digest('hex').slice(0,20),slot:1,text,kind});}
+ for(const q of questions)add(q.prompt,'question');
+ for(const q of questions)if(q.type==='choice')for(const a of q.answers)add(a.label,'answer');
+ return lines;
+}
+module.exports={preparePrivateSheep,loadPrivateSheep,sheepVoiceContent};
