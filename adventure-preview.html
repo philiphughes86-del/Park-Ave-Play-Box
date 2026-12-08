@@ -311,6 +311,25 @@ html.av-embedded-player #controller #avCustom:not([hidden]){flex:1;min-height:0;
 #avCustom .av-custom-preview{width:min(29vw,105px,22dvh);height:min(29vw,105px,22dvh);object-fit:contain}#avCustom h3{font-size:13px;margin:0}#avCustom .av-custom-grid{width:100%;max-width:400px;gap:4px}#avCustom .av-custom-grid button{max-height:32px;min-height:20px!important;padding:0}#avCustom #avCustomReady{min-height:35px!important;padding:4px}
 @media(orientation:landscape){html.av-embedded-player #controller:has(>.phone-spinner:not([hidden]))>.effect{grid-row:2/4!important;grid-column:3!important;align-self:start;min-height:58px;max-height:100%;overflow:auto;padding:7px!important;background:#171025bb;border:1px solid #d5a8ff70}html.av-embedded-player #controller:has(>.phone-spinner:not([hidden]))>.actions{grid-column:2!important}}
 @media(orientation:portrait){html.av-embedded-player body.lan-adventure-frame .playermode #controller>.phone-spinner:not([hidden]){margin-top:auto!important;width:calc(100% + 16px)!important;margin-left:-8px!important;margin-right:-8px!important;padding:0!important;flex:0 0 auto!important;display:flex!important;flex-direction:column!important;gap:0!important;overflow:hidden}html.av-embedded-player #phoneSpinnerWheels{width:100%!important;display:flex!important;align-items:flex-end!important;justify-content:center!important;overflow:hidden}html.av-embedded-player #phoneSpinnerWheels .spin-unit.arc{width:100%!important;height:min(47vw,25dvh)!important;max-width:none!important;overflow:hidden;flex:none!important}html.av-embedded-player #controller:has(>.phone-spinner:not([hidden])){padding-bottom:0!important}html.av-embedded-player #phoneSpinnerLabel{font-size:12px;padding:3px 5px}}
+</style><style id="av-53-dock">
+@media(orientation:portrait){
+html.av-embedded-player .playermode #controller:has(>.phone-spinner:not([hidden])){display:flex!important;gap:clamp(3px,.8dvh,7px)!important;overflow:hidden;justify-content:flex-start;align-items:stretch;padding:4px 8px 0!important}
+html.av-embedded-player #controller:has(>.phone-spinner:not([hidden]))>.panel-head{order:0}
+html.av-embedded-player #controller:has(>.phone-spinner:not([hidden]))>.personal-identity{order:1;padding:0!important;gap:8px}
+html.av-embedded-player #controller:has(>.phone-spinner:not([hidden]))>.personal-identity .avatar{width:clamp(42px,12vw,66px);height:clamp(42px,12vw,66px);flex-basis:clamp(42px,12vw,66px)}
+html.av-embedded-player #controller:has(>.phone-spinner:not([hidden]))>.personal-progress{order:2}
+html.av-embedded-player #controller:has(>.phone-spinner:not([hidden]))>.effect{order:3;padding:5px 7px!important;max-height:65px;overflow:auto;font-size:12px}
+html.av-embedded-player #controller:has(>.phone-spinner:not([hidden]))>.actions{order:4;flex:none!important}
+html.av-embedded-player #controller:has(>.phone-spinner:not([hidden]))>.actions button{min-height:36px;padding:4px 8px;font-size:15px}
+html.av-embedded-player #controller:has(>.phone-spinner:not([hidden]))>.actions .wait-action{font-size:14px;padding:2px 0;min-height:0}
+html.av-embedded-player #controller:has(>.phone-spinner:not([hidden]))>#reactionPanel{order:5;margin-top:0!important;padding:0}
+html.av-embedded-player #controller:has(>.phone-spinner:not([hidden]))>#reactionPanel .label{display:none}
+html.av-embedded-player #controller:has(>.phone-spinner:not([hidden]))>#reactionPanel button{min-height:28px;font-size:17px;padding:2px}
+html.av-embedded-player body.lan-adventure-frame .playermode #controller>.phone-spinner:not([hidden]){order:10;position:relative;margin-top:auto!important;flex-direction:column-reverse!important;min-height:0;flex-shrink:1!important}
+html.av-embedded-player #phoneSpinnerWheels .spin-unit.arc{height:min(47vw,21dvh)!important}
+html.av-embedded-player #phoneSpinnerLabel{position:absolute;top:0;left:6px;z-index:3;background:#211634b0;border-radius:7px}
+html.av-embedded-player #controller:has(>.phone-spinner:not([hidden]))>.remote-note{display:none!important}
+}
 </style></head><body>
 <main id="shell" class="shell hostmode">
 <header class="dev"><a href="index.html">← Park Ave Play Box</a><span><span id="boardName">Classic Original</span> · visual test v2.1.6</span><div class="modes"><button class="pill on" data-mode="host">Host</button><button class="pill" data-mode="tv">TV</button><button class="pill" data-mode="player">Player</button></div><label class="small"><input type="checkbox" id="ceremonyMusic" checked> Awards music</label><label class="small"><input type="checkbox" id="commentarySubs" checked> Commentary</label><button id="fs" class="quiet">⛶ TV</button></header><div id="botBar" class="bot-bar" hidden><span id="botState" aria-live="polite">Autoplay running</span><button id="botPause" class="quiet">Pause bots</button><button id="botStep" class="quiet">Next action</button><button id="botNew" class="quiet">New demo</button><button id="botWorld" class="quiet">Choose world</button><button id="botLobby" class="quiet" hidden>Return to lobby</button></div>

@@ -403,7 +403,7 @@ test('Adventure phone keeps logo, spinner and action inside small viewports',asy
   const outer=await page.locator('.pav-adventure-console').evaluate(el=>{const logo=el.querySelector('.pav-game-logo').getBoundingClientRect(),f=el.querySelector('iframe').getBoundingClientRect();return {logo:logo.height,top:f.top,bottom:f.bottom,height:f.height,scroll:el.scrollHeight,client:el.clientHeight};});
   assert.ok(outer.logo<=65&&outer.height>=400&&outer.bottom<=height+1&&outer.scroll<=outer.client+2,JSON.stringify(outer));
   const inner=await frame.locator('.spin-action').evaluate(el=>{const b=el.getBoundingClientRect(),w=document.querySelector('#phoneSpinner').getBoundingClientRect();return {top:b.top,bottom:b.bottom,wheelTop:w.top,wheelBottom:w.bottom,wheelWidth:document.querySelector('#phoneSpinner .spin-wheel')?.getBoundingClientRect().width||0,height:innerHeight,scroll:document.documentElement.scrollHeight};});
-  assert.ok(inner.top>=0&&inner.bottom<=inner.height+1&&inner.wheelWidth>20&&inner.wheelTop>=0&&inner.wheelBottom<=inner.height+1&&inner.scroll<=inner.height+2,JSON.stringify(inner));
+  assert.ok(inner.top>=0&&inner.bottom<=inner.height+1&&inner.wheelWidth>20&&inner.wheelTop>=0&&inner.wheelBottom<=inner.height+1&&inner.wheelBottom>=inner.height-12&&inner.bottom<=inner.wheelTop+1&&inner.scroll<=inner.height+2,JSON.stringify(inner));
  }
  // The landscape layout keeps the wheel and fallback control accessible.
  await page.setViewportSize({width:844,height:390});
