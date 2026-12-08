@@ -422,6 +422,12 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
       if(['/avatars/cosmetics.js','/avatars/blob-renderer.js','/avatars/legacy-bridge.js','/avatars/blob.css'].includes(route)){
         res.writeHead(200,{'Content-Type':route.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(path.join(__dirname,'avatars',path.basename(route))));
       }
+      // Temporary, allowlisted offline font comparison stylesheets.
+      if(["/assets/fonts/Outfit.css","/assets/fonts/Rubik.css","/assets/fonts/PlusJakartaSans.css","/assets/fonts/NunitoSans.css","/assets/fonts/Sora.css","/assets/fonts/Montserrat.css","/assets/fonts/Fredoka.css","/assets/fonts/BarlowSemiCondensed.css"].includes(route)){
+        const file=path.join(__dirname,'assets','fonts',path.basename(route));
+        if(!fs.existsSync(file))return json(404,{error:'Font preview asset not installed.'});
+        res.writeHead(200,{'Content-Type':'text/css; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(file));
+      }
       // Serve only the bundled public typography resources; no arbitrary files.
       if(route==='/assets/typography.css'||route==='/assets/fonts/InterVariable.woff2'){
         const isFont=route.endsWith('.woff2'),file=path.join(__dirname,'assets',...(isFont?['fonts','InterVariable.woff2']:['typography.css']));
