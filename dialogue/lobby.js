@@ -1,5 +1,3 @@
-'use strict';
-// Public lobby announcements and instructions; no playable questions or answers.
 module.exports={
   "fortunes": [
     {
@@ -16,7 +14,7 @@ module.exports={
     },
     {
       "id": "lobby-guide-1",
-      "slot": 1,
+      "slot": 2,
       "scene": "how-to-play",
       "text": "Win the face-off. One contestant from each team races to buzz. The higher survey answer wins. A number-one answer wins immediately; otherwise the challenger gets a chance. The winner chooses Play or Pass."
     },
@@ -28,7 +26,7 @@ module.exports={
     },
     {
       "id": "lobby-guide-3",
-      "slot": 1,
+      "slot": 2,
       "scene": "how-to-play",
       "text": "Three crosses? Time to steal!. Three incorrect answers and answers still on the board? Time to steal! Send as many ideas as you like to your team, or remove your own suggestions. A couple of good ideas may be better than too many! Your highest scorer so far (random if tied) chooses the team's best answer. One new correct answer wins the round bank."
     },
@@ -36,13 +34,13 @@ module.exports={
       "id": "lobby-guide-4",
       "slot": 1,
       "scene": "how-to-play",
-      "text": "Bigger rounds, hidden prizes. Later rounds count double. Revealing answers can provide a chance to win a mystery prize."
+      "text": "Double Up! and hidden prizes. In Double Up!, later rounds count double. Revealing answers can provide a chance to win a mystery prize."
     },
     {
       "id": "lobby-guide-5",
-      "slot": 1,
+      "slot": 2,
       "scene": "how-to-play",
-      "text": "Win Big Money!. The winning team’s highest scorer (including double points) chooses two finalists. Teams of one or two qualify automatically. Both answer the same five questions privately, with 20 seconds per question. Duplicate answers score once. Reach 200 points for £500; find all five top answers for another £1,000. Solo finalists need 100 points."
+      "text": "Win The Golden Five!. The winning team’s highest scorer (including double points) chooses two finalists. Teams of one or two qualify automatically. Both answer the same five questions privately, with 20 seconds per question. Duplicate answers score once. Reach 200 points for £500; find all five top answers for another £1,000. Solo finalists need 100 points."
     },
     {
       "id": "lobby-guide-6",
