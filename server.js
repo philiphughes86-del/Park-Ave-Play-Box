@@ -325,7 +325,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))fail('Expected JSON.',415);
         let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>12*1024*1024)fail('Voice upload too large.',413);}
         let b;try{b=JSON.parse(raw);}catch{fail('Invalid JSON.');}
-        if(route.endsWith('/regenerate-flag')){const report=audioFlags.find(x=>x.id===b.id);if(!report)fail('Flag not found.',404);await bank.regenerateFlag(report);audioFlags=audioFlags.filter(x=>x.id!==report.id);saveFlags();return json(200,{ok:true});}
+        if(route.endsWith('/regenerate-flag')){const report=audioFlags.find(x=>x.id===b.id);if(!report)fail('Flag not found.',404);if(report.composite)fail('Composite audio: locate the individual lines in the pack builder.',409);await bank.regenerateFlag(report);audioFlags=audioFlags.filter(x=>x.id!==report.id);saveFlags();return json(200,{ok:true});}
         if(route.endsWith('/stop-bank'))return json(200,{batch:bank.stop()});
         if(route.endsWith('/build-bank'))return json(200,bank.build(b.game,{only:b.id||null,force:b.force===true}));
         if(bank.active())fail('Finish or stop voice bank generation first.',409);
@@ -388,7 +388,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
           if(!wave)fail('Prepared adventure audio unavailable.',404);
           res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':wave.length,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Adventure-Text':encodeURIComponent(text)});return res.end(wave);
         }
-        if(req.method==='GET'&&route==='/api/voice-flags'){const st=room.state(token);if(st.self.role==='tv'||!st.match)fail('Active player only.',403);return json(200,{clips:heardClips.filter(x=>x.match===st.match.id).slice(-8).reverse().map(({id,text,slot,voice,at})=>({id,text,slot,voice,at}))});}
+        if(req.method==='GET'&&route==='/api/voice-flags'){const st=room.state(token);if(st.self.role==='tv'||!st.match)fail('Active player only.',403);return json(200,{clips:heardClips.filter(x=>x.match===st.match.id).slice(-8).reverse().map(({id,text,slot,voice,at,status})=>({id,text,slot,voice,at,status:status||'played'}))});}
         if(req.method==='GET'&&route==='/api/voice'){
           const state=room.state(token),m=state.match;
           let text,gameId=state.selectedGame||'fortunes',chosen=null;
@@ -406,13 +406,13 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
           if(m&&chosen?.bank&&!chosen.parts){const id=m.id+':'+chosen.id;if(!heardClips.some(x=>x.id===id)){heardClips.push({id,match:m.id,game:gameId,text,slot:chosen.slot,voice:chosen.voice,at:Date.now()});if(heardClips.length>100)heardClips.shift();}}
           res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':wave.length,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(wave);
         }
-        if(req.method!=='POST'||!['/api/join','/api/action','/api/voice-flags'].includes(route))return json(404,{error:'Unknown endpoint.'});
+        if(req.method!=='POST'||!['/api/join','/api/action','/api/voice-flags','/api/voice-observation'].includes(route))return json(404,{error:'Unknown endpoint.'});
         if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))fail('Expected JSON.',415);
         if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)fail('Cross-origin requests are blocked.',403);
         let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>8192)fail('Request too large.',413);}
         let body;try{body=JSON.parse(raw);}catch{fail('Invalid JSON.');}
         if(!body||typeof body!=='object'||Array.isArray(body))fail('Invalid request.');
-        if(maintenance)return json(503,{error:'Play Box is updating.',maintenance:true});if(route==='/api/voice-flags'){const st=room.state(token);if(st.self.role==='tv'||!st.match)fail('Active player only.',403);const clip=heardClips.find(x=>x.id===body.id&&x.match===st.match.id);if(!clip)fail('Clip expired.',404);if(!audioFlags.some(x=>x.id===clip.id)){if(audioFlags.length>=500)fail('Flag list full.',409);audioFlags.push({...clip,reason:String(body.reason||'Poor audio').slice(0,200),flaggedAt:Date.now()});saveFlags();}return json(200,{ok:true});}return json(200,route==='/api/join'?room.join(body):room.action(token,body));
+        if(maintenance)return json(503,{error:'Play Box is updating.',maintenance:true});if(route==='/api/voice-observation'){const st=room.state(token),m=st.match;if(!m||m.id!==body.match||!(st.self.role==='tv'||st.self.role==='host'&&st.screenCount===0)||!m.settings.voice||!['played','missing'].includes(body.status))fail('Voice observation unavailable.',403);const cue=m.cues.find(c=>c.id===body.cue&&c.speak&&c.text);if(!cue)fail('Voice cue expired.',404);const id=m.id+':'+cue.id,voiceId=cue.voice||room.studio.assignment(m.gameId).primary;const clip={id,match:m.id,game:m.gameId,text:cue.text,slot:cue.slot||1,voice:voiceId,at:Date.now(),status:body.status,composite:!!cue.parts};const prior=heardClips.findIndex(x=>x.id===id);if(prior>=0)heardClips.splice(prior,1);heardClips.push(clip);if(heardClips.length>100)heardClips.shift();return json(200,{ok:true});}if(route==='/api/voice-flags'){const st=room.state(token);if(st.self.role==='tv'||!st.match)fail('Active player only.',403);const clip=heardClips.find(x=>x.id===body.id&&x.match===st.match.id);if(!clip)fail('Clip expired.',404);if(!audioFlags.some(x=>x.id===clip.id)){if(audioFlags.length>=500)fail('Flag list full.',409);audioFlags.push({...clip,reason:String(body.reason||'Poor audio').slice(0,200),flaggedAt:Date.now()});saveFlags();}return json(200,{ok:true});}return json(200,route==='/api/join'?room.join(body):room.action(token,body));
       }
       if(req.method!=='GET')return json(405,{error:'Method not allowed.'});
       // Only the three public branding assets are exposed; no arbitrary local files.
