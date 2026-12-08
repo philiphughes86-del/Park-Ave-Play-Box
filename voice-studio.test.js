@@ -220,3 +220,15 @@ test('Survey guide alternates speakers and prepared fallback rotates through eve
  assert.deepEqual(manifestFor('fortunes').lines.filter(l=>l.scene==='how-to-play').map(l=>l.slot),[1,2,1,2,1,2,1]);bank.close();
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('voice clip search matches spoken text, IDs and scene with independent filters',()=>{
+ const html=fs.readFileSync(path.join(__dirname,'voice-studio.html'),'utf8'),source=html.slice(html.indexOf('function clipSearchKey('),html.indexOf('function renderBankLines('));
+ const filter=new Function(source+';return filterVoiceClips;')();
+ const lines=[{id:'lobby-title',text:'Surveyyyyy says!',spoken:'Sur-vay says!',scene:'lobby',slot:1,ready:true},{id:'intro',text:'Welcome to Survey Says!',spoken:'Welcome',scene:'intro',slot:2,ready:false},{id:'name',text:'Avalie',spoken:'Eh-Va-Lee',scene:'round',slot:1,ready:true}];
+ assert.deepEqual(filter(lines,{query:'SURVEY says'}).map(x=>x.id),['lobby-title','intro']);
+ assert.deepEqual(filter(lines,{query:'lobby title'}).map(x=>x.id),['lobby-title']);
+ assert.deepEqual(filter(lines,{query:'eh va lee'}).map(x=>x.id),['name']);
+ assert.deepEqual(filter(lines,{query:'survey',missingOnly:true}).map(x=>x.id),['intro']);
+ assert.deepEqual(filter(lines,{scene:'lobby',slot:'1'}).map(x=>x.id),['lobby-title']);
+ assert.equal(filter(lines,{scene:'lobby',slot:'2'}).length,0);
+});
