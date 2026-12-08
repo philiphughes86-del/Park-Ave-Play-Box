@@ -271,7 +271,7 @@ test('legacy published packs retain original audio until normalised draft is pub
 
 test('Cards question scripts assemble timed blanks, reuse fragments, preserve other dialogue',async()=>{
  const {createBank,wavDuration}=require('./voice-bank'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-question-pauses-'));try{
- const studio=createStudio(dir);studio.assignGame({game:'stupidity',primary:'bm_fable'});
+ const studio=createStudio(dir);studio.assignGame({game:'stupidity',primary:'bm_fable',secondary:null});
  const w=Buffer.alloc(44+2400);w.write('RIFF');w.writeUInt32LE(w.length-8,4);w.write('WAVEfmt ',8);w.writeUInt32LE(16,16);w.writeUInt16LE(1,20);w.writeUInt16LE(1,22);w.writeUInt32LE(1000,24);w.writeUInt32LE(2000,28);w.writeUInt16LE(2,32);w.writeUInt16LE(16,34);w.write('data',36);w.writeUInt32LE(2400,40);for(let i=1000;i<1100;i++)w.writeInt16LE(1200,44+i*2);
  const calls=[],content=[{id:'frag',slot:1,text:'The secret ingredient was',scene:'content',kind:'question-fragment'},{id:'q1',slot:1,text:'The secret ingredient was  blank .',scene:'content',kind:'question',questionParts:['The secret ingredient was ',' .']},{id:'q2',slot:1,text:'The secret ingredient was  blank  with  blank .',scene:'content',kind:'question',questionParts:['The secret ingredient was ',' with ',' .']}];
  const b=createBank(studio,{available:true,exact:async text=>{calls.push(text);return w;}},{contentLines:game=>game==='stupidity'?content:[]});
