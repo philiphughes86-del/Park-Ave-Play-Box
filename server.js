@@ -41,7 +41,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   const cardRecordMode=r=>r.recordMode==='family'?'family':'test';
   const activeCardsMode=()=>bots>0?'test':cardsMode;
   const cardRecords=mode=>results.filter(r=>r.gameId==='stupidity'&&cardRecordMode(r)===mode);
-  const adventure=createAdventureLan({...options,now});
+  const adventure=createAdventureLan({...options,now,nameProgress:()=>{const p=voiceBank?.preparation();return p?.game==='avalie'?p:null;}});
   const sheep=createSheepLan({...options,now,prepareLive:(text,slot,priority)=>voiceBank?.prepare('sheep',text,slot,priority),prepareNames:lines=>voiceBank?.prepareMatch('sheep',lines),nameProgress:()=>{const p=voiceBank?.preparation();return p?.game==='sheep'?p:null;},cancelNames:()=>voiceBank?.cancelPreparation('sheep'),chooseVoice:(text,opts)=>voiceBank?.choose('sheep',text,opts),chooseSequence:parts=>voiceBank?.chooseSequence('sheep',parts),presenterName:()=>studio.catalog().find(p=>p.id===studio.assignment('sheep').primary)?.name||'Emma'});
   const diceBluff=createDiceBluffLan({...options,now,chooseVoice:(text,opts)=>voiceBank?.choose('dicebluff',text,opts)});
   const current=()=>diceBluff.active()?diceBluff:sheep.active()?sheep:adventure.active()?adventure:cards.active()?cards:survey;
@@ -184,7 +184,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
       if(engine.active())fail('A match is already running.',409);
       if(setup&&!setupCanStart())fail('Waiting for all contestants to be ready and choose their teams.',409);
       matchHadBots=roster().some(p=>p.contestant&&p.online&&p.bot);
-      if(selectedGame==='dicebluff'){diceBluff.start(roster(),value&&typeof value==='object'?value:{});}else if(selectedGame==='sheep'){sheep.start(roster(),value&&typeof value==='object'?value:{});}else if(selectedGame==='avalie'){const champion=results.findLast(r=>r.gameId==='avalie')?.winningPlayers?.[0]||null;adventure.start(roster(),value&&typeof value==='object'?value:{},champion);if(studio.published('avalie')){const players=roster().filter(p=>p.contestant&&p.online);voiceBank?.prepareMatch('avalie',[...players.map(p=>p.name+' just spun a six!'),...players.map(p=>p.name+' just spun a one!')]);}}else if(selectedGame==='fortunes'){const config={...(value&&typeof value==='object'?value:{})};if(!config.openingTeams&&setup?.teamMode==='players'){config.teams='manual';config.teamById=pickedLineup();}else if(config.teams==='players'&&!config.openingTeams)fail('Choose teams during setup.',409);const count=(config.length==='quick'?3:config.length==='extended'?7:5)+(config.duel===true?1:0);const draw=surveyDeck.prepare(config.pack||'demo',count,config.finale!==false);survey.start(roster(),config,draw);surveyMode=draw?'full':'demo';if(draw)try{draw.commit()}catch(e){console.error('Private content usage save failed',e.message);}}else {const config=value&&typeof value==='object'?value:{},mode=bots===0&&config.recordMode==='family'?'family':'test';engine.start(roster(),{...config,recordMode:mode});cardsMode=mode;}matchConfig=structuredClone(value&&typeof value==='object'?value:{});if(!matchConfig.openingTeams&&setup?.teamMode==='players'){matchConfig.teams='manual';matchConfig.teamById=pickedLineup();}matchRosterKey=rosterKey();resultScene=null;guidePage=null;setup=null;guideEpoch++;ready.clear();touch();return snapshot(m);
+      if(selectedGame==='dicebluff'){diceBluff.start(roster(),value&&typeof value==='object'?value:{});}else if(selectedGame==='sheep'){sheep.start(roster(),value&&typeof value==='object'?value:{});}else if(selectedGame==='avalie'){const champion=results.findLast(r=>r.gameId==='avalie')?.winningPlayers?.[0]||null;adventure.start(roster(),value&&typeof value==='object'?value:{},champion);if(value?.voice!==false&&studio.published('avalie')){const players=roster().filter(p=>p.contestant&&p.online);voiceBank?.prepareMatch('avalie',players.flatMap(p=>['one','two','three','four','five','six'].map(n=>p.name+' just spun a '+n+'!').concat('Ready to go, '+p.name+'?')));}}else if(selectedGame==='fortunes'){const config={...(value&&typeof value==='object'?value:{})};if(!config.openingTeams&&setup?.teamMode==='players'){config.teams='manual';config.teamById=pickedLineup();}else if(config.teams==='players'&&!config.openingTeams)fail('Choose teams during setup.',409);const count=(config.length==='quick'?3:config.length==='extended'?7:5)+(config.duel===true?1:0);const draw=surveyDeck.prepare(config.pack||'demo',count,config.finale!==false);survey.start(roster(),config,draw);surveyMode=draw?'full':'demo';if(draw)try{draw.commit()}catch(e){console.error('Private content usage save failed',e.message);}}else {const config=value&&typeof value==='object'?value:{},mode=bots===0&&config.recordMode==='family'?'family':'test';engine.start(roster(),{...config,recordMode:mode});cardsMode=mode;}matchConfig=structuredClone(value&&typeof value==='object'?value:{});if(!matchConfig.openingTeams&&setup?.teamMode==='players'){matchConfig.teams='manual';matchConfig.teamById=pickedLineup();}matchRosterKey=rosterKey();resultScene=null;guidePage=null;setup=null;guideEpoch++;ready.clear();touch();return snapshot(m);
     }
     if(type==='matchCommand'){if(['lock','retract'].includes(value?.type)&&value.revision!==revision)fail('The suggestion list changed. Please choose again.',409);engine.command(m,value||{});if(adventure.active()&&value?.type==='adventureReact'){const old=reactions[m.id];if(!old||now()-old.at>=800)reactions[m.id]={kind:value.kind,at:now()};}touch();return snapshot(m);}
     if(type==='guideAdvance'){
@@ -362,19 +362,20 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         }
         if(req.method==='GET'&&route==='/api/adventure-voice'){
           const state=room.state(token),m=state.match;
-          if(!m||m.gameId!=='avalie'||url.searchParams.get('match')!==m.id||!(state.self.role==='tv'||state.self.role==='host'&&state.screenCount===0))fail('Adventure commentary unavailable.',403);
+          if(!m||m.gameId!=='avalie'||m.settings.voice===false||url.searchParams.get('match')!==m.id||!(state.self.role==='tv'||state.self.role==='host'&&state.screenCount===0))fail('Adventure commentary unavailable.',403);
           const assignment=room.studio.assignment('avalie');
           if(!assignment.explicit||!room.studio.published('avalie'))fail('Publish the adventure presenter first.',404);
           const manifest=require('./dialogue/avalie'),lineId=url.searchParams.get('line')||'';
           const name=room.studio.catalog().find(p=>p.id===assignment.primary)?.name||'Presenter';
           let text,wave;
-          if(lineId.startsWith('roll-result|')){
+          if(lineId.startsWith('player-intro|')){const player=m.adventure.players.find(p=>p.id===lineId.slice(13));if(!player||m.gate?.kind!=='intro')fail('Unknown adventurer introduction.',404);text='Ready to go, '+player.name+'?';wave=bank.read('avalie',1,assignment.primary,text);}
+          else if(lineId.startsWith('roll-result|')){
             const [,id,totalString]=lineId.split('|'),total=Number(totalString);
             const player=m.adventure.players.find(p=>p.id===id);
-            if(!player||![1,6].includes(total)||m.gate?.kind!=='action'||!m.adventure.events.some(e=>e.type==='roll'&&e.id===id&&e.total===total))fail('Unknown spinner result.',404);
-            text=player.name+' just spun a '+(total===6?'six':'one')+'!';
+            if(!player||![1,2,3,4,5,6].includes(total)||m.gate?.kind!=='action'||!m.adventure.events.some(e=>e.type==='roll'&&e.id===id&&e.total===total))fail('Unknown spinner result.',404);
+            text=player.name+' just spun a '+['','one','two','three','four','five','six'][total]+'!';
             wave=bank.read('avalie',1,assignment.primary,text);
-            if(!wave){
+            if(!wave&&(total===1||total===6)){
               const fallback=manifest.lines.filter(l=>l.scene===(total===6?'six':'one')).map(l=>l.id);
               const chosen=bank.choose('avalie',text,{fallback});
               if(chosen?.bank){text=chosen.text;wave=bank.read('avalie',1,assignment.primary,text);}
