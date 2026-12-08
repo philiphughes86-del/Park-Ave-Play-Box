@@ -452,7 +452,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         if(!fs.existsSync(file))return json(404,{error:'Typography asset not installed.'});
         res.writeHead(200,{'Content-Type':isFont?'font/woff2':'text/css; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(file));
       }
-      if(['/assets/music/survey-says-gameplay','/assets/music/survey-says-finale','/assets/music/survey-says-theme','/assets/music/playbox-lobby','/assets/music/gameshow-intro'].includes(route)){
+      if(['/assets/music/survey-says-gameplay','/assets/music/survey-says-finale','/assets/music/survey-says-theme','/assets/music/playbox-lobby','/assets/music/gameshow-intro','/assets/music/adventure-capybara'].includes(route)){
         const folder=path.join(__dirname,'assets','music'),types={ogg:'audio/ogg',mp3:'audio/mpeg',wav:'audio/wav'};
         for(const ext of Object.keys(types)){const file=path.join(folder,path.posix.basename(route)+'.'+ext);if(fs.existsSync(file)&&fs.statSync(file).isFile()){const stat=fs.statSync(file);res.writeHead(200,{'Content-Type':types[ext],'Content-Length':stat.size,'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return fs.createReadStream(file).pipe(res);}}
         return json(404,{error:'Optional Play Box music not installed.'});
