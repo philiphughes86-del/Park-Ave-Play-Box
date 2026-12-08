@@ -31,60 +31,79 @@
  ["forward3","Lucky Three","Move forward 3 spaces",7],["forward5","High Five","Move forward 5 spaces",5],["forward7","Lucky Seven","Move forward 7 spaces",3],["back3","Wrong Way","Move back 3 spaces",6],["back5","Bad Luck","Move back 5 spaces",4],["back10","Disaster","Move back 10 spaces",2],["express","Rainbow Express","Move to the next rainbow space",3],["previous","Take Me Back","Return to your previous position",3],["catchup","Catch Up","Move to the player immediately ahead",3],["follow","Follow the Leader","Move up to five spaces behind the leader",2],
  ["again","Encore","Roll again immediately",5],["doubleDice","Double Dice","Roll two dice next turn",5],["tripleDice","Triple Dice","Roll three dice next turn",1],["double","Double Trouble","Double your next roll",3],["half","Half Measures","Halve your next roll",4],["six","Guaranteed Six","Your next roll is a six",3],["one","Unlucky One","Your next roll is a one",4],["boost","Lucky Boost","Add three to your next roll",4],["deduct","Dice Thief","Roll a dice and deduct it from the next player's next roll",3],["copy","Copycat","Choose a player to copy their next roll",3],["opposite","Opposites","Your next die becomes seven minus its value",3],["reroll","Second Chance","Reroll your next low die once",3],
  ["swap","Switcheroo","Swap positions with another player",3],["randomSwap","Random Swap","Swap with a random player",2],["start","Back to Start","Choose a player to return to the start",1],["bothBack","Double Disaster","Both you and a chosen player move back five",2],["help","Helping Hand","Choose a player to move forward five",3],["sabotage","Sabotage","Choose a player to move back five",3],["freeze","Frozen","Choose a player to miss a turn",2],["friends","Best Friends","Both you and a chosen player move forward four",3],["all","Everybody Dance","Everyone moves forward three",2],["chaos","Absolute Chaos","Shuffle active positions",1],["reverse","Reverse Order","Reverse the playing order",2],["race","Race Together","Both you and a chosen player move by the same die",3],
- ["shield","Invisible Shield","Block your next negative effect",3],["escape","Lucky Escape","Ignore your next setback",3],["sleep","Sleepy Head","Miss your next turn",4],["jackpot","Jackpot","Roll two dice immediately",2],["nothing","Absolutely Nothing","Nothing happens",4],["forward2","Little Leap","Move forward two spaces",5],["back2","Tiny Trouble","Move back two spaces",5],["boost2","Extra Energy","Add two to your next roll",4],["sixParty","Six Appeal","Add three extra sixes to your spinner until you land on a six",4],["highWheel","High Rollers","Only 4, 5 and 6 on your spinner next turn",4],["sixWeight","Super Six","Six wedges carry 30% more weight until you spin a six",4]];
+ ["shield","Invisible Shield","Cannot be targeted until your next turn; blocks one backward move",3],["escape","Lucky Escape","Ignore your next setback",3],["sleep","Sleepy Head","Miss your next turn",4],["jackpot","Jackpot","Roll two dice immediately",2],["nothing","Absolutely Nothing","Nothing happens",4],["forward2","Little Leap","Move forward two spaces",5],["back2","Tiny Trouble","Move back two spaces",5],["boost2","Extra Energy","Add two to your next roll",4],["sixParty","Six Appeal","Add three extra sixes to your spinner until you land on a six",4],["highWheel","High Rollers","Only 4, 5 and 6 on your spinner next turn",4],["sixWeight","Super Six","Six wedges carry 30% more weight until you spin a six",4]];
+ const prankCards=[
+ ["prankBack","Orange Peel","Choose a player to slip back three spaces",5],
+ ["prankDeduct","Sticky Paws","Choose a player to lose two spaces from their next numbered spin",5],
+ ["prankLow","Tiny Steps","Choose a player whose next numbered spin is capped at three",4],
+ ["prankLock","Magic Muddle","Choose a player to lose special wedges for their next turn",4],
+ ["prankSkip","Snack Break","Choose a player to miss their next turn",2],
+ ["prankStrip","Orange Thief","Choose a player to lose one helpful spinner effect",3],
+ ["prankSwap","Cheeky Switch","Swap places with a player ahead of you",2]
+ ];
+ const hostileRainbow=new Set(["deduct","swap","randomSwap","start","bothBack","sabotage","freeze","chaos"]);
+ const helpfulKeys=["boost","extraSixes","sixWeight","highWheel","dice","escape","copy"];
+ function helpfulEffect(k,v){return helpfulKeys.includes(k)||k==="mult"&&v>1||k==="fixed"&&v>3}
+ const cardPool=[...cards,...prankCards];
+ const cardFor=id=>cardPool.find(c=>c[0]===id);
+ const isPrank=id=>prankCards.some(c=>c[0]===id);
  // The displayed sector sizes and server probability use identical weights.
- function wheelFor(e={},pct=null,sequence=null){
-  const first=!sequence?.numericUsed,locked=!!e.highWheel||!!(first&&e.fixed);
+ function wheelFor(e={},pct=null,sequence=null,pranks=false){
+  const first=!sequence?.numericUsed,locked=!!e.highWheel||!!(first&&e.fixed)||!!e.prankLock;
   const numbers=first&&e.fixed?[e.fixed]:e.highWheel?[4,5,6]:[1,2,3,4,5,6];
   if(e.extraSixes&&!(first&&e.fixed))numbers.push(...Array(Math.min(3,e.extraSixes)).fill(6));
   const equal=pct==null,p=locked?0:equal?null:Math.max(0,Math.min(30,pct||0));
   const wedges=numbers.map(raw=>{
    let n=first&&e.fixed?raw:first&&e.opposite?7-raw:raw;
-   n=Math.max(0,Math.ceil(n*(e.mult||1))+(first?((e.boost||0)-(e.deduct||0)):0));
+   n=Math.max(0,Math.ceil(n*(e.mult||1))+(first?((e.boost||0)-(e.deduct||0)-(e.prankDeduct||0)):0));if(first&&e.prankLow)n=Math.min(3,n);
    return {kind:'number',raw,value:n,weight:(equal?100:100-p)*(n===6&&e.sixWeight?1.3:1)};
   });
   if(equal&&!locked)wedges.push({kind:'rainbow',value:0,weight:100});else if(p)wedges.push({kind:'rainbow',value:0,weight:wedges.reduce((sum,w)=>sum+w.weight,0)*p/(100-p)});
+  if(pranks&&!locked)wedges.push({kind:'prank',value:0,weight:equal?100:wedges.filter(w=>w.kind==='number').reduce((n,w)=>n+w.weight,0)/6});
   return wedges;
  }
  function wheelAngle(wheel,index){const sum=wheel.reduce((n,w)=>n+w.weight,0);return ((-(wheel.slice(0,index).reduce((n,w)=>n+w.weight,0)+wheel[index].weight/2-wheel[0].weight/2)*360/sum)%360+360)%360}
- function wheelModified(e={}){return ['extraSixes','sixWeight','highWheel','fixed','mult','boost','deduct','opposite','dice'].some(k=>!!e[k])}
+ function wheelModified(e={}){return ['extraSixes','sixWeight','highWheel','fixed','mult','boost','deduct','opposite','dice','prankDeduct','prankLow','prankLock'].some(k=>!!e[k])}
  function pickWedge(wheel,rng=Math.random){let n=Math.max(0,Math.min(1-Number.EPSILON,rng()))*wheel.reduce((sum,w)=>sum+w.weight,0);let index=wheel.findIndex(w=>(n-=w.weight)<0);if(index<0)index=wheel.length-1;return {index,...wheel[index]}}
- const targets=new Set(["copy","swap","start","bothBack","help","sabotage","freeze","friends","race"]);
+ const targets=new Set(["copy","swap","start","bothBack","help","sabotage","freeze","friends","race",...prankCards.map(c=>c[0])]);
  function wheelLanding(wheel,index,revision){const center=wheelAngle(wheel,index),arc=360*wheel[index].weight/wheel.reduce((n,w)=>n+w.weight,0);const hash=Math.imul((revision+1)^0x9e3779b9,0x85ebca6b)^Math.imul(index+1,0xc2b2ae35);const fraction=((hash>>>0)%10001)/10000;const edge=(hash>>>0)%20===0,offset=edge?(fraction<.5?-1:1)*(arc/2-Math.min(2.5,arc*.08)):(fraction-.5)*arc*.84;return {angle:((center+offset)%360+360)%360,offset,arc}}
  function jumpOptions(b,from){const dest=b.jumps[from];if(!b.magicWheel||dest==null)return dest==null?[]:[dest];const direction=Math.sign(dest-from),max=Math.max(3,Math.floor(b.size*.25)),blocked=new Set([...Object.keys(b.jumps).map(Number),b.goldSpace,b.treatSpace]);const options=[];for(let n=dest-2;n<=dest+2;n++)if(n>=3&&n<=b.size-2&&!blocked.has(n)&&Math.sign(n-from)===direction&&Math.abs(n-from)>=3&&Math.abs(n-from)<=max)options.push(n);return options.length?options:[]}
  function openingLines(v){const b=v.b,cap=v.board==='capybara',up=Object.entries(b.jumps).filter(([a,z])=>z>+a).map(([a])=>a),down=Object.entries(b.jumps).filter(([a,z])=>z<+a).map(([a])=>a);return [{key:'gold',tiles:[v.golden.space],text:'The Golden Tile is on space '+v.golden.space+'.'},...(b.treatSpace?[{key:'treat',tiles:[b.treatSpace],text:boardTreats[v.board].label+' is on space '+b.treatSpace+'.'}]:[]),{key:'down',tiles:down,text:(cap?'Mud slides':'Setbacks')+' are on spaces '+down.join(' and ')+'.'},{key:'up',tiles:up,text:(cap?'Water rides':'Shortcuts')+' are on spaces '+up.join(' and ')+'.'}]}
- function create({board="classic",players,rng=Math.random,treats=true,exactFinish=false,demo=false,saved=null,procedural=false,size=defaultSize(board),rainbowPercent=null}={}){
+ function create({board="classic",players,rng=Math.random,treats=true,exactFinish=false,demo=false,saved=null,procedural=false,size=defaultSize(board),rainbowPercent=null,pranks=rainbowPercent==null}={}){
   if(!boards[board]||!Array.isArray(players)||players.length<2||players.length>8||new Set(players.map(p=>p.id)).size!==players.length||players.some(p=>!p.id))throw Error("Invalid board or roster");
   if(saved)saved=JSON.parse(JSON.stringify(saved));
-  const b=saved?.boardLayout||(!saved&&procedural?generateBoard(board,size,rainbowPercent,treats,rng):boards[board]),rand=n=>Math.min(n-1,Math.floor(rng()*n)),die=()=>1+rand(6),ps=players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bot:!!p.bot||!!demo,pos:0,effects:{},rolls:0,treats:0,stats:{distance:0,forward:0,backward:0,ladders:0,snakes:0,ladderSpaces:0,snakeSpaces:0,rainbows:0,chains:0,chocolates:0,skips:0,overshoots:0}})); let turn=rand(ps.length),starter=ps[turn].id,dir=1,phase="roll",podium=[],events=[],pending=null,previous=0,extra=0,revision=0,cardActor=null,rainbowQueue=[],bonusRolls=[],spinSequence=null,wheelRest=0,treatClaimed=null;const golden={space:b.goldSpace??1+rand(b.size-1),claimedBy:null,bonus:b.procedural?100:0};
+  const b=saved?.boardLayout||(!saved&&procedural?{...generateBoard(board,size,rainbowPercent,treats,rng),pranks:!!pranks}:boards[board]),rand=n=>Math.min(n-1,Math.floor(rng()*n)),die=()=>1+rand(6),ps=players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bot:!!p.bot||!!demo,pos:0,effects:{},rolls:0,treats:0,stats:{distance:0,forward:0,backward:0,ladders:0,snakes:0,ladderSpaces:0,snakeSpaces:0,rainbows:0,chains:0,chocolates:0,skips:0,overshoots:0}})); let turn=rand(ps.length),starter=ps[turn].id,dir=1,phase="roll",podium=[],events=[],pending=null,previous=0,extra=0,revision=0,cardActor=null,rainbowQueue=[],bonusRolls=[],spinSequence=null,wheelRest=0,treatClaimed=null;const golden={space:b.goldSpace??1+rand(b.size-1),claimedBy:null,bonus:b.procedural?100:0};
   const active=()=>ps.filter(p=>!podium.includes(p.id)), actor=()=>cardActor||ps[turn], others=()=>active().filter(p=>p!==actor());
-  function emit(type,detail={}){events.push({type,...detail});const p=ps.find(x=>x.id===detail.id);if(!p)return;const s=p.stats;if(type==="move"){const d=detail.to-detail.from;s.distance+=Math.abs(d);s.forward+=Math.max(0,d);s.backward+=Math.max(0,-d)}else if(type==="jump"){if(detail.to>detail.from){s.ladders++;s.ladderSpaces+=detail.to-detail.from}else{s.snakes++;s.snakeSpaces+=detail.from-detail.to}}else if(type==="card"){s.rainbows++;if(detail.chain)s.chains++}else if(type==="treat"&&!detail.winner)s.chocolates++;else if(type==="skip")s.skips++;else if(type==="overshoot")s.overshoots++}
-  function block(p,k="shield"){if(p.effects[k]){delete p.effects[k];emit("blocked",{id:p.id});return true}return false}
+  const eligibleTargets=k=>others().filter(q=>!q.effects.shield&&(k!=='prankSwap'||q.pos>actor().pos)&&(k!=='prankBack'||q.pos>0)&&(k!=='prankStrip'||Object.entries(q.effects).some(([key,value])=>helpfulEffect(key,value)))&&(k!=='prankSkip'||!q.effects.prankSkip&&!q.effects.skip)&&(k!=='prankDeduct'||!q.effects.prankDeduct)&&(k!=='prankLow'||!q.effects.prankLow)&&(k!=='prankLock'||!q.effects.prankLock));
+  function emit(type,detail={}){events.push({type,...detail});const p=ps.find(x=>x.id===detail.id);if(!p)return;const s=p.stats;if(type==="move"){const d=detail.to-detail.from;s.distance+=Math.abs(d);s.forward+=Math.max(0,d);s.backward+=Math.max(0,-d)}else if(type==="jump"){if(detail.to>detail.from){s.ladders++;s.ladderSpaces+=detail.to-detail.from}else{s.snakes++;s.snakeSpaces+=detail.from-detail.to}}else if(type==="card"){if(detail.prank)s.pranks=(s.pranks||0)+1;else {s.rainbows++;if(detail.chain)s.chains++}}else if(type==="treat"&&!detail.winner)s.chocolates++;else if(type==="skip")s.skips++;else if(type==="overshoot")s.overshoots++}
+  function clearEffect(p,k){delete p.effects[k];emit("effect",{id:p.id,key:k,value:null})}
+  function block(p,k="shield"){if(p.effects[k]){clearEffect(p,k);emit("blocked",{id:p.id});return true}return false}
   function move(p,to,landing=false){if(phase==="done"||podium.includes(p.id))return;const from=p.pos;if(exactFinish&&to>b.size){emit("overshoot",{id:p.id,from,attempted:to,remaining:b.size-from});return}if(to<from&&block(p))return;p.pos=Math.max(0,Math.min(b.size,to));emit("move",{id:p.id,from,to:p.pos});if(from!==p.pos&&p.pos===golden.space&&golden.claimedBy===null){golden.claimedBy=p.id;emit("golden",{id:p.id,space:p.pos,reward:b.procedural?"cash":"cosmetic",amount:golden.bonus,demo:!!demo||p.bot,previewOnly:!b.procedural})}if(p.pos===b.size){podium.push(p.id);emit("finish",{id:p.id,rank:podium.length});if(podium.length===1&&treats){p.treats++;emit("treat",{id:p.id,winner:true})}if(podium.length>=Math.min(3,ps.length-1)){phase="done";pending=null;}return}if(landing&&p.pos===(b.procedural?b.treatSpace:7)&&treats&&treatClaimed===null){treatClaimed=p.id;p.treats++;emit("treat",{id:p.id,winner:false,space:p.pos})}}
   function advance(){if(phase==="done")return;spinSequence=null;extra=0;pending=null;cardActor=null;rainbowQueue=[];bonusRolls=[];do{turn=(turn+dir+ps.length)%ps.length}while(podium.includes(actor().id));phase="roll";emit("turn",{id:actor().id})}
   function effect(p,k,v=1){p.effects[k]=v;emit('effect',{id:p.id,key:k,value:v})}
-  function draw(){const pool=cards.filter(c=>b.magicWheel?!["express","reroll","jackpot"].includes(c[0]):!["sixParty","highWheel","sixWeight"].includes(c[0]));const total=pool.reduce((n,c)=>n+c[3],0);let n=rand(total);return pool.find(c=>(n-=c[3])<0)}
+  function draw(prank=false){const pool=prank?prankCards.filter(c=>eligibleTargets(c[0]).length):cards.filter(c=>!hostileRainbow.has(c[0])&&(b.magicWheel?!["express","reroll","jackpot"].includes(c[0]):!["sixParty","highWheel","sixWeight"].includes(c[0])));const total=pool.reduce((n,c)=>n+c[3],0);if(!total)return null;let n=rand(total);return pool.find(c=>(n-=c[3])<0)}
   function queueRainbow(p,space,chain=true){if(!podium.includes(p.id)&&b.rainbows.includes(space))rainbowQueue.push({p,space,chain})}
   function drainRainbow(){
    if(phase==="done")return;
    pending=null;
    while(rainbowQueue.length){
-    const {p,space,chain}=rainbowQueue.shift();if(podium.includes(p.id))continue;
-    cardActor=p;const c=draw();emit("card",{id:p.id,space,chain,card:c.slice(0,3)});
-    if(targets.has(c[0])&&others().length){pending=c[0];phase="target";return}
+    const {p,space,chain,prank=false}=rainbowQueue.shift();if(podium.includes(p.id))continue;
+    cardActor=p;const c=draw(prank);if(!c){emit("noTarget",{id:p.id,prank});continue}emit("card",{id:p.id,space,chain,prank,card:c.slice(0,3)});
+    if(targets.has(c[0])){if(eligibleTargets(c[0]).length){pending=c[0];phase="target";return}emit("noTarget",{id:p.id,prank});continue}
     resolve(c[0]);if(phase==="done")return;
    }
    while(bonusRolls.length){const p=bonusRolls.shift();if(podium.includes(p.id))continue;cardActor=p;phase="roll";emit("turn",{id:p.id,bonus:true});return}
    advance();
   }
   function land(p,changed){if(phase==="done")return;if(!podium.includes(p.id)&&changed){if(b.jumps[p.pos]!=null){let options=jumpOptions(b,p.pos),dest=options.length===1?options[0]:options.length?options[rand(options.length)]:null;const direction=Math.sign(b.jumps[p.pos]-p.pos);if(dest!==null&&direction!==0&&Math.sign(dest-p.pos)===direction&&(direction>0||!block(p,"escape"))){let from=p.pos;move(p,dest);if(p.pos===dest)emit("jump",{id:p.id,from,to:dest,direction:dest>from?"up":"down"})}}else queueRainbow(p,p.pos,false)}drainRainbow()}
-  function resolve(k,t){const p=actor(),o=others(),eventStart=events.length;let m=(n)=>move(p,p.pos+n);switch(k){
+  function resolve(k,t){const p=actor(),o=others(),eventStart=events.length;let m=(n)=>move(p,p.pos+n);if(isPrank(k)&&t)emit("prankTarget",{id:t.id,by:p.id,card:k});switch(k){
    case "forward2":m(2);break;case "forward3":m(3);break;case "forward5":m(5);break;case "forward7":m(7);break;case "back2":m(-2);break;case "back3":m(-3);break;case "back5":m(-5);break;case "back10":m(-10);break;
    case "express":move(p,b.rainbows.find(x=>x>p.pos)??p.pos);break;case "previous":move(p,previous);break;case "catchup":move(p,Math.min(...o.filter(x=>x.pos>p.pos).map(x=>x.pos),p.pos+b.size)===p.pos+b.size?p.pos:Math.min(...o.filter(x=>x.pos>p.pos).map(x=>x.pos)));break;case "follow":move(p,Math.max(p.pos,Math.max(...active().map(x=>x.pos))-5));break;
    case "again":if(extra++<2)bonusRolls.push(p);break;
    case "sixWeight":effect(p,"sixWeight",1);break;case "sixParty":effect(p,"extraSixes",3);break;case "highWheel":effect(p,"highWheel");break;case "doubleDice":effect(p,"dice",2);break;case "tripleDice":effect(p,"dice",3);break;case "double":effect(p,"mult",2);break;case "half":effect(p,"mult",.5);break;case "six":effect(p,"fixed",6);break;case "one":effect(p,"fixed",1);break;case "boost":effect(p,"boost",3);break;case "boost2":effect(p,"boost",2);break;case "opposite":effect(p,"opposite");break;case "reroll":effect(p,"reroll");break;
    case "deduct":{let i=ps.indexOf(p);do{i=(i+dir+ps.length)%ps.length}while(podium.includes(ps[i].id));const n=die();if(!block(ps[i]))effect(ps[i],"deduct",n);emit("deduction",{id:ps[i].id,value:n});break}
    case "copy":if(t)effect(p,"copy",t.id);break;
+   case "prankBack":if(t)move(t,t.pos-3);break;case "prankDeduct":if(t)effect(t,"prankDeduct",2);break;case "prankLow":if(t)effect(t,"prankLow");break;case "prankLock":if(t)effect(t,"prankLock");break;case "prankSkip":if(t)effect(t,"prankSkip");break;case "prankStrip":if(t){const k=Object.keys(t.effects).find(k=>helpfulEffect(k,t.effects[k]));if(k)clearEffect(t,k)}break;case "prankSwap":if(t){const a=p.pos,z=t.pos;move(p,z);move(t,a)}break;
    case "randomSwap":t=o.length?o[rand(o.length)]:null;case "swap":if(t&&!block(t)){let a=p.pos,z=t.pos;move(p,z);move(t,a)}break;
    case "start":if(t&&!block(t))move(t,0);break;case "bothBack":m(-5);if(t)move(t,t.pos-5);break;case "help":if(t)move(t,t.pos+5);break;case "sabotage":if(t)move(t,t.pos-5);break;case "freeze":if(t&&!block(t))effect(t,"skip");break;case "friends":m(4);if(t&&phase!=="done")move(t,t.pos+4);break;case "all":for(const a of active()){if(phase==="done")break;move(a,a.pos+3)}break;
    case "chaos":{let a=active().filter(x=>!x.effects.shield),v=a.map(x=>x.pos);for(let i=v.length-1;i>0;i--){let j=rand(i+1);[v[i],v[j]]=[v[j],v[i]]}a.forEach((x,i)=>move(x,v[i]));break}
@@ -92,40 +111,40 @@
   }if(phase!=="done"){for(const ev of events.slice(eventStart)){if(ev.type==="move"&&ev.from!==ev.to){const q=ps.find(x=>x.id===ev.id);queueRainbow(q,ev.to,true)}}}}
   function magicSpin(p,value){
    const id=p.id,e=p.effects;
-   if(!spinSequence)spinSequence={id,count:Math.max(1,Math.min(3,e.dice||1)),done:0,numericUsed:false,raws:[],moves:[],total:0,rainbows:0,modifiers:{...e}};
-   const seq=spinSequence,wheel=wheelFor(e,b.rainbowPercent,seq),wedge=pickWedge(wheel,rng),fromAngle=wheelRest,modified=wheelModified(e);const landing=wheelLanding(wheel,wedge.index,revision);wheelRest=landing.angle;
+   if(!spinSequence)spinSequence={id,count:Math.max(1,Math.min(3,e.dice||1)),done:0,numericUsed:false,raws:[],moves:[],total:0,rainbows:0,pranks:0,modifiers:{...e}};
+   const seq=spinSequence,wheel=wheelFor(e,b.rainbowPercent,seq,!!b.pranks),wedge=pickWedge(wheel,rng),fromAngle=wheelRest,modified=wheelModified(e);const landing=wheelLanding(wheel,wedge.index,revision);wheelRest=landing.angle;
    const strength=Number.isFinite(value?.strength)?Math.max(0,Math.min(1,value.strength)):.5;
    seq.done++;p.rolls++;
-   if(wedge.kind==='rainbow'){seq.rainbows++}else{
+   if(wedge.kind==='rainbow'){seq.rainbows++}else if(wedge.kind==='prank'){seq.pranks=(seq.pranks||0)+1}else{
     seq.numericUsed=true;seq.raws.push(wedge.raw);seq.moves.push(wedge.value);seq.total+=wedge.value;
     if(wedge.raw===6)delete e.extraSixes;if(wedge.value===6)delete e.sixWeight;
-    for(const k of ['opposite','fixed','boost','deduct'])delete e[k];
+    for(const k of ['opposite','fixed','boost','deduct','prankDeduct','prankLow'])delete e[k];
    }
    const complete=seq.done>=seq.count;
    emit('roll',{id,dice:wedge.kind==='number'?[wedge.raw]:[],total:complete?seq.total:wedge.value,wheel,wedge,fromAngle,restAngle:wheelRest,landingOffset:landing.offset,modified,spinNumber:seq.done,spinCount:seq.count,complete,runningTotal:seq.total,moves:seq.moves.slice(),strength,modifiers:seq.modifiers});
    if(!complete)return true;
-   const total=seq.total,magic=seq.rainbows;
-   delete e.dice;delete e.highWheel;
+   const total=seq.total,magic=seq.rainbows,prankCount=seq.pranks||0;
+   delete e.dice;delete e.highWheel;delete e.prankLock;
    if(seq.numericUsed)for(const k of ['reroll','opposite','fixed','mult','boost','deduct'])delete e[k];
    spinSequence=null;previous=p.pos;const before=p.pos;
    if(total>0)move(p,p.pos+total,true);
    if(phase!=='done'&&total>0)for(const a of active()){if(a.effects.copy===id){delete a.effects.copy;move(a,a.pos+total);if(phase==='done')break}}
-   if(phase!=='done'){for(let j=0;j<magic;j++)rainbowQueue.push({p,space:p.pos,chain:false});land(p,p.pos!==before)}
+   if(phase!=='done'){for(let j=0;j<magic;j++)rainbowQueue.push({p,space:p.pos,chain:false});for(let j=0;j<prankCount;j++)rainbowQueue.push({p,space:p.pos,chain:false,prank:true});land(p,p.pos!==before)}
    return true;
   }
-  function command(id,action,value,expectedRevision){if(expectedRevision!==revision||id!==actor().id||phase==="done")return false;if(!(phase==="roll"&&action==="roll"||phase==="target"&&action==="target"&&others().some(p=>p.id===value)))return false;events=[];revision++;
-   if(action==="target"){resolve(pending,others().find(p=>p.id===value));drainRainbow();return true}
-   const p=actor(),e=p.effects;if(e.skip){spinSequence=null;delete e.skip;emit("skip",{id});drainRainbow();return true}if(b.magicWheel)return magicSpin(p,value);
+  function command(id,action,value,expectedRevision){if(expectedRevision!==revision||id!==actor().id||phase==="done")return false;if(!(phase==="roll"&&action==="roll"||phase==="target"&&action==="target"&&eligibleTargets(pending).some(p=>p.id===value)))return false;events=[];revision++;
+   if(action==="target"){resolve(pending,eligibleTargets(pending).find(p=>p.id===value));drainRainbow();return true}
+   const p=actor(),e=p.effects;if(!spinSequence&&e.shield)clearEffect(p,"shield");if(e.skip||e.prankSkip){spinSequence=null;delete e.skip;delete e.prankSkip;emit("skip",{id});drainRainbow();return true}if(b.magicWheel)return magicSpin(p,value);
    const modifiers={...e};const dice=Array.from({length:e.dice||1},()=>die());let n=dice.reduce((a,b)=>a+b,0);if(e.reroll&&dice.length===1&&n<3){dice[0]=die();n=dice[0]}if(e.opposite&&dice.length===1)n=7-n;if(e.fixed)n=e.fixed;n=Math.max(0,Math.ceil(n*(e.mult||1))+(e.boost||0)-(e.deduct||0));for(const k of ["dice","reroll","opposite","fixed","mult","boost","deduct"])delete e[k];p.rolls++;previous=p.pos;const before=p.pos;emit("roll",{id,dice,total:n,modifiers});move(p,p.pos+n,n>0);
    if(phase!=="done")for(const a of active()){if(a.effects.copy===p.id){delete a.effects.copy;const from=a.pos;move(a,a.pos+n);if(a.pos!==from)queueRainbow(a,a.pos,true);if(phase==="done")break}}
    if(phase!=="done")land(p,p.pos!==before);return true}
-  const view=()=>JSON.parse(JSON.stringify({gameId:"avalie",board,b,exactFinish,golden,treatClaimed,players:ps,spinSequence,wheelRest,wheel:b.magicWheel&&phase==="roll"?wheelFor(actor().effects,b.rainbowPercent,spinSequence):null,actor:actor().id,turnOrder:phase==='done'?[]:[actor().id,...Array.from({length:ps.length},(_,i)=>ps[(turn+dir*(i+1)+ps.length)%ps.length]).filter(p=>p.id!==actor().id&&!podium.includes(p.id)).map(p=>p.id)],nextActor:phase==='done'?null:Array.from({length:ps.length-1},(_,i)=>ps[(turn+dir*(i+1)+ps.length)%ps.length]).find(p=>!podium.includes(p.id))?.id||null,starter,phase,podium,events,pending,targets:phase==="target"?others().map(p=>p.id):[],revision}));
-  function checkpoint(){return JSON.parse(JSON.stringify({boardLayout:b,spinSequence,wheelRest,treatClaimed,players:ps,turn,starter,dir,phase,podium,events,pending,previous,extra,revision,cardActor:cardActor?.id||null,rainbowQueue:rainbowQueue.map(x=>({id:x.p.id,space:x.space,chain:x.chain})),bonusRolls:bonusRolls.map(p=>p.id),golden}));}
+  const view=()=>JSON.parse(JSON.stringify({gameId:"avalie",board,b,exactFinish,golden,treatClaimed,players:ps,spinSequence,wheelRest,wheel:b.magicWheel&&phase==="roll"?wheelFor(actor().effects,b.rainbowPercent,spinSequence,!!b.pranks):null,actor:actor().id,turnOrder:phase==='done'?[]:[actor().id,...Array.from({length:ps.length},(_,i)=>ps[(turn+dir*(i+1)+ps.length)%ps.length]).filter(p=>p.id!==actor().id&&!podium.includes(p.id)).map(p=>p.id)],nextActor:phase==='done'?null:Array.from({length:ps.length-1},(_,i)=>ps[(turn+dir*(i+1)+ps.length)%ps.length]).find(p=>!podium.includes(p.id))?.id||null,starter,phase,podium,events,pending,targets:phase==="target"?eligibleTargets(pending).map(p=>p.id):[],revision}));
+  function checkpoint(){return JSON.parse(JSON.stringify({boardLayout:b,spinSequence,wheelRest,treatClaimed,players:ps,turn,starter,dir,phase,podium,events,pending,previous,extra,revision,cardActor:cardActor?.id||null,rainbowQueue:rainbowQueue.map(x=>({id:x.p.id,space:x.space,chain:x.chain,prank:!!x.prank})),bonusRolls:bonusRolls.map(p=>p.id),golden}));}
   if(saved){
     const player=id=>{const p=ps.find(p=>p.id===id);if(!p)throw Error("Invalid saved player");return p;};
     if(saved.players.length!==ps.length||!Number.isInteger(saved.turn)||!ps[saved.turn]||!["roll","target","done"].includes(saved.phase))throw Error("Invalid adventure checkpoint");
     for(const p of saved.players)Object.assign(player(p.id),p);
-    treatClaimed=saved.treatClaimed??saved.players.find(p=>p.stats?.chocolates>0)?.id??null;spinSequence=saved.spinSequence||null;wheelRest=Number.isFinite(saved.wheelRest)?saved.wheelRest:0;turn=saved.turn;starter=saved.starter;dir=saved.dir;phase=saved.phase;podium=saved.podium;events=saved.events;pending=saved.pending;previous=saved.previous;extra=saved.extra;revision=saved.revision;cardActor=saved.cardActor?player(saved.cardActor):null;rainbowQueue=saved.rainbowQueue.map(x=>({p:player(x.id),space:x.space,chain:x.chain}));bonusRolls=saved.bonusRolls.map(player);Object.assign(golden,saved.golden);if(podium.length>=Math.min(3,ps.length-1)){phase='done';pending=null;cardActor=null;rainbowQueue=[];bonusRolls=[];}
+    treatClaimed=saved.treatClaimed??saved.players.find(p=>p.stats?.chocolates>0)?.id??null;spinSequence=saved.spinSequence||null;wheelRest=Number.isFinite(saved.wheelRest)?saved.wheelRest:0;turn=saved.turn;starter=saved.starter;dir=saved.dir;phase=saved.phase;podium=saved.podium;events=saved.events;pending=saved.pending;previous=saved.previous;extra=saved.extra;revision=saved.revision;cardActor=saved.cardActor?player(saved.cardActor):null;rainbowQueue=saved.rainbowQueue.map(x=>({p:player(x.id),space:x.space,chain:x.chain,prank:!!x.prank}));bonusRolls=saved.bonusRolls.map(player);Object.assign(golden,saved.golden);if(podium.length>=Math.min(3,ps.length-1)){phase='done';pending=null;cardActor=null;rainbowQueue=[];bonusRolls=[];}
   }else emit("spinner",{id:starter});
   return {view,command,checkpoint};
  }
@@ -142,11 +161,11 @@ function awards(v){
  function effectDescriptions(v,id){
  const p=v.players.find(p=>p.id===id);if(!p)return [];
  const name=id=>v.players.find(p=>p.id===id)?.name||'another player';
- const own=Object.entries(p.effects||{}).map(([k,n])=>({dice:'Spin '+n+' times next turn',mult:n===.5?'Halve your next spin':'Multiply next spin by '+n,fixed:'Next spin is fixed at '+n,boost:'Add '+n+' to next spin',deduct:'Subtract '+n+' from next spin',copy:'Copy '+name(n)+'’s next spin',shield:'Block your next negative effect',escape:'Avoid your next setback',skip:'Miss your next turn',opposite:'Next spin becomes 7 minus your result',reroll:'Spin again once if you get 1 or 2',extraSixes:'Three extra sixes until you spin a six',highWheel:'Only 4, 5 and 6 next turn',sixWeight:'Six wedges have 30% more weight until you spin a six'}[k]||k));
+ const own=Object.entries(p.effects||{}).map(([k,n])=>({dice:'Spin '+n+' times next turn',mult:n===.5?'Halve your next spin':'Multiply next spin by '+n,fixed:'Next spin is fixed at '+n,boost:'Add '+n+' to next spin',deduct:'Subtract '+n+' from next spin',copy:'Copy '+name(n)+'’s next spin',shield:'🛡️ Protected until your next turn; blocks one backward move',prankDeduct:'🍊 Subtract 2 from next numbered spin',prankLow:'🍊 Next numbered spin capped at 3',prankLock:'🍊 No special wedges next turn',prankSkip:'🍊 Miss your next turn',escape:'Avoid your next setback',skip:'Miss your next turn',opposite:'Next spin becomes 7 minus your result',reroll:'Spin again once if you get 1 or 2',extraSixes:'Three extra sixes until you spin a six',highWheel:'Only 4, 5 and 6 next turn',sixWeight:'Six wedges have 30% more weight until you spin a six'}[k]||k));
  const incoming=v.players.filter(q=>q.id!==id&&!v.podium.includes(q.id)&&q.effects?.copy===id).map(q=>q.name+' moves by your next spin');
  return [...own,...incoming];
  }
- function spinBreakdown(roll){if(!roll)return '';if(roll.wedge){if(!roll.complete)return 'Spin '+roll.spinNumber+' of '+roll.spinCount+' · total '+roll.runningTotal;if(roll.moves.length>1)return roll.moves.join(' + ')+' = '+roll.runningTotal;return roll.wedge.kind==='rainbow'?'Rainbow card'+(roll.runningTotal?' · '+roll.runningTotal+' spaces':''):roll.wedge.raw!==roll.wedge.value?'Spun '+roll.wedge.raw+' → '+roll.wedge.value+' spaces':'Spun '+roll.wedge.value;}const m=roll.modifiers||{},raw=roll.dice.reduce((a,b)=>a+b,0);let parts=[roll.dice.length>1?'Spun '+roll.dice.join(' + '):'Spun '+raw],n=raw;
+ function spinBreakdown(roll){if(!roll)return '';if(roll.wedge){if(!roll.complete)return 'Spin '+roll.spinNumber+' of '+roll.spinCount+' · total '+roll.runningTotal;if(roll.moves.length>1)return roll.moves.join(' + ')+' = '+roll.runningTotal;return roll.wedge.kind==='prank'?'Orange prank'+(roll.runningTotal?' · '+roll.runningTotal+' spaces':''):roll.wedge.kind==='rainbow'?'Rainbow card'+(roll.runningTotal?' · '+roll.runningTotal+' spaces':''):roll.wedge.raw!==roll.wedge.value?'Spun '+roll.wedge.raw+' → '+roll.wedge.value+' spaces':'Spun '+roll.wedge.value;}const m=roll.modifiers||{},raw=roll.dice.reduce((a,b)=>a+b,0);let parts=[roll.dice.length>1?'Spun '+roll.dice.join(' + '):'Spun '+raw],n=raw;
  if(m.opposite&&roll.dice.length===1){n=7-n;parts.push('opposite → '+n)}
  if(m.fixed){n=m.fixed;parts.push('fixed → '+n)}
  if(m.mult&&m.mult!==1)parts.push('× '+m.mult);
@@ -154,5 +173,5 @@ function awards(v){
  if(m.deduct)parts.push('− '+m.deduct);
  return parts.length>1?parts.join(' ')+' = '+roll.total:roll.dice.length>1?parts[0]+' = '+roll.total:'Spun '+roll.total;
  }
- return {boards,worldSizes,defaultSize,generateBoard,jumpOptions,openingLines,wheelFor,pickWedge,wheelAngle,wheelLanding,wheelModified,boardTreats,cards,create,awards,results,effectDescriptions,spinBreakdown,prizes:PRIZES.slice()};
+ return {boards,worldSizes,defaultSize,generateBoard,jumpOptions,openingLines,wheelFor,pickWedge,wheelAngle,wheelLanding,wheelModified,boardTreats,cards:cardPool,prankCards,isPrank,cardFor,create,awards,results,effectDescriptions,spinBreakdown,prizes:PRIZES.slice()};
 })();if(typeof module==='object'&&module.exports)module.exports=api;else root.PAPBAdventure=api;})(typeof globalThis!=='undefined'?globalThis:this);
