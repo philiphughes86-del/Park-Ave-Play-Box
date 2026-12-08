@@ -3,7 +3,7 @@
 module.exports={
   "id": "stupidity",
   "title": "Cards of Stupidity",
-  "version": "1.1",
+  "version": "2.0",
   "lines": [
     {
       "id": "intro-named",
@@ -50,7 +50,7 @@ module.exports={
     {
       "id": "intro-colours",
       "slot": 1,
-      "text": "Two red character cards, six white answer cards. Match the colour of the blank, or use either colour if it says any.",
+      "text": "Four white phrase cards, two red character cards and two green item cards. Match the colour of the blank. Any accepts all three colours.",
       "scene": "intro",
       "kind": "fixed"
     },
@@ -176,14 +176,21 @@ module.exports={
     {
       "id": "pick-white",
       "slot": 1,
-      "text": "This blank needs a white answer card.",
+      "text": "This blank needs a white phrase card.",
+      "scene": "submit",
+      "kind": "fixed"
+    },
+    {
+      "id": "pick-green",
+      "slot": 1,
+      "text": "This blank needs a green item card.",
       "scene": "submit",
       "kind": "fixed"
     },
     {
       "id": "pick-any",
       "slot": 1,
-      "text": "Either colour will do for this blank.",
+      "text": "Any of the three colours will do for this blank.",
       "scene": "submit",
       "kind": "fixed"
     },
