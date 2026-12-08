@@ -982,7 +982,7 @@ body .party-stage .lan-join-card img{background:white}
 @media(max-height:640px){.pav-phone-shell .personal-lobby>.pav-game-logo{height:42px}.pav-phone-shell .lobby-mobile-host{gap:4px;padding:5px}.pav-phone-shell .pav-remote-current .pav-game-logo{max-height:52px}.pav-phone-shell .pav-remote-menu .chip,.pav-phone-shell .lobby-mobile-host .actions>.btn{min-height:32px;padding:4px 8px;font-size:13px}.pav-phone-shell .pav-remote-current .small{font-size:10px}.pav-phone-shell[data-phone-page=bloobie] .pav-console-page{gap:4px;padding:4px}.pav-phone-shell[data-phone-page=bloobie] .pav-name-editor .field{min-height:32px}.pav-phone-shell[data-phone-page=bloobie] .pav-name-editor .btn{min-height:32px}.pav-phone-shell[data-phone-page=bloobie] .pav-bloobie-preview{font-size:40px!important}}
 
 .pav-phone-shell .pav-remote-current .small{text-align:center;width:100%}.pav-lobby-name{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 10px}.pav-lifetime-cash{font-size:clamp(13px,2.5dvh,19px);color:#ffdf93;font-weight:900;white-space:nowrap}.pav-phone-shell[data-phone-host=yes] .pav-lobby-name{justify-content:flex-start}
-.pav-tv-fullscreen{position:absolute;right:16px;top:12px;z-index:5;opacity:.72;font-size:22px}:fullscreen .pav-tv-fullscreen{display:none}
+.pav-tv-fullscreen{position:absolute;right:16px;top:12px;z-index:5;opacity:.72;font-size:22px;width:38px;height:38px;min-height:38px!important;padding:7px!important;display:grid;place-items:center;border-radius:50%;background:#192944a0;border:1px solid #ffffff30}.pav-tv-fullscreen svg{width:22px;height:22px;display:block}:fullscreen .pav-tv-fullscreen{display:none}
 /* Category atmosphere: keep the game gradient, animate only decorative layers. */
 .pav-atmosphere{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .pav-atmosphere-light,.pav-atmosphere-secondary{position:absolute;inset:-20%;pointer-events:none;opacity:.75;animation:pavCloudDrift 42s ease-in-out var(--phase-a,0s) infinite alternate}
@@ -1193,7 +1193,7 @@ body[data-lan-dual=yes] .pav-phone-content>*{flex-shrink:0}
 .pav-adventure-console>.pav-game-logo>.avalie-logo-wrap{height:100%;max-height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .pav-adventure-console>.pav-game-logo img{height:100%!important;width:auto!important;max-height:100%!important;max-width:100%!important;object-fit:contain}
 .pav-adventure-console>.pav-game-logo h1{font-size:18px;line-height:1.15;margin:0}
-#main>.av-adventure-phone{background:radial-gradient(ellipse at 48% 4%,color-mix(in srgb,var(--bloobie-col,#a78aef) 40%,#17102a),#20152f 54%,#100d20 100%)}
+#main>.av-adventure-phone{background:radial-gradient(ellipse at 48% 4%,color-mix(in srgb,var(--bloobie-col,#a78aef) 58%,#17102a),color-mix(in srgb,var(--bloobie-col,#a78aef) 24%,#17102a) 54%,color-mix(in srgb,var(--bloobie-col,#a78aef) 13%,#100d20) 100%)}
 #main>.av-adventure-phone.av-rainbow-phone{background:radial-gradient(ellipse at 15% 12%,#e668803b,transparent 55%),radial-gradient(ellipse at 95% 38%,#55d8c14a,transparent 60%),linear-gradient(155deg,#392447,#201a40 65%,#141226)}
 #main>.av-adventure-phone>.pav-adventure-console{padding:0 8px max(4px,env(safe-area-inset-bottom));background:none;gap:4px}
 .pav-adventure-console>#adventureFrame{flex:1 1 0!important;min-width:0;min-height:0!important;height:0!important;width:100%;display:block;background:transparent!important}
