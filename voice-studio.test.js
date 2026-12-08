@@ -208,3 +208,15 @@ test('Turbo preview sends settings to worker and separates cache by generation s
  await assert.rejects(s.preview('Hello','cb_test',{settings:{exaggeration:1}}),/Unknown/);
  }finally{s.close();}
 });
+
+
+test('Survey guide alternates speakers and prepared fallback rotates through every available clip',async()=>{
+ const {createBank,manifestFor}=require('./voice-bank');const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-rotation-'));try{
+ const studio=createStudio(dir);studio.assignGame({game:'fortunes',primary:'bm_george',secondary:'bf_emma'});
+ const w=Buffer.alloc(244);w.write('RIFF');w.writeUInt32LE(236,4);w.write('WAVEfmt ',8);w.writeUInt32LE(16,16);w.writeUInt16LE(1,20);w.writeUInt16LE(1,22);w.writeUInt32LE(1000,24);w.writeUInt32LE(2000,28);w.writeUInt16LE(2,32);w.writeUInt16LE(16,34);w.write('data',36);w.writeUInt32LE(200,40);
+ const bank=createBank(studio,{available:true,exact:async()=>w});const ids=['suspense','suspense-alt','suspense-2'];
+ for(const id of ids){bank.build('fortunes',{only:id});for(let i=0;i<100&&bank.status('fortunes').batch.active;i++)await new Promise(r=>setTimeout(r,5));}
+ const texts=Array.from({length:3},()=>bank.choose('fortunes','unprepared test answer',{fallback:ids}).text);assert.equal(new Set(texts).size,3);assert.notEqual(bank.choose('fortunes','unprepared test answer',{fallback:ids}).text,texts[2]);
+ assert.deepEqual(manifestFor('fortunes').lines.filter(l=>l.scene==='how-to-play').map(l=>l.slot),[1,2,1,2,1,2,1]);bank.close();
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
