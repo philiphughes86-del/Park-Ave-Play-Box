@@ -167,7 +167,8 @@
     lobbyEmotes=Object.fromEntries(next.roster.map((p,i)=>[i,next.reactions[p.id]]).filter(([,v])=>v).map(([i,v])=>[i,{kind:v.kind,at:v.at+clockOffset}]));
     if(next.match){
       const m=next.match, entering=lastMatchId!==m.id;lastMatchId=m.id;
-      if(m.gameId==='dicebluff'){tab='game';game={gameId:'dicebluff',phase:m.phase,settings:{...m.settings},paused:m.paused,done:m.done};viewMode=m.mainScreen?'tv':'player';if(entering){closeModal();dbDraftKey='';stopLocalVoice();window.speechSynthesis?.cancel();}if(redraw||entering||priorMatch?.mainScreen!==m.mainScreen)drawDiceBluff(m);alertTurn(m);syncWakeLock();stopMusic();setStatus();const audible=role==='tv'||role==='host'&&next.screenCount===0;if(heardMatch!==m.id){heardMatch=m.id;heardCue=0;}if(m.paused&&!priorMatch?.paused){stopLocalVoice();window.speechSynthesis?.cancel();}if(audible&&!m.paused&&m.settings.voice){const cue=m.cues.filter(x=>x.id>heardCue&&x.speak).at(-1);if(cue){if(cue.bank)speakLocal(cue,m);else if(!cue.voice){try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(cue.text);u.lang='en-GB';window.speechSynthesis.speak(u);}catch{}}}}heardCue=Math.max(heardCue,m.cueSeq||0);return;}
+      if(next.winner?.shown){if(redraw||entering||!previousState?.winner?.shown||priorRole!==role)drawSharedWinner(m,next.winner);syncWakeLock();setStatus();return;}
+      if(m.gameId==='dicebluff'){tab='game';game={gameId:'dicebluff',phase:m.phase,settings:{...m.settings},paused:m.paused,done:m.done};viewMode=m.mainScreen?'tv':'player';if(entering){closeModal();dbDraftKey='';stopLocalVoice();window.speechSynthesis?.cancel();}if(redraw||entering||priorMatch?.mainScreen!==m.mainScreen){drawDiceBluff(m);offerFinalResults();}alertTurn(m);syncWakeLock();stopMusic();setStatus();const audible=role==='tv'||role==='host'&&next.screenCount===0;if(heardMatch!==m.id){heardMatch=m.id;heardCue=0;}if(m.paused&&!priorMatch?.paused){stopLocalVoice();window.speechSynthesis?.cancel();}if(audible&&!m.paused&&m.settings.voice){const cue=m.cues.filter(x=>x.id>heardCue&&x.speak).at(-1);if(cue){if(cue.bank)speakLocal(cue,m);else if(!cue.voice){try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(cue.text);u.lang='en-GB';window.speechSynthesis.speak(u);}catch{}}}}heardCue=Math.max(heardCue,m.cueSeq||0);return;}
       if(m.gameId==='avalie'){tab='game';game={gameId:'avalie',phase:m.phase,settings:m.settings,done:m.done};viewMode=m.mainScreen?'tv':'player';if(entering)closeModal();drawAdventure(m);alertTurn(m);syncWakeLock();stopMusic();setStatus();return;}
       tab='game';playerIndex=m.playerIndex;viewMode=m.mainScreen?'tv':'player';
       game={gameId:m.gameId||'fortunes',paused:!!m.paused,settings:{...m.settings},phase:m.phase,done:m.done,deadline:m.deadline+clockOffset,presentation:m.presentationScene?{scene:m.presentationScene}:null};
@@ -178,7 +179,7 @@
       if(audible){const fresh=m.cues.filter(c=>c.id>heardCue),lastSpeech=fresh.filter(c=>c.speak&&c.text).at(-1);const stop=fresh.filter(x=>x.kind==='stopSpeech').at(-1);if(stop){stopLocalVoice();window.speechSynthesis?.cancel();}for(const cue of fresh)if(cue.kind&&cue.kind!=='stopSpeech'&&(!stop||cue.id>stop.id))tone(cue.kind);if(lastSpeech&&(!stop||lastSpeech.id>stop.id))speakLocal(lastSpeech,m);heardCue=Math.max(heardCue,m.cueSeq||0);}
       else heardCue=m.cueSeq||heardCue;
       const keepHolding=priorRole===role&&!wasOffline&&['stupidity','fortunes'].includes(m.gameId)&&m.phase==='loading'&&priorMatch?.id===m.id&&priorMatch.phase==='loading'&&priorMatch.mainScreen===m.mainScreen&&$('main').querySelector(m.gameId==='stupidity'?'[data-cos-holding-message]':'[data-survey-holding-message]');
-      if((redraw||entering)&&!keepHolding){if(entering)closeModal();drawMatch(m,priorMatch);}
+      if((redraw||entering)&&!keepHolding){if(entering)closeModal();drawMatch(m,priorMatch);offerFinalResults();}
       alertTurn(m);syncWakeLock();syncMusic();duckMusic();setStatus();return;
     }
     if(game){delete document.body.dataset.surveyTeam;stopLocalVoice();game=null;stopMusic();window.speechSynthesis?.cancel();syncWakeLock();document.body.classList.remove('noanimations');}
@@ -384,6 +385,13 @@
 
   let guessPending=false;
   function paintGuessPending(){const form=$('guess')?.closest('form');if(!form)return;form.dataset.actionWindow=state?.match?.actionWindow||'';const button=form.querySelector('button[type=submit]');if(button){button.disabled=guessPending||busy||offline;button.textContent=guessPending?'Sending…':'Send';}}
+  window.winnerAction=action=>{if(role==='host'&&state?.winner)setupCommand('winnerAction',{action,matchId:state.winner.id});};
+  function drawSharedWinner(m,summary){
+    tab='game';game={gameId:m.gameId,done:true,phase:'winner',settings:{...m.settings,music:false,voice:false}};viewMode=role==='tv'?'tv':'player';stopLocalVoice();stopMusic();window.speechSynthesis?.cancel();rawCloseModal();
+    document.body.dataset.game='yes';document.body.dataset.screen='game';document.body.dataset.view=viewMode;document.body.dataset.pavLanTv=role==='tv'?'yes':'no';delete document.body.dataset.surveyTeam;document.body.classList.toggle('noanimations',m.settings.animations===false);
+    $('nav').innerHTML='';$('previewbar').innerHTML='';const g=catalog[selectedGame],own=state.roster[selfIndex()]||{...profile,id:state.self.id};$('main').innerHTML=role==='tv'?sharedWinnerStage(summary,g):sharedWinnerPhone(summary,g,own,role==='host');surveyScreenLayout();syncPhoneFullscreen();
+  }
+  function offerFinalResults(){if(role!=='host'||!state?.winner||state.winner.shown)return;const root=$('main');for(const b of root.querySelectorAll('button[onclick]')){if(/^(lanReturn\(\)|lanSheepCommand\('return'\)|lanDiceCommand\('diceReturn'\)|lanAdventureCommand\('adventureReturn'\))$/.test(b.getAttribute('onclick'))){b.textContent='View final results →';b.setAttribute('onclick',"winnerAction('show')");}}}
   function drawMatch(m,previous){
     const reviewDraft=m.gameId==='sheep'&&previous?.id===m.id&&previous?.serial===m.serial?{open:$('main').querySelector('.sheep-live details')?.open,owner:$('lanSheepOwner')?.value,rows:[...$('main').querySelectorAll('[data-sheep-review-mode],[data-sheep-review-answer]')].map(e=>({mode:e.dataset.sheepReviewMode,id:e.dataset.sheepReviewAnswer,value:e.value}))}:null;
     const previousTeams=$('main').querySelector('.survey-team-reveal.revealed'),previousCaption=$('main').querySelector('.survey-presenter'),active=document.activeElement, draftIds=['guess','suggestion','finaleInput','lanSheepAnswer'];

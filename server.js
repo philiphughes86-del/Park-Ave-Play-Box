@@ -11,6 +11,7 @@ const {createSheepLan,demo:sheepDemo}=require('./sheep-lan');
 const {loadSurveyPacks,createSurveyDeck}=require('./survey-content');
 const {joinOptions,qrMatrix}=require('./lan-qr');
 const {buildGlory}=require('./glory');
+const {summaryFor}=require('./winner-results');
 const {createIdentity}=require('./player-identity');
 const {createCardsEngine,summarizeCards,cardsVoiceContent}=require('./cards-engine');
 const cardsDialogue=require('./dialogue/stupidity');
@@ -25,7 +26,7 @@ const games = ['fortunes','avalie','sheep','dicebluff','journey','bomb','underco
 function fail(message,status=400){throw Object.assign(new Error(message),{status});}
 function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=null, packUsageFile=null, sessionFile=null, studio=createStudio()}={}){
   const members = new Map();
-  let revision=0, selectedGame=null, hostPlays=true, bots=0, guidePage=null, setup=null, guideEpoch=0, matchHadBots=null;
+  let revision=0, selectedGame=null, hostPlays=true, bots=0, guidePage=null, setup=null, guideEpoch=0, matchHadBots=null, matchConfig=null, matchRosterKey=null, resultScene=null;
   const ready=new Set();let gloryCache=null,gloryCount=-1;
   const familyGlory=()=>{if(gloryCount!==results.length){gloryCache=buildGlory(results,identities.display);gloryCount=results.length;}return gloryCache;};
   const lobbyDialogue=require('./dialogue/lobby');
@@ -51,7 +52,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   function saveHandover(){
     if(!sessionFile)fail('Session handover is not configured.',409);
     let matchSave=null;const hadMatch=engine.active();if(hadMatch){try{matchSave=saves.capture(selectedGame,current());}catch(e){console.error('Checkpoint unavailable:',e.message);}}
-    const data={schema:1,created:Date.now(),revision,selectedGame,hostPlays,bots,guidePage,votes,matchHadBots,members:[...members],surveyMode,cardsMode,hadMatch,matchSave};
+    const data={schema:1,created:Date.now(),revision,selectedGame,hostPlays,bots,guidePage,votes,matchHadBots,matchConfig,matchRosterKey,resultScene,members:[...members],surveyMode,cardsMode,hadMatch,matchSave};
     fs.writeFileSync(sessionFile+'.tmp',JSON.stringify(data),{mode:0o600});fs.renameSync(sessionFile+'.tmp',sessionFile);if(hadMatch)engine.stop();
   }
   function restoreHandover(){
@@ -63,7 +64,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
       for(const [token,m] of d.members){if(!/^[a-f0-9]{48}$/.test(token)||tokens.has(token)||!m||!['host','player','tv'].includes(m.role)||! /^[a-f0-9]{20}$/.test(m.id)||ids.has(m.id)||typeof m.name!=='string')throw Error('Invalid saved member');tokens.add(token);ids.add(m.id);}
       if(d.members.filter(([,m])=>m.role==='host').length>1)throw Error('Duplicate host');
       for(const [token,m] of d.members){identities.restoreMember(m);members.set(token,{...m,lastSeen:now(),online:false});}
-      selectedGame=games.includes(d.selectedGame)?d.selectedGame:null;hostPlays=d.hostPlays!==false;bots=Math.max(0,Math.min(7,Number(d.bots)||0));guidePage=Number.isInteger(d.guidePage)?d.guidePage:null;matchHadBots=typeof d.matchHadBots==='boolean'?d.matchHadBots:null;
+      selectedGame=games.includes(d.selectedGame)?d.selectedGame:null;hostPlays=d.hostPlays!==false;bots=Math.max(0,Math.min(7,Number(d.bots)||0));guidePage=Number.isInteger(d.guidePage)?d.guidePage:null;matchHadBots=typeof d.matchHadBots==='boolean'?d.matchHadBots:null;matchConfig=d.matchConfig&&typeof d.matchConfig==='object'?d.matchConfig:null;matchRosterKey=typeof d.matchRosterKey==='string'?d.matchRosterKey:null;resultScene=d.resultScene||null;
       for(const [id,v] of Object.entries(d.votes||{}))if(games.includes(id))votes[id]=v;
       surveyMode=d.surveyMode||surveyMode;cardsMode=d.cardsMode||cardsMode;revision=d.revision+1;handover=d.created;restoreNotice='Update complete. Welcome back!';
       if(d.hadMatch){if(d.matchSave?.id===selectedGame&&saves.restore(d.matchSave,saveEngines)){restoreNotice='Update complete. Your game has resumed.';}else{engine.stop();guidePage=null;restoreNotice='Update complete. This game could not safely resume. Everyone is back in the lobby.';if(d.matchSave)try{fs.writeFileSync(sessionFile+'.incompatible',JSON.stringify(d.matchSave),{mode:0o600});}catch{}}}
@@ -120,9 +121,17 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
     return [...by.values()].sort((a,b)=>b.wins-a.wins||b.cash-a.cash||a.name.localeCompare(b.name));
   }
   function surveyStats(){const rows=results.filter(r=>r.gameId==='fortunes'&&(r.contentMode||'demo')===surveyMode),by=new Map();for(const r of rows)for(const p of r.players||[]){let key=p.name.trim().toLowerCase(),x=by.get(key)||{name:p.name,wins:0,cash:0,correct:0};x.wins+=Number(r.winner===p.team);x.cash+=p.stats?.winningsPence||0;x.correct+=p.stats?.correct||0;by.set(key,x)}let players=[...by.values()].sort((a,b)=>b.wins-a.wins||b.cash-a.cash);return {played:rows.length,players,correct:players.reduce((n,p)=>n+p.correct,0),cash:players.reduce((n,p)=>n+p.cash,0),mode:surveyMode}}
+  const rosterKey=()=>roster().filter(p=>p.contestant&&p.online).map(p=>p.id).sort().join('|');
+  function winnerState(match){
+    const summary=summaryFor(match,results);if(!summary)return null;
+    if(resultScene?.id!==match.id)resultScene={id:match.id,at:now(),opened:false};
+    const delay=['fortunes','avalie'].includes(match.gameId)?0:6500;
+    if(!resultScene.opened&&now()-resultScene.at>=delay){resultScene.opened=true;touch();}
+    return {...summary,shown:resultScene.opened,replayAvailable:!!matchConfig&&matchRosterKey===rosterKey()};
+  }
   function snapshot(m){
-    adventure.tick();sheep.tick();diceBluff.tick();const p=roster();
-    return {handover,restoreNotice,voiceChoices:studio.choices(),voices:studio.catalog(),revision,selectedGame,hostPlays,bots,guidePage,setup:setup?structuredClone(setup):null,guideEpoch,lobbyAudio:primaryLobbyAudio(m),ready:[...ready],familyGlory:familyGlory(),roster:p,screenCount:[...members.values()].filter(x=>x.role==='tv'&&x.online).length,hostOnline:[...members.values()].some(x=>x.role==='host'&&x.online),votes:structuredClone(votes),reactions:Object.fromEntries(Object.entries(reactions).filter(([,v])=>now()-v.at<1800)),serverTime:now(),match:engine.view(m,[...members.values()].some(x=>x.role==='tv'&&x.online)),results:results.slice(-100),glory:glory(),productionGlory:glory('full'),cardsStats:summarizeCards(cardRecords(activeCardsMode())),cardsFamilyStats:summarizeCards(cardRecords('family')),cardsTestStats:summarizeCards(cardRecords('test')),cardsRecordMode:activeCardsMode(),sheepStats:{played:results.filter(r=>r.gameId==='sheep').length,sheep:results.findLast(r=>r.gameId==='sheep')?.sheep||null,top:results.filter(r=>r.gameId==='sheep').flatMap(r=>r.players||[]).sort((a,b)=>(b.stats?.winningsPence||0)-(a.stats?.winningsPence||0))[0]?.name||null},surveyStats:surveyStats(),surveyPacks:surveyDeck.summary(),champions:Object.fromEntries(games.map(id=>[id,results.findLast(r=>r.gameId===id&&(id!=='fortunes'||(r.contentMode||'demo')===surveyMode&&r.winner!==-1)&&(id!=='stupidity'||cardRecordMode(r)===activeCardsMode()))?.winningPlayers||[]])),self:{id:m.id,role:m.role,name:m.name,avatar:m.avatar,profileId:m.profileId||null,profileKey:identities.get(m.profileId)?.key||null}};
+    adventure.tick();sheep.tick();diceBluff.tick();const p=roster(),match=engine.view(m,[...members.values()].some(x=>x.role==='tv'&&x.online)),winner=winnerState(match);
+    return {handover,restoreNotice,voiceChoices:studio.choices(),voices:studio.catalog(),revision,selectedGame,hostPlays,bots,guidePage,setup:setup?structuredClone(setup):null,guideEpoch,lobbyAudio:primaryLobbyAudio(m),ready:[...ready],familyGlory:familyGlory(),roster:p,screenCount:[...members.values()].filter(x=>x.role==='tv'&&x.online).length,hostOnline:[...members.values()].some(x=>x.role==='host'&&x.online),votes:structuredClone(votes),reactions:Object.fromEntries(Object.entries(reactions).filter(([,v])=>now()-v.at<1800)),serverTime:now(),match,winner,results:results.slice(-100),glory:glory(),productionGlory:glory('full'),cardsStats:summarizeCards(cardRecords(activeCardsMode())),cardsFamilyStats:summarizeCards(cardRecords('family')),cardsTestStats:summarizeCards(cardRecords('test')),cardsRecordMode:activeCardsMode(),sheepStats:{played:results.filter(r=>r.gameId==='sheep').length,sheep:results.findLast(r=>r.gameId==='sheep')?.sheep||null,top:results.filter(r=>r.gameId==='sheep').flatMap(r=>r.players||[]).sort((a,b)=>(b.stats?.winningsPence||0)-(a.stats?.winningsPence||0))[0]?.name||null},surveyStats:surveyStats(),surveyPacks:surveyDeck.summary(),champions:Object.fromEntries(games.map(id=>[id,results.findLast(r=>r.gameId===id&&(id!=='fortunes'||(r.contentMode||'demo')===surveyMode&&r.winner!==-1)&&(id!=='stupidity'||cardRecordMode(r)===activeCardsMode()))?.winningPlayers||[]])),self:{id:m.id,role:m.role,name:m.name,avatar:m.avatar,profileId:m.profileId||null,profileKey:identities.get(m.profileId)?.key||null}};
   }
   function join(data){
     sweep();
@@ -144,13 +153,27 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   }
   function action(token,data){
     const m=identify(token),type=data.type,value=data.value;
+    if(type==='winnerAction'){
+      if(m.role!=='host')fail('Only the party host can control the results.',403);
+      const view=engine.view(m,[...members.values()].some(x=>x.role==='tv'&&x.online)),summary=summaryFor(view,results);
+      if(!summary||value?.matchId!==view.id)fail('The results have changed.',409);
+      if(value.action==='show'){resultScene={id:view.id,at:now(),opened:true};touch();return snapshot(m);}
+      if(!['replay','settings','lobby'].includes(value.action))fail('Invalid results action.',400);
+      if(value.action==='replay'&&(!matchConfig||matchRosterKey!==rosterKey()))fail('The contestants have changed. Choose New Settings instead.',409);
+      if(value.action==='replay'&&voiceBank?.batchActive())fail('Finish or stop the Voice Builder batch first.',409);
+      const config=matchConfig;engine.stop();resultScene=null;guidePage=null;guideEpoch++;ready.clear();
+      if(value.action==='lobby'){setup=null;touch();return snapshot(m);}
+      setup={game:selectedGame,screen:'menu',rows:[],group:'Overview',paused:false,voice:true};touch();
+      if(value.action==='replay')return action(token,{type:'matchStart',value:config});
+      return snapshot(m);
+    }
     if(type==='matchStart'){
       if(voiceBank?.batchActive())fail('Finish or stop the Voice Builder batch before starting a game.',409);
       if(m.role!=='host')fail('Only the party host can start.',403);
       if(!['fortunes','stupidity','avalie','sheep','dicebluff'].includes(selectedGame))fail('Choose a playable game first.');
       if(engine.active())fail('A match is already running.',409);
       matchHadBots=roster().some(p=>p.contestant&&p.online&&p.bot);
-      if(selectedGame==='dicebluff'){diceBluff.start(roster(),value&&typeof value==='object'?value:{});}else if(selectedGame==='sheep'){sheep.start(roster(),value&&typeof value==='object'?value:{});}else if(selectedGame==='avalie'){const champion=results.findLast(r=>r.gameId==='avalie')?.winningPlayers?.[0]||null;adventure.start(roster(),value&&typeof value==='object'?value:{},champion);if(studio.published('avalie')){const players=roster().filter(p=>p.contestant&&p.online);voiceBank?.prepareMatch('avalie',[...players.map(p=>p.name+' just spun a six!'),...players.map(p=>p.name+' just spun a one!')]);}}else if(selectedGame==='fortunes'){const config=value&&typeof value==='object'?value:{},count=(config.length==='quick'?3:config.length==='extended'?7:5)+(config.duel===true?1:0);const draw=surveyDeck.prepare(config.pack||'demo',count,config.finale!==false);survey.start(roster(),config,draw);surveyMode=draw?'full':'demo';if(draw)try{draw.commit()}catch(e){console.error('Private content usage save failed',e.message);}}else {const config=value&&typeof value==='object'?value:{},mode=bots===0&&config.recordMode==='family'?'family':'test';engine.start(roster(),{...config,recordMode:mode});cardsMode=mode;}guidePage=null;setup=null;guideEpoch++;ready.clear();touch();return snapshot(m);
+      if(selectedGame==='dicebluff'){diceBluff.start(roster(),value&&typeof value==='object'?value:{});}else if(selectedGame==='sheep'){sheep.start(roster(),value&&typeof value==='object'?value:{});}else if(selectedGame==='avalie'){const champion=results.findLast(r=>r.gameId==='avalie')?.winningPlayers?.[0]||null;adventure.start(roster(),value&&typeof value==='object'?value:{},champion);if(studio.published('avalie')){const players=roster().filter(p=>p.contestant&&p.online);voiceBank?.prepareMatch('avalie',[...players.map(p=>p.name+' just spun a six!'),...players.map(p=>p.name+' just spun a one!')]);}}else if(selectedGame==='fortunes'){const config=value&&typeof value==='object'?value:{},count=(config.length==='quick'?3:config.length==='extended'?7:5)+(config.duel===true?1:0);const draw=surveyDeck.prepare(config.pack||'demo',count,config.finale!==false);survey.start(roster(),config,draw);surveyMode=draw?'full':'demo';if(draw)try{draw.commit()}catch(e){console.error('Private content usage save failed',e.message);}}else {const config=value&&typeof value==='object'?value:{},mode=bots===0&&config.recordMode==='family'?'family':'test';engine.start(roster(),{...config,recordMode:mode});cardsMode=mode;}matchConfig=structuredClone(value&&typeof value==='object'?value:{});matchRosterKey=rosterKey();resultScene=null;guidePage=null;setup=null;guideEpoch++;ready.clear();touch();return snapshot(m);
     }
     if(type==='matchCommand'){if(['lock','retract'].includes(value?.type)&&value.revision!==revision)fail('The suggestion list changed. Please choose again.',409);engine.command(m,value||{});if(adventure.active()&&value?.type==='adventureReact'){const old=reactions[m.id];if(!old||now()-old.at>=800)reactions[m.id]={kind:value.kind,at:now()};}touch();return snapshot(m);}
     if(type==='guideAdvance'){

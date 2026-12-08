@@ -82,7 +82,9 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   await a.locator('.pav-console-page').getByText('No family records yet.',{exact:false}).waitFor();
   assert.equal(await a.locator('#modal').isVisible(),false);
   await a.getByRole('button',{name:'Bloobie colours',exact:true}).click();
-  await a.getByText('Most used',{exact:true}).waitFor();
+  await a.getByText('Most used',{exact:true}).first().waitFor();
+  assert.equal(await a.getByText('Most used',{exact:true}).count(),2);
+  assert.ok(await a.getByRole('heading',{name:'My colour records',exact:true}).isVisible());
   await a.getByRole('button',{name:'● My Bloobie',exact:true}).click();
   await a.getByText('Choose your colour',{exact:true}).waitFor();
   assert.equal(await a.locator('#modal').isVisible(),false);assert.equal(await a.locator('#main #editPlayerName').isVisible(),true);
