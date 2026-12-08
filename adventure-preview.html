@@ -928,7 +928,7 @@ function hudState(){
  if(current){const pos=positions[current.id]??current.pos,colour=phoneColour(current),rain=revealed&&current.id===view.starter,shade=mixMaterial(colour,'#17102a',.68),effects=A.effectDescriptions(view,current.id),motion=hudMotion?.id===current.id?hudMotion.text:'Awaiting spin',math=hudRoll?.id===current.id&&hudMotion?.id===current.id&&motion!=='Spinning…'?A.spinBreakdown(hudRoll):'';
  $('activePanel').innerHTML=r(1070,141,498,339,rain?'url(#avRainbowPanel)':shade,{rx:20,stroke:colour,'stroke-width':2.5});
  const details='<div xmlns="http://www.w3.org/1999/xhtml" class="av-hud-details"><strong>'+safe(current.name)+'</strong><div class="av-hud-effects">'+effects.map(t=>'<div>⚡ '+safe(t)+'</div>').join('')+'</div><div class="av-hud-motion">'+safe(motion)+'</div>'+(math?'<div class="av-hud-math">'+safe(math)+'</div>':'')+'</div>';
- $('status').innerHTML=svg(1084,166,237,237,themedPiece(current,237,current.id===view.starter))+el('foreignObject',{x:1315,y:170,width:236,height:222},details)+r(1091,400,456,64,mixMaterial(colour,'#151125',.83),{rx:20,stroke:'#c77cff','stroke-width':2})+small(1110,439,'STATUS',16,'#e3d3fa')+small(1529,439,'Tile '+pos+' · '+(N-pos)+' to finish',22,'#fff5dc',{'text-anchor':'end'})+tx(543,814,notice.length>85?notice.slice(0,84)+'…':notice,23,'#f7edff',{'text-anchor':'middle','font-weight':700});
+ $('status').innerHTML=svg(1084,166,237,237,themedPiece(current,237,current.id===view.starter))+el('foreignObject',{x:1315,y:170,width:236,height:222},details)+r(1091,400,456,64,mixMaterial(colour,'#151125',.83),{rx:20,stroke:'#c77cff','stroke-width':2})+small(1110,439,'STATUS',16,'#e3d3fa')+small(1529,439,'Tile '+pos+' · '+(N-pos)+' spaces to finish',20,'#fff5dc',{'text-anchor':'end'})+tx(543,814,notice.length>85?notice.slice(0,84)+'…':notice,23,'#f7edff',{'text-anchor':'middle','font-weight':700});
  }else $('status').innerHTML='';mapTokens()}
 
 function overlay(symbol,title,detail,ms=1400){$('tvOverlay').classList.remove('card-overlay');let id=++overlayId;$('tvOverlay').innerHTML='<div class="event"><div class="symbol">'+safe(symbol)+'</div><h2>'+safe(title)+'</h2><p>'+safe(detail)+'</p></div>'+overlayComment();$('tvOverlay').hidden=false;return sleep(ms).then(()=>{if(id===overlayId)$('tvOverlay').hidden=true})}
@@ -1006,6 +1006,7 @@ async function animateAdventure(next,action,who,e){view=next;let firstMove=true;
   if(changed){notice='Over to '+player(ev.id).name;hudState();await sleep(renderPieces(null,'handover')+45)}
   if(e!==epoch)return;
   if(!firstMove||action!=='roll'||ev.id!==who){
+   hudRoll=null;
    let special=B.jumps[from]===to;
    if(special){flash(from);notice=(to>from?T.up+'! On to ':T.down+'! Back to ')+to;hudState();commentJump(ev.id,from,to);await overlay(to>from?'⬆':'⬇',to>from?T.up+'!':T.down+'!',(to>from?'Move forward ':'Move back ')+Math.abs(to-from)+' spaces · Tile '+to,TIMING.eventLead)}
    else{notice=player(ev.id).name+' moves to space '+to;hudState();await sleep(450)}
