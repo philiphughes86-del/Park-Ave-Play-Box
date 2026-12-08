@@ -232,3 +232,37 @@ test('voice clip search matches spoken text, IDs and scene with independent filt
  assert.deepEqual(filter(lines,{scene:'lobby',slot:'1'}).map(x=>x.id),['lobby-title']);
  assert.equal(filter(lines,{scene:'lobby',slot:'2'}).length,0);
 });
+
+
+test('speech normalisation preserves ordinary punctuation and names, and honours explicit replacements',()=>{
+ const {speakText,normaliseSpeech}=require('./speech-text');
+ assert.equal(normaliseSpeech('Surveyyyyy says!!! Is it thereeeee??'), 'Survey says! Is it there?');
+ assert.equal(normaliseSpeech('Let us begin with... Is it thereeeee?'), 'Let us begin with, Is it there?');
+ assert.equal(normaliseSpeech('Our survey says…'), 'Our survey says.');
+ assert.equal(normaliseSpeech('Really…?!'), 'Really?');
+ assert.equal(normaliseSpeech('That’s correct! Well done, Avalie. 3.5 points. BBC, bookkeeper.'),'That’s correct! Well done, Avalie. 3.5 points. BBC, bookkeeper.');
+ assert.equal(normaliseSpeech('Oooh! Wheeee!'), 'Ooh! Whee!');
+ assert.equal(normaliseSpeech('Surveyyyyy says!!!'),normaliseSpeech(normaliseSpeech('Surveyyyyy says!!!')));
+ assert.equal(speakText('Surveyyyyy says!!!','a',[{word:'Surveyyyyy',spoken:'Sur-vay',voice:'a'}]),'Sur-vay says!');
+ assert.equal(speakText('Surveyyyyy says!!!','a',[{word:'Survey',spoken:'Sur-vay!!!',voice:'a'}]),'Sur-vay!!! says!');
+ assert.equal(speakText('Our survey says…','a',[],false),'Our survey says…');
+});
+
+test('legacy published packs retain original audio until normalised draft is published',()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-normalise-'));
+ try{
+  let s=createStudio(dir);s.saveDraft({game:'fortunes',primary:'bm_george',secondary:null});s.publish('fortunes','legacy');
+  // Locate the persisted studio document rather than assuming its filename.
+  const persisted=fs.readdirSync(s.folder).map(n=>path.join(s.folder,n)).filter(n=>n.endsWith('.json')).find(n=>{try{return !!JSON.parse(fs.readFileSync(n,'utf8')).speechPacks?.fortunes;}catch{return false;}});
+  assert.ok(persisted);const data=JSON.parse(fs.readFileSync(persisted,'utf8'));delete data.speechPacks.fortunes.normalisation;fs.writeFileSync(persisted,JSON.stringify(data));
+  s=createStudio(dir);const text='Our survey says…',voice='bm_george';
+  assert.equal(s.speech('fortunes',1,voice,text,true),text);
+  assert.equal(s.speech('fortunes',1,voice,text,false),'Our survey says.');
+  assert.equal(s.speech('fortunes',1,voice,'Well done!',true),s.speech('fortunes',1,voice,'Well done!',false));
+  s.editOverride('fortunes',1,voice,text,'Our sur-vay says...');
+  assert.equal(s.speech('fortunes',1,voice,text,false),'Our sur-vay says...');
+  s.publish('fortunes','new',[{slot:1,voice,text,spoken:'Our sur-vay says...'}]);
+  assert.equal(createStudio(dir).speech('fortunes',1,voice,text,true),'Our sur-vay says...');
+  assert.equal(createStudio(dir).speech('fortunes',1,voice,'Surveyyyyy says!!!',true),'Survey says!');
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
