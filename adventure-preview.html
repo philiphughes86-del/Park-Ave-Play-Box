@@ -189,6 +189,48 @@ body:has(.shell.playermode){background:radial-gradient(ellipse at top,#392052,#1
 body.lan-adventure-frame:has(.playermode) .shell.playermode{padding:0}
 body.lan-adventure-frame .playermode #controller{padding:6px 9px}
 @media(prefers-reduced-motion:reduce){.race-rainbow{animation:none}}
+</style><style id="av-phone-console-32">
+/* Embedded player controls are part of the parent console, not a second page. */
+html.av-embedded-player,html.av-embedded-player body{background:transparent!important;height:100%;min-height:0;overflow:hidden}
+html.av-embedded-player .shell.playermode{width:100%;height:100dvh;min-height:0;max-width:none;padding:0!important;gap:0;overflow:hidden}
+html.av-embedded-player .playermode #controller{flex:1 1 auto;min-height:0;height:100%;width:100%;max-width:none;margin:0!important;padding:8px 10px!important;background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:clamp(7px,1.5dvh,15px);overflow:auto;overscroll-behavior:contain}
+html.av-embedded-player #controller[hidden],html.av-embedded-player #controller>[hidden]{display:none!important}
+html.av-embedded-player #controller .panel-head{padding:0;flex:none}
+html.av-embedded-player #controller .personal-identity{border:0;background:none;box-shadow:none;display:flex;align-items:center;padding:6px 0;gap:14px;flex:none}
+html.av-embedded-player #controller .personal-identity .avatar{flex:0 0 clamp(72px,19vw,116px);width:clamp(72px,19vw,116px);height:clamp(72px,19vw,116px)}
+html.av-embedded-player #controller .personal-identity .avatar>svg{width:100%;height:100%;max-width:none;max-height:none;filter:drop-shadow(0 3px 7px #0006)}
+html.av-embedded-player #controller .personal-identity h2{font-size:clamp(24px,7vw,34px);line-height:1.08}
+html.av-embedded-player #controller .personal-identity p{font-size:clamp(13px,4.1vw,17px);line-height:1.25;margin-top:5px}
+html.av-embedded-player #controller .personal-progress{background:none;border:0;padding:0;flex:none}
+html.av-embedded-player #controller .race-standing strong{font-size:clamp(20px,5.8vw,27px)}
+html.av-embedded-player #controller .progress-track{height:9px;margin-top:8px;background:#ffffff24}
+html.av-embedded-player #controller .actions{flex:none;margin:0;width:100%}
+html.av-embedded-player #controller .wait-action{border:0;background:none;box-shadow:none;color:#fff6e7;font-size:clamp(17px,5.2vw,25px);font-weight:800;padding:12px 0}
+html.av-embedded-player #controller .actions:has(.wait-action){flex:1 0 auto;display:flex;align-items:center;justify-content:center}
+html.av-embedded-player #controller .phone-spinner{flex:0 0 auto;padding:1px 0;gap:4px}
+html.av-embedded-player #controller .phone-spinner .spin-unit{width:min(53vw,180px,26dvh);height:min(53vw,180px,26dvh);filter:drop-shadow(0 0 9px #ffcf7066)}
+html.av-embedded-player #controller .phone-spinner .spin-unit.multi{width:min(27vw,90px,17dvh);height:min(27vw,90px,17dvh)}
+html.av-embedded-player #controller .spin-action{min-height:56px;background:linear-gradient(180deg,var(--player-light),var(--bloobie-col));border:1px solid #ffffff66;border-radius:16px;box-shadow:0 4px 0 var(--player-dark),0 0 12px #ffffff10}
+html.av-embedded-player #controller .waiting-emotes{margin-top:auto;padding:0 0 4px;border:0;flex:none}
+html.av-embedded-player #controller .emotegrid{gap:8px;margin-top:6px}
+html.av-embedded-player #controller .emotegrid button{min-height:48px;background:linear-gradient(180deg,#ffffff15,#10142680);border-radius:15px;border-color:#ffffff39}
+html.av-embedded-player #controller .effect{flex:none;background:#15112760;border:1px solid #ffffff25;padding:7px 10px}
+@media(max-height:490px){html.av-embedded-player .playermode #controller{display:grid;align-content:start;gap:5px;padding:4px 8px!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+html.av-embedded-player #controller>*{grid-column:1/-1}
+html.av-embedded-player #controller .personal-identity{padding:0;gap:8px}
+html.av-embedded-player #controller .personal-identity .avatar{flex-basis:46px;width:46px;height:46px}
+html.av-embedded-player #controller .personal-identity h2{font-size:20px}
+html.av-embedded-player #controller .personal-identity p{font-size:12px;margin-top:2px}
+html.av-embedded-player #controller .race-standing strong{font-size:18px}
+html.av-embedded-player #controller .race-standing{margin-bottom:2px}
+html.av-embedded-player #controller .phone-spinner:not([hidden]){grid-column:1}
+html.av-embedded-player #controller:has(.phone-spinner:not([hidden])) .actions{grid-column:2}
+html.av-embedded-player #controller .phone-spinner .spin-unit{width:min(36vw,100px,20dvh);height:min(36vw,100px,20dvh)}
+html.av-embedded-player #controller .phone-spinner .spin-unit.multi{width:min(23vw,58px,15dvh);height:min(23vw,58px,15dvh)}
+html.av-embedded-player #controller .emotegrid button{min-height:34px;font-size:21px}
+html.av-embedded-player #controller .spin-action{min-height:44px}
+html.av-embedded-player #controller .waiting-emotes{margin:0}
+}
 </style></head><body>
 <main id="shell" class="shell hostmode">
 <header class="dev"><a href="index.html">← Park Ave Play Box</a><span><span id="boardName">Classic Original</span> · visual test v2.1.6</span><div class="modes"><button class="pill on" data-mode="host">Host</button><button class="pill" data-mode="tv">TV</button><button class="pill" data-mode="player">Player</button></div><label class="small"><input type="checkbox" id="ceremonyMusic" checked> Awards music</label><label class="small"><input type="checkbox" id="commentarySubs" checked> Commentary</label><button id="fs" class="quiet">⛶ TV</button></header><div id="botBar" class="bot-bar" hidden><span id="botState" aria-live="polite">Autoplay running</span><button id="botPause" class="quiet">Pause bots</button><button id="botStep" class="quiet">Next action</button><button id="botNew" class="quiet">New demo</button><button id="botWorld" class="quiet">Choose world</button><button id="botLobby" class="quiet" hidden>Return to lobby</button></div>
@@ -965,7 +1007,7 @@ applyTheme();
 for(let n=2;n<=8;n++){ $('count').add(new Option(n+' players',n));$('worldCount').add(new Option(n+' players',n)); }$('count').value=Array.isArray(lobbyRoster)&&lobbyRoster.length>=2?lobbyRoster.length:4;$('worldCount').value=$('count').value;if(lobbyRoster.length>=2){$('count').disabled=true;$('worldCount').disabled=true}$('exactFinish').checked=$('worldExact').checked=query.get('exact')==='1';
 document.querySelectorAll('[data-reaction]').forEach(b=>b.onclick=()=>sendReaction(b.dataset.reaction));
 function lanSend(c){if(lanMatch&&!lanOffline)window.parent.postMessage({type:'papb-adventure-command',command:{...c,match:lanMatch.id}},location.origin)}
-function lanMode(m){mode=m.mainScreen?(lanRole==='host'?'host':'tv'):'player';$('shell').className='shell '+mode+'mode';$('controller').hidden=mode==='tv';$('setup').hidden=true;$('playerPick').hidden=true;$('botBar').hidden=true}
+function lanMode(m){mode=m.mainScreen?(lanRole==='host'?'host':'tv'):'player';document.documentElement.classList.toggle('av-embedded-player',!m.mainScreen);$('shell').className='shell '+mode+'mode';$('controller').hidden=mode==='tv';$('setup').hidden=true;$('playerPick').hidden=true;$('botBar').hidden=true}
 function lanBoard(v,show){view=v;positions=Object.fromEntries(v.players.map(p=>[p.id,p.pos]));activeId=v.actor;revealed=show;starting=!show;goldShown=show;goldClaimed=show?v.golden.claimedBy:null;pendingCard=v.pending?A.cards.find(c=>c[0]===v.pending)?.slice(0,3):null;painted=false;initScene();spinnerDisplay();setCamera(player(activeId)?.pos||0,true);renderPieces();hudState()}
 function lanReactState(reactions){for(const [id,x] of Object.entries(reactions||{})){if(!reactionKinds.includes(x.kind)||lanSeenReactions.get(id)===x.at)continue;lanSeenReactions.set(id,x.at);receiveReaction(id,x.kind)}}
 async function lanApply(msg){
