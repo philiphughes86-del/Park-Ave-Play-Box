@@ -1,3 +1,4 @@
+@import url('./fonts/PlusJakartaSans.css?v=1');
 /* Park Ave Play Box — shared typography, v0.21.6.
    Inter is bundled under the SIL Open Font License (assets/fonts/OFL.txt).
    Use the UI scale for real text; game logos, emoji and avatar art are independent. */
@@ -9,7 +10,7 @@
   font-display: swap;
 }
 :root {
-  --papb-font: 'PAPB Inter', Inter, 'Segoe UI', system-ui, sans-serif;
+  --papb-font: 'PAPB PlusJakartaSans', 'PAPB Inter', system-ui, sans-serif;
   --type-micro: 10px;
   --type-caption: 12px;
   --type-label: 13px;
