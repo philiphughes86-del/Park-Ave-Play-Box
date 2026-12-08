@@ -35,6 +35,9 @@ $script:lastProbe=[DateTime]::MinValue
 $script:updateCheckState='unknown'
 $script:manualUpdateRequested=$false
 $script:updateCheckDetail=''
+$script:verificationReport=''
+$script:verificationUrl=''
+$script:verificationSummary=''
 $script:checkNowTestClicks=0
 $script:updateTimer=$null
 $script:inventoryAt=[DateTime]::MinValue
@@ -57,7 +60,7 @@ try{
   $reader=[Xml.XmlReader]::Create((Join-Path $script:appRoot 'launcher.xaml'))
   try{$script:window=[Windows.Markup.XamlReader]::Load($reader)}finally{$reader.Dispose()}
   $script:ui=@{}
-  foreach($name in @('ModePill','ServerValue','ServerDetail','DeviceValue','DeviceDetail','DevicesButton','AddressValue','CopyAddress','NextAddress','AddressCount','JoinQR','QrLabel','StartButton','RestartButton','StopButton','EndAllButton','ActivityDetail','LobbyButton','StudioButton','SamplesButton','DataButton','NightRadio','DevRadio','ModeDetail','LogsButton','UpdateButton','Notice','BuildDetail','InventoryList','InventoryRefresh','InventoryHint','GamesTab','SystemsTab','ServerTab','InventorySummary','UpdateDot','UpdateStatus','UpdateLast','UpdateNext','UpdateProgress','CheckNowButton')){
+  foreach($name in @('ModePill','ServerValue','ServerDetail','DeviceValue','DeviceDetail','DevicesButton','AddressValue','CopyAddress','NextAddress','AddressCount','JoinQR','QrLabel','StartButton','RestartButton','StopButton','EndAllButton','ActivityDetail','LobbyButton','StudioButton','SamplesButton','DataButton','NightRadio','DevRadio','ModeDetail','LogsButton','UpdateButton','Notice','BuildDetail','InventoryList','InventoryRefresh','InventoryHint','GamesTab','SystemsTab','ServerTab','InventorySummary','UpdateDot','UpdateStatus','UpdateLast','UpdateNext','UpdateProgress','CheckNowButton','VerificationSummary','VerificationButton')){
     $control=$script:window.FindName($name);if(-not $control){throw "Launcher control missing: $name"};$script:ui[$name]=$control
   }
   function Read-BrandImage([string]$filename){
@@ -129,9 +132,54 @@ try{
       if($installed -eq $sha){return @{status='current';sha=$sha}}
       $runs=Invoke-RestMethod -Uri "$api/actions/workflows/lan-tests.yml/runs?branch=multiplayer-lan&head_sha=$sha&event=push&per_page=10" -Headers $headers -TimeoutSec 6
       $matching=@($runs.workflow_runs|Where-Object {$_.head_sha -eq $sha})
-      if(@($matching|Where-Object {$_.status -eq 'completed' -and $_.conclusion -eq 'success'}).Count){return @{status='available';sha=$sha}}
-      if(@($matching|Where-Object {$_.status -ne 'completed'}).Count -or -not $matching.Count){return @{status='pending';sha=$sha}}
-      return @{status='failed';sha=$sha}
+      $passed=@($matching|Where-Object {$_.status -eq 'completed' -and $_.conclusion -eq 'success'})
+      $active=@($matching|Where-Object {$_.status -ne 'completed'})
+      $status=if($passed.Count){'available'}elseif($active.Count -or -not $matching.Count){'pending'}else{'failed'}
+      $run=if($passed.Count){$passed[0]}elseif($active.Count){$active[0]}elseif($matching.Count){$matching[0]}else{$null}
+      $result=@{status=$status;sha=$sha;summary='Waiting for GitHub verification run';report="Revision: $sha`r`nNo workflow run reported yet."}
+      if(-not $run){return $result}
+      $result.url="https://github.com/philiphughes86-del/Park-Ave-Play-Box/actions/runs/$($run.id)"
+      $result.summary="Verification: $($run.status) / $($run.conclusion)"
+      $lines=@("Revision: $sha","Workflow run: $($run.id) (attempt $($run.run_attempt))","Status: $($run.status) / $($run.conclusion)","Run: $($result.url)")
+      try{
+        $start=[DateTimeOffset]::Parse([string]$run.run_started_at)
+        $end=if($run.status -eq 'completed'){[DateTimeOffset]::Parse([string]$run.updated_at)}else{[DateTimeOffset]::UtcNow}
+        $lines+="Elapsed at last check: $([Math]::Max(0,[int](($end-$start).TotalSeconds))) seconds"
+      }catch{}
+      # Diagnostic API failures must not change the verified-install gate.
+      try{
+        $jobData=Invoke-RestMethod -Uri "$api/actions/runs/$($run.id)/jobs?per_page=100&filter=latest" -Headers $headers -TimeoutSec 6
+        $jobs=@($jobData.jobs|Where-Object {$_})
+        $steps=@($jobs|ForEach-Object {$_.steps}|Where-Object {$_ -and $_.name -notmatch '^Post Run |^Set up job$|^Complete job$'})
+        $done=@($steps|Where-Object {$_.status -eq 'completed'}).Count
+        $failed=@($steps|Where-Object {$_.conclusion -in @('failure','timed_out','action_required','cancelled')})
+        $running=@($steps|Where-Object {$_.status -eq 'in_progress'})
+        $failedJobs=@($jobs|Where-Object {$_.conclusion -in @('failure','timed_out','action_required','cancelled')})
+        if($failed.Count){$result.summary="Failed: $($failed[0].name)"}
+        elseif($failedJobs.Count){$result.summary="Failed: $($failedJobs[0].name) ($($failedJobs[0].conclusion))"}
+        elseif($running.Count){$result.summary="$done/$($steps.Count) reported steps complete - $($running[0].name)"}
+        elseif($steps.Count){$result.summary="$done/$($steps.Count) reported steps complete"}
+        $lines+=@('',$result.summary)
+        foreach($job in $jobs){
+          $lines+=@('',"JOB: $($job.name) [$($job.status) / $($job.conclusion)]","Job log: $($result.url)/job/$($job.id)")
+          foreach($step in @($job.steps|Where-Object {$_})){
+            $state=if($step.conclusion){$step.conclusion}else{$step.status}
+            $lines+="  [$state] $($step.name)"
+          }
+          if($job.conclusion -eq 'failure' -and $job.check_run_url -match '^https://api\.github\.com/repos/philiphughes86-del/Park-Ave-Play-Box/check-runs/\d+$'){
+            try{
+              $annotations=Invoke-RestMethod -Uri "$($job.check_run_url)/annotations?per_page=10" -Headers $headers -TimeoutSec 6
+              foreach($annotation in @($annotations|Where-Object {$_.annotation_level -eq 'failure'})){
+                $lines+="  Error: $($annotation.message)"
+                if($annotation.path){$lines+="  Location: $($annotation.path):$($annotation.start_line)"}
+              }
+            }catch{$lines+='  Detailed annotations unavailable; open the job log above.'}
+          }
+        }
+        if($status -eq 'failed'){$lines+=@('','Open the GitHub job log for complete test output and assertion details.')}
+      }catch{$lines+=@('',"Step details unavailable: $($_.Exception.Message)",'Open the GitHub run for details.')}
+      $result.report=$lines -join "`r`n"
+      return $result
     }catch{
       $response=$_.Exception.Response
       $code=0
@@ -168,6 +216,9 @@ try{
       'limited' {$label='GitHub cooldown';$colour='#F4C779'}
       'error' {$label='Could not check GitHub';$colour='#F4C779'}
     }
+    $script:ui.VerificationSummary.Text=if($script:verificationSummary){$script:verificationSummary}else{'No verification report yet'}
+    $script:ui.VerificationSummary.ToolTip=$script:verificationReport
+    $script:ui.VerificationButton.IsEnabled=[bool]$script:verificationReport
     $script:ui.UpdateStatus.Text=$label
     $script:ui.UpdateStatus.Foreground=Brush $colour
     $script:ui.UpdateDot.Fill=Brush $colour
@@ -176,7 +227,7 @@ try{
     $interval=Get-UpdateInterval
     $paused=$script:busy -or $script:stopping -or $script:updateSha -or $script:closing
     if($script:updateCheckState -eq 'checking'){$script:ui.UpdateNext.Text='Next check: after result';$script:ui.UpdateProgress.Value=0}
-    elseif($now -ge $script:githubCooldownUntil){$script:ui.UpdateNext.Text='Automatic checks off';$script:ui.UpdateProgress.Value=0}
+    elseif($now -ge $script:githubCooldownUntil -and ($script:updateCheckState -ne 'pending' -or -not $script:verificationReport)){$script:ui.UpdateNext.Text='Automatic checks off';$script:ui.UpdateProgress.Value=0}
     elseif($paused){$script:ui.UpdateNext.Text='Manual checks temporarily paused';$script:ui.UpdateProgress.Value=0}
     else{
       $left=0
@@ -191,6 +242,9 @@ try{
     if($status -notin @('current','available','pending','failed','limited','error')){$status='error'}
     if($status -eq 'available' -and $sha -notmatch '^[a-f0-9]{40}$'){$status='error'}
     $script:updateCheckState=$status
+    $script:verificationReport=[string]$result.report
+    $script:verificationSummary=[string]$result.summary
+    $script:verificationUrl=[string]$result.url
     $script:updateCheckDetail=if($result.detail){[string]$result.detail}elseif($sha){"GitHub revision: $sha"}else{''}
     $script:lastProbe=[DateTime]::UtcNow
     $script:nextProbe=$script:lastProbe.AddSeconds((Get-UpdateInterval))
@@ -200,6 +254,29 @@ try{
     }else{$script:githubCooldownUntil=[DateTime]::MinValue}
     Set-UpdateIndicator $(if($status -eq 'available'){$sha}else{''})
     Render-UpdateCheck
+  }
+  function Show-VerificationReport{
+    if(-not $script:verificationReport){return}
+    $dialog=[Windows.Window]::new();$dialog.Title='Play Box - build verification'
+    $dialog.Owner=$script:window;$dialog.WindowStartupLocation='CenterOwner';$dialog.Width=770;$dialog.Height=530
+    $dialog.MinWidth=460;$dialog.MinHeight=300;$dialog.Background=Brush '#101522';$dialog.Foreground=Brush '#F1F5FC'
+    $panel=[Windows.Controls.DockPanel]::new();$panel.Margin=[Windows.Thickness]::new(12)
+    $buttons=[Windows.Controls.StackPanel]::new();$buttons.Orientation='Horizontal'
+    [Windows.Controls.DockPanel]::SetDock($buttons,'Bottom')
+    $snapshot=$script:verificationReport;$url=$script:verificationUrl
+    $copy=[Windows.Controls.Button]::new();$copy.Content='Copy error / report';$copy.Padding=[Windows.Thickness]::new(12,6,12,6);$copy.Margin=[Windows.Thickness]::new(0,8,8,0)
+    $copy.Add_Click(({try{[Windows.Clipboard]::SetText($snapshot);$copy.Content='Copied'}catch{[void][Windows.MessageBox]::Show($_.Exception.Message,'Copy failed')}}).GetNewClosure())
+    $open=[Windows.Controls.Button]::new();$open.Content='Open GitHub logs';$open.Padding=$copy.Padding;$open.Margin=$copy.Margin
+    $open.IsEnabled=$url -match '^https://github\.com/philiphughes86-del/Park-Ave-Play-Box/actions/runs/\d+$'
+    $open.Add_Click(({try{if($url -match '^https://github\.com/philiphughes86-del/Park-Ave-Play-Box/actions/runs/\d+$'){Start-Process $url}}catch{[void][Windows.MessageBox]::Show($_.Exception.Message,'Cannot open log')}}).GetNewClosure())
+    $close=[Windows.Controls.Button]::new();$close.Content='Close';$close.Padding=$copy.Padding;$close.Margin=$copy.Margin;$close.Add_Click(({$dialog.Close()}).GetNewClosure())
+    [void]$buttons.Children.Add($copy);[void]$buttons.Children.Add($open);[void]$buttons.Children.Add($close)
+    [void]$panel.Children.Add($buttons)
+    $report=[Windows.Controls.TextBox]::new();$report.Text=$snapshot;$report.IsReadOnly=$true
+    $report.TextWrapping='Wrap';$report.AcceptsReturn=$true;$report.VerticalScrollBarVisibility='Auto'
+    $report.Background=Brush '#1A2233';$report.Foreground=Brush '#F1F5FC';$report.Padding=[Windows.Thickness]::new(10)
+    [void]$panel.Children.Add($report);$dialog.Content=$panel
+    [void]$dialog.ShowDialog()
   }
   function Set-OperatingMode([string]$mode){
     $script:operatingMode=$mode
@@ -226,7 +303,8 @@ try{
       if(-not $result){$result=@{status='error';detail='No response from update check'}}
       Complete-UpdateCheck $result
     }
-    if(-not $script:manualUpdateRequested -or $script:busy -or $script:stopping -or $script:updateSha -or $script:closing -or [DateTime]::UtcNow -lt $script:nextProbe -or [DateTime]::UtcNow -lt $script:githubCooldownUntil){Render-UpdateCheck;return}
+    $watching=$script:updateCheckState -eq 'pending' -and [bool]$script:verificationReport
+    if((-not $script:manualUpdateRequested -and -not $watching) -or $script:busy -or $script:stopping -or $script:updateSha -or $script:closing -or [DateTime]::UtcNow -lt $script:nextProbe -or [DateTime]::UtcNow -lt $script:githubCooldownUntil){Render-UpdateCheck;return}
     $script:manualUpdateRequested=$false
     try{
       $script:updateCheckState='checking'
@@ -510,6 +588,7 @@ try{
   }
   $script:ui.UpdateButton.Add_Click({Check-Update})
   $script:ui.CheckNowButton.Add_Click({Request-UpdateCheck})
+  $script:ui.VerificationButton.Add_Click({Show-VerificationReport})
   $script:ui.InventoryRefresh.Add_Click({Refresh-Inventory -Force})
   $script:ui.GamesTab.Add_Click({Select-InventoryTab 'games'})
   $script:ui.SystemsTab.Add_Click({Select-InventoryTab 'systems'})
@@ -576,8 +655,10 @@ try{
     $retryAt=[DateTime]::UtcNow.AddMinutes(10)
     Complete-UpdateCheck @{status='limited';retryUtc=$retryAt;detail='HTTP 403'}
     if($script:ui.UpdateStatus.Text -ne 'GitHub cooldown' -or $script:ui.CheckNowButton.IsEnabled -or $script:nextProbe -ne $retryAt){throw 'Rate limit cooldown failed'}
-    Complete-UpdateCheck @{status='failed';sha=('a'*40)}
-    if($script:ui.UpdateStatus.Text -ne 'Build failed verification' -or $script:availableSha){throw 'Failed build must not be installable'}
+    Complete-UpdateCheck @{status='pending';sha=('a'*40);summary='3/8 reported steps complete';report='Pending job'}
+    if($script:ui.UpdateNext.Text -notlike 'Next check in:*' -or -not $script:ui.VerificationButton.IsEnabled -or $script:ui.VerificationSummary.Text -ne '3/8 reported steps complete'){throw 'Pending verification progress failed'}
+    Complete-UpdateCheck @{status='failed';sha=('a'*40);summary='Failed: browser tests';report='ERR_ASSERTION';url='https://github.com/philiphughes86-del/Park-Ave-Play-Box/actions/runs/123'}
+    if($script:ui.UpdateStatus.Text -ne 'Build failed verification' -or $script:availableSha -or -not $script:ui.VerificationButton.IsEnabled -or $script:ui.VerificationSummary.Text -ne 'Failed: browser tests' -or $script:verificationReport -ne 'ERR_ASSERTION'){throw 'Failed build report or install gate failed'}
     Complete-UpdateCheck @{status='available';sha=('a'*40)}
     if($script:ui.UpdateStatus.Text -ne 'Update available' -or $script:ui.UpdateButton.Content -ne 'Update ready'){throw 'Available result failed'}
     $script:ui.NightRadio.IsChecked=$true
