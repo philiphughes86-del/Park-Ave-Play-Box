@@ -50,7 +50,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
       render=renderGame=()=>{changed();};
       syncMusic=duckMusic=syncWakeLock=unlockAudio=()=>{};
       tone=kind=>emit('',kind,false);
-      present=(text,kind,line={})=>emit(text,kind,true,line);
+      present=(text,kind,line={})=>{const cue=emit(text,kind,true,line);if(line.label==='ANSWER TIMER')changed();return cue;};
       const originalSpeak=speakStep;
       speakStep=(line,done)=>{if(line.kind)tone(line.kind);const cue=emit(line.silent?'':line.text,null,!line.silent,line);if(cue?.bank&&cue.duration&&!line.silent){const g=game,serial=g.serial;autoTimer=setTimeout(()=>{if(game===g&&g.serial===serial)done();},cue.duration+Math.min(line.pause??80,400)+160);changed();}else{originalSpeak({...line,kind:null,text:cue?.text||line.text,pause:Math.min(line.pause??80,400)},done);changed();}};
       partyRoster=()=>roomRoster;

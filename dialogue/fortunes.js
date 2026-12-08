@@ -1,5 +1,11 @@
 'use strict';
 const lines=[
+  {"id":"answer-nudge-1","slot":1,"text":"Still time to find an answer.","scene":"answer-timer","kind":"fixed"},
+  {"id":"answer-nudge-2","slot":1,"text":"Come on, have a guess!","scene":"answer-timer","kind":"fixed"},
+  {"id":"answer-nudge-3","slot":1,"text":"Keep those thinking caps on!","scene":"answer-timer","kind":"fixed"},
+  {"id":"answer-nudge-4","slot":1,"text":"Time is ticking away!","scene":"answer-timer","kind":"fixed"},
+  {"id":"answer-nudge-5","slot":1,"text":"Go with your first instinct!","scene":"answer-timer","kind":"fixed"},
+  {"id":"answer-nudge-6","slot":1,"text":"Let us have your best guess!","scene":"answer-timer","kind":"fixed"},
   {
     "id": "welcome",
     "slot": 1,
@@ -1963,4 +1969,4 @@ const templates=[
     "kind": "dynamic"
   }
 ];
-module.exports={id:'fortunes',title:'Survey Says!',version:'2.1',lines,exchanges,templates};
+module.exports={id:'fortunes',title:'Survey Says!',version:'2.2',lines,exchanges,templates};

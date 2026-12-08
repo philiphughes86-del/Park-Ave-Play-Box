@@ -3,11 +3,11 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const definitions=[
  ['launcher','Control Centre','12',['Play Box Launcher.ps1','launcher.xaml','Update Play Box.ps1','launcher-inventory.js']],
  ['server','LAN server','1.0.12',['server.js','lan-client.js','lan-qr.js','launcher-server.js','glory.js','player-identity.js','winner-results.js','device-manager.html']],
- ['lobby','Lobby & interface','0.25.4',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
+ ['lobby','Lobby & interface','0.25.5',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
  ['avatars','Bloobies & cosmetics','1.0.0',['avatars']],
  ['voice','Voice Studio & engine','1.0.1',['voice-studio.js','voice-bank.js','voice-engine.js','voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],
  ['saves','Session & game saves','1.0.0',['game-save.js','server.js']],
- ['fortunes','Survey Says!','1.0.2',['survey-engine.js','survey-content.js','index.html','dialogue/fortunes.js','assets/presenters']],
+ ['fortunes','Survey Says!','1.0.3',['survey-engine.js','survey-content.js','index.html','dialogue/fortunes.js','assets/presenters']],
  ['stupidity','Cards of Stupidity','1.0.0',['cards-engine.js','cards-browser.js','dialogue/stupidity.js']],
  ['sheep',"Don't Be A Sheep",'1.0.0',['sheep-engine.js','sheep-lan.js','sheep-browser.js','sheep-questions.js','sheep-shared.js','dialogue/sheep.js']],
  ['dicebluff','Dice Bluff','1.0.0',['dice-bluff-engine.js','dice-bluff-lan.js','dialogue/dicebluff.js','lan-client.js','dice-bluff-table.webp']],
