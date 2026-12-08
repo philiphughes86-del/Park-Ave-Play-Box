@@ -7,6 +7,25 @@
  unicorn:{name:"Unicorn Kingdom",size:91,shape:"cloud",rainbows:[5,12,17,23,29,35,41,47,53,59,65,71,77,83,87],jumps:{10:20,21:14,25:35,40:30,44:54,58:49,62:73,75:64,79:87,89:80}},
  duck:{name:"Duck Splash!",size:25,shape:"triangle",rainbows:[5,9,13,17,22],jumps:{4:11,12:6,15:21,23:16}}
  };
+ const worldSizes={classic:{small:35,medium:48,large:63},capybara:{small:19,medium:37,large:61},demon:{small:37,medium:61,large:91},unicorn:{small:61,medium:91,large:127},duck:{small:25,medium:36,large:49}};
+ const defaultSize=board=>board==='duck'?'small':'medium';
+ function generateBoard(board,size=defaultSize(board),rainbowPercent=20,treats=true,rng=Math.random){
+  if(!boards[board]||!Object.hasOwn(worldSizes[board],size))throw Error('Invalid world size');
+  const N=worldSizes[board][size],used=new Set(),jumps={};
+  const shuffle=a=>{for(let j=a.length-1;j>0;j--){const k=Math.min(j,Math.floor(rng()*(j+1)));[a[j],a[k]]=[a[k],a[j]]}return a};
+  const range=(a,b)=>Array.from({length:Math.max(0,b-a+1)},(_,j)=>a+j);
+  const maxJump=Math.max(3,Math.floor(N*.25)),middle=Math.floor(N/2);
+  for(const [lo,hi] of [[3,middle],[middle+1,N-2]]){
+   const pairs=[];for(let a=lo;a<=hi;a++)for(let b=a+3;b<=Math.min(hi,a+maxJump);b++)pairs.push([a,b]);
+   const shuffled=shuffle(pairs);let chosen=null;
+   for(const ladder of shuffled){const snake=shuffled.find(p=>p[1]>=Math.max(5,Math.ceil(N*.2))&&p.every(n=>!ladder.includes(n)));if(snake){chosen=[ladder,snake];break}}
+   if(!chosen)throw Error('No valid special tile placement');
+   const [[a,b],[c,d]]=chosen;jumps[a]=b;jumps[d]=c;[a,b,c,d].forEach(n=>used.add(n));
+  }
+  const free=shuffle(range(3,N-2).filter(n=>!used.has(n))),goldSpace=free.shift(),treatSpace=treats?free.shift():null;
+  const pct=Math.max(0,Math.min(30,Number.isFinite(+rainbowPercent)?+rainbowPercent:20)),rainbows=free.slice(0,Math.round(N*pct/100)).sort((a,b)=>a-b);
+  return {...boards[board],size:N,sizeName:size,procedural:true,rainbowPercent:pct,jumps,rainbows,goldSpace,treatSpace};
+ }
  const boardTreats={"classic":{"label":"Chocolate","emoji":"🍫"},"capybara":{"label":"Watermelon","emoji":"🍉"},"demon":{"label":"Popcorn","emoji":"🍿"},"duck":{"label":"Gummy bears","emoji":"🍬"},"unicorn":{"label":"Chocolate drops","emoji":"🍬"}};
  const cards=[
  ["forward3","Lucky Three","Move forward 3 spaces",7],["forward5","High Five","Move forward 5 spaces",5],["forward7","Lucky Seven","Move forward 7 spaces",3],["back3","Wrong Way","Move back 3 spaces",6],["back5","Bad Luck","Move back 5 spaces",4],["back10","Disaster","Move back 10 spaces",2],["express","Rainbow Express","Move to the next rainbow space",3],["previous","Take Me Back","Return to your previous position",3],["catchup","Catch Up","Move to the player immediately ahead",3],["follow","Follow the Leader","Move up to five spaces behind the leader",2],
@@ -14,13 +33,13 @@
  ["swap","Switcheroo","Swap positions with another player",3],["randomSwap","Random Swap","Swap with a random player",2],["start","Back to Start","Choose a player to return to the start",1],["bothBack","Double Disaster","Both you and a chosen player move back five",2],["help","Helping Hand","Choose a player to move forward five",3],["sabotage","Sabotage","Choose a player to move back five",3],["freeze","Frozen","Choose a player to miss a turn",2],["friends","Best Friends","Both you and a chosen player move forward four",3],["all","Everybody Dance","Everyone moves forward three",2],["chaos","Absolute Chaos","Shuffle active positions",1],["reverse","Reverse Order","Reverse the playing order",2],["race","Race Together","Both you and a chosen player move by the same die",3],
  ["shield","Invisible Shield","Block your next negative effect",3],["escape","Lucky Escape","Ignore your next setback",3],["sleep","Sleepy Head","Miss your next turn",4],["jackpot","Jackpot","Roll two dice immediately",2],["nothing","Absolutely Nothing","Nothing happens",4],["forward2","Little Leap","Move forward two spaces",5],["back2","Tiny Trouble","Move back two spaces",5],["boost2","Extra Energy","Add two to your next roll",4]];
  const targets=new Set(["copy","swap","start","bothBack","help","sabotage","freeze","friends","race"]);
- function create({board="classic",players,rng=Math.random,treats=true,exactFinish=false,demo=false,saved=null}={}){
+ function create({board="classic",players,rng=Math.random,treats=true,exactFinish=false,demo=false,saved=null,procedural=false,size=defaultSize(board),rainbowPercent=20}={}){
   if(!boards[board]||!Array.isArray(players)||players.length<2||players.length>8||new Set(players.map(p=>p.id)).size!==players.length||players.some(p=>!p.id))throw Error("Invalid board or roster");
-  const b=boards[board],rand=n=>Math.min(n-1,Math.floor(rng()*n)),die=()=>1+rand(6),ps=players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bot:!!p.bot||!!demo,pos:0,effects:{},rolls:0,treats:0,stats:{distance:0,forward:0,backward:0,ladders:0,snakes:0,ladderSpaces:0,snakeSpaces:0,rainbows:0,chains:0,chocolates:0,skips:0,overshoots:0}})); let turn=rand(ps.length),starter=ps[turn].id,dir=1,phase="roll",podium=[],events=[],pending=null,previous=0,extra=0,revision=0,cardActor=null,rainbowQueue=[],bonusRolls=[];const golden={space:1+rand(b.size-1),claimedBy:null};
+  const b=saved?.boardLayout||(!saved&&procedural?generateBoard(board,size,rainbowPercent,treats,rng):boards[board]),rand=n=>Math.min(n-1,Math.floor(rng()*n)),die=()=>1+rand(6),ps=players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bot:!!p.bot||!!demo,pos:0,effects:{},rolls:0,treats:0,stats:{distance:0,forward:0,backward:0,ladders:0,snakes:0,ladderSpaces:0,snakeSpaces:0,rainbows:0,chains:0,chocolates:0,skips:0,overshoots:0}})); let turn=rand(ps.length),starter=ps[turn].id,dir=1,phase="roll",podium=[],events=[],pending=null,previous=0,extra=0,revision=0,cardActor=null,rainbowQueue=[],bonusRolls=[];const golden={space:b.goldSpace??1+rand(b.size-1),claimedBy:null,bonus:b.procedural?100:0};
   const active=()=>ps.filter(p=>!podium.includes(p.id)), actor=()=>cardActor||ps[turn], others=()=>active().filter(p=>p!==actor());
   function emit(type,detail={}){events.push({type,...detail});const p=ps.find(x=>x.id===detail.id);if(!p)return;const s=p.stats;if(type==="move"){const d=detail.to-detail.from;s.distance+=Math.abs(d);s.forward+=Math.max(0,d);s.backward+=Math.max(0,-d)}else if(type==="jump"){if(detail.to>detail.from){s.ladders++;s.ladderSpaces+=detail.to-detail.from}else{s.snakes++;s.snakeSpaces+=detail.from-detail.to}}else if(type==="card"){s.rainbows++;if(detail.chain)s.chains++}else if(type==="treat"&&!detail.winner)s.chocolates++;else if(type==="skip")s.skips++;else if(type==="overshoot")s.overshoots++}
   function block(p,k="shield"){if(p.effects[k]){delete p.effects[k];emit("blocked",{id:p.id});return true}return false}
-  function move(p,to,landing=false){if(phase==="done"||podium.includes(p.id))return;const from=p.pos;if(exactFinish&&to>b.size){emit("overshoot",{id:p.id,from,attempted:to,remaining:b.size-from});return}if(to<from&&block(p))return;p.pos=Math.max(0,Math.min(b.size,to));emit("move",{id:p.id,from,to:p.pos});if(from!==p.pos&&p.pos===golden.space&&golden.claimedBy===null){golden.claimedBy=p.id;emit("golden",{id:p.id,space:p.pos,reward:"cosmetic",demo:!!demo||p.bot,previewOnly:true})}if(p.pos===b.size){podium.push(p.id);emit("finish",{id:p.id,rank:podium.length});if(podium.length===1&&treats){p.treats++;emit("treat",{id:p.id,winner:true})}if(podium.length>=Math.min(3,ps.length-1)){phase="done";pending=null;}return}if(landing&&p.pos===7&&treats){p.treats++;emit("treat",{id:p.id,winner:false})}}
+  function move(p,to,landing=false){if(phase==="done"||podium.includes(p.id))return;const from=p.pos;if(exactFinish&&to>b.size){emit("overshoot",{id:p.id,from,attempted:to,remaining:b.size-from});return}if(to<from&&block(p))return;p.pos=Math.max(0,Math.min(b.size,to));emit("move",{id:p.id,from,to:p.pos});if(from!==p.pos&&p.pos===golden.space&&golden.claimedBy===null){golden.claimedBy=p.id;emit("golden",{id:p.id,space:p.pos,reward:b.procedural?"cash":"cosmetic",amount:golden.bonus,demo:!!demo||p.bot,previewOnly:!b.procedural})}if(p.pos===b.size){podium.push(p.id);emit("finish",{id:p.id,rank:podium.length});if(podium.length===1&&treats){p.treats++;emit("treat",{id:p.id,winner:true})}if(podium.length>=Math.min(3,ps.length-1)){phase="done";pending=null;}return}if(landing&&p.pos===(b.procedural?b.treatSpace:7)&&treats){p.treats++;emit("treat",{id:p.id,winner:false})}}
   function advance(){if(phase==="done")return;extra=0;pending=null;cardActor=null;rainbowQueue=[];bonusRolls=[];do{turn=(turn+dir+ps.length)%ps.length}while(podium.includes(actor().id));phase="roll";emit("turn",{id:actor().id})}
   function effect(p,k,v=1){p.effects[k]=v}
   function draw(){const total=cards.reduce((n,c)=>n+c[3],0);let n=rand(total);return cards.find(c=>(n-=c[3])<0)}
@@ -57,7 +76,7 @@
    if(phase!=="done")for(const a of active()){if(a.effects.copy===p.id){delete a.effects.copy;const from=a.pos;move(a,a.pos+n);if(a.pos!==from)queueRainbow(a,a.pos,true);if(phase==="done")break}}
    if(phase!=="done")land(p,p.pos!==before);return true}
   const view=()=>JSON.parse(JSON.stringify({gameId:"avalie",board,b,exactFinish,golden,players:ps,actor:actor().id,turnOrder:phase==='done'?[]:[actor().id,...Array.from({length:ps.length},(_,i)=>ps[(turn+dir*(i+1)+ps.length)%ps.length]).filter(p=>p.id!==actor().id&&!podium.includes(p.id)).map(p=>p.id)],nextActor:phase==='done'?null:Array.from({length:ps.length-1},(_,i)=>ps[(turn+dir*(i+1)+ps.length)%ps.length]).find(p=>!podium.includes(p.id))?.id||null,starter,phase,podium,events,pending,targets:phase==="target"?others().map(p=>p.id):[],revision}));
-  function checkpoint(){return JSON.parse(JSON.stringify({players:ps,turn,starter,dir,phase,podium,events,pending,previous,extra,revision,cardActor:cardActor?.id||null,rainbowQueue:rainbowQueue.map(x=>({id:x.p.id,space:x.space,chain:x.chain})),bonusRolls:bonusRolls.map(p=>p.id),golden}));}
+  function checkpoint(){return JSON.parse(JSON.stringify({boardLayout:b,players:ps,turn,starter,dir,phase,podium,events,pending,previous,extra,revision,cardActor:cardActor?.id||null,rainbowQueue:rainbowQueue.map(x=>({id:x.p.id,space:x.space,chain:x.chain})),bonusRolls:bonusRolls.map(p=>p.id),golden}));}
   if(saved){
     const player=id=>{const p=ps.find(p=>p.id===id);if(!p)throw Error("Invalid saved player");return p;};
     if(saved.players.length!==ps.length||!Number.isInteger(saved.turn)||!ps[saved.turn]||!["roll","target","done"].includes(saved.phase))throw Error("Invalid adventure checkpoint");
@@ -67,7 +86,7 @@
   return {view,command,checkpoint};
  }
  const PRIZES=[300,200,100];
-function results(v){if(v.phase!=='done')return [];return v.players.map(p=>{const rank=v.podium.indexOf(p.id)+1;return {id:p.id,name:p.name,bot:!!p.bot,played:1,finished:rank>0?1:0,unfinished:rank>0?0:1,rank:rank||null,cash:rank?PRIZES[rank-1]:0,rolls:p.rolls,position:p.pos,stats:{...p.stats},golden:v.golden.claimedBy===p.id}})}
+function results(v){if(v.phase!=='done')return [];return v.players.map(p=>{const rank=v.podium.indexOf(p.id)+1;return {id:p.id,name:p.name,bot:!!p.bot,played:1,finished:rank>0?1:0,unfinished:rank>0?0:1,rank:rank||null,cash:(rank?PRIZES[rank-1]:0)+(v.golden.claimedBy===p.id?(v.golden.bonus||0):0),rolls:p.rolls,position:p.pos,stats:{...p.stats},golden:v.golden.claimedBy===p.id}})}
 function awards(v){
  const result=[],ps=v.players;
  const best=(title,field,unit)=>{const high=Math.max(...ps.map(p=>p.stats[field]||0));if(high>0)result.push({title,ids:ps.filter(p=>p.stats[field]===high).map(p=>p.id),value:high,unit})};
@@ -91,5 +110,5 @@ function awards(v){
  if(m.deduct)parts.push('− '+m.deduct);
  return parts.length>1?parts.join(' ')+' = '+roll.total:roll.dice.length>1?parts[0]+' = '+roll.total:'Spun '+roll.total;
  }
- return {boards,boardTreats,cards,create,awards,results,effectDescriptions,spinBreakdown,prizes:PRIZES.slice()};
+ return {boards,worldSizes,defaultSize,generateBoard,boardTreats,cards,create,awards,results,effectDescriptions,spinBreakdown,prizes:PRIZES.slice()};
 })();if(typeof module==='object'&&module.exports)module.exports=api;else root.PAPBAdventure=api;})(typeof globalThis!=='undefined'?globalThis:this);
