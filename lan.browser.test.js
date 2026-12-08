@@ -21,7 +21,7 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
     assert.equal(await page.locator('.rolecard').count(),0);
     await page.locator('#joinName').fill(name);
     await page.locator('button.joinbtn').click();
-    await page.locator(role==='TV display'?'.survey-tv-status':'.lobbyfoot').waitFor();
+    await page.locator(role==='TV display'?'#main>.party-stage .lan-join-card':'#main>.pav-phone-shell').waitFor();
     return page;
   }
   const host=await connect('Player','Host PC',false);
