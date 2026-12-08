@@ -53,15 +53,15 @@ function createCardsEngine({onChange=()=>{},onResult=()=>{},fast=false,bank,now=
  function pickQuestion(round){
   if(!g.questions.length){g.questions=shuffle(g.usedQuestions);g.usedQuestions=[]}
   const category=q=>{const slots=bank[g.pack].rules[q];return slots.length===2?'double':slots[0];},weights={answer:.30,item:.20,character:.15,any:.15,double:.20};
-  const count=g.questionTypeCounts;let choices=g.questions.map((q,i)=>({q,i,type:category(q)}));let eligible=choices.filter(x=>x.type!==g.lastQuestionType&&(!theme(x.q)||!g.questionThemes.includes(theme(x.q))));if(!eligible.length)eligible=choices.filter(x=>x.type!==g.lastQuestionType);if(!eligible.length)eligible=choices;
-  eligible.sort((a,b)=>(weights[b.type]*round-(count[b.type]||0))-(weights[a.type]*round-(count[a.type]||0)));let qi=eligible[0].i;g.lastQuestionType=eligible[0].type;count[g.lastQuestionType]=(count[g.lastQuestionType]||0)+1;let q=g.questions.splice(qi,1)[0];g.questionThemes.push(theme(q));g.questionThemes=g.questionThemes.slice(-2);g.usedQuestions.push(q);return q;
+  const plan=g.questionPlanStats??={counts:{...g.questionTypeCounts},last:g.lastQuestionType,themes:g.questionThemes.slice()};const count=plan.counts;let choices=g.questions.map((q,i)=>({q,i,type:category(q)}));let eligible=choices.filter(x=>x.type!==plan.last&&(!theme(x.q)||!plan.themes.includes(theme(x.q))));if(!eligible.length)eligible=choices.filter(x=>x.type!==plan.last);if(!eligible.length)eligible=choices;
+  eligible.sort((a,b)=>(weights[b.type]*round-(count[b.type]||0))-(weights[a.type]*round-(count[a.type]||0)));let qi=eligible[0].i;plan.last=eligible[0].type;count[plan.last]=(count[plan.last]||0)+1;let q=g.questions.splice(qi,1)[0];plan.themes.push(theme(q));plan.themes=plan.themes.slice(-2);g.usedQuestions.push(q);return q;
  }
  function fillQuestionPlan(completed=g.round){g.questionPlan??=[];const count=g.mode==='rounds'?Math.max(0,g.limit-completed):3;while(g.questionPlan.length<count)g.questionPlan.push(pickQuestion(completed+g.questionPlan.length+1));}
  function queueQuestion(q,priority){if(!q)return;prepareContent(spokenQuestion(q),priority);for(const frag of q.split(/____/).map(s=>s.trim()))if(/[\p{L}\p{N}]/u.test(frag))prepareContent(frag,priority-1);}
  function queueContent(){if(!g.settings.voice||!g.prepared)return;if(g.question)queueQuestion(g.question,80);else if(g.questionPlan[0])queueQuestion(g.questionPlan[0],80);for(const p of g.players)for(const c of p.hand)prepareContent(c.text,40);g.questionPlan.forEach((q,i)=>queueQuestion(q,Math.max(11,29-i)));}
  function next(){
   g.round++;setPhase('draw',1500);g.caption='';g.revealCount=0;g.entries=[];g.votes={};g.submissions={};g.winners=[];g.swapped={};for(const p of g.players)p.roundCash=0;
-  if(!g.questionPlan?.length){g.questionPlan=[];fillQuestionPlan(g.round-1);}const q=g.questionPlan.shift();g.question=q;g.blanks=(q.match(/____/g)||[]).length;g.slotTypes=(bank[g.pack].rules?.[q]||Array(g.blanks).fill('any')).slice();fillQuestionPlan();if(g.prepared&&g.settings.voice)queueContent();
+  if(!g.questionPlan?.length){g.questionPlan=[];fillQuestionPlan(g.round-1);}const q=g.questionPlan.shift();g.question=q;g.blanks=(q.match(/____/g)||[]).length;g.slotTypes=(bank[g.pack].rules?.[q]||Array(g.blanks).fill('any')).slice();g.lastQuestionType=g.slotTypes.length===2?'double':g.slotTypes[0];g.questionTypeCounts[g.lastQuestionType]=(g.questionTypeCounts[g.lastQuestionType]||0)+1;g.questionThemes.push(theme(q));g.questionThemes=g.questionThemes.slice(-2);fillQuestionPlan();if(g.prepared&&g.settings.voice)queueContent();
   g.groups=g.players.map(p=>[p.id]);
   cue('cosDraw');changed();
  }
