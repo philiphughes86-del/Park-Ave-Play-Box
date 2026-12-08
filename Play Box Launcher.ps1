@@ -57,7 +57,7 @@ try{
   $reader=[Xml.XmlReader]::Create((Join-Path $script:appRoot 'launcher.xaml'))
   try{$script:window=[Windows.Markup.XamlReader]::Load($reader)}finally{$reader.Dispose()}
   $script:ui=@{}
-  foreach($name in @('ModePill','ServerValue','ServerDetail','DeviceValue','DeviceDetail','VoiceValue','VoiceDetail','AddressValue','CopyAddress','NextAddress','AddressCount','JoinQR','QrLabel','StartButton','RestartButton','StopButton','EndAllButton','ActivityDetail','LobbyButton','StudioButton','SamplesButton','DataButton','NightRadio','DevRadio','ModeDetail','LogsButton','UpdateButton','Notice','BuildDetail','InventoryList','InventoryRefresh','InventoryHint','GamesTab','SystemsTab','ServerTab','InventorySummary','UpdateDot','UpdateStatus','UpdateLast','UpdateNext','UpdateProgress','CheckNowButton')){
+  foreach($name in @('ModePill','ServerValue','ServerDetail','DeviceValue','DeviceDetail','DevicesButton','AddressValue','CopyAddress','NextAddress','AddressCount','JoinQR','QrLabel','StartButton','RestartButton','StopButton','EndAllButton','ActivityDetail','LobbyButton','StudioButton','SamplesButton','DataButton','NightRadio','DevRadio','ModeDetail','LogsButton','UpdateButton','Notice','BuildDetail','InventoryList','InventoryRefresh','InventoryHint','GamesTab','SystemsTab','ServerTab','InventorySummary','UpdateDot','UpdateStatus','UpdateLast','UpdateNext','UpdateProgress','CheckNowButton')){
     $control=$script:window.FindName($name);if(-not $control){throw "Launcher control missing: $name"};$script:ui[$name]=$control
   }
   function Read-BrandImage([string]$filename){
@@ -311,6 +311,7 @@ try{
     $script:ui.StopButton.IsEnabled=($own -and -not $blocked -and -not $script:busy -and -not $script:stopping)
     $script:ui.RestartButton.IsEnabled=($script:ui.StopButton.IsEnabled -and $script:operatingMode -eq 'Development')
     $script:ui.LobbyButton.IsEnabled=($null -ne $s -and -not $script:stopping)
+    $script:ui.DevicesButton.IsEnabled=($null -ne $s -and -not $script:stopping)
     $script:ui.StudioButton.IsEnabled=($null -ne $s -and -not $blocked -and -not $script:stopping)
     $script:ui.CopyAddress.IsEnabled=($script:joinUrls.Count -gt 0)
     $script:ui.NextAddress.IsEnabled=($script:joinUrls.Count -gt 1)
@@ -358,8 +359,6 @@ try{
       $script:ui.ServerDetail.Text=if($own){"Managed by this launcher / port $script:serverPort"}else{'External server / read-only'}
       $script:ui.DeviceValue.Text=[string]([int]$s.players+[int]$s.displays)
       $script:ui.DeviceDetail.Text="$($s.players) players/controllers  /  $($s.displays) displays"
-      $script:ui.VoiceValue.Text=if($s.device -eq 'cuda'){if($s.generating){'Generating (GPU)'}else{'GPU ready'}}elseif($s.device -eq 'cpu'){if($s.generating){'Generating (CPU)'}else{'CPU mode'}}elseif($s.voiceInstalled){'Installed'}else{'Playback only'}
-      $script:ui.VoiceDetail.Text=if($s.device -eq 'cuda'){'CUDA confirmed by voice worker'}elseif($s.device -eq 'cpu'){'Voice worker running on CPU'}elseif($s.chatterboxInstalled){'Chatterbox installed; ready for generation'}elseif($s.voiceInstalled){'Local voice generator installed'}else{'Existing WAVs can still play'}
       $script:ui.ActivityDetail.Text=if($s.matchActive){'Match active - shutdown locked'}elseif($s.generating){'Voice generation active - shutdown locked'}else{'Lobby idle - safe to stop'}
       $urls=@($s.lan | Where-Object {$_})
       if(($script:joinUrls -join '|') -ne ($urls -join '|')){$script:joinUrls=$urls;$script:joinIndex=0;$script:renderedQR=''}
@@ -370,7 +369,6 @@ try{
       $script:ui.ServerValue.Foreground=Brush '#F4C779'
       $script:ui.ServerDetail.Text='No active local status connection'
       $script:ui.DeviceValue.Text='--';$script:ui.DeviceDetail.Text='Players and displays'
-      $script:ui.VoiceValue.Text='--';$script:ui.VoiceDetail.Text='Saved audio stays local'
       $script:ui.ActivityDetail.Text='No active status connection'
       if($script:starting -and ([DateTime]::UtcNow-$script:startedAt).TotalSeconds -gt 20){$script:starting=$false;Show-Notice "Startup not responding: $script:lastStatusError. Open logs for details."}
     }
@@ -522,6 +520,7 @@ try{
   $script:ui.StopButton.Add_Click({[void](Stop-Server $false)})
   $script:ui.RestartButton.Add_Click({[void](Stop-Server $true)})
   $script:ui.LobbyButton.Add_Click({Start-Process "$script:baseUrl/tv"})
+  $script:ui.DevicesButton.Add_Click({Start-Process "$script:baseUrl/admin/devices"})
   $script:ui.StudioButton.Add_Click({Start-Process "$script:baseUrl/admin/voices"})
   $script:ui.SamplesButton.Add_Click({$p=Join-Path $script:appRoot 'Voice Samples';if($env:PAV_VOICE_SAMPLES){$p=$env:PAV_VOICE_SAMPLES;if(-not [IO.Path]::IsPathRooted($p)){$p=Join-Path $script:appRoot $p}};Open-Folder $p})
   $script:ui.DataButton.Add_Click({Open-Folder $script:appRoot})

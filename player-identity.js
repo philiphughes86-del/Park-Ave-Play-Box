@@ -12,7 +12,8 @@ function createIdentity(file,history=[]){
    for(const [n,p] of data.legacy)if(byId.has(p))legacy.set(n,p);
  }
  function save(){if(!file)return;fs.writeFileSync(file+'.tmp',JSON.stringify({schema:1,players:[...byId.values()],legacy:[...legacy]},null,2),{mode:0o600});fs.renameSync(file+'.tmp',file);}
- const named=name=>[...byId.values()].find(p=>nameKey(p.name)===nameKey(name));
+ const canonical=id=>{const seen=new Set();while(byId.get(id)?.mergedInto&&!seen.has(id)){seen.add(id);id=byId.get(id).mergedInto;}return id;};
+ const named=name=>[...byId.values()].find(p=>!p.mergedInto&&nameKey(p.name)===nameKey(name));
  function create(name,key=null){const p={id:id(),name,key};byId.set(p.id,p);return p;}
  let changed=false;
  // Import older qualifying records once by their historical name. The legacy alias
@@ -22,15 +23,16 @@ function createIdentity(file,history=[]){
  for(const r of history.filter(eligible))for(const p of r.players||[]){if(!p.bot&&/^[a-f0-9]{32}$/.test(p.profileId||'')&&!byId.has(p.profileId)){byId.set(p.profileId,{id:p.profileId,name:p.name,key:null});changed=true;}}
  if(changed)save();
  function resolve(name,key){
-   if(key){if(typeof key!=='string'||!/^[a-f0-9]{48}$/.test(key))fail('Invalid player recovery key.',400);const p=[...byId.values()].find(x=>x.key===key);if(!p)fail('Player recovery key not recognised. Check the key or join as a different player.',403);return p;}
+   if(key){if(typeof key!=='string'||!/^[a-f0-9]{48}$/.test(key))fail('Invalid player recovery key.',400);const p=[...byId.values()].find(x=>x.key===key);if(!p)fail('Player recovery key not recognised. Check the key or join as a different player.',403);return byId.get(canonical(p.id));}
    let p=named(name);if(p?.key)fail('That player already has a profile. Use their recovery key or choose another name.');
    if(!p)p=create(name);return p;
  }
  function claim(p){if(!p.key){p.key=secret();save();}return p;}
- function restoreMember(m){if(m.role==='tv')return;let p=byId.get(m.profileId)||named(m.name);if(!p)p=create(m.name);claim(p);m.profileId=p.id;m.name=p.name;}
+ function restoreMember(m){if(m.role==='tv')return;let p=byId.get(canonical(m.profileId))||named(m.name);if(!p)p=create(m.name);claim(p);m.profileId=p.id;m.name=p.name;}
  function rename(id,name){const p=byId.get(id);if(!p)fail('Player profile unavailable.',404);const other=named(name);if(other&&other.id!==p.id)fail('That name belongs to another player.');const old=p.name;p.name=name;try{save();}catch(e){p.name=old;throw e;}return p;}
- function rememberColour(id,colour){const p=byId.get(id);if(!p||p.colour===colour)return;const old=p.colour;p.colour=colour;try{save();}catch(e){p.colour=old;throw e;}}
+ function rememberColour(id,colour){const p=byId.get(canonical(id));if(!p||p.colour===colour)return;const old=p.colour;p.colour=colour;try{save();}catch(e){p.colour=old;throw e;}}
  function newNamed(name){let unique=name,n=2;while(named(unique)){const suffix=' ('+(n++)+')';unique=name.slice(0,24-suffix.length)+suffix;}return create(unique);}
- return {get:id=>byId.get(id),resolve,claim,restoreMember,rename,rememberColour,newNamed,display:id=>byId.get(id)?.name};
+ function merge(source,target){const a=byId.get(source),b=byId.get(target);if(!a||!b||a.mergedInto||b.mergedInto||source===target)fail('Choose two distinct active profiles.',400);a.mergedInto=target;const previous=b.colour,oldKey=b.key;if(!b.colour)b.colour=a.colour;if(!b.key)b.key=secret();try{save();}catch(e){delete a.mergedInto;b.colour=previous;b.key=oldKey;throw e;}return b;}
+ return {get:id=>byId.get(canonical(id)),resolve,claim,restoreMember,rename,rememberColour,newNamed,merge,canonical,list:()=>[...byId.values()].filter(p=>!p.mergedInto).map(p=>({id:p.id,name:p.name,colour:p.colour||null})),display:id=>byId.get(canonical(id))?.name};
 }
 module.exports={createIdentity};

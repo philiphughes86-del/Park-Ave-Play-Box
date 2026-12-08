@@ -1,8 +1,8 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const definitions=[
- ['launcher','Control Centre','11',['Play Box Launcher.ps1','launcher.xaml','Update Play Box.ps1','launcher-inventory.js']],
- ['server','LAN server','1.0.10',['server.js','lan-client.js','lan-qr.js','launcher-server.js','glory.js','player-identity.js','winner-results.js']],
+ ['launcher','Control Centre','12',['Play Box Launcher.ps1','launcher.xaml','Update Play Box.ps1','launcher-inventory.js']],
+ ['server','LAN server','1.0.11',['server.js','lan-client.js','lan-qr.js','launcher-server.js','glory.js','player-identity.js','winner-results.js','device-manager.html']],
  ['lobby','Lobby & interface','0.25.2',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
  ['avatars','Bloobies & cosmetics','1.0.0',['avatars']],
  ['voice','Voice Studio & engine','1.0.1',['voice-studio.js','voice-bank.js','voice-engine.js','voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],
@@ -15,7 +15,7 @@ const definitions=[
 ];
 const required={
  launcher:['Play Box Launcher.ps1','launcher.xaml','Update Play Box.ps1','launcher-inventory.js'],
- server:['server.js','lan-client.js','lan-qr.js','launcher-server.js'],
+ server:['server.js','lan-client.js','lan-qr.js','launcher-server.js','device-manager.html'],
  lobby:['index.html','lan-client.js'],
  avatars:['avatars/blob-renderer.js','avatars/blob.css','avatars/cosmetics.js','avatars/legacy-bridge.js'],
  voice:['voice-studio.js','voice-bank.js','voice-engine.js','voice-studio.html','speech-text.js'],

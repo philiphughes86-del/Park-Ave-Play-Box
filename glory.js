@@ -23,8 +23,8 @@ function headlines(s,champions=[]){
  for(const c of champions)out.push(c.name+' '+(c.streak>1?'has won '+c.streak+' consecutive games!':'is a reigning champion!'));
  return [...new Set(out)];
 }
-function buildGlory(results,display=()=>undefined){
- const records=results.filter(eligible),all=aggregate(records,display),games={};
+function buildGlory(results,display=()=>undefined,canonical=id=>id){
+ const records=results.filter(eligible).map(r=>({...r,players:(r.players||[]).map(p=>p.profileId?{...p,profileId:canonical(p.profileId)}:p)})),all=aggregate(records,display),games={};
  for(const id of Object.keys(gameNames)){const rows=records.filter(r=>r.gameId===id),s=aggregate(rows,display),last=rows.at(-1),champions=[];
  if(last)for(const p of last.players||[]){if(!won(last,p)||p.bot)continue;const key=playerKey(p);let streak=0;for(let i=rows.length-1;i>=0;i--){const match=rows[i],player=(match.players||[]).find(x=>playerKey(x)===key);if(!player||!won(match,player))break;streak++;}champions.push({key,name:display(key)||p.name,avatar:p.avatar,streak});}
  games[id]={...s,champions,news:headlines(s,champions)};
