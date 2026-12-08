@@ -181,9 +181,9 @@ function createCardsEngine({onChange=()=>{},onResult=()=>{},fast=false,bank,now=
 // Script catalogue only: no synthesis, playback or gameplay state.
  function cardsVoiceContent(){
   const {createHash}=require('node:crypto'),seen=new Set(),lines=[];
-  const add=(text,kind)=>{if(!text.trim()||seen.has(text))return;seen.add(text);lines.push({id:'content-'+createHash('sha256').update(text).digest('hex').slice(0,20),slot:1,text,scene:'content',kind});};
+  const add=(text,kind,questionParts)=>{if(!text.trim()||seen.has(text))return;seen.add(text);lines.push({id:'content-'+createHash('sha256').update(text).digest('hex').slice(0,20),slot:1,text,scene:'content',kind,...(questionParts?{questionParts}: {})});};
   for(const pack of Object.values(demo)){
-   for(const q of pack.questions)add(q.replace(/____/g,' blank '),'question');
+   for(const q of pack.questions)add(q.replace(/____/g,' blank '),'question',q.split(/____/));
    for(const a of pack.answers)add(a,'answer');
    for(const a of pack.items)add(a,'item');
    for(const c of pack.characters)add(c,'character');

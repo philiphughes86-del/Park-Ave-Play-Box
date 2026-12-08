@@ -11,19 +11,30 @@ function wavDuration(buf){
  let rate=0,size=0;for(let p=12;p+8<=buf.length;){const tag=buf.toString('ascii',p,p+4),n=buf.readUInt32LE(p+4);if(n>buf.length-p-8)break;if(tag==='fmt '&&n>=16)rate=buf.readUInt32LE(p+16);if(tag==='data')size=n;p+=8+n+(n%2);}
  return rate&&size?Math.ceil(size/rate*1000):0;
 }
+// Assemble compatible PCM16 pieces with deliberate pauses, not punctuation guesses.
+function questionWave(parts){
+ const chunks=parts.map(({wave,blank})=>{let fmt=null,data=null;for(let p=12;p+8<=wave.length;){const tag=wave.toString('ascii',p,p+4),n=wave.readUInt32LE(p+4);if(n>wave.length-p-8)return null;if(tag==='fmt ')fmt=wave.subarray(p+8,p+8+n);if(tag==='data')data=wave.subarray(p+8,p+8+n);p+=8+n+(n%2);}return fmt&&fmt.length>=16&&fmt.readUInt16LE(0)===1&&fmt.readUInt16LE(14)===16&&data?{fmt,data,blank}:null;});
+ if(!chunks.length||chunks.some(x=>!x)||chunks.some(x=>!x.fmt.equals(chunks[0].fmt)))throw Error('Question fragments must use the same PCM16 format.');
+ const fmt=chunks[0].fmt,align=fmt.readUInt16LE(12),rate=fmt.readUInt32LE(8);if(!align||align%2||!rate)throw Error('Invalid question clip format.');
+ const silence=ms=>Buffer.alloc(Math.floor(rate*ms/1000/align)*align),limit=Math.floor(rate*1.5/align)*align;
+ const quiet=(data,p)=>{for(let j=p;j<p+align;j+=2)if(Math.abs(data.readInt16LE(j))>64)return false;return true};
+ const output=[];for(let i=0;i<chunks.length;i++){const c=chunks[i],data=c.data;let start=0,end=data.length-data.length%align;const floor=Math.max(0,end-limit);while(i>0&&start+align<end&&start<limit&&quiet(data,start))start+=align;while(i<chunks.length-1&&end-align>start&&end>floor&&quiet(data,end-align))end-=align;if(i)output.push(silence(c.blank?700:chunks[i-1].blank?300:100));output.push(data.subarray(start,end));}
+ const data=Buffer.concat(output),fp=fmt.length%2,dp=data.length%2,out=Buffer.alloc(12+8+fmt.length+fp+8+data.length+dp);out.write('RIFF',0);out.writeUInt32LE(out.length-8,4);out.write('WAVEfmt ',8);out.writeUInt32LE(fmt.length,16);fmt.copy(out,20);const pos=20+fmt.length+fp;out.write('data',pos);out.writeUInt32LE(data.length,pos+4);data.copy(out,pos+8);return out;
+}
 function createBank(studio,voice,{isPlaying=()=>false,onChange=()=>{},contentLines=()=>[]}={}){
  const root=path.join(studio.folder,'banks-v2');
  let running=null,batch=null,queue=[],pending=new Map(),closed=false,lastError=null,matchPrep=null;
  const name=id=>studio.catalog().find(p=>p.id===id)?.name||'Presenter';
  const assignment=game=>studio.assignment(game);
  const render=(line,a)=>line.text.replace(/\{\{voice1\}\}/g,name(a.primary)).replace(/\{\{voice2\}\}/g,name(a.secondary));
- function key(game,slot,id,text,spoken=text){return crypto.createHash('sha256').update(JSON.stringify(spoken===text?['v2-1000ms',game,slot,id,text]:['v2-1000ms',game,slot,id,text,'speech',spoken])).digest('hex');}
- function location(game,slot,id,text,spoken=text){if(!Object.hasOwn(titles,game)||![1,2].includes(slot)||!studio.catalog().some(v=>v.id===id))return null;return path.join(root,game,id,key(game,slot,id,text,spoken)+'.wav');}
- function readVersion(game,slot,id,text,spoken){const file=location(game,slot,id,text,spoken);if(!file)return null;try{const b=fs.readFileSync(file);return wavDuration(b)?b:null;}catch{return null;}}
- function read(game,slot,id,text){const spoken=studio.speech(game,slot,id,text,true);return readVersion(game,slot,id,text,spoken)||(!studio.published(game)&&spoken!==text?readVersion(game,slot,id,text,text):null);}
+ let cosQuestions=null;function question(game,text){if(game!=='stupidity')return null;if(!cosQuestions)cosQuestions=new Map(contentLines(game).filter(l=>l.kind==='question').map(l=>[l.text,l.questionParts||l.text.split(/\bblank\b/i)]));const p=cosQuestions.get(text);return p?.length>1?p:null;}
+ function key(game,slot,id,text,spoken=text,legacy=false){const v=!legacy&&question(game,text)?'v2-1000ms-cos-pauses1':'v2-1000ms';return crypto.createHash('sha256').update(JSON.stringify(spoken===text?[v,game,slot,id,text]:[v,game,slot,id,text,'speech',spoken])).digest('hex');}
+ function location(game,slot,id,text,spoken=text,legacy=false){if(!Object.hasOwn(titles,game)||![1,2].includes(slot)||!studio.catalog().some(v=>v.id===id))return null;return path.join(root,game,id,key(game,slot,id,text,spoken,legacy)+'.wav');}
+ function readVersion(game,slot,id,text,spoken,legacy=false){const file=location(game,slot,id,text,spoken,legacy);if(!file)return null;try{const b=fs.readFileSync(file);return wavDuration(b)?b:null;}catch{return null;}}
+ function read(game,slot,id,text){const spoken=studio.speech(game,slot,id,text,true),old=!!question(game,text)&&!!studio.published(game)&&!studio.questionPauses?.(game);return readVersion(game,slot,id,text,spoken,old)||(!studio.published(game)?readVersion(game,slot,id,text,spoken,true)||(spoken!==text?readVersion(game,slot,id,text,text,true):null):null);}
  function readDraft(game,slot,id,text){return readVersion(game,slot,id,text,studio.speech(game,slot,id,text));}
  function catalog(game){const a=studio.draft(game),m=manifestFor(game);return (m?[...m.lines,...contentLines(game)]:[]).filter(l=>l.slot===1||a.secondary||l.scene==='how-to-play').map(l=>{if(l.slot===2&&!a.secondary)l={...l,slot:1};const id=l.slot===2?a.secondary:a.primary,text=render(l,a),spoken=studio.speech(game,l.slot,id,text),b=readDraft(game,l.slot,id,text),previous=read(game,l.slot,id,text);return {...l,text,spoken,override:studio.hasOverride(game,l.slot,id,text),voice:id,ready:!!b,stale:!b&&!!previous,previous:!!previous,bytes:b?.length||0};});}
- function fingerprint(game,lines=catalog(game)){const a=studio.draft(game);return crypto.createHash('sha256').update(JSON.stringify([a.primary,a.secondary,!!a.live,lines.map(l=>[l.id,l.slot,l.voice,l.text,l.spoken])])).digest('hex');}
+ function fingerprint(game,lines=catalog(game)){const a=studio.draft(game);return crypto.createHash('sha256').update(JSON.stringify([a.primary,a.secondary,!!a.live,lines.map(l=>[l.id,l.slot,l.voice,l.text,l.spoken,...(question(game,l.text)?['pauses1']:[])])])).digest('hex');}
  function publish(game){if(isPlaying()||running||batch?.active||queue.length)fail('Finish generation or the current game first.',409);const s=status(game);if(!s.scriptAvailable||!s.assignment.explicit||!s.total||s.ready!==s.total)fail('Generate all missing dialogue for both assigned presenters before saving to game.',409);studio.publish(game,fingerprint(game,s.lines),s.lines);onChange();return status(game);}
  function status(game){if(!Object.hasOwn(titles,game))fail('Unknown game.');const lines=catalog(game);return {game,title:titles[game],assignment:studio.draft(game),activeAssignment:assignment(game),published:studio.published(game)===fingerprint(game,lines)&&lines.length>0&&lines.every(l=>l.ready),slots:[1,2].map(slot=>({slot,total:lines.filter(l=>l.slot===slot).length,ready:lines.filter(l=>l.slot===slot&&l.ready).length})),scriptAvailable:!!manifestFor(game),lines,total:lines.length,ready:lines.filter(l=>l.ready).length,bytes:lines.reduce((n,l)=>n+l.bytes,0),batch:batch?{...batch}:null,busy:!!running,queued:queue.length,error:lastError};}
  function inventory(game){
@@ -41,12 +52,14 @@ function createBank(studio,voice,{isPlaying=()=>false,onChange=()=>{},contentLin
   if(queue.length>=256)return Promise.reject(Error('Voice generation queue is full.'));
   let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});const job={game,slot,id,text,spoken,k,priority,force,resolve,reject,promise};pending.set(k,job);queue.push(job);queue.sort((a,b)=>b.priority-a.priority);pump();return promise;
  }
+ async function synth(j,spoken,force=j.force){return studio.profile(j.id)?voice.preview(spoken,j.id,{force}):voice.exact(spoken,j.id);}
+ async function assembleQuestion(j,source){const spokenParts=j.spoken.split(/\bblank\b/i);if(spokenParts.length!==source.length)throw Error('Keep the word blank in the spoken question override to preserve pauses.');const parts=[];async function piece(raw,spoken,blank=false){const identity=blank?'Blank':raw.trim(),text=spoken.trim();if(!text||!/[\p{L}\p{N}]/u.test(text))return;let wave=readVersion(j.game,j.slot,j.id,identity,text,true);if(!wave){wave=await synth(j,text,false);if(!wavDuration(wave))throw Error('Invalid question fragment WAV.');const file=location(j.game,j.slot,j.id,identity,text,true);fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file+'.tmp',wave);fs.renameSync(file+'.tmp',file);}parts.push({wave,blank});}for(let i=0;i<source.length;i++){await piece(source[i],spokenParts[i]);if(i<source.length-1)await piece('Blank','Blank',true);}return questionWave(parts);}
  async function pump(){
   if(closed||running||!queue.length)return;
   if(voice.progress?.().active){const t=setTimeout(pump,250);t.unref?.();return;}
   const j=running=queue.shift();try{
    if(!studio.catalog().some(p=>p.id===j.id))throw Error('Presenter no longer exists.');
-   const b=studio.profile(j.id)?await voice.preview(j.spoken,j.id,{force:j.force}):await voice.exact(j.spoken,j.id);
+   const source=question(j.game,j.text),b=source?await assembleQuestion(j,source):await synth(j,j.spoken);
    if(!wavDuration(b))throw Error('Generated audio is not a valid WAV.');
    const file=location(j.game,j.slot,j.id,j.text,j.spoken);if(!file)throw Error('Presenter removed.');
    fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file+'.tmp',b);fs.renameSync(file+'.tmp',file);j.resolve(b);
@@ -91,4 +104,4 @@ function createBank(studio,voice,{isPlaying=()=>false,onChange=()=>{},contentLin
  async function regenerateFlag(report){if(isPlaying()||running||batch?.active||queue.length||voice.progress?.().active)fail('Finish the game or generation first.',409);await enqueue(report.game,report.slot,report.voice,report.text,{force:true,priority:100});}
  return {games,status,inventory,build,publish,override,regenerateFlag,readDraft,stop,prepare,prepareMatch,preparation,cancelPreparation,chooseSequence,sequence,choose,read,removeVoice,batchActive:()=>!!batch?.active,active:()=>!!running||!!batch?.active||queue.length>0,close(){closed=true;for(const j of queue)j.reject(Error('Voice bank closed'));queue=[];}};
 }
-module.exports={createBank,wavDuration,titles,manifestFor};
+module.exports={createBank,wavDuration,titles,manifestFor,questionWave};

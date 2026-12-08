@@ -5,7 +5,7 @@ const definitions=[
  ['server','LAN server','1.0.16',['server.js','lan-client.js','lan-qr.js','launcher-server.js','glory.js','player-identity.js','winner-results.js','device-manager.html']],
  ['lobby','Lobby & interface','0.25.11',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
  ['avatars','Bloobies & cosmetics','1.0.0',['avatars']],
- ['voice','Voice Studio & engine','1.0.3',['voice-studio.js','voice-bank.js','voice-engine.js','voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],
+ ['voice','Voice Studio & engine','1.0.4',['voice-studio.js','voice-bank.js','voice-engine.js','voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],
  ['saves','Session & game saves','1.0.0',['game-save.js','server.js']],
  ['fortunes','Survey Says!','1.2.0',['survey-engine.js','survey-content.js','index.html','dialogue/fortunes.js','assets/presenters']],
  ['stupidity','Cards of Stupidity','1.0.0',['cards-engine.js','cards-browser.js','dialogue/stupidity.js']],

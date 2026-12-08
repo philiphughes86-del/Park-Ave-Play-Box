@@ -268,3 +268,15 @@ test('legacy published packs retain original audio until normalised draft is pub
   assert.equal(createStudio(dir).speech('fortunes',1,voice,'Surveyyyyy says!!!',true),'Survey says!');
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('Cards question scripts assemble timed blanks, reuse fragments, preserve other dialogue',async()=>{
+ const {createBank,wavDuration}=require('./voice-bank'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-question-pauses-'));try{
+ const studio=createStudio(dir);studio.assignGame({game:'stupidity',primary:'bm_fable'});
+ const w=Buffer.alloc(44+2400);w.write('RIFF');w.writeUInt32LE(w.length-8,4);w.write('WAVEfmt ',8);w.writeUInt32LE(16,16);w.writeUInt16LE(1,20);w.writeUInt16LE(1,22);w.writeUInt32LE(1000,24);w.writeUInt32LE(2000,28);w.writeUInt16LE(2,32);w.writeUInt16LE(16,34);w.write('data',36);w.writeUInt32LE(2400,40);for(let i=1000;i<1100;i++)w.writeInt16LE(1200,44+i*2);
+ const calls=[],content=[{id:'frag',slot:1,text:'The secret ingredient was',scene:'content',kind:'question-fragment'},{id:'q1',slot:1,text:'The secret ingredient was  blank .',scene:'content',kind:'question',questionParts:['The secret ingredient was ',' .']},{id:'q2',slot:1,text:'The secret ingredient was  blank  with  blank .',scene:'content',kind:'question',questionParts:['The secret ingredient was ',' with ',' .']}];
+ const b=createBank(studio,{available:true,exact:async text=>{calls.push(text);return w;}},{contentLines:game=>game==='stupidity'?content:[]});
+ for(const id of ['frag','q1','q2']){b.build('stupidity',{only:id});for(let i=0;i<200&&b.status('stupidity').batch.active;i++)await new Promise(r=>setTimeout(r,5));assert.equal(b.status('stupidity').lines.find(l=>l.id===id).ready,true);}
+ assert.deepEqual(calls,['The secret ingredient was','Blank','with']);
+ const wave=b.readDraft('stupidity',1,'bm_fable',content[2].text);assert.ok(wavDuration(wave)>=2300);const pcm=wave.subarray(44);let runs=[],start=null;for(let i=0;i<pcm.length/2;i++){const loud=Math.abs(pcm.readInt16LE(i*2))>64;if(loud&&start===null)start=i;if(!loud&&start!==null){runs.push([start,i]);start=null;}}assert.equal(runs.length,4);assert.equal(runs[1][0]-runs[0][1],700);assert.equal(runs[2][0]-runs[1][1],300);assert.equal(runs[3][0]-runs[2][1],700);b.close();
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
