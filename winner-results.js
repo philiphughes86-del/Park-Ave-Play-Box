@@ -8,7 +8,7 @@ function summaryFor(m,records){
  }
  if(!record)return null;
  const players=(record.players||[]).map(p=>({id:p.id,name:p.name,avatar:p.baseColour||p.avatar,bot:!!p.bot,won:m.gameId==='fortunes'?record.winner>=0&&p.team===record.winner:(record.winnerIds||[]).includes(p.id),cash:Number(p.stats?.winningsPence)||0,rank:Number.isInteger(p.rank)?p.rank:null,team:Number.isInteger(p.team)?p.team:null}));
- const winners=players.filter(p=>p.won),title=m.gameId==='fortunes'&&record.winner>=0?'Team '+(record.winner===0?'Blue':'Red')+' wins!':winners.length>1?'Joint winners!':winners.length===1?winners[0].name+' wins!':m.gameId==='fortunes'?'It’s a draw!':'No winner this time';
+ const winners=players.filter(p=>p.won),title=m.gameId==='fortunes'&&record.winner>=0?'Team '+(record.winner===0?'Purple':'Yellow')+' wins!':winners.length>1?'Joint winners!':winners.length===1?winners[0].name+' wins!':m.gameId==='fortunes'?'It’s a draw!':'No winner this time';
  return {id:m.id,gameId:m.gameId,title,players,winners:winners.map(p=>p.id),scores:m.gameId==='fortunes'&&Array.isArray(record.scores)?record.scores.slice(0,2):null,hasCash:players.some(p=>p.cash!==0)};
 }
 module.exports={summaryFor};

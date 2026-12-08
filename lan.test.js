@@ -253,7 +253,7 @@ test('completed local history is restored on server restart and Glory totals are
     }
     assert.equal(g.phase,'finish');
     gameCmd(room,host,'skipScene');
-    const complete=room.state(host.token);assert.ok(complete.winner?.shown);assert.equal(complete.winner.title,'Team Blue wins!');assert.equal(complete.winner.players.length,2);assert.ok(complete.winner.replayAvailable);
+    const complete=room.state(host.token);assert.ok(complete.winner?.shown);assert.equal(complete.winner.title,'Team Purple wins!');assert.equal(complete.winner.players.length,2);assert.ok(complete.winner.replayAvailable);
     assert.throws(()=>room.action(a.token,{type:'winnerAction',value:{action:'replay',matchId:complete.match.id}}),/party host/);
     const replay=room.action(host.token,{type:'winnerAction',value:{action:'replay',matchId:complete.match.id}});assert.notEqual(replay.match.id,complete.match.id);assert.equal(room.testState().settings.length,'quick');assert.equal(replay.winner,null);
     const saved=JSON.parse(fs.readFileSync(historyFile,'utf8'));

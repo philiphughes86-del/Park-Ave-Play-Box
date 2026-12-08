@@ -72,6 +72,8 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
       const teamIntro=t=>'Team '+teamName(t)+': '+members(t).map(i=>ssSafe(who(i))).join(', ')+'.';
       ssNamedTurn=i=>{let text=ssSafe(who(i))+', over to you.';return chooseVoice(text,{slot:1,fallback:[]})?.bank?text:null;};
       ssCaptainName=i=>{let text=ssSafe(who(i))+', you are your team’s captain.';return chooseVoice(text,{slot:ssDual()?2:1,fallback:[]})?.bank?text:null;};
+      const originalNewRound=newRound;
+      newRound=()=>{originalNewRound();if(game?.settings.voice&&game.settings.host!=='human'){for(const a of current().a){prepareVoice(a[0]+'!',1,45);} }};
       const originalBeginShow=beginShow;
       beginShow=()=>{if(game?.phase==='intro'&&ssEnabled()&&paced()){game.opening=true;if(game.settings.sound&&game.settings.music!==false)say('Survey Says!','intro',{label:'WELCOME TO SURVEY SAYS!',scene:'theme',silent:true,duration:1800});ssLine('intro-jerry');if(ssDual()){ssLine('intro-janine');ssBanter('opening');}ssLine(ssDual()?'intro-teams-janine':'intro-teams',null,{revealTeams:true});for(const t of [0,1])say(teamIntro(t),null,{slot:ssDual()?2:1,noFallback:true});let lines=game.lines;game.lines=[];runPresentation(lines,null,()=>{game.opening=false;newRound()});return;}originalBeginShow();};
       const originalFinish=finishMatch;

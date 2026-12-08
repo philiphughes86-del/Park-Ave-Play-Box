@@ -380,7 +380,7 @@ const lines=[
   {
     "id": "intro-teams",
     "slot": 1,
-    "text": "Team Blue on one side, Team Red on the other. Let's meet our contestants!",
+    "text": "Team Purple on one side, Team Yellow on the other. Let's meet our contestants!",
     "scene": "intro",
     "kind": "fixed"
   },
@@ -912,14 +912,14 @@ const lines=[
   {
     "id": "awards-blue",
     "slot": 2,
-    "text": "Congratulations Team Blue!",
+    "text": "Congratulations Team Purple!",
     "scene": "awards",
     "kind": "fixed"
   },
   {
     "id": "awards-red",
     "slot": 2,
-    "text": "Congratulations Team Red!",
+    "text": "Congratulations Team Yellow!",
     "scene": "awards",
     "kind": "fixed"
   },
@@ -1402,70 +1402,70 @@ const lines=[
   {
     "id": "round-bank-blue",
     "slot": 2,
-    "text": "Team Blue takes the round bank.",
+    "text": "Team Purple takes the round bank.",
     "scene": "round",
     "kind": "fixed"
   },
   {
     "id": "round-lead-blue",
     "slot": 2,
-    "text": "Team Blue has taken the lead!",
+    "text": "Team Purple has taken the lead!",
     "scene": "round",
     "kind": "fixed"
   },
   {
     "id": "round-win-blue",
     "slot": 2,
-    "text": "Team Blue wins!",
+    "text": "Team Purple wins!",
     "scene": "round",
     "kind": "fixed"
   },
   {
     "id": "steal-protect-blue",
     "slot": 2,
-    "text": "Team Blue, your bank is safe.",
+    "text": "Team Purple, your bank is safe.",
     "scene": "steal",
     "kind": "fixed"
   },
   {
     "id": "steal-captain-team-blue",
     "slot": 2,
-    "text": "Team Blue, your captain will choose the final answer.",
+    "text": "Team Purple, your captain will choose the final answer.",
     "scene": "steal",
     "kind": "fixed"
   },
   {
     "id": "round-bank-red",
     "slot": 2,
-    "text": "Team Red takes the round bank.",
+    "text": "Team Yellow takes the round bank.",
     "scene": "round",
     "kind": "fixed"
   },
   {
     "id": "round-lead-red",
     "slot": 2,
-    "text": "Team Red has taken the lead!",
+    "text": "Team Yellow has taken the lead!",
     "scene": "round",
     "kind": "fixed"
   },
   {
     "id": "round-win-red",
     "slot": 2,
-    "text": "Team Red wins!",
+    "text": "Team Yellow wins!",
     "scene": "round",
     "kind": "fixed"
   },
   {
     "id": "steal-protect-red",
     "slot": 2,
-    "text": "Team Red, your bank is safe.",
+    "text": "Team Yellow, your bank is safe.",
     "scene": "steal",
     "kind": "fixed"
   },
   {
     "id": "steal-captain-team-red",
     "slot": 2,
-    "text": "Team Red, your captain will choose the final answer.",
+    "text": "Team Yellow, your captain will choose the final answer.",
     "scene": "steal",
     "kind": "fixed"
   },

@@ -143,7 +143,7 @@
     document.body.append(layer);setStatus();
   }
   function reset(){
-    window.lanCloseDual?.();phonePage='lobby';nameDraft=null;setupEditing=false;unmountPhoneSettings();lobbyAudioKey='';cancelLobbyAudio();stopLocalVoice();window.speechSynthesis?.cancel();generation++;token='';stash();state=null;game=null;lastMatchId='';joined=false;offline=false;lobbyEmotes={};lobbyVotes={};guideGame=null;guidePage=0;clearTimeout(reactionTimer);joinDraft={...profile};tab='join';stopMusic();render();setStatus();
+    window.lanCloseDual?.();phonePage='lobby';document.querySelector('.pav-game-menu')?.remove();nameDraft=null;setupEditing=false;unmountPhoneSettings();lobbyAudioKey='';cancelLobbyAudio();stopLocalVoice();window.speechSynthesis?.cancel();generation++;token='';stash();state=null;game=null;lastMatchId='';joined=false;offline=false;lobbyEmotes={};lobbyVotes={};guideGame=null;guidePage=0;clearTimeout(reactionTimer);joinDraft={...profile};tab='join';stopMusic();render();setStatus();
   }
   const lobbyKey=s=>{if(!s)return '';const {revision,serverTime,reactions,match,...rest}=s;return JSON.stringify(rest);};
   function paintLobbyReactions(previous,next,force=false){
@@ -163,7 +163,7 @@
     state=next;joined=true;role=next.self.role;lobbyView=role;viewMode=role==='tv'?'tv':'player';
     if(role==='tv'&&!previousState){unlockAudio();if(!devScreen&&document.documentElement.requestFullscreen&&!document.fullscreenElement)try{document.documentElement.requestFullscreen().catch(()=>{});}catch{}}
     paintTVActivation();
-    if(next.match)phonePage='lobby';
+    if(next.match)phonePage='lobby';else document.querySelector('.pav-game-menu')?.remove();
     if(priorRole&&priorRole!==role)phonePage='lobby';
     if(next.match&&lobbyAudioKey){lobbyAudioKey='';cancelLobbyAudio();}
     if(setupEditing&&(!next.setup||role!=='host'||next.selectedGame!==setupDraftGame)){setupEditing=false;unmountPhoneSettings();rawCloseModal();}
@@ -425,6 +425,7 @@ function hostSetupRemote(g){
     const soundButton=(m.mainScreen||role==='host'&&state?.screenCount===0)&&(m.settings.sound||m.settings.music||m.settings.voice)&&(!audioCtx||audioCtx.state!=='running')?'<button class="chip" onclick="lanSound(this)">🔊 Enable sound on this screen</button>':'';
     $('main').innerHTML=role==='tv'&&['fortunes','stupidity','sheep'].includes(m.gameId||'fortunes')?m.html+'<div class="'+(m.gameId==='stupidity'?'cos-tv-status':'survey-tv-status')+'">'+(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+soundButton+'</div>':(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+soundButton+m.html;const holdingLogo=$('main').querySelector('[data-cos-holding-logo]');if(holdingLogo)holdingLogo.innerHTML=cosLogo();surveyScreenLayout();surveyPageTick();
     decorateExperience(m);
+    mountMatchConsole(m);
     if(m.gameId==='fortunes'&&previous?.id===m.id)$('main').querySelectorAll('.railscore[data-team]').forEach(el=>{if(previousScores[el.dataset.team]!=null&&previousScores[el.dataset.team]!==el.textContent)el.classList.add('pav-score-changed');});
     const nextTeams=$('main').querySelector('.survey-team-reveal.revealed');if(previousTeams&&nextTeams&&previous?.id===m.id)nextTeams.style.animation='none';
     const nextCaption=$('main').querySelector('.survey-presenter');if(previousCaption&&nextCaption&&previousCaption.textContent===nextCaption.textContent)nextCaption.replaceWith(previousCaption);
@@ -496,7 +497,7 @@ function hostSetupRemote(g){
     if(m.mainScreen){h+=dbTable(s);if(s.phase==='twistDraw'||s.phase==='twist')h+='<h2>'+dbName(s,s.turn)+' · '+(s.phase==='twistDraw'?'Twist draw':esc(dbCards[s.twist]?.[0]||'Twist'))+'</h2>';if(s.events.length)h+='<p>'+s.events.map(e=>dbName(s,e.actor)+' · '+esc(dbCards[e.card]?.[0]||e.card)+(e.targets.length?' → '+e.targets.map(i=>dbName(s,i)).join(', '):'')).join(' | ')+'</p>';if(m.caption&&m.settings.subtitles)h+='<p class="db-caption">'+esc(m.caption)+'</p>';h+=dbVerdict(s);}
     if(!m.mainScreen||role==='host'&&m.playerIndex>=0)h+=dbPhone(m);
     if(role==='host')h+='<div class="db-host">'+(s.phase==='result'?dbButton('Next round',"lanDiceHost('diceNext')",offline||m.paused):'')+(m.done?dbButton('Return to lobby',"lanDiceHost('diceReturn')",offline):dbButton(m.paused?'Resume':'Pause',"lanDiceHost('dicePause')",offline,'secondary')+dbButton('End game',"lanDiceHost('diceAbort')",offline,'secondary'))+'</div>';
-    $('main').innerHTML=h+'</section>';surveyScreenLayout();
+    $('main').innerHTML=h+'</section>';mountMatchConsole(m);surveyScreenLayout();
   }
 
   function cmd(type,value){const m=state?.match;if(!m)return Promise.resolve(false);return send('matchCommand',{type,value,matchId:m.id,serial:m.serial,phase:m.phase,round:m.round,finaleIndex:m.finaleIndex,revision:state.revision});}
@@ -551,7 +552,21 @@ let tvActivation=null;
   window.lanConfirmTransfer=id=>{const p=state.roster.find(x=>x.id===id);if(!p)return;modal('<h2>Change host?</h2><p>Pass host controls to '+esc(p.name)+'?</p><div class="actions"><button class="btn" onclick="lanExecuteTransfer(\''+id+'\')">Confirm change host</button><button class="btn secondary" onclick="closeModal()">Cancel</button></div>');};
   window.lanExecuteTransfer=id=>{closeModal();send('transferHost',id);};
   cardsStatsData=()=>({...state?.cardsStats||{played:0,champions:[],players:[],totalCash:0},mode:state?.cardsRecordMode||'test'});
-  window.phoneDestination=id=>{if(role==='tv'||!state||state.match||!['lobby','glory','bloobie','party'].includes(id))return;if(id!==phonePage)nameDraft=null;phonePage=id;renderPartyLobby();window.scrollTo(0,0);};
+  window.phoneDestination=id=>{if(role==='tv'||!state||!['lobby','glory','bloobie','party'].includes(id))return;if(state.match){if(id==='party')toggleGamePartyMenu();return;}if(id==='party'&&phonePage==='party')id='lobby';if(id!==phonePage)nameDraft=null;phonePage=id;renderPartyLobby();window.scrollTo(0,0);};
+  function toggleGamePartyMenu(){
+    const old=document.querySelector('.pav-game-menu');if(old){old.remove();return}
+    const menu=document.createElement('section');menu.className='pav-game-menu';menu.setAttribute('role','dialog');menu.setAttribute('aria-label','Party management');
+    menu.innerHTML='<div class="row"><h1>Party management</h1><button class="pav-icon-button" aria-label="Close party management" onclick="phoneDestination(\'party\')">✕</button></div><button class="btn" onclick="phoneDestination(\'party\')">Return to game</button>'+vibrationButton()+'<div class="panel">'+state.roster.map(p=>'<div class="row"><span>'+avatarMarkup(p.avatar)+' '+esc(p.name)+'</span><small>'+ (p.online?'Connected':'Reconnecting…')+'</small></div>').join('')+'</div><button class="btn secondary" onclick="if(confirm(\'Leave the party?\'))changeDevice()">Leave party</button>';
+    document.body.append(menu);
+  }
+  function mountMatchConsole(m){
+    if(role==='tv'||m.mainScreen)return;
+    const root=$('main');if(root.querySelector(':scope > .pav-phone-shell'))return;
+    const own=state.roster[selfIndex()]||profile,g=catalog.find(x=>x[0]===m.gameId)||catalog[selectedGame];
+    const body=document.createElement('div');body.className='pav-match-body';while(root.firstChild)body.append(root.firstChild);
+    root.innerHTML='<div class="pav-phone-shell" data-phone-page="game" data-phone-host="'+(role==='host'?'yes':'no')+'" style="--bloobie-col:'+bloobieHex(own.avatar)+'">'+phoneConsoleTop(role==='host')+'<div class="pav-phone-content"><div class="pav-match-identity"><div class="avatarwrap">'+avatarMarkup(own.avatar)+'</div><strong>'+esc(own.name)+'</strong>'+phoneGameLogo(g)+'</div></div></div>';
+    root.querySelector('.pav-phone-content').append(body);syncPhoneFullscreen();
+  }
   window.lanGlory=()=>phoneDestination('glory');
   window.gloryScope=id=>{gloryFilter=id;renderPartyLobby();};
   window.gloryMetric=id=>{glorySort=id;renderPartyLobby();};
@@ -635,7 +650,7 @@ let tvActivation=null;
       let content=host&&state.setup&&!guideGame?controls:stage+controls;
       if(phonePage==='glory')content=gloryView(state.familyGlory,gloryFilter,glorySort,gloryTab,own.name,state.self.profileId);
       if(phonePage==='bloobie')content=bloobieScene(own,new Set(state.roster.filter(p=>p.id!==state.self.id).map(p=>p.avatar))).replace('<h2>Choose your colour</h2>',playerNameEditor(nameDraft??own.name)+'<h2>Choose your colour</h2>').replace('</section>','<button class="chip" onclick="showPlayerRecovery()">Player recovery key</button></section>');
-      if(phonePage==='party')content='<section class="pav-console-page"><h1>Party management</h1>'+roster+(host?'<button class="btn" onclick="lanTransferHost()">Change host</button><div class="panel partytools"><div class="row"><span>Simulated players</span><div class="actions"><button class="chip" onclick="setBotCount(-1)" '+(bots===0?'disabled':'')+'>−</button><button class="chip" onclick="setBotCount(1)" '+(bots>=7||state.roster.filter(p=>p.contestant).length>=8?'disabled':'')+'>+</button></div></div><label class="label"><input type="checkbox" '+(hostPlays?'checked':'')+' onchange="toggleHostPlays()"> Party host also plays</label></div>'+(dualViewEnabled?'<button class="chip" onclick="lanDevTV()">Dual View · TV + phone</button>':''):'')+vibrationButton()+'<button class="btn secondary" onclick="changeDevice()">Leave party</button></section>';
+      if(phonePage==='party')content='<section class="pav-console-page"><div class="row"><h1>Party management</h1><button class="chip" aria-label="Close party management" onclick="phoneDestination(\'lobby\')">✕</button></div><button class="btn" onclick="phoneDestination(\'lobby\')">Return to lobby</button>'+roster+(host?'<button class="btn" onclick="lanTransferHost()">Change host</button><div class="panel partytools"><div class="row"><span>Simulated players</span><div class="actions"><button class="chip" onclick="setBotCount(-1)" '+(bots===0?'disabled':'')+'>−</button><button class="chip" onclick="setBotCount(1)" '+(bots>=7||state.roster.filter(p=>p.contestant).length>=8?'disabled':'')+'>+</button></div></div><label class="label"><input type="checkbox" '+(hostPlays?'checked':'')+' onchange="toggleHostPlays()"> Party host also plays</label></div>'+(dualViewEnabled?'<button class="chip" onclick="lanDevTV()">Dual View · TV + phone</button>':''):'')+vibrationButton()+'<button class="btn secondary" onclick="changeDevice()">Leave party</button></section>';
       // Keep the legacy testing disclosure on the host lobby until developer tools are split out.
       lobbyHTML=phoneShellHTML(own,host,phonePage,(offline?'<div class="notice">Connection lost. Reconnecting automatically…</div>':'')+content);if(host&&state.setup&&!guideGame&&phonePage==='lobby')lobbyHTML=lobbyHTML.replace('data-phone-host="yes"','data-phone-host="yes" data-setup-host="yes"');
     }
