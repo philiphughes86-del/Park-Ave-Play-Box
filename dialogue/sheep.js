@@ -2,7 +2,7 @@
 (function(root){const m={
   "id": "sheep",
   "title": "Don't Be a Sheep!",
-  "version": "3.0",
+  "version": "3.1",
   "presenter": "Rich",
   "role": "Game Surveyor",
   "lines": [
@@ -375,6 +375,55 @@
       "slot": 1,
       "text": "Fascinating. Statistically questionable, but fascinating.",
       "scene": "result",
+      "kind": "fixed"
+    },
+    {
+      "id": "holding",
+      "slot": 1,
+      "text": "Okay, everyone. Let's see what you've all been thinking.",
+      "scene": "reveal",
+      "kind": "fixed"
+    },
+    {
+      "id": "reaction",
+      "slot": 1,
+      "text": "Interesting.",
+      "scene": "reveal",
+      "kind": "fixed"
+    },
+    {
+      "id": "reaction-2",
+      "slot": 1,
+      "text": "Hmm. Okay.",
+      "scene": "reveal",
+      "kind": "fixed"
+    },
+    {
+      "id": "reaction-3",
+      "slot": 1,
+      "text": "Sure.",
+      "scene": "reveal",
+      "kind": "fixed"
+    },
+    {
+      "id": "reaction-4",
+      "slot": 1,
+      "text": "Noted.",
+      "scene": "reveal",
+      "kind": "fixed"
+    },
+    {
+      "id": "reaction-5",
+      "slot": 1,
+      "text": "Fascinating.",
+      "scene": "reveal",
+      "kind": "fixed"
+    },
+    {
+      "id": "reaction-6",
+      "slot": 1,
+      "text": "I see.",
+      "scene": "reveal",
       "kind": "fixed"
     }
   ],
