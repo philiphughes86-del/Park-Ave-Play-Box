@@ -405,7 +405,12 @@ test('Adventure phone keeps logo, spinner and action inside small viewports',asy
   const inner=await frame.locator('.spin-action').evaluate(el=>{const b=el.getBoundingClientRect(),w=document.querySelector('#phoneSpinner').getBoundingClientRect();return {top:b.top,bottom:b.bottom,wheelTop:w.top,wheelBottom:w.bottom,height:innerHeight,scroll:document.documentElement.scrollHeight};});
   assert.ok(inner.top>=0&&inner.bottom<=inner.height+1&&inner.wheelTop>=0&&inner.wheelBottom<=inner.height+1&&inner.scroll<=inner.height+2,JSON.stringify(inner));
  }
- await frame.locator('.spin-action').click();
+ // A physical swipe on the visible wheel submits one authorised spin.
+ const wheel=frame.locator('#phoneSpinnerWheels .spin-wheel').first();
+ const wb=await wheel.boundingBox();assert.ok(wb&&wb.width>20);
+ await page.mouse.move(wb.x+wb.width*.2,wb.y+wb.height*.5);await page.mouse.down();await page.mouse.move(wb.x+wb.width*.8,wb.y+wb.height*.5,{steps:5});await page.mouse.up();
+ await page.waitForFunction(()=>document.querySelector('#adventureFrame')?.contentDocument?.querySelector('#phoneSpinnerLabel')?.textContent.includes('Spinning'));
+ assert.equal(await frame.locator('#phoneSpinner').isVisible(),true);
  assert.ok(room.state(d.token).match.adventure.revision>=1);
 });
 
