@@ -25,9 +25,9 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
     return page;
   }
   const host=await connect('Player','Host PC',false);
-  await host.locator('.partytools summary').click();
+  await host.getByRole('button',{name:'Party management',exact:true}).click();
   await host.locator('.partytools input[type=checkbox]').uncheck();
-  await host.locator('.partytools summary').click();
+  await host.getByRole('button',{name:'🎮 Lobby',exact:true}).click();
   await host.locator('.arrowbtn').last().click();
   const tv=await connect('TV display','TV',false);
   await tv.locator('.lan-join-card').waitFor();
@@ -68,7 +68,12 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   await tv.evaluate(()=>{window.__lobbyArtwork=document.querySelector('#main .stage-art');window.__lobbyTitle=document.querySelector('#main .stage-title');window.__lobbyRoot=document.querySelector('#main .party-stage');});
   const a=await connect('Player','Alice',true);
   const b=await connect('Player','Bob',true);
-  const playerBrand=a.locator('#main .pav-phone-brand img');await playerBrand.waitFor();await playerBrand.evaluate(img=>img.decode());assert.ok(await playerBrand.evaluate(img=>img.naturalWidth>0));
+  assert.equal(await a.locator('header').isVisible(),false);
+  assert.equal(await a.locator('#main .pav-phone-brand').count(),0);
+  assert.ok(await a.getByRole('button',{name:'Toggle full screen',exact:true}).isVisible());
+  for(const page of [a,host]){for(const [width,height] of [[360,640],[390,844],[375,560]]){await page.setViewportSize({width,height});const dims=await page.evaluate(()=>{const s=document.querySelector('.pav-phone-shell'),c=s.querySelector('.pav-phone-content'),n=s.querySelector('.pav-phone-nav');return {h:innerHeight,doc:document.documentElement.scrollHeight,box:s.getBoundingClientRect().height,content:c.clientHeight,scroll:c.scrollHeight,nav:n.getBoundingClientRect().bottom};});assert.ok(dims.doc<=height+1&&dims.box<=height+1&&dims.scroll<=dims.content+2&&dims.nav<=height+1,JSON.stringify(dims));}await page.setViewportSize({width:390,height:844});}
+  await a.getByRole('button',{name:'Jump',exact:true}).click();
+  await tv.locator('[data-voter]').filter({hasText:'Alice'}).locator('.action-jump').waitFor();
   await tv.locator('[data-voter]').filter({hasText:'Bob'}).waitFor();
   await a.getByRole('button',{name:'React 👏',exact:true}).click();
   await tv.locator('[data-voter]').filter({hasText:'Alice'}).waitFor();

@@ -8,8 +8,8 @@ const money=n=>(n/100).toLocaleString('en-GB',{style:'currency',currency:'GBP',m
 const playerKey=p=>p.profileId||nameKey(p.name);
 function aggregate(records,display){
  const by=new Map(),colours=new Map();
- for(const r of records)for(const p of r.players||[]){if(p.bot||!nameKey(p.name))continue;const key=playerKey(p),row=by.get(key)||{key,name:display(key)||p.name,avatar:p.avatar,played:0,wins:0,cash:0,prizes:0,correct:0};row.name=display(key)||p.name;row.avatar=p.avatar;row.played++;row.wins+=Number(won(r,p));row.cash+=cash(p);row.prizes+=(p.stats?.prizes||[]).reduce((n,x)=>n+(Number(x.valuePence)||0),0);row.correct+=Number(p.stats?.correct)||0;by.set(key,row);
- if(typeof p.avatar==='string'&&/^colour:[a-z]+$/.test(p.avatar)){const c=colours.get(p.avatar)||{avatar:p.avatar,played:0,wins:0,cash:0};c.played++;c.wins+=Number(won(r,p));c.cash+=cash(p);colours.set(p.avatar,c);}
+ for(const r of records)for(const p of r.players||[]){if(p.bot||!nameKey(p.name))continue;const key=playerKey(p),row=by.get(key)||{key,name:display(key)||p.name,avatar:p.avatar,played:0,wins:0,cash:0,prizes:0,correct:0,colours:[]};row.name=display(key)||p.name;row.avatar=p.avatar;row.played++;row.wins+=Number(won(r,p));row.cash+=cash(p);row.prizes+=(p.stats?.prizes||[]).reduce((n,x)=>n+(Number(x.valuePence)||0),0);row.correct+=Number(p.stats?.correct)||0;by.set(key,row);
+ const base=p.baseColour||p.avatar;if(typeof base==='string'&&/^colour:[a-z]+$/.test(base)){const c=colours.get(base)||{avatar:base,played:0,wins:0,cash:0};let personal=row.colours.find(x=>x.avatar===base);if(!personal){personal={avatar:base,played:0,wins:0,cash:0};row.colours.push(personal);}for(const x of [c,personal]){x.played++;x.wins+=Number(won(r,p));x.cash+=cash(p);}colours.set(base,c);}
  }
  return {played:records.length,players:[...by.values()].sort((a,b)=>b.cash-a.cash||b.wins-a.wins||a.name.localeCompare(b.name)),colours:[...colours.values()]};
 }
