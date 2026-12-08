@@ -418,7 +418,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(html);
       }
       if(route==='/dice-bluff-table.webp'){const file=path.join(__dirname,'dice-bluff-table.webp');if(!fs.existsSync(file))return json(404,{error:'Table artwork not installed.'});res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(file));}
-      if(route==='/sheep-shared.js'){res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(__dirname,'sheep-shared.js')));}
+      if(route==='/dialogue/sheep.js'||route==='/sheep-shared.js'){res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(__dirname,route.slice(1))));}
       if(['/avatars/cosmetics.js','/avatars/blob-renderer.js','/avatars/legacy-bridge.js','/avatars/blob.css'].includes(route)){
         res.writeHead(200,{'Content-Type':route.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(path.join(__dirname,'avatars',path.basename(route))));
       }
@@ -439,6 +439,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         if(!fs.existsSync(file))return json(404,{error:'Presenter asset not installed.'});
         res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(file));
       }
+      if(['/assets/sheep/logo.png','/assets/sheep/presenter.png'].includes(route)){const file=path.join(__dirname,route.slice(1));if(!fs.existsSync(file)){res.writeHead(404);return res.end();}res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'no-store'});return res.end(fs.readFileSync(file));}
       if(['/assets/adventure/logo.png','/assets/adventure/presenter.png'].includes(route)){
         const file=path.join(__dirname,'assets','adventure',path.basename(route));
         if(!fs.existsSync(file))return json(404,{error:'Adventure artwork not installed.'});
