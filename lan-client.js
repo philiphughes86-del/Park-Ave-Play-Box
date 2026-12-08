@@ -1,6 +1,14 @@
 /* LAN lobby adapter. Loaded only by server.js; the original offline demo is untouched. */
 (() => {
   'use strict';
+  // Temporarily disabled: the embedded TV can take over fullscreen and trap the host.
+  // Restore only after embedded fullscreen prevention and real pointer tests pass.
+  const dualViewEnabled=false;
+  if(!dualViewEnabled&&new URLSearchParams(location.search).get('devTV')==='1'){
+    document.getElementById('main').innerHTML='<section class="panel"><h2>Dual View temporarily unavailable</h2><p>Use a separate TV display and player controller.</p></section>';
+    document.getElementById('nav').innerHTML='';document.getElementById('previewbar').innerHTML='';
+    return;
+  }
   const originalJoin = renderJoin;
   if(!catalog.some(g=>g[0]==='avalie'))catalog.splice(1,0,['avalie',"Avalie's Adventure",'🌈','Board & Strategy','2–8','#7855b0']);
   gameTaglines.avalie='Five worlds. One magical adventure.';
@@ -562,7 +570,7 @@ let tvActivation=null;
     const line=newsOrder[newsIndex]||items[0];if(node.textContent!==line){node.textContent=line;node.classList.remove('news-enter');void node.offsetWidth;node.classList.add('news-enter');}
   }
   setInterval(syncNews,500);
-  window.lanDevTV=()=>{const existing=document.getElementById('lan-dual-pane');if(existing){window.lanCloseDual();return;}if(role!=='host'||devScreen)return;
+  window.lanDevTV=()=>{if(!dualViewEnabled)return;const existing=document.getElementById('lan-dual-pane');if(existing){window.lanCloseDual();return;}if(role!=='host'||devScreen)return;
     const panel=document.createElement('section');panel.id='lan-dual-pane';panel.innerHTML='<iframe title="Live TV preview" src="/tv?devTV=1" tabindex="-1"></iframe>';
     const toolbar=document.createElement('div');toolbar.id='lan-dual-toolbar';toolbar.setAttribute('aria-label','Developer preview controls');toolbar.style.cssText='position:fixed;inset:0 0 auto 0;margin:0;width:100%;max-width:none;min-width:0;height:48px;max-height:none;box-sizing:border-box;border:0;border-bottom:1px solid #536080;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 8px;background:#10182c;color:#dfe7fa;font-size:12px;z-index:2147483647;pointer-events:auto';
     toolbar.innerHTML='<strong>TV PREVIEW · 50/50</strong><button type="button" class="chip" style="min-height:36px;flex:none;pointer-events:auto" onclick="lanCloseDual()">Close Dual View</button>';
@@ -621,13 +629,13 @@ let tvActivation=null;
     if(tv&&!guideGame&&!state.setup){const temp=document.createElement('template');temp.innerHTML=stage;const voting=temp.content.querySelector('.stage-voting');if(voting?.lastElementChild){voting.lastElementChild.outerHTML=gloryNewsMarkup(g[0],newsFor(g[0]));}stage=temp.innerHTML;}
     // Browser-local crown history is not shared yet. Do not show inconsistent crowns.
     const controls=host?(guideGame?guideController().replace('</section>','<button class="chip" onclick="toggleGuidePause()">'+(state.setup?.paused?'Resume guide':'Pause guide')+'</button></section>'):state.setup?hostSetupRemote(g):'<section class="hostdeck lobby-mobile-host"><div class="eyebrow">HOST CONTROLLER</div><h2>Choose tonight’s game</h2>'+remoteNavigatorHTML(g)+'<div class="actions">'+(location.hostname==='localhost'||location.hostname==='127.0.0.1'?'<a class="chip" href="/admin/voices" target="_blank" rel="noopener">Voice Studio</a>':'')+''+(['fortunes','stupidity','avalie','sheep','dicebluff'].includes(g[0])?'<button class="btn" onclick="setupMenuAction(\'open\')">Setup Game →</button>':'')+'</div></section>'):'';
-    let lobbyHTML=tv?stage+'<div class="'+(g[0]==='stupidity'?'cos-tv-status':'survey-tv-status')+'">'+(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+'</div>':(offline?'<div class="notice">Connection lost. Reconnecting automatically…</div>':'')+stage+controls+'<div class="lobby-utility lobbyfoot">'+vibrationButton()+'<button class="chip" onclick="lanGlory()">🏆 Glory</button><button class="chip" onclick="changeDevice()">Leave party</button></div><details class="lobby-tools" '+(toolsOpen?'open':'')+'><summary>Devices &amp; developer tools</summary>'+roster+(host?'<button class="chip" onclick="lanDevTV()">Dual View · TV + phone</button>':'')+'</details>';
+    let lobbyHTML=tv?stage+'<div class="'+(g[0]==='stupidity'?'cos-tv-status':'survey-tv-status')+'">'+(offline?'<div class="notice">Connection lost. Reconnecting…</div>':'')+'</div>':(offline?'<div class="notice">Connection lost. Reconnecting automatically…</div>':'')+stage+controls+'<div class="lobby-utility lobbyfoot">'+vibrationButton()+'<button class="chip" onclick="lanGlory()">🏆 Glory</button><button class="chip" onclick="changeDevice()">Leave party</button></div><details class="lobby-tools" '+(toolsOpen?'open':'')+'><summary>Devices &amp; developer tools</summary>'+roster+(host&&dualViewEnabled?'<button class="chip" onclick="lanDevTV()">Dual View · TV + phone</button>':'')+'</details>';
     if(!tv){
       const own=state.roster[selfIndex()]||profile;
       let content=host&&state.setup&&!guideGame?controls:stage+controls;
       if(phonePage==='glory')content=gloryView(state.familyGlory,gloryFilter,glorySort,gloryTab,own.name,state.self.profileId);
       if(phonePage==='bloobie')content=bloobieScene(own,new Set(state.roster.filter(p=>p.id!==state.self.id).map(p=>p.avatar))).replace('<h2>Choose your colour</h2>',playerNameEditor(nameDraft??own.name)+'<h2>Choose your colour</h2>').replace('</section>','<button class="chip" onclick="showPlayerRecovery()">Player recovery key</button></section>');
-      if(phonePage==='party')content='<section class="pav-console-page"><h1>Party management</h1>'+roster+(host?'<button class="btn" onclick="lanTransferHost()">Change host</button><div class="panel partytools"><div class="row"><span>Simulated players</span><div class="actions"><button class="chip" onclick="setBotCount(-1)" '+(bots===0?'disabled':'')+'>−</button><button class="chip" onclick="setBotCount(1)" '+(bots>=7||state.roster.filter(p=>p.contestant).length>=8?'disabled':'')+'>+</button></div></div><label class="label"><input type="checkbox" '+(hostPlays?'checked':'')+' onchange="toggleHostPlays()"> Party host also plays</label></div><button class="chip" onclick="lanDevTV()">Dual View · TV + phone</button>':'')+vibrationButton()+'<button class="btn secondary" onclick="changeDevice()">Leave party</button></section>';
+      if(phonePage==='party')content='<section class="pav-console-page"><h1>Party management</h1>'+roster+(host?'<button class="btn" onclick="lanTransferHost()">Change host</button><div class="panel partytools"><div class="row"><span>Simulated players</span><div class="actions"><button class="chip" onclick="setBotCount(-1)" '+(bots===0?'disabled':'')+'>−</button><button class="chip" onclick="setBotCount(1)" '+(bots>=7||state.roster.filter(p=>p.contestant).length>=8?'disabled':'')+'>+</button></div></div><label class="label"><input type="checkbox" '+(hostPlays?'checked':'')+' onchange="toggleHostPlays()"> Party host also plays</label></div>'+(dualViewEnabled?'<button class="chip" onclick="lanDevTV()">Dual View · TV + phone</button>':''):'')+vibrationButton()+'<button class="btn secondary" onclick="changeDevice()">Leave party</button></section>';
       // Keep the legacy testing disclosure on the host lobby until developer tools are split out.
       lobbyHTML=phoneShellHTML(own,host,phonePage,(offline?'<div class="notice">Connection lost. Reconnecting automatically…</div>':'')+content);if(host&&state.setup&&!guideGame&&phonePage==='lobby')lobbyHTML=lobbyHTML.replace('data-phone-host="yes"','data-phone-host="yes" data-setup-host="yes"');
     }
