@@ -1,5 +1,8 @@
 'use strict';
 const lines=[
+  {"id":"brand-classic","slot":1,"text":"Let us begin with... Is it thereeeee?","scene":"round-intro","kind":"fixed"},
+  {"id":"brand-double","slot":1,"text":"It is time for... Double Up!","scene":"round-intro","kind":"fixed"},
+  {"id":"brand-finale","slot":1,"text":"It is time for... The Golden Five!","scene":"round-intro","kind":"fixed"},
   {"id":"answer-nudge-7","slot":1,"text":"Take your time. I'm paid by the hour.","scene":"answer-timer","kind":"fixed"},
   {"id":"answer-nudge-8","slot":1,"text":"No pressure. Apart from the giant clock.","scene":"answer-timer","kind":"fixed"},
   {"id":"answer-nudge-9","slot":1,"text":"Come on, we've got more families waiting to play!","scene":"answer-timer","kind":"fixed"},

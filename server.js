@@ -194,7 +194,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
     if(type==='leave'){
       members.delete(token);ready.delete(m.id);for(const v of Object.values(votes))delete v[m.id];delete reactions[m.id];electHost();touch();return {left:true};
     }
-    if(['game','bots','hostPlays','guide','setup','guidePause','remove','voiceChoice','transferHost'].includes(type)&&m.role!=='host')fail('Only the party host can do that.',403);
+    if(['game','bots','hostPlays','guide','setup','setupFocus','guidePause','remove','voiceChoice','transferHost'].includes(type)&&m.role!=='host')fail('Only the party host can do that.',403);
     if(type==='transferHost'){
       const next=[...members.values()].find(x=>x.id===value&&x.role==='player'&&x.online);if(!next)fail('Choose a connected player.');promote(next);
     }else if(type==='voiceChoice'){
@@ -206,13 +206,15 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
       for(let i=value;i<bots;i++){for(const v of Object.values(votes))delete v['bot-'+i];delete reactions['bot-'+i];}bots=value;if(bots===0)cardsMode='family';
     }else if(type==='hostPlays'){
       if(typeof value!=='boolean')fail('Invalid setting.');if(value&&!hostPlays&&roster().filter(p=>p.contestant).length>=8)fail('Eight contestants already joined.');hostPlays=value;if(!value)for(const v of Object.values(votes))delete v[m.id];
+    }else if(type==='setupFocus'){
+      if(!setup||setup.screen!=='menu'||!Number.isInteger(value)||value<0||value>3)fail('Invalid menu selection.');setup.menuIndex=value;
     }else if(type==='setup'){
       if(!lobbyDialogue[selectedGame])fail('Choose a playable game first.');
       if(value===null){setup=null;guidePage=null;guideEpoch++;ready.clear();}
       else {if(!value||!['menu','settings'].includes(value.screen)||value.game!==selectedGame)fail('Invalid setup screen.');
         const rows=value.rows===undefined?(setup?.rows||[]):value.rows;
         if(!Array.isArray(rows)||rows.length>48||rows.some(r=>!r||!['Format','Players','Timers','Presentation','Advanced'].includes(r.group)||typeof r.label!=='string'||r.label.length>80||typeof r.value!=='string'||r.value.length>160))fail('Invalid settings summary.');
-        setup={game:selectedGame,screen:value.screen,rows:rows.map(r=>({group:r.group,label:r.label,value:r.value})),group:['Overview','Format','Players','Timers','Presentation','Advanced'].includes(value.group)?value.group:'Format',paused:false,voice:value.voice!==false};guidePage=null;guideEpoch++;
+        setup={game:selectedGame,screen:value.screen,rows:rows.map(r=>({group:r.group,label:r.label,value:r.value})),group:['Overview','Format','Players','Timers','Presentation','Advanced'].includes(value.group)?value.group:'Format',paused:false,voice:value.voice!==false,menuIndex:setup?.menuIndex??2};guidePage=null;guideEpoch++;
       }
     }else if(type==='guidePause'){
       if(!setup||setup.screen!=='guide'||typeof value!=='boolean')fail('Guide is not open.');setup.paused=value;guideEpoch++;
@@ -435,7 +437,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         if(!fs.existsSync(file))return json(404,{error:'Typography asset not installed.'});
         res.writeHead(200,{'Content-Type':isFont?'font/woff2':'text/css; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(file));
       }
-      if(['/assets/presenters/jerry.png','/assets/presenters/janine.png','/assets/presenters/survey-says.png'].includes(route)){
+      if(['/assets/presenters/jerry.png','/assets/presenters/janine.png','/assets/presenters/survey-says.png','/assets/presenters/is-it-there.png','/assets/presenters/double-up.png','/assets/presenters/golden-five.png'].includes(route)){
         const file=path.join(__dirname,'assets','presenters',path.basename(route));
         if(!fs.existsSync(file))return json(404,{error:'Presenter asset not installed.'});
         res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(file));
