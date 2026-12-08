@@ -25,3 +25,28 @@ test('deadline, missing answer penalty, host corrections and replay',()=>{
  until('answer');const q=game.testState().engine.questions[0],a=q.answers[0].label;cmd(host,'sheepSubmit',a);cmd({id:'p1',role:'player'},'sheepSubmit',a);now=game.testState().deadline;assert.throws(()=>cmd({id:'p2',role:'player'},'sheepSubmit',a));until('ready');assert.equal(game.testState().engine.sheep,'p2');assert.equal(game.testState().engine.players[2].cash,-5000);
  cmd(host,'sheepReview',{corrections:{p2:a},sheep:null});until('ready');assert.equal(game.testState().engine.players[2].cash,10000);assert.equal(game.testState().engine.sheep,null);cmd(host,'sheepAbort');game.start(ps,{voice:false});assert.equal(game.testState().engine.sheep,null);game.stop();
 });
+
+test('Sheep pens reveal only disclosed answers and regroup after host review',()=>{
+ const {renderPens}=require('./sheep-shared'),html=(s,r,result=null)=>renderPens(s,{revealed:r,result,avatar:()=>'<i></i>',formatCash:n=>String(n)});
+ const ps=['a','b','c','d'].map(id=>({id,name:id,cash:0}));
+ const s={players:ps,answers:{a:'Apple',b:'SecretPear',c:'Apple'},sheep:null,attempts:{}};
+ const early=html(s,1);assert(early.includes('Apple'));assert(!early.includes('SecretPear'));assert(early.includes('data-pen-kind="waiting" data-pen-count="3"'));
+ const full=html(s,4);assert(full.includes('SecretPear'));assert.equal((full.match(/data-pen-kind="answer"/g)||[]).length,2);assert(full.includes('data-pen-kind="answer" data-pen-count="2"'));assert(full.includes('data-pen-kind="missed" data-pen-count="1"'));
+ s.answers.b='Apple';s.sheep='d';const result={awards:{a:10000,b:10000,c:10000,d:0},penalties:{a:0,b:0,c:0,d:5000}};
+ const final=html(s,4,result);assert.equal((final.match(/data-pen-kind="answer"/g)||[]).length,1);assert(final.includes('data-pen-count="3"'));assert(final.includes('WINNING FLOCK'));assert(final.includes('-5000'));assert(!final.includes('SecretPear'));
+});
+test('private packs reserve questions, rotate across starts, keep specials in rounds 3 and 7',()=>{
+ const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{preparePrivateSheep}=require('./sheep-content');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sheep-pack-')),file=path.join(dir,'pack.json'),usage=path.join(dir,'usage.json');
+ try{const q=(id,type,n)=>({id,type,prompt:type==='open'?'Open '+id:'Would you rather choose '+id+'?',answers:Array.from({length:n},(_,i)=>({label:'Answer '+i,aliases:[]}))});
+ const questions=[...Array.from({length:16},(_,i)=>q('o-'+i,'open',4)),...Array.from({length:2},(_,i)=>q('b-'+i,'choice',2)),...Array.from({length:2},(_,i)=>q('m-'+i,'choice',3))];
+ fs.writeFileSync(file,JSON.stringify({version:1,packs:[{id:'family-mix',label:'Family Mix',questions}]}));
+ assert.equal(preparePrivateSheep(path.join(dir,'absent.json'),usage),null);
+ const first=preparePrivateSheep(file,usage,()=>0);assert.equal(first.questions.length,10);assert.deepEqual(first.questions.map((q,i)=>q.type==='choice'?i+1:0).filter(Boolean),[3,7]);first.commit();
+ const second=preparePrivateSheep(file,usage,()=>0);assert(!second.questions.some(q=>first.questions.some(x=>x.id===q.id)));second.commit();
+ const third=preparePrivateSheep(file,usage,()=>0);assert.equal(new Set(third.questions.map(q=>q.id)).size,10);
+ let now=0;const game=createSheepLan({now:()=>now,fast:true,privatePackFile:file,privateUsageFile:usage});
+ game.start(Array.from({length:3},(_,i)=>({id:'p'+i,name:'P'+i,avatar:'colour:red',contestant:true,online:true})),{voice:false});assert(game.view({id:'tv',role:'tv'},true).html.includes('Family Mix'));game.stop();
+ questions[0].answers[1].aliases=['Answer 0'];fs.writeFileSync(file,JSON.stringify({version:1,packs:[{id:'family-mix',label:'Family Mix',questions}]}));assert.throws(()=>preparePrivateSheep(file,usage),/private Sheep pack is invalid/);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});

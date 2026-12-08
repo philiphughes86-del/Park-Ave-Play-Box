@@ -29,3 +29,7 @@ Park Ave Play Box.lnk
 .playbox-session.json*
 
 .playbox-inventory.json*
+
+# Sheep production content and rotation are household-local.
+sheep-private-packs.json
+sheep-pack-usage.json*
