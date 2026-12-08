@@ -50,3 +50,19 @@ test('private packs reserve questions, rotate across starts, keep specials in ro
  questions[0].answers[1].aliases=['Answer 0'];fs.writeFileSync(file,JSON.stringify({version:1,packs:[{id:'family-mix',label:'Family Mix',questions}]}));assert.throws(()=>preparePrivateSheep(file,usage),/private Sheep pack is invalid/);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('Sheep prepares actual accepted answers live, uses exact audio or fixed reactions without exposing unrevealed answers',()=>{
+ let now=0,queued=[],ready=new Set(['Interesting.','Hmm. Okay.','Okay, everyone. Let\'s see what you\'ve all been thinking.']);
+ const ps=Array.from({length:3},(_,i)=>({id:'p'+i,name:'P'+i,avatar:'colour:red',contestant:true,online:true}));
+ const host={id:'p0',role:'host'},tv={id:'tv',role:'tv'};
+ const game=createSheepLan({now:()=>now,fast:true,prepareLive:(text,slot,priority)=>queued.push({text,slot,priority}),chooseVoice:(text,{fallback=[]}={})=>ready.has(text)?{text,bank:true,voice:'rich',slot:1,duration:100}:null,chooseSequence:parts=>parts.every(t=>ready.has(t))?{parts,bank:true,voice:'rich',slot:1,duration:100}:null});
+ const until=phase=>{for(let i=0;i<100&&game.testState().phase!==phase;i++){now+=1000;game.tick()}assert.equal(game.testState().phase,phase)};
+ const cmd=(actor,type,value)=>{const v=game.view(actor,true);game.command(actor,{matchId:v.id,serial:v.serial,type,value},true)};
+ game.start(ps,{voice:true});const questions=game.testState().engine.questions;assert(queued.some(x=>x.text===questions[0].prompt));until('answer');
+ const a=questions[0].answers[0].label,b=questions[0].answers[1].label;
+ cmd(host,'sheepSubmit',a);assert(queued.some(x=>x.text===a&&x.priority===25));assert.throws(()=>cmd({id:'p1',role:'player'},'sheepSubmit','invalid-not-a-real-answer-xx'));assert(!queued.some(x=>x.text==='invalid-not-a-real-answer-xx'));
+ cmd({id:'p1',role:'player'},'sheepSubmit',b);cmd({id:'p2',role:'player'},'sheepSubmit',b);assert.equal(game.testState().phase,'locked');ready.add(a);until('roundtable');
+ let v=game.view(tv,true);assert.equal(v.cues[0].text,a);assert.equal(v.cues[0].voice,'rich');assert.equal(game.view({id:'p2',role:'player'},true).cues.length,0);
+ now+=1000;game.tick();v=game.view(tv,true);assert.equal(v.cues[0].text,'Interesting.');assert.equal(v.cues[0].voice,'rich');assert(v.html.includes(b));ready.add(b);assert.equal(game.view(tv,true).cues[0].text,'Interesting.');
+ now+=1000;game.tick();v=game.view(tv,true);assert.equal(v.cues[0].text,b);game.stop();
+});
