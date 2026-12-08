@@ -53,7 +53,7 @@
   function command(id,action,value,expectedRevision){if(expectedRevision!==revision||id!==actor().id||phase==="done")return false;if(!(phase==="roll"&&action==="roll"||phase==="target"&&action==="target"&&others().some(p=>p.id===value)))return false;events=[];revision++;
    if(action==="target"){resolve(pending,others().find(p=>p.id===value));drainRainbow();return true}
    const p=actor(),e=p.effects;if(e.skip){delete e.skip;emit("skip",{id});drainRainbow();return true}
-   const dice=Array.from({length:e.dice||1},()=>die());let n=dice.reduce((a,b)=>a+b,0);if(e.reroll&&dice.length===1&&n<3){dice[0]=die();n=dice[0]}if(e.opposite&&dice.length===1)n=7-n;if(e.fixed)n=e.fixed;n=Math.max(0,Math.ceil(n*(e.mult||1))+(e.boost||0)-(e.deduct||0));for(const k of ["dice","reroll","opposite","fixed","mult","boost","deduct"])delete e[k];p.rolls++;previous=p.pos;const before=p.pos;emit("roll",{id,dice,total:n});move(p,p.pos+n,n>0);
+   const modifiers={...e};const dice=Array.from({length:e.dice||1},()=>die());let n=dice.reduce((a,b)=>a+b,0);if(e.reroll&&dice.length===1&&n<3){dice[0]=die();n=dice[0]}if(e.opposite&&dice.length===1)n=7-n;if(e.fixed)n=e.fixed;n=Math.max(0,Math.ceil(n*(e.mult||1))+(e.boost||0)-(e.deduct||0));for(const k of ["dice","reroll","opposite","fixed","mult","boost","deduct"])delete e[k];p.rolls++;previous=p.pos;const before=p.pos;emit("roll",{id,dice,total:n,modifiers});move(p,p.pos+n,n>0);
    if(phase!=="done")for(const a of active()){if(a.effects.copy===p.id){delete a.effects.copy;const from=a.pos;move(a,a.pos+n);if(a.pos!==from)queueRainbow(a,a.pos,true);if(phase==="done")break}}
    if(phase!=="done")land(p,p.pos!==before);return true}
   const view=()=>JSON.parse(JSON.stringify({gameId:"avalie",board,b,exactFinish,golden,players:ps,actor:actor().id,turnOrder:phase==='done'?[]:[actor().id,...Array.from({length:ps.length},(_,i)=>ps[(turn+dir*(i+1)+ps.length)%ps.length]).filter(p=>p.id!==actor().id&&!podium.includes(p.id)).map(p=>p.id)],nextActor:phase==='done'?null:Array.from({length:ps.length-1},(_,i)=>ps[(turn+dir*(i+1)+ps.length)%ps.length]).find(p=>!podium.includes(p.id))?.id||null,starter,phase,podium,events,pending,targets:phase==="target"?others().map(p=>p.id):[],revision}));
@@ -76,5 +76,20 @@ function awards(v){
  const finishers=ps.filter(p=>v.podium.includes(p.id));if(finishers.length){const min=Math.min(...finishers.map(p=>p.rolls));result.push({title:"Speed Runner",ids:finishers.filter(p=>p.rolls===min).map(p=>p.id),value:min,unit:"spins to finish"})}
  return result;
 }
- return {boards,boardTreats,cards,create,awards,results,prizes:PRIZES.slice()};
+ function effectDescriptions(v,id){
+ const p=v.players.find(p=>p.id===id);if(!p)return [];
+ const name=id=>v.players.find(p=>p.id===id)?.name||'another player';
+ const own=Object.entries(p.effects||{}).map(([k,n])=>({dice:'Spin '+n+' times next turn',mult:n===.5?'Halve your next spin':'Multiply next spin by '+n,fixed:'Next spin is fixed at '+n,boost:'Add '+n+' to next spin',deduct:'Subtract '+n+' from next spin',copy:'Copy '+name(n)+'’s next spin',shield:'Block your next negative effect',escape:'Avoid your next setback',skip:'Miss your next turn',opposite:'Next spin becomes 7 minus your result',reroll:'Spin again once if you get 1 or 2'}[k]||k));
+ const incoming=v.players.filter(q=>q.id!==id&&!v.podium.includes(q.id)&&q.effects?.copy===id).map(q=>q.name+' moves by your next spin');
+ return [...own,...incoming];
+ }
+ function spinBreakdown(roll){if(!roll)return '';const m=roll.modifiers||{},raw=roll.dice.reduce((a,b)=>a+b,0);let parts=[roll.dice.length>1?'Spun '+roll.dice.join(' + '):'Spun '+raw],n=raw;
+ if(m.opposite&&roll.dice.length===1){n=7-n;parts.push('opposite → '+n)}
+ if(m.fixed){n=m.fixed;parts.push('fixed → '+n)}
+ if(m.mult&&m.mult!==1)parts.push('× '+m.mult);
+ if(m.boost)parts.push('+ '+m.boost);
+ if(m.deduct)parts.push('− '+m.deduct);
+ return parts.length>1?parts.join(' ')+' = '+roll.total:roll.dice.length>1?parts[0]+' = '+roll.total:'Spun '+roll.total;
+ }
+ return {boards,boardTreats,cards,create,awards,results,effectDescriptions,spinBreakdown,prizes:PRIZES.slice()};
 })();if(typeof module==='object'&&module.exports)module.exports=api;else root.PAPBAdventure=api;})(typeof globalThis!=='undefined'?globalThis:this);

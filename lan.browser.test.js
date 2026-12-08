@@ -402,16 +402,16 @@ test('Adventure phone keeps logo, spinner and action inside small viewports',asy
   await page.setViewportSize({width,height});
   const outer=await page.locator('.pav-adventure-console').evaluate(el=>{const logo=el.querySelector('.pav-game-logo').getBoundingClientRect(),f=el.querySelector('iframe').getBoundingClientRect();return {logo:logo.height,top:f.top,bottom:f.bottom,height:f.height,scroll:el.scrollHeight,client:el.clientHeight};});
   assert.ok(outer.logo<=65&&outer.height>=400&&outer.bottom<=height+1&&outer.scroll<=outer.client+2,JSON.stringify(outer));
-  const inner=await frame.locator('.spin-action').evaluate(el=>{const b=el.getBoundingClientRect(),w=document.querySelector('#phoneSpinner').getBoundingClientRect();return {top:b.top,bottom:b.bottom,wheelTop:w.top,wheelBottom:w.bottom,height:innerHeight,scroll:document.documentElement.scrollHeight};});
-  assert.ok(inner.top>=0&&inner.bottom<=inner.height+1&&inner.wheelTop>=0&&inner.wheelBottom<=inner.height+1&&inner.scroll<=inner.height+2,JSON.stringify(inner));
+  const inner=await frame.locator('.spin-action').evaluate(el=>{const b=el.getBoundingClientRect(),w=document.querySelector('#phoneSpinner').getBoundingClientRect();return {top:b.top,bottom:b.bottom,wheelTop:w.top,wheelBottom:w.bottom,wheelWidth:w.querySelector('.spin-wheel')?.getBoundingClientRect().width||0,height:innerHeight,scroll:document.documentElement.scrollHeight};});
+  assert.ok(inner.top>=0&&inner.bottom<=inner.height+1&&inner.wheelWidth>20&&inner.wheelTop>=0&&inner.wheelBottom<=inner.height+1&&inner.scroll<=inner.height+2,JSON.stringify(inner));
  }
  // A physical swipe on the visible wheel submits one authorised spin.
  const wheel=frame.locator('#phoneSpinnerWheels .spin-wheel').first();
- const wb=await wheel.boundingBox();assert.ok(wb&&wb.width>20);
+ await wheel.waitFor({state:'visible'});const wb=await wheel.boundingBox();assert.ok(wb&&wb.width>20,JSON.stringify(wb));
  await page.mouse.move(wb.x+wb.width*.2,wb.y+wb.height*.5);await page.mouse.down();await page.mouse.move(wb.x+wb.width*.8,wb.y+wb.height*.5,{steps:5});await page.mouse.up();
  await page.waitForFunction(()=>document.querySelector('#adventureFrame')?.contentDocument?.querySelector('#phoneSpinnerLabel')?.textContent.includes('Spinning'));
  assert.equal(await frame.locator('#phoneSpinner').isVisible(),true);
- assert.ok(room.state(d.token).match.adventure.revision>=1);
+ for(let tries=0;tries<50&&room.state(d.token).match.adventure.revision<1;tries++)await new Promise(r=>setTimeout(r,50));assert.equal(room.state(d.token).match.adventure.revision,1);
 });
 
 test('Adventure world selector is shared, logo assets load, and swipe moves both axes',async t=>{
