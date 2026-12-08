@@ -203,3 +203,9 @@ Keep this standard updated as shared systems evolve; do not silently change appr
 
 ### Shared player console standard
 Use the existing LAN lobby phone shell as the visual baseline: edge-to-edge Bloobie-tinted gradient, consistent top fullscreen and party controls, identity/avatar and game logo, raised tactile controls, game-specific content. Party management must have a close/return action without leaving or disconnecting. Keep TV and player roles separate; Dual View stays disabled until independent pointer/fullscreen regression coverage passes. Prefer fitting portrait screens and only allow internal scrolling when controls cannot safely fit.
+
+
+### Swipe-card controller and Survey Says optional music
+Reuse the lobby's central card and arrow button styling for setup and settings. Four edge arrows and card swipes navigate the TV; only the current setting/value is shown on the phone. Keep hidden backing fields for persistence, not as a visible form. Prefer a single reusable controller and safe portrait sizing.
+
+For Survey Says, copy a chosen loop into the installation root as `assets/music/survey-says-gameplay.ogg`, `.mp3` or `.wav` (keep the actual extension). Only one file is needed. The LAN server serves that fixed optional name, with built-in synthesized fallback if absent. The external track loops on the audible display, stops when paused or leaving gameplay, and ducks during presenter scenes. Credit for the CC0 GameLoops collection: Pudgyplatypus, https://opengameart.org/content/royalty-free-game-music-loops . Original round artwork, if available, goes in `assets/presenters/is-it-there.png`, `double-up.png`, `golden-five.png`; the header and round splash share those paths and have text artwork fallback.

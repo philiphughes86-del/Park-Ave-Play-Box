@@ -127,6 +127,7 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   const selected=tv.locator('.pav-setup-menu .selected');
   await selected.filter({hasText:'Start game'}).waitFor();
   assert.equal(await host.locator('.pav-host-remote').count(),1);
+  assert.equal(await host.locator('.pav-host-remote .pav-swipe-card').count(),1);
   assert.equal(await host.getByText('Follow the host’s choices on the TV.',{exact:true}).count(),0,'host must not have a duplicate player setup panel');
   await tv.locator('.pav-setup-brand img').first().waitFor();
   await host.getByRole('button',{name:'Up',exact:true}).click();
@@ -149,9 +150,12 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   await host.locator('#main>.pav-settings-phone').waitFor();
   assert.equal(await host.locator('#modal').isVisible(),false,'settings must not be a modal');
   assert.equal(await host.locator('#lanLength').isVisible(),false,'settings fields stay off the phone');
+  assert.equal(await host.locator('.pav-swipe-remote .pav-swipe-arrow').count(),4);
+  await host.locator('.pav-swipe-card .pav-swipe-setting-name').getByText('Question pack',{exact:true}).waitFor();
   await host.getByRole('button',{name:'Next setting',exact:true}).click();
   await host.getByRole('button',{name:'Previous option',exact:true}).click();
   await tv.locator('.pav-setup-value').filter({hasText:'Quick · 3 rounds'}).waitFor();
+  await host.locator('.pav-swipe-setting-value').getByText('Quick · 3 rounds',{exact:true}).waitFor();
   for(let i=0;i<3;i++)await host.getByRole('button',{name:'Next setting',exact:true}).click();
   await host.getByRole('button',{name:'Next option',exact:true}).click();
   await tv.locator('.pav-setup-value').filter({hasText:'45 seconds'}).waitFor();

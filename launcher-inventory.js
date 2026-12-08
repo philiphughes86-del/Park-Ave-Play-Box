@@ -7,7 +7,7 @@ const definitions=[
  ['avatars','Bloobies & cosmetics','1.0.0',['avatars']],
  ['voice','Voice Studio & engine','1.0.2',['voice-studio.js','voice-bank.js','voice-engine.js','voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],
  ['saves','Session & game saves','1.0.0',['game-save.js','server.js']],
- ['fortunes','Survey Says!','1.1.2',['survey-engine.js','survey-content.js','index.html','dialogue/fortunes.js','assets/presenters']],
+ ['fortunes','Survey Says!','1.1.3',['survey-engine.js','survey-content.js','index.html','dialogue/fortunes.js','assets/presenters']],
  ['stupidity','Cards of Stupidity','1.0.0',['cards-engine.js','cards-browser.js','dialogue/stupidity.js']],
  ['sheep',"Don't Be A Sheep",'1.0.0',['sheep-engine.js','sheep-lan.js','sheep-browser.js','sheep-questions.js','sheep-shared.js','dialogue/sheep.js']],
  ['dicebluff','Dice Bluff','1.0.0',['dice-bluff-engine.js','dice-bluff-lan.js','dialogue/dicebluff.js','lan-client.js','dice-bluff-table.webp']],
