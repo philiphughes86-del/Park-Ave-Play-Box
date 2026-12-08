@@ -2081,4 +2081,16 @@ const templates=[
     "kind": "dynamic"
   }
 ];
-module.exports={id:'fortunes',title:'Survey Says!',version:'2.4',lines,exchanges,templates};
+lines.push(
+ {id:'qualification-purple',slot:2,scene:'round',text:'Looking at those scores, Team Purple cannot catch Team Yellow now.'},
+ {id:'qualification-yellow',slot:2,scene:'round',text:'Looking at those scores, Team Yellow cannot catch Team Purple now.'},
+ {id:'qualification-money',slot:1,scene:'round',text:'There is still money on the table, so let us play!'},
+ {id:'finale-is-on-board',slot:1,scene:'finale',text:'Is it on the board?'},
+ {id:'finale-is-top',slot:1,scene:'finale',text:'But is it our top answer?'},
+ {id:'finale-top-confirm',slot:1,scene:'finale',text:'Yes! That is our top answer!'},
+ {id:'finale-not-top',slot:1,scene:'finale',text:'Not the top answer this time.'},
+ {id:'finale-top-bonus-gone',slot:1,scene:'finale',text:'Ah, that is the top answer bonus gone. But let us keep going and see the other answers.'},
+ {id:'finale-effort',slot:1,scene:'finale',text:'Great effort from our finalists!'},
+ {id:'finale-jackpot-points',slot:2,scene:'finale',text:'And you have reached the five hundred pound bonus too! The full fifteen hundred pounds is yours!'}
+);
+module.exports={id:'fortunes',title:'Survey Says!',version:'2.5',lines,exchanges,templates};

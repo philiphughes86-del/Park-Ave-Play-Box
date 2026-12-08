@@ -44,7 +44,8 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   await host.evaluate(()=>window.lanDevTV());
   assert.equal(await host.locator('#lan-dual-pane,#lan-dual-toolbar').count(),0);
   assert.equal(await host.evaluate(()=>document.body.dataset.lanDual),undefined);
-  await host.getByRole('button',{name:'🎮 Lobby',exact:true}).click();
+  await host.getByRole('button',{name:'Close party management',exact:true}).click();
+  await host.locator('[data-phone-page=lobby]').waitFor();
   assert.equal(await host.getByRole('button',{name:/Dual View/}).count(),0);
   // A stale direct developer preview must not silently join as a TV.
   const stalePreview=await host.context().newPage();
@@ -170,6 +171,11 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   await fitTV();
   await a.getByRole('button',{name:'🔔 BUZZ!',exact:true}).waitFor();
   await b.getByRole('button',{name:'🔔 BUZZ!',exact:true}).waitFor();
+  assert.equal(await a.locator('#main>.pav-phone-shell[data-phone-page=game]').count(),1);
+  assert.equal(await a.getByRole('button',{name:'Toggle full screen',exact:true}).count(),1);
+  await a.getByRole('button',{name:'Party management',exact:true}).click();
+  await a.getByRole('button',{name:'Return to game',exact:true}).click();
+  assert.equal(await a.locator('.pav-game-menu').count(),0);
   await a.getByRole('button',{name:'🔔 BUZZ!',exact:true}).click();
   await a.locator('#guess').waitFor();
   await b.getByText('Alice is answering',{exact:true}).waitFor();
