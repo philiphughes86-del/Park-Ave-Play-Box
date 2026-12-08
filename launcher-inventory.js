@@ -2,13 +2,13 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const definitions=[
  ['launcher','Control Centre','12',['Play Box Launcher.ps1','launcher.xaml','Update Play Box.ps1','launcher-inventory.js']],
- ['server','LAN server','1.0.16',['server.js','lan-client.js','lan-qr.js','launcher-server.js','glory.js','player-identity.js','winner-results.js','device-manager.html']],
+ ['server','LAN server','1.0.17',['server.js','lan-client.js','lan-qr.js','launcher-server.js','glory.js','player-identity.js','winner-results.js','device-manager.html']],
  ['lobby','Lobby & interface','0.25.11',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
  ['avatars','Bloobies & cosmetics','1.0.0',['avatars']],
- ['voice','Voice Studio & engine','1.0.4',['voice-studio.js','voice-bank.js','voice-engine.js','voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],
+ ['voice','Voice Studio & engine','1.0.5',['voice-studio.js','voice-bank.js','voice-engine.js','voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],
  ['saves','Session & game saves','1.0.0',['game-save.js','server.js']],
  ['fortunes','Survey Says!','1.2.0',['survey-engine.js','survey-content.js','index.html','dialogue/fortunes.js','assets/presenters']],
- ['stupidity','Cards of Stupidity','1.0.0',['cards-engine.js','cards-browser.js','dialogue/stupidity.js']],
+ ['stupidity','Cards of Stupidity','1.1.0',['cards-engine.js','cards-browser.js','dialogue/stupidity.js']],
  ['sheep',"Don't Be A Sheep",'1.0.0',['sheep-engine.js','sheep-lan.js','sheep-browser.js','sheep-questions.js','sheep-shared.js','dialogue/sheep.js']],
  ['dicebluff','Dice Bluff','1.0.0',['dice-bluff-engine.js','dice-bluff-lan.js','dialogue/dicebluff.js','lan-client.js','dice-bluff-table.webp']],
  ['avalie',"Avalie's Adventure",'5.8.3',['adventure-preview.html','adventure-engine.js','adventure-lan.js','adventure-guide.js','lan-client.js','index.html','dialogue/avalie.js','assets/adventure','assets/adventure-guide.css']]

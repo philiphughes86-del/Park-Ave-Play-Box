@@ -5,6 +5,9 @@ module.exports={
   "title": "Cards of Stupidity",
   "version": "2.0",
   "lines": [
+{"id":"missing-answer-1","slot":1,"scene":"answer-reaction","kind":"fixed","text":"Well, that’s certainly a choice."},
+{"id":"missing-answer-2","slot":1,"scene":"answer-reaction","kind":"fixed","text":"I’m not even going to read that."},
+{"id":"missing-answer-3","slot":1,"scene":"answer-reaction","kind":"fixed","text":"Good grief."},
     {
       "id": "intro-named",
       "slot": 1,
