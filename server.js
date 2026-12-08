@@ -464,6 +464,11 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
       }
       if(route==='/assets/cos/jack.png'){const file=path.join(__dirname,'assets','cos','jack.png');if(!fs.existsSync(file)){res.writeHead(404);return res.end();}res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'no-store'});return res.end(fs.readFileSync(file));}
       if(['/assets/sheep/logo.png','/assets/sheep/presenter.png'].includes(route)){const file=path.join(__dirname,route.slice(1));if(!fs.existsSync(file)){res.writeHead(404);return res.end();}res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'no-store'});return res.end(fs.readFileSync(file));}
+      if(route==='/assets/adventure/characters/capybara-base.png'){
+        const file=path.join(__dirname,'assets','adventure','characters','capybara-base.png');
+        if(!fs.existsSync(file))return json(404,{error:'Optional Capybara character artwork not installed.'});
+        res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(file));
+      }
       if(['/assets/adventure/logo.png','/assets/adventure/presenter.png'].includes(route)){
         const file=path.join(__dirname,'assets','adventure',path.basename(route));
         if(!fs.existsSync(file))return json(404,{error:'Adventure artwork not installed.'});
