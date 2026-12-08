@@ -2,47 +2,119 @@
 (function(root){const m={
   "id": "sheep",
   "title": "Don't Be a Sheep!",
-  "version": "2.1",
+  "version": "3.0",
+  "presenter": "Rich",
+  "role": "Game Surveyor",
   "lines": [
     {
       "id": "welcome",
       "slot": 1,
-      "text": "I'm {{voice1}}. Welcome to Don't Be a Sheep! Ten rounds, one woolly nuisance. Think like the flock and try not to get fleeced.",
+      "text": "I'm Rich, your game surveyor. Welcome to Don't Be a Sheep. Tonight, independent thought is a financial liability. A troubling premise, but an excellent game.",
       "scene": "intro",
       "kind": "fixed"
     },
     {
       "id": "round",
       "slot": 1,
-      "text": "Pens at the ready. Time to think like the flock!",
+      "text": "Pencils at the ready. We're conducting another regrettably unscientific experiment.",
+      "scene": "round",
+      "kind": "fixed"
+    },
+    {
+      "id": "round-2",
+      "slot": 1,
+      "text": "Consider the most conventional answer imaginable. An unusual request, I appreciate.",
+      "scene": "round",
+      "kind": "fixed"
+    },
+    {
+      "id": "round-3",
+      "slot": 1,
+      "text": "Please resist the temptation to be interesting.",
+      "scene": "round",
+      "kind": "fixed"
+    },
+    {
+      "id": "round-4",
+      "slot": 1,
+      "text": "We shall now investigate the outer limits of collective banality.",
+      "scene": "round",
+      "kind": "fixed"
+    },
+    {
+      "id": "round-5",
+      "slot": 1,
+      "text": "Another opportunity to demonstrate an impressive lack of originality.",
+      "scene": "round",
+      "kind": "fixed"
+    },
+    {
+      "id": "round-6",
+      "slot": 1,
+      "text": "Let us resume our investigation into the predictable human mind.",
+      "scene": "round",
+      "kind": "fixed"
+    },
+    {
+      "id": "round-7",
+      "slot": 1,
+      "text": "Prepare for another entirely unofficial census.",
+      "scene": "round",
+      "kind": "fixed"
+    },
+    {
+      "id": "round-8",
+      "slot": 1,
+      "text": "Time for another excursion into the intellectual middle ground.",
       "scene": "round",
       "kind": "fixed"
     },
     {
       "id": "round2",
       "slot": 1,
-      "text": "Great minds think alike. Apparently sheep do too.",
+      "text": "Great minds may think alike. Our evidence remains inconclusive.",
       "scene": "round",
       "kind": "fixed"
     },
     {
       "id": "special",
       "slot": 1,
-      "text": "Split the Flock! Even the Sheep can earn a hundred pounds this round.",
+      "text": "Split the Flock. A temporary suspension of the Sheep's financial restrictions. Even the Sheep may earn a hundred pounds in the winning group.",
+      "scene": "special",
+      "kind": "fixed"
+    },
+    {
+      "id": "special-2",
+      "slot": 1,
+      "text": "A special round. The Sheep is eligible for the hundred pound reward. Consider it an experimental adjustment to the methodology.",
       "scene": "special",
       "kind": "fixed"
     },
     {
       "id": "final",
       "slot": 1,
-      "text": "Final round! One last chance to ditch that Sheep.",
+      "text": "Our final experiment. One last opportunity to transfer the Sheep before the results become regrettably permanent.",
       "scene": "round",
       "kind": "fixed"
     },
     {
       "id": "locked",
       "slot": 1,
-      "text": "Answers locked. Let's go around the flock.",
+      "text": "Submissions are closed. Let us examine the evidence, one specimen at a time.",
+      "scene": "reveal",
+      "kind": "fixed"
+    },
+    {
+      "id": "locked-2",
+      "slot": 1,
+      "text": "The data is in. I shall now attempt to make sense of it.",
+      "scene": "reveal",
+      "kind": "fixed"
+    },
+    {
+      "id": "locked-3",
+      "slot": 1,
+      "text": "No further amendments, please. We are entering the peer review phase.",
       "scene": "reveal",
       "kind": "fixed"
     },
@@ -56,98 +128,217 @@
     {
       "id": "missing",
       "slot": 1,
-      "text": "No valid answer. That's a fifty pound penalty.",
+      "text": "Each missing or invalid answer incurs a fifty pound deduction. The methodology does not accommodate blank spaces.",
+      "scene": "result",
+      "kind": "fixed"
+    },
+    {
+      "id": "missing-2",
+      "slot": 1,
+      "text": "A fifty pound penalty per missing or invalid answer. Participation was, after all, a fairly central component.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "timeout",
       "slot": 1,
-      "text": "No response. The flock has left without you!",
+      "text": "No response. A remarkable contribution to the literature on silence.",
       "scene": "reveal",
       "kind": "fixed"
     },
     {
       "id": "unanimous",
       "slot": 1,
-      "text": "The whole flock agrees. I have never seen such organised sheep!",
+      "text": "Unanimity. A spectacular achievement in collective predictability.",
+      "scene": "result",
+      "kind": "fixed"
+    },
+    {
+      "id": "unanimous-2",
+      "slot": 1,
+      "text": "Complete agreement. I have rarely witnessed such a disciplined absence of individuality.",
+      "scene": "result",
+      "kind": "fixed"
+    },
+    {
+      "id": "unanimous-3",
+      "slot": 1,
+      "text": "An entirely uniform data set. Rather satisfying, if intellectually uneventful.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "transfer",
       "slot": 1,
-      "text": "We have a new Sheep! Try not to get too attached.",
+      "text": "A fresh Sheep. Individualism has once again proved an expensive hobby.",
+      "scene": "result",
+      "kind": "fixed"
+    },
+    {
+      "id": "transfer-2",
+      "slot": 1,
+      "text": "The flock has acquired a new statistical anomaly.",
+      "scene": "result",
+      "kind": "fixed"
+    },
+    {
+      "id": "transfer-3",
+      "slot": 1,
+      "text": "An unexpected change of ownership. I shall amend the livestock register.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "stays",
       "slot": 1,
-      "text": "The Sheep stays put. Clearly very comfortable.",
+      "text": "The Sheep appears to be settling in. We may need to discuss tenancy arrangements.",
+      "scene": "result",
+      "kind": "fixed"
+    },
+    {
+      "id": "stays-2",
+      "slot": 1,
+      "text": "A continuing association with the Sheep. The research is becoming longitudinal.",
+      "scene": "result",
+      "kind": "fixed"
+    },
+    {
+      "id": "stays-3",
+      "slot": 1,
+      "text": "The Sheep remains remarkably attached. I shall record this as a developing partnership.",
+      "scene": "result",
+      "kind": "fixed"
+    },
+    {
+      "id": "multiple",
+      "slot": 1,
+      "text": "Several independent thinkers. Inconveniently, there is only one Sheep to distribute.",
+      "scene": "result",
+      "kind": "fixed"
+    },
+    {
+      "id": "multiple-2",
+      "slot": 1,
+      "text": "Multiple statistical outliers. We shall leave the livestock arrangements unchanged.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "tie",
       "slot": 1,
-      "text": "The flock is divided. No winning group this round.",
+      "text": "The largest groups are tied. No round winnings. A thoroughly democratic inconvenience.",
+      "scene": "result",
+      "kind": "fixed"
+    },
+    {
+      "id": "tie-2",
+      "slot": 1,
+      "text": "Identical group sizes at the top. The budget survives another round.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "noSheep",
       "slot": 1,
-      "text": "No Sheep yet. You're all getting away with it.",
+      "text": "No Sheep yet. An unexpectedly orderly experiment.",
+      "scene": "result",
+      "kind": "fixed"
+    },
+    {
+      "id": "noSheep-2",
+      "slot": 1,
+      "text": "No Sheep is currently allocated. The livestock register remains blank.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "winner",
       "slot": 1,
-      "text": "A hundred pounds for each eligible winner. Nicely herded!",
+      "text": "Each eligible member of the winning group receives one hundred pounds. Financial rewards for intellectual conformity.",
+      "scene": "result",
+      "kind": "fixed"
+    },
+    {
+      "id": "winner-2",
+      "slot": 1,
+      "text": "One hundred pounds for each eligible winner. A modest subsidy for thinking alike.",
+      "scene": "result",
+      "kind": "fixed"
+    },
+    {
+      "id": "winner-3",
+      "slot": 1,
+      "text": "A hundred pounds each for the eligible winners. The treasury endorses your predictability.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "noCash",
       "slot": 1,
-      "text": "No cash this round. That's a bit of a woolly situation.",
+      "text": "No round winnings. An economical, if somewhat disappointing, result.",
+      "scene": "result",
+      "kind": "fixed"
+    },
+    {
+      "id": "noCash-2",
+      "slot": 1,
+      "text": "Nothing to distribute this round. An outstanding achievement in budgetary restraint.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "close",
       "slot": 1,
-      "text": "It's close at the top. Don't get sheepish now.",
+      "text": "The leading scores are remarkably close. I may have to pretend this was planned.",
+      "scene": "result",
+      "kind": "fixed"
+    },
+    {
+      "id": "close-2",
+      "slot": 1,
+      "text": "A narrow margin at the top. Things have become unexpectedly competitive.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "review",
       "slot": 1,
-      "text": "The host has changed the ruling. The cash has been recalculated.",
+      "text": "The host has amended the ruling. The cash has been recalculated. A rare triumph for peer review.",
+      "scene": "review",
+      "kind": "fixed"
+    },
+    {
+      "id": "review-2",
+      "slot": 1,
+      "text": "The ruling is revised and the ledger corrected. I shall update the footnotes.",
       "scene": "review",
       "kind": "fixed"
     },
     {
       "id": "uphold",
       "slot": 1,
-      "text": "The host's decision stands. Back to the flock.",
+      "text": "The original ruling stands. The methodology survives another interrogation.",
+      "scene": "review",
+      "kind": "fixed"
+    },
+    {
+      "id": "uphold-2",
+      "slot": 1,
+      "text": "The host has upheld the decision. We may return to our extremely important research.",
       "scene": "review",
       "kind": "fixed"
     },
     {
       "id": "end",
       "slot": 1,
-      "text": "Congratulations to our champions! And to our final Sheep: better luck next time.",
+      "text": "Our research concludes. The final Sheep is excluded from the podium, but retains their accrued cash after penalties. Individualism has its limitations.",
       "scene": "finish",
       "kind": "fixed"
     },
     {
       "id": "endClean",
       "slot": 1,
-      "text": "Congratulations to our champions! The flock has made it home.",
+      "text": "Our research concludes without a final Sheep. An unexpected administrative convenience.",
       "scene": "finish",
       "kind": "fixed"
     },
@@ -164,20 +355,41 @@
       "text": "The Sheep stays with",
       "scene": "result",
       "kind": "fixed"
+    },
+    {
+      "id": "champions",
+      "slot": 1,
+      "text": "Our eligible champions are",
+      "scene": "finish",
+      "kind": "fixed"
+    },
+    {
+      "id": "champion",
+      "slot": 1,
+      "text": "Our eligible champion is",
+      "scene": "finish",
+      "kind": "fixed"
+    },
+    {
+      "id": "signature",
+      "slot": 1,
+      "text": "Fascinating. Statistically questionable, but fascinating.",
+      "scene": "result",
+      "kind": "fixed"
     }
   ],
   "loading": [
-    "Counting the sheep…",
-    "Checking the fences…",
-    "Fluffing the wool…",
-    "Opening the gate…",
-    "Finding the flock…",
-    "Polishing the imaginary coins…",
-    "Practising our baa…",
-    "Untangling the hay…",
-    "Checking for escapees…",
-    "Warming up the meadow…",
-    "Getting the flock together…",
-    "One last head count…"
+    "Calibrating the flock…",
+    "Assessing collective intelligence…",
+    "Checking the livestock register…",
+    "Sharpening the metaphorical pencils…",
+    "Preparing a dubious hypothesis…",
+    "Counting statistically significant sheep…",
+    "Consulting the Flock Report…",
+    "Establishing a control group…",
+    "Arranging the evidence…",
+    "Reviewing the methodology…",
+    "Calculating absolutely nothing yet…",
+    "Preparing the next intellectual adventure…"
   ]
 };if(typeof module==='object'&&module.exports)module.exports=m;else root.PAPBSheepDialogue=m;})(globalThis);
