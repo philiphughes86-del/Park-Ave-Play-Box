@@ -56,7 +56,7 @@
    const dice=Array.from({length:e.dice||1},()=>die());let n=dice.reduce((a,b)=>a+b,0);if(e.reroll&&dice.length===1&&n<3){dice[0]=die();n=dice[0]}if(e.opposite&&dice.length===1)n=7-n;if(e.fixed)n=e.fixed;n=Math.max(0,Math.ceil(n*(e.mult||1))+(e.boost||0)-(e.deduct||0));for(const k of ["dice","reroll","opposite","fixed","mult","boost","deduct"])delete e[k];p.rolls++;previous=p.pos;const before=p.pos;emit("roll",{id,dice,total:n});move(p,p.pos+n,n>0);
    if(phase!=="done")for(const a of active()){if(a.effects.copy===p.id){delete a.effects.copy;const from=a.pos;move(a,a.pos+n);if(a.pos!==from)queueRainbow(a,a.pos,true);if(phase==="done")break}}
    if(phase!=="done")land(p,p.pos!==before);return true}
-  const view=()=>JSON.parse(JSON.stringify({gameId:"avalie",board,b,exactFinish,golden,players:ps,actor:actor().id,starter,phase,podium,events,pending,targets:phase==="target"?others().map(p=>p.id):[],revision}));
+  const view=()=>JSON.parse(JSON.stringify({gameId:"avalie",board,b,exactFinish,golden,players:ps,actor:actor().id,nextActor:phase==='done'?null:Array.from({length:ps.length-1},(_,i)=>ps[(turn+dir*(i+1)+ps.length)%ps.length]).find(p=>!podium.includes(p.id))?.id||null,starter,phase,podium,events,pending,targets:phase==="target"?others().map(p=>p.id):[],revision}));
   function checkpoint(){return JSON.parse(JSON.stringify({players:ps,turn,starter,dir,phase,podium,events,pending,previous,extra,revision,cardActor:cardActor?.id||null,rainbowQueue:rainbowQueue.map(x=>({id:x.p.id,space:x.space,chain:x.chain})),bonusRolls:bonusRolls.map(p=>p.id),golden}));}
   if(saved){
     const player=id=>{const p=ps.find(p=>p.id===id);if(!p)throw Error("Invalid saved player");return p;};
