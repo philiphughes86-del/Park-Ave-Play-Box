@@ -2,8 +2,10 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "1.5",
+  "version": "1.6",
   "lines": [
+{"id":"plain-starter-1","slot":1,"scene":"plainStarter","kind":"fixed","text":"Who will go first? Let us find out!"},
+{"id":"plain-first-1","slot":1,"scene":"plainFirst","kind":"fixed","text":"Here is our first adventurer! Ready to spin?"},
 {"id":"podium-cheer-1","slot":1,"scene":"podiumCheer","kind":"fixed","text":"Yayyyyy! Well done, adventurers!"},
 {"id":"boots-block-1","slot":1,"scene":"bootsBlock","kind":"fixed","text":"Those welly boots saved you from a slippery setback!"},
 {"id":"rareCard-final-0","slot":1,"scene":"rareCard","kind":"fixed","text":"Ooh, that is a rare one!"},
