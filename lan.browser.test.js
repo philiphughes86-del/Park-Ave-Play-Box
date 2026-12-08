@@ -382,8 +382,12 @@ test('Adventure phone keeps logo, spinner and action inside small viewports',asy
  await page.locator('.pav-adventure-console').waitFor();
  const frame=page.frameLocator('#adventureFrame');
  await frame.locator('.spin-action').waitFor({timeout:15000});
- // Test a real replaced image even if private logo artwork is absent from CI.
- await page.locator('.pav-adventure-console .avalie-logo').evaluate(img=>{img.nextElementSibling.hidden=true;img.hidden=false;img.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000"><rect width="1200" height="1000" fill="purple"/></svg>');});
+ // The controller now uses the selected world's logo, not the generic Adventure logo.
+ const worldLogo=page.locator('.pav-adventure-console .pav-av-world-logo');
+ await worldLogo.waitFor();
+ assert.equal(await worldLogo.getAttribute('alt'),'Capybara Paradise');
+ // Test a real replaced image even if private PNG artwork is absent from CI.
+ await worldLogo.evaluate(async img=>{img.onerror=null;img.hidden=false;img.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000"><rect width="1200" height="1000" fill="purple"/></svg>');await img.decode();});
  for(const [width,height] of [[360,640],[390,844],[430,932]]){
   await page.setViewportSize({width,height});
   const outer=await page.locator('.pav-adventure-console').evaluate(el=>{const logo=el.querySelector('.pav-game-logo').getBoundingClientRect(),f=el.querySelector('iframe').getBoundingClientRect();return {logo:logo.height,top:f.top,bottom:f.bottom,height:f.height,scroll:el.scrollHeight,client:el.clientHeight};});
