@@ -29,6 +29,8 @@ function createIdentity(file,history=[]){
  function claim(p){if(!p.key){p.key=secret();save();}return p;}
  function restoreMember(m){if(m.role==='tv')return;let p=byId.get(m.profileId)||named(m.name);if(!p)p=create(m.name);claim(p);m.profileId=p.id;m.name=p.name;}
  function rename(id,name){const p=byId.get(id);if(!p)fail('Player profile unavailable.',404);const other=named(name);if(other&&other.id!==p.id)fail('That name belongs to another player.');const old=p.name;p.name=name;try{save();}catch(e){p.name=old;throw e;}return p;}
- return {get:id=>byId.get(id),resolve,claim,restoreMember,rename,display:id=>byId.get(id)?.name};
+ function rememberColour(id,colour){const p=byId.get(id);if(!p||p.colour===colour)return;const old=p.colour;p.colour=colour;try{save();}catch(e){p.colour=old;throw e;}}
+ function newNamed(name){let unique=name,n=2;while(named(unique)){const suffix=' ('+(n++)+')';unique=name.slice(0,24-suffix.length)+suffix;}return create(unique);}
+ return {get:id=>byId.get(id),resolve,claim,restoreMember,rename,rememberColour,newNamed,display:id=>byId.get(id)?.name};
 }
 module.exports={createIdentity};

@@ -19,6 +19,7 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
     const page=await context.newPage();page.on('pageerror',e=>errors.push(name+': '+e.message));
     await page.goto(base+(role==='TV display'?'/tv':'/join'));
     assert.equal(await page.locator('.rolecard').count(),0);
+    assert.equal(await page.locator('[data-avatar-colour],#joinProfileKey').count(),0);
     await page.locator('#joinName').fill(name);
     await page.locator('button.joinbtn').click();
     await page.locator(role==='TV display'?'#main>.party-stage .lan-join-card':'#main>.pav-phone-shell').waitFor();
@@ -71,6 +72,7 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   assert.equal(await a.locator('header').isVisible(),false);
   assert.equal(await a.locator('#main .pav-phone-brand').count(),0);
   assert.ok(await a.locator('.personal-lobby .pav-game-logo').isVisible());
+  assert.equal(await a.locator('.pav-lifetime-cash').textContent(),'£0');
   assert.ok(await host.locator('.pav-remote-current .pav-game-logo').isVisible());
   assert.equal(await tv.getByRole('button',{name:'Leave TV',exact:true}).count(),0);
   assert.equal(await tv.locator('.party-stage .stage-top .lobby-pill:visible').count(),0);

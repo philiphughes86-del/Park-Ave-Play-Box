@@ -146,15 +146,15 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
     if(engine.active()&&requested!=='tv')fail('A match is in progress. Rejoin using your existing device or wait for the lobby.',409);
     if(requested==='host'&&[...members.values()].some(m=>m.role==='host'))fail('A party host already exists. Join as a player.',409);
     const role=requested==='tv'?'tv':[...members.values()].some(m=>m.role==='host')?'player':'host';
-    const identity=role==='tv'?null:identities.resolve(name,data.profileKey);
+    const identity=role==='tv'?null:data.simpleJoin===true&&!data.profileKey?(()=>{try{return identities.resolve(name,null)}catch(e){if(e.status!==409)throw e;return identities.newNamed(name);}})():identities.resolve(name,data.profileKey);
     if(identity){name=identity.name;if([...members.values()].some(m=>m.profileId===identity.id))fail('That player is already in the party. Reconnect using the original tab, or ask the host to remove the disconnected device.',409);}
     if(role==='host')hostPlays=true;
     if(role!=='tv'&&!(role==='host'&&!hostPlays)&&roster().filter(p=>p.contestant).length>=8)fail('The lobby is full. Ask the host to remove a bot.',409);
     if(role==='tv'&&[...members.values()].filter(m=>m.role==='tv').length>=3)fail('TV limit reached.',409);
     const used=roster().map(p=>avatarColours.colourId(p.avatar));
-    const colour=role==='tv'?avatarColours.colourId(data.avatar):avatarColours.allocate(data.avatar,used,true);
+    const colour=role==='tv'?avatarColours.colourId(data.avatar):data.simpleJoin===true?avatarColours.allocate(identity?.colour||data.avatar,used,false):avatarColours.allocate(data.avatar,used,true);
     if(!colour)fail('That colour is already taken. Choose another blob colour.',409);
-    const token=randomBytes(24).toString('hex'),m={id:randomBytes(10).toString('hex'),name,role,avatar:colour,online:true,lastSeen:now()};if(identity){identities.claim(identity);m.profileId=identity.id;gloryCount=-1;}
+    const token=randomBytes(24).toString('hex'),m={id:randomBytes(10).toString('hex'),name,role,avatar:colour,online:true,lastSeen:now()};if(identity){identities.claim(identity);m.profileId=identity.id;identities.rememberColour(identity.id,colour);gloryCount=-1;}
     members.set(token,m);electHost();touch();return {token,state:snapshot(m)};
   }
   function action(token,data){
@@ -233,7 +233,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
       if(m.role==='tv')fail('TV screens do not have a Bloobie.',403);
       if(!avatarColours.palette.includes(value))fail('Invalid Bloobie colour.');
       if(value!==m.avatar&&roster().some(p=>p.id!==m.id&&p.avatar===value))fail('That Bloobie colour is already taken.',409);
-      m.avatar=value;
+      identities.rememberColour(m.profileId,value);m.avatar=value;
     }else if(type==='vote'){
       if(m.role==='tv'||(m.role==='host'&&!hostPlays))fail('Only contestants can vote.',403);
       if(data.game!==selectedGame)fail('The selected game changed.',409);
