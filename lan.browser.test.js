@@ -274,6 +274,7 @@ test('Survey Says TV worst-case scenes and portrait player input fit the viewpor
  });
  await fit('many steal suggestions');
  assert.equal(await page.locator('.survey-all-suggestions .suggestionrow:visible').count(),28);
+ const bounds=await page.evaluate(()=>{const list=document.querySelector('.survey-all-suggestions'),r=list.getBoundingClientRect(),caption=document.querySelector('.survey-presenter').getBoundingClientRect();return {inside:[...list.querySelectorAll('.suggestionrow')].every(e=>{const b=e.getBoundingClientRect();return b.top>=r.top-1&&b.bottom<=r.bottom+1&&b.left>=r.left-1&&b.right<=r.right+1}),separate:r.bottom<=caption.top+1};});assert.ok(bounds.inside&&bounds.separate,'suggestion tiles stay inside their reserved space and clear subtitles');
  await page.evaluate(()=>{
   game.phase='play';game.team=0;game.actor=0;playerIndex=0;viewMode='player';render();
  });
