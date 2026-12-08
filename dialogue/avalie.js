@@ -4,6 +4,8 @@
   "title": "Avalie's Adventure",
   "version": "1.5",
   "lines": [
+{"id":"podium-cheer-1","slot":1,"scene":"podiumCheer","kind":"fixed","text":"Yayyyyy! Well done, adventurers!"},
+{"id":"boots-block-1","slot":1,"scene":"bootsBlock","kind":"fixed","text":"Those welly boots saved you from a slippery setback!"},
 {"id":"rareCard-final-0","slot":1,"scene":"rareCard","kind":"fixed","text":"Ooh, that is a rare one!"},
 {"id":"rareCard-final-1","slot":1,"scene":"rareCard","kind":"fixed","text":"Wow, you do not see that card very often!"},
 {"id":"legendaryCard-final-2","slot":1,"scene":"legendaryCard","kind":"fixed","text":"A legendary card! Amazing!"},
