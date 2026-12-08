@@ -277,20 +277,22 @@ const line=(d,stroke,width=3,other={})=>el('path',{d,fill:'none',stroke,'stroke-
 const svg=(x,y,w,h,body)=>el('svg',{x,y,width:w,height:h,viewBox:'0 0 '+w+' '+h,overflow:'visible'},body);
 let pts={},cells={},startPoint=[-1,0],mapBounds,routeAngles={};const H=Math.sqrt(3)/2;
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-function ringOrder(groups,center,adjacent,firstScore){
+function ringOrder(groups,center,adjacent,firstScore,capySpiral=false){
  let route=[],prev=null;
  for(let d of Object.keys(groups).map(Number).sort((a,b)=>a-b)){
   let ring=groups[d].sort((a,b)=>Math.atan2(a.y-center[1],a.x-center[0])-Math.atan2(b.y-center[1],b.x-center[0]));
   let best=-1,score=-Infinity;
   for(let i=0;i<ring.length;i++){let s=prev?adjacent(prev,ring[i]):firstScore(ring[i]);if(s>score){score=s;best=i}}
+  // Capybara: align each ring seam with the preceding path for a continuous spiral.
+  if(capySpiral){const aligned=ring.findIndex(c=>c.q===0&&c.z===d-3);if(aligned>=0)best=aligned;}
   ring=[...ring.slice(best),...ring.slice(0,best)];route.push(...ring);prev=ring[ring.length-1];
  }return route
 }
-function hexRoute(radius=4){let groups={};for(let q=-radius;q<=radius;q++)for(let z=-radius;z<=radius;z++){let rad=Math.max(Math.abs(q),Math.abs(z),Math.abs(q+z));if(rad>radius)continue;let x=q+z/2,y=z*H,ring=radius-rad;let vs=Array.from({length:6},(_,i)=>{let a=(30+60*i)*Math.PI/180;return [x+Math.cos(a)/Math.sqrt(3),y+Math.sin(a)/Math.sqrt(3)]});(groups[ring]??=[]).push({q,z,x,y,vs,ring})}return ringOrder(groups,[0,0],(a,b)=>-dist([a.x,a.y],[b.x,b.y]),c=>-Math.abs(c.q+Math.floor(radius/2))-Math.abs(c.z+radius))}
+function hexRoute(radius=4,capySpiral=false){let groups={};for(let q=-radius;q<=radius;q++)for(let z=-radius;z<=radius;z++){let rad=Math.max(Math.abs(q),Math.abs(z),Math.abs(q+z));if(rad>radius)continue;let x=q+z/2,y=z*H,ring=radius-rad;let vs=Array.from({length:6},(_,i)=>{let a=(30+60*i)*Math.PI/180;return [x+Math.cos(a)/Math.sqrt(3),y+Math.sin(a)/Math.sqrt(3)]});(groups[ring]??=[]).push({q,z,x,y,vs,ring})}return ringOrder(groups,[0,0],(a,b)=>-dist([a.x,a.y],[b.x,b.y]),c=>-Math.abs(c.q+Math.floor(radius/2))-Math.abs(c.z+radius),capySpiral)}
 function triangleRoute(side=7){let groups={},s=1.55;for(let r=0;r<side;r++)for(let i=0;i<=2*r;i++){let x=i-r,up=i%2===0,raw=up?[[x,r],[x-1,r+1],[x+1,r+1]]:[[x-1,r],[x+1,r],[x,r+1]],ring=Math.min(...raw.flatMap(([a,b])=>[(a+b)/2,(b-a)/2,side-b])),vs=raw.map(([a,b])=>[a*s/2,b*H*s]),cx=x*s/2,cy=(r+(up?2:1)/3)*H*s;(groups[ring]??=[]).push({x:cx,y:cy,vs,raw,ring,up,r,i})}return ringOrder(groups,[0,side*H*s*2/3],(a,b)=>a.raw.filter(v=>b.raw.some(w=>v.join()===w.join())).length,c=>c.r===0?9:0)}
 function configure(key){boardKey=key;T=THEMES[key];B=A.boards[key];demon=key==='demon';capy=key==='capybara';unicorn=key==='unicorn';duck=key==='duck';COLS=T.cols;ROWS=T.rows;N=B.size;C=T.palette;MAPSTEP=Math.min(29,Math.floor(232/COLS),Math.floor(184/ROWS));MAPX=1420-COLS*MAPSTEP/2;MAPCELL=MAPSTEP-3;pts={};cells={};routeAngles={};
  if(key==='classic'){let k=1,l=0,t=0,rr=COLS-1,d=ROWS-1;while(l<=rr&&t<=d){for(let x=l;x<=rr;x++)pts[k++]=[x,t];t++;for(let y=t;y<=d;y++)pts[k++]=[rr,y];rr--;if(t<=d){for(let x=rr;x>=l;x--)pts[k++]=[x,d];d--}if(l<=rr){for(let y=d;y>=t;y--)pts[k++]=[l,y];l++}}startPoint=[-1,0];return}
- const route=duck?triangleRoute(Math.sqrt(N)):hexRoute((Math.sqrt(12*N-3)-3)/6);if(route.length!==N)throw Error('Board geometry mismatch: '+key);route.forEach((c,i)=>{pts[i+1]=[c.x,c.y];cells[i+1]=c});
+ const route=duck?triangleRoute(Math.sqrt(N)):hexRoute((Math.sqrt(12*N-3)-3)/6,key==='capybara');if(route.length!==N)throw Error('Board geometry mismatch: '+key);route.forEach((c,i)=>{pts[i+1]=[c.x,c.y];cells[i+1]=c});
  let a=pts[1],b=pts[2],dx=b[0]-a[0],dy=b[1]-a[1];startPoint=duck?[a[0],a[1]-1.7]:[a[0]-dx,a[1]-dy];
  for(let n=0;n<=N;n++){let p=n===0?startPoint:pts[n],q=pts[n===N?n-1:n+1],x=q[0]-p[0],y=q[1]-p[1];if(n===N){x=-x;y=-y}if(duck&&n>=1&&n+2<=N&&cells[n].ring===cells[n+2].ring){let b=pts[n+2],xx=b[0]-p[0],yy=b[1]-p[1];if(Math.hypot(xx,yy)>1.2){x=xx;y=yy}}let angle=Math.atan2(y,x);routeAngles[n]=Math.round(angle/(Math.PI/3))*Math.PI/3}
  if(duck)routeAngles[0]=routeAngles[1];let vs=route.flatMap(c=>c.vs),xs=vs.map(v=>v[0]),ys=vs.map(v=>v[1]);mapBounds={minX:Math.min(...xs),maxX:Math.max(...xs),minY:Math.min(...ys),maxY:Math.max(...ys)};
@@ -637,7 +639,7 @@ function capyStone(n){
  surface+=shape({fill:'none',stroke:ic,'stroke-width':5,class:'burst'});
  a+=plane(surface);
  const labelStyle={'text-anchor':'middle','font-weight':900,stroke:'#fff3d8','stroke-width':1.35,'paint-order':'stroke fill'};
- if(start)return a+tx(0,8,'START',18,'#493e31',labelStyle);
+ if(start)return a+el('text',{x:0,y:7,fill:'#493e31','font-size':20,'font-family':'var(--papb-font)',...labelStyle},'START');
  a+=tx(0,11,n,36,'#463a2d',labelStyle);
  return el('g',{id:'tile-'+n,class:'tile capy-stone '+type},a);
 }
@@ -731,7 +733,7 @@ function rainbowSky(){
  return el('g',{'clip-path':'url(#cameraClip)'},a+bokeh());
 }
 function backdrop(){let a=r(0,0,1600,900,'url(#back)')+el('ellipse',{cx:630,cy:440,rx:690,ry:280,fill:'#452779',opacity:.14,filter:'url(#soft)'})+line('M0 720Q500 460 1600 670','#634da2',1.5,{opacity:.21})+line('M0 766Q600 500 1600 729','#7651bb',1.2,{opacity:.15});for(let i=0;i<52;i++)a+=circ((i*173+31)%1600,(i*89+77)%900,i%7===0?2.6:1.2,i%3?'#ba9cf5':'#70dbff',{opacity:.24,class:'stars'});return a}
-function boardBase(){return r(32,141,1022,603,'#161127',{rx:20})+el('g',{id:'worldSkyLayer'},worldSky())+el('g',{'clip-path':'url(#cameraClip)'},el('g',{id:'cameraWorld'},el('g',{id:'tiles'},Object.keys(pts).map(Number).map(tile).join(''))+el('g',{id:'startMark'},terminalBadge(0))+el('g',{id:'pieces'})))+r(32,141,1022,603,'none',{rx:20,stroke:capy?'#86e9e5':'#d297ff','stroke-width':2.5,'pointer-events':'none'})}
+function boardBase(){return r(32,141,1022,603,'#161127',{rx:20})+el('g',{id:'worldSkyLayer'},worldSky())+el('g',{'clip-path':'url(#cameraClip)'},el('g',{id:'cameraWorld'},el('g',{id:'tiles'},Object.keys(pts).map(Number).map(tile).join(''))+el('g',{id:'startMark'},capy?capyStone(0):terminalBadge(0))+el('g',{id:'pieces'})))+r(32,141,1022,603,'none',{rx:20,stroke:capy?'#86e9e5':'#d297ff','stroke-width':2.5,'pointer-events':'none'})}
 
 function minimap(){if(boardKey!=='classic')return naturalMinimap();let a=tx(1302,600,'FULL BOARD',20,'#d8c4fa',{'letter-spacing':2})+tx(1539,600,N,18,'#c4addd',{'text-anchor':'end'});for(let n=1;n<=N;n++){let [x,y]=pts[n],mx=MAPX+x*MAPSTEP,my=MAPY+y*MAPSTEP;a+=r(mx,my,MAPCELL,MAPCELL,n===N?'url(#avFinish)':roleFill(visualRole(n)),{rx:demon?5:3,id:'mini-'+n,opacity:.8,stroke:overlappingExit(n)?roleFill(overlappingExit(n)):'#f8eaff50','stroke-width':overlappingExit(n)?2:.8})+el('text',{x:mx+MAPCELL/2,y:my+MAPCELL*.70,fill:'#1b1430','text-anchor':'middle','font-weight':800,'font-size':demon?10:12},n===N?'':n)}a+=r(MAPX-4,MAPY-4,COLS*MAPSTEP+4,MAPSTEP*3+4,'none',{id:'mapWindow',rx:7,stroke:'#e2edf5','stroke-width':2})+r(MAPX-4,MAPY-4,COLS*MAPSTEP+4,MAPSTEP+4,'none',{id:'mapLane',rx:5,stroke:'#e2edf5','stroke-width':2.5})+el('g',{id:'mapPlayers'});return a}
 function mapPoint(p){let m=mapBounds,scale=Math.min(258/(m.maxX-m.minX),184/(m.maxY-m.minY));return [1420+(p[0]-(m.minX+m.maxX)/2)*scale,705+(p[1]-(m.minY+m.maxY)/2)*scale,scale]}
