@@ -72,6 +72,9 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
       const teamIntro=t=>'Team '+teamName(t)+': '+members(t).map(i=>ssSafe(who(i))).join(', ')+'.';
       ssNamedTurn=i=>{let text=ssSafe(who(i))+', over to you.';return chooseVoice(text,{slot:1,fallback:[]})?.bank?text:null;};
       ssCaptainName=i=>{let text=ssSafe(who(i))+', you are your team’s captain.';return chooseVoice(text,{slot:ssDual()?2:1,fallback:[]})?.bank?text:null;};
+      const originalEnterPhase=enterPhase;enterPhase=(phase,seconds,actor)=>{originalEnterPhase(phase,seconds,actor);if(phase==='roundEnd'&&game.settings.autoAdvance){const g=game;autoTimer=setTimeout(()=>{if(game===g&&g.phase==='roundEnd')revealRest()},1500);}};
+      const autoFinale=()=>{const g=game;if(g?.settings.autoAdvance&&g.phase==='finaleSetup'&&g.finale.selectionLocked)autoTimer=setTimeout(()=>{if(game===g&&g.phase==='finaleSetup')beginFinale()},2500);};
+      const origStartFinale=startFinale,origConfirm=confirmFinalists,origDefault=lockDefaultFinalists;startFinale=()=>{origStartFinale();autoFinale()};confirmFinalists=(...a)=>{const ok=origConfirm(...a);if(ok)autoFinale();return ok};lockDefaultFinalists=()=>{origDefault();autoFinale()};
       const originalNewRound=newRound;
       newRound=()=>{originalNewRound();if(ssEnabled()){for(const a of current().a){const text=a[0]+'!';if(!chooseVoice(text,{slot:1,fallback:[]})?.bank)prepareVoice(text,1,45);} }};
       const originalBeginShow=beginShow;
@@ -138,8 +141,8 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
             if(isPresenter&&g.phase==='review')html+='<section class="panel">'+reviewPanel()+'</section>';
             if(admin){
               if(g.phase==='roundEnd')html+=roundHostControls();
-              if(g.phase==='finaleSetup'&&g.finale.selectionLocked)html+=control('Start Big Money','beginFinale()');
-              if(g.phase==='finaleResult')html+=control('Tonight’s Stars →','finishMatch()');
+              if(g.phase==='finaleSetup'&&g.finale.selectionLocked&&!g.settings.autoAdvance)html+=control('Start Big Money','beginFinale()');
+              if(g.phase==='finaleResult'&&!g.settings.autoAdvance)html+=control('Tonight’s Stars →','finishMatch()');
             }
           }
           if(i>=0)html='<div class="notice">'+esc(g.roster[i].name)+(g.teamsRevealed?' · TEAM '+teamName(g.roster[i].team).toUpperCase():'')+'</div>'+html;if(admin&&g.phase==='presentation'&&g.skipPresentation)html+=control(g.opening?'⏩ Skip to face-off':g.roundAwarded&&!g.finale?'⏩ Skip to next round / results':'⏩ Skip commentary','lanSkipSurveyScene()');if(admin&&g.phase==='finaleReveal'&&g.skipFinaleNarration)html+=control('⏩ Next reveal','lanSkipSurveyScene()');
@@ -158,7 +161,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
             }
           }
           const actionWindow=action?matchId+':'+g.serial+':'+g.r+':'+phase+':'+(f?.index??-1)+':'+action:null;
-          const waitingForHost=['intro','roundEnd','finaleResult'].includes(phase)||(phase==='finish'&&g.awardsComplete)||(phase==='finaleSetup'&&f?.selectionLocked);
+          const waitingForHost=(!g.settings.autoAdvance&&(['intro','roundEnd','finaleResult'].includes(phase)||(phase==='finaleSetup'&&f?.selectionLocked)))||(phase==='finish'&&g.awardsComplete);
           return {action,actionWindow,waitingForHost,id:matchId,gameId:'fortunes',phase:g.phase,loadingStarted:g.phase==='loading'?g.loadingStarted:undefined,serial:g.serial,round:g.r,finaleIndex:g.finale?.index??-1,deadline:g.deadline,html:stripPreview(html),playerIndex:i,team:i>=0&&g.teamsRevealed?g.roster[i].team:null,teamsRevealed:!!g.teamsRevealed,mainScreen:main,cueSeq,presentationScene:g.presentation?.scene||null,settings:{sound:g.settings.sound,music:g.settings.music,voice:g.settings.voice,host:g.settings.host,backgroundMusic:g.settings.backgroundMusic,keepAwake:g.settings.keepAwake,animations:g.settings.animations},message:g.message,cues:audible?cues.slice():[],done:g.done,ceremonyReady:g.done&&!!g.awardsComplete,ceremonyResult:g.done&&g.awardsComplete?{winner:g.scores[0]===g.scores[1]?-1:g.scores[0]>g.scores[1]?0:1,scores:g.scores.slice(),players:g.roster.map((p,i)=>({id:p.id,name:p.name,avatar:p.avatar,bot:!!p.bot,team:p.team,stats:{winningsPence:g.stats[i]?.winningsPence||0}}))}:null};
         }finally{role=previous.role;playerIndex=previous.playerIndex;viewMode=previous.viewMode;}
       }
@@ -167,7 +170,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
         roomRoster=roster.slice();
         let ps=roomRoster.filter(p=>p.contestant&&p.online);
         check(ps.length>=2,'Need two connected contestants.');
-        const d={...defaults};
+        const d={...defaults,autoAdvance:config.autoAdvance===true&&config.pacing!==false};
         for(const k of ['sound','music','voice','subtitles','animations','duel','pacing','keepAwake','backgroundMusic','finale'])if(typeof config[k]==='boolean')d[k]=config[k];
         if(['quick','standard','extended'].includes(config.length))d.length=config.length;
         d.turnSeconds=surveyAnswerSeconds(config.turnSeconds);

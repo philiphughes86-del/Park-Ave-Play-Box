@@ -119,6 +119,9 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   await host.getByRole('button',{name:'Setup Game →',exact:true}).click();
   await a.getByRole('button',{name:'✓ I’m ready',exact:true}).click();
   await host.getByText('1 / 2 ready',{exact:true}).waitFor();
+  assert.equal(await host.getByRole('button',{name:'Start game',exact:true}).isEnabled(),false);
+  await b.getByRole('button',{name:'✓ I’m ready',exact:true}).click();
+  await host.getByText('2 / 2 ready',{exact:true}).waitFor();
   await tv.locator('.pav-setup-screen').waitFor();
   // Navigate the new host remote and verify the authoritative TV highlight.
   const selected=tv.locator('.pav-setup-menu .selected');
@@ -261,8 +264,7 @@ test('Survey Says TV worst-case scenes and portrait player input fit the viewpor
   game.suggestions=Array.from({length:28},(_,i)=>({value:'Synthetic suggestion '+i+' with more words for the rotation check',key:'x'+i,authors:[1,3,5,7]}));renderGame();
  });
  await fit('many steal suggestions');
- assert.equal(await page.locator('.survey-steal-page').count(),7);
- assert.equal(await page.locator('.survey-steal-page:visible').count(),1);
+ assert.equal(await page.locator('.survey-all-suggestions .suggestionrow:visible').count(),28);
  await page.evaluate(()=>{
   game.phase='play';game.team=0;game.actor=0;playerIndex=0;viewMode='player';render();
  });
