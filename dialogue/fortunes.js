@@ -1,5 +1,10 @@
 'use strict';
 const lines=[
+  {"id":"answer-nudge-7","slot":1,"text":"Take your time. I'm paid by the hour.","scene":"answer-timer","kind":"fixed"},
+  {"id":"answer-nudge-8","slot":1,"text":"No pressure. Apart from the giant clock.","scene":"answer-timer","kind":"fixed"},
+  {"id":"answer-nudge-9","slot":1,"text":"Come on, we've got more families waiting to play!","scene":"answer-timer","kind":"fixed"},
+  {"id":"answer-nudge-10","slot":1,"text":"At this rate, we'll be here until next Christmas!","scene":"answer-timer","kind":"fixed"},
+  {"id":"answer-nudge-11","slot":1,"text":"It's a quiz, not a mortgage application!","scene":"answer-timer","kind":"fixed"},
   {"id":"answer-nudge-1","slot":1,"text":"Still time to find an answer.","scene":"answer-timer","kind":"fixed"},
   {"id":"answer-nudge-2","slot":1,"text":"Come on, have a guess!","scene":"answer-timer","kind":"fixed"},
   {"id":"answer-nudge-3","slot":1,"text":"Keep those thinking caps on!","scene":"answer-timer","kind":"fixed"},
@@ -541,14 +546,14 @@ const lines=[
   {
     "id": "finale-rules-pair",
     "slot": 1,
-    "text": "Five quick-fire questions. Fifteen seconds per question. Answer independently. Matching answers only score once. Good luck!",
+    "text": "Five quick-fire questions. Twenty seconds per question. Answer independently. Matching answers only score once. Good luck!",
     "scene": "finale",
     "kind": "fixed"
   },
   {
     "id": "finale-rules-solo",
     "slot": 1,
-    "text": "Five quick-fire questions. Fifteen seconds per question. One answer each time. Good luck!",
+    "text": "Five quick-fire questions. Twenty seconds per question. One answer each time. Good luck!",
     "scene": "finale",
     "kind": "fixed"
   },
@@ -1591,7 +1596,7 @@ const lines=[
   {
     "id": "banter-finale-1",
     "slot": 1,
-    "text": "Fifteen seconds sounds like plenty until somebody asks you a question.",
+    "text": "Twenty seconds sounds like plenty until somebody asks you a question.",
     "scene": "finale",
     "kind": "fixed"
   },
@@ -1969,4 +1974,4 @@ const templates=[
     "kind": "dynamic"
   }
 ];
-module.exports={id:'fortunes',title:'Survey Says!',version:'2.2',lines,exchanges,templates};
+module.exports={id:'fortunes',title:'Survey Says!',version:'2.3',lines,exchanges,templates};
