@@ -394,3 +394,18 @@ test('Adventure phone keeps logo, spinner and action inside small viewports',asy
  await frame.locator('.spin-action').click();
  assert.ok(room.state(d.token).match.adventure.revision>=1);
 });
+
+test('Adventure world selector is shared, logo assets load, and swipe moves both axes',async t=>{
+ const room=createRoom(Date.now,{fast:true}),server=createServer(room,{voice:{available:false,progress:()=>({active:false}),close(){}}});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
+ const browser=await chromium.launch({headless:true});t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));});
+ const h=room.join({role:'player',name:'Host'}),d=room.join({role:'tv',name:'TV'});room.action(h.token,{type:'game',value:'avalie'});room.action(h.token,{type:'bots',value:2});
+ const page=await browser.newPage({viewport:{width:390,height:844}}),tv=await browser.newPage({viewport:{width:1280,height:720}});
+ for(const [p,token] of [[page,h.token],[tv,d.token]]){await p.addInitScript(token=>sessionStorage.setItem('pav-lan-session',token),token);await p.goto(base);}
+ await page.getByRole('button',{name:'Setup Game →'}).click();await page.locator('.pav-host-swipe').waitFor();await page.evaluate(()=>setupMenuAction('settings'));await page.locator('.pav-swipe-setting-name').waitFor();assert.equal(await page.locator('.pav-swipe-setting-name').textContent(),'Treats');
+ const card=page.locator('.pav-swipe-card');assert.equal(await card.evaluate(e=>getComputedStyle(e).touchAction),'none');const box=await card.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height*.7);await page.mouse.down();await page.mouse.move(box.x+box.width/2,box.y+box.height*.3,{steps:6});await page.mouse.up();assert.equal(await page.locator('.pav-swipe-setting-name').textContent(),'Exact finish');
+ await page.mouse.move(box.x+box.width*.75,box.y+box.height/2);await page.mouse.down();await page.mouse.move(box.x+box.width*.25,box.y+box.height/2,{steps:6});await page.mouse.up();assert.equal(await page.locator('.pav-swipe-setting-value').textContent(),'On');
+ await page.getByRole('button',{name:'Back to setup'}).click();await page.locator('.pav-host-swipe').waitFor();await page.getByRole('button',{name:'Start game',exact:true}).click();await page.locator('.pav-av-world-remote').waitFor();await tv.locator('.pav-av-world-stage').waitFor();await page.getByRole('button',{name:'Next world'}).click();await tv.locator('.pav-av-world-feature img[src$="capybara.svg"]').waitFor();assert.equal(room.state(h.token).setup.world,'capybara');
+ for(const key of ['classic','capybara','demon','unicorn','duck']){const res=await fetch(base+'/assets/adventure/logos/'+key+'.svg');assert.equal(res.status,200);assert.match(res.headers.get('content-type'),/image\/svg\+xml/);}
+ await page.getByRole('button',{name:'Start adventure',exact:true}).click();await page.locator('#adventureFrame').waitFor();assert.equal(room.state(h.token).match.settings.board,'capybara');assert.equal(room.state(h.token).match.guide,null);assert.equal(room.state(h.token).match.settings.exactFinish,true);assert.equal(room.state(h.token).match.settings.recordFamily,false);
+});
