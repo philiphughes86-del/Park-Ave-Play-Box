@@ -41,7 +41,13 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   // Developer split has independent halves and a reachable close button.
   await host.evaluate(()=>window.lanDevTV());await host.locator('#lan-dual-pane').waitFor();await host.frameLocator('#lan-dual-pane iframe').locator('.party-stage').waitFor();
   for(const size of [{width:1440,height:900},{width:390,height:844}]){await host.setViewportSize(size);const rects=await host.evaluate(()=>{const tv=document.querySelector('#lan-dual-pane').getBoundingClientRect(),phone=document.querySelector('#main').getBoundingClientRect();return {tv:tv.height,phone:phone.height,phoneTop:phone.top,height:innerHeight};});assert.ok(Math.abs(rects.tv-rects.height/2)<2&&Math.abs(rects.phone-rects.height/2)<2&&Math.abs(rects.phoneTop-rects.height/2)<2,JSON.stringify(rects));}
-  await host.getByRole('button',{name:'Close Dual View',exact:true}).click();await host.locator('#lan-dual-pane').waitFor({state:'detached'});assert.equal(await host.evaluate(()=>document.body.dataset.lanDual),undefined);await host.setViewportSize({width:1440,height:900});
+  // Log the actual hit target and geometry if a browser's preview layer blocks the control.
+  const closeDual=host.getByRole('button',{name:'Close Dual View',exact:true});
+  await host.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  const hit=await closeDual.evaluate(btn=>{const r=btn.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,at=document.elementFromPoint(x,y),toolbar=document.querySelector('#lan-dual-toolbar'),iframe=document.querySelector('#lan-dual-pane iframe');return {reachable:!!at&&btn.contains(at),target:at?.tagName+'#'+(at?.id||''),button:r.toJSON(),toolbar:toolbar?.getBoundingClientRect().toJSON(),iframe:iframe?.getBoundingClientRect().toJSON(),iframePointerEvents:iframe&&getComputedStyle(iframe).pointerEvents,viewport:{width:innerWidth,height:innerHeight,visualWidth:visualViewport?.width,visualHeight:visualViewport?.height},topLayer:toolbar?.matches(':popover-open'),fullscreen:document.fullscreenElement?.tagName||null};});
+  console.log('Dual View close hit-test: '+JSON.stringify(hit));
+  assert.ok(hit.reachable,'Dual View close control must receive real pointer input: '+JSON.stringify(hit));
+  await closeDual.click();await host.locator('#lan-dual-pane').waitFor({state:'detached'});await host.locator('#lan-dual-toolbar').waitFor({state:'detached'});assert.equal(await host.evaluate(()=>document.body.dataset.lanDual),undefined);await host.setViewportSize({width:1440,height:900});
 
   await host.getByRole('button',{name:'All games',exact:true}).click();
   assert.equal(await host.locator('#dialog .pav-library-tile').count(),5);
