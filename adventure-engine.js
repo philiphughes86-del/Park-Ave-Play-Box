@@ -9,7 +9,7 @@
  };
  const worldSizes={classic:{small:35,medium:48,large:63},capybara:{small:19,medium:37,large:61},demon:{small:37,medium:61,large:91},unicorn:{small:61,medium:91,large:127},duck:{small:25,medium:36,large:49}};
  const defaultSize=board=>board==='duck'?'small':'medium';
- function generateBoard(board,size=defaultSize(board),rainbowPercent=20,treats=true,rng=Math.random){
+ function generateBoard(board,size=defaultSize(board),rainbowPercent=null,treats=true,rng=Math.random){
   if(!boards[board]||!Object.hasOwn(worldSizes[board],size))throw Error('Invalid world size');
   const N=worldSizes[board][size],used=new Set(),jumps={};
   const shuffle=a=>{for(let j=a.length-1;j>0;j--){const k=Math.min(j,Math.floor(rng()*(j+1)));[a[j],a[k]]=[a[k],a[j]]}return a};
@@ -23,7 +23,7 @@
    const [[a,b],[c,d]]=chosen;jumps[a]=b;jumps[d]=c;[a,b,c,d].forEach(n=>used.add(n));
   }
   const free=shuffle(range(3,N-2).filter(n=>!used.has(n))),goldSpace=free.shift(),treatSpace=treats?free.shift():null;
-  const pct=Math.max(0,Math.min(30,Number.isFinite(+rainbowPercent)?+rainbowPercent:20)),rainbows=[];
+  const pct=rainbowPercent==null?null:Math.max(0,Math.min(30,Number.isFinite(+rainbowPercent)?+rainbowPercent:100/7)),rainbows=[];
   return {...boards[board],size:N,sizeName:size,procedural:true,magicWheel:true,rainbowPercent:pct,jumps,rainbows,goldSpace,treatSpace};
  }
  const boardTreats={"classic":{"label":"Chocolate","emoji":"🍫"},"capybara":{"label":"Watermelon","emoji":"🍉"},"demon":{"label":"Popcorn","emoji":"🍿"},"duck":{"label":"Gummy bears","emoji":"🍬"},"unicorn":{"label":"Chocolate drops","emoji":"🍬"}};
@@ -33,17 +33,17 @@
  ["swap","Switcheroo","Swap positions with another player",3],["randomSwap","Random Swap","Swap with a random player",2],["start","Back to Start","Choose a player to return to the start",1],["bothBack","Double Disaster","Both you and a chosen player move back five",2],["help","Helping Hand","Choose a player to move forward five",3],["sabotage","Sabotage","Choose a player to move back five",3],["freeze","Frozen","Choose a player to miss a turn",2],["friends","Best Friends","Both you and a chosen player move forward four",3],["all","Everybody Dance","Everyone moves forward three",2],["chaos","Absolute Chaos","Shuffle active positions",1],["reverse","Reverse Order","Reverse the playing order",2],["race","Race Together","Both you and a chosen player move by the same die",3],
  ["shield","Invisible Shield","Block your next negative effect",3],["escape","Lucky Escape","Ignore your next setback",3],["sleep","Sleepy Head","Miss your next turn",4],["jackpot","Jackpot","Roll two dice immediately",2],["nothing","Absolutely Nothing","Nothing happens",4],["forward2","Little Leap","Move forward two spaces",5],["back2","Tiny Trouble","Move back two spaces",5],["boost2","Extra Energy","Add two to your next roll",4],["sixParty","Six Appeal","Add three extra sixes to your spinner until you land on a six",4],["highWheel","High Rollers","Only 4, 5 and 6 on your spinner next turn",4],["sixWeight","Super Six","Six wedges carry 30% more weight until you spin a six",4]];
  // The displayed sector sizes and server probability use identical weights.
- function wheelFor(e={},pct=20,sequence=null){
+ function wheelFor(e={},pct=null,sequence=null){
   const first=!sequence?.numericUsed,locked=!!e.highWheel||!!(first&&e.fixed);
   const numbers=first&&e.fixed?[e.fixed]:e.highWheel?[4,5,6]:[1,2,3,4,5,6];
   if(e.extraSixes&&!(first&&e.fixed))numbers.push(...Array(Math.min(3,e.extraSixes)).fill(6));
-  const p=locked?0:Math.max(0,Math.min(30,pct||0));
+  const equal=pct==null,p=locked?0:equal?null:Math.max(0,Math.min(30,pct||0));
   const wedges=numbers.map(raw=>{
    let n=first&&e.fixed?raw:first&&e.opposite?7-raw:raw;
    n=Math.max(0,Math.ceil(n*(e.mult||1))+(first?((e.boost||0)-(e.deduct||0)):0));
-   return {kind:'number',raw,value:n,weight:(100-p)*(n===6&&e.sixWeight?1.3:1)};
+   return {kind:'number',raw,value:n,weight:(equal?100:100-p)*(n===6&&e.sixWeight?1.3:1)};
   });
-  if(p)wedges.push({kind:'rainbow',value:0,weight:wedges.reduce((sum,w)=>sum+w.weight,0)*p/(100-p)});
+  if(equal&&!locked)wedges.push({kind:'rainbow',value:0,weight:100});else if(p)wedges.push({kind:'rainbow',value:0,weight:wedges.reduce((sum,w)=>sum+w.weight,0)*p/(100-p)});
   return wedges;
  }
  function wheelAngle(wheel,index){const sum=wheel.reduce((n,w)=>n+w.weight,0);return ((-(wheel.slice(0,index).reduce((n,w)=>n+w.weight,0)+wheel[index].weight/2-wheel[0].weight/2)*360/sum)%360+360)%360}
@@ -53,7 +53,7 @@
  function wheelLanding(wheel,index,revision){const center=wheelAngle(wheel,index),arc=360*wheel[index].weight/wheel.reduce((n,w)=>n+w.weight,0);const hash=Math.imul((revision+1)^0x9e3779b9,0x85ebca6b)^Math.imul(index+1,0xc2b2ae35);const fraction=((hash>>>0)%10001)/10000;const offset=(fraction-.5)*arc*.84;return {angle:((center+offset)%360+360)%360,offset,arc}}
  function jumpOptions(b,from){const dest=b.jumps[from];if(!b.magicWheel||dest==null)return dest==null?[]:[dest];const direction=Math.sign(dest-from),max=Math.max(3,Math.floor(b.size*.25)),blocked=new Set([...Object.keys(b.jumps).map(Number),b.goldSpace,b.treatSpace]);const options=[];for(let n=dest-2;n<=dest+2;n++)if(n>=3&&n<=b.size-2&&!blocked.has(n)&&Math.sign(n-from)===direction&&Math.abs(n-from)>=3&&Math.abs(n-from)<=max)options.push(n);return options.length?options:[]}
  function openingLines(v){const b=v.b,cap=v.board==='capybara',up=Object.entries(b.jumps).filter(([a,z])=>z>+a).map(([a])=>a),down=Object.entries(b.jumps).filter(([a,z])=>z<+a).map(([a])=>a);return [{key:'gold',tiles:[v.golden.space],text:'The Golden Tile is on space '+v.golden.space+'.'},...(b.treatSpace?[{key:'treat',tiles:[b.treatSpace],text:boardTreats[v.board].label+' is on space '+b.treatSpace+'.'}]:[]),{key:'down',tiles:down,text:(cap?'Mud slides':'Setbacks')+' are on spaces '+down.join(' and ')+'.'},{key:'up',tiles:up,text:(cap?'Water rides':'Shortcuts')+' are on spaces '+up.join(' and ')+'.'}]}
- function create({board="classic",players,rng=Math.random,treats=true,exactFinish=false,demo=false,saved=null,procedural=false,size=defaultSize(board),rainbowPercent=20}={}){
+ function create({board="classic",players,rng=Math.random,treats=true,exactFinish=false,demo=false,saved=null,procedural=false,size=defaultSize(board),rainbowPercent=null}={}){
   if(!boards[board]||!Array.isArray(players)||players.length<2||players.length>8||new Set(players.map(p=>p.id)).size!==players.length||players.some(p=>!p.id))throw Error("Invalid board or roster");
   if(saved)saved=JSON.parse(JSON.stringify(saved));
   const b=saved?.boardLayout||(!saved&&procedural?generateBoard(board,size,rainbowPercent,treats,rng):boards[board]),rand=n=>Math.min(n-1,Math.floor(rng()*n)),die=()=>1+rand(6),ps=players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bot:!!p.bot||!!demo,pos:0,effects:{},rolls:0,treats:0,stats:{distance:0,forward:0,backward:0,ladders:0,snakes:0,ladderSpaces:0,snakeSpaces:0,rainbows:0,chains:0,chocolates:0,skips:0,overshoots:0}})); let turn=rand(ps.length),starter=ps[turn].id,dir=1,phase="roll",podium=[],events=[],pending=null,previous=0,extra=0,revision=0,cardActor=null,rainbowQueue=[],bonusRolls=[],spinSequence=null,wheelRest=0,treatClaimed=null;const golden={space:b.goldSpace??1+rand(b.size-1),claimedBy:null,bonus:b.procedural?100:0};

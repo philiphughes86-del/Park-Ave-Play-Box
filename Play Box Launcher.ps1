@@ -328,6 +328,7 @@ try{
       if($group -ne $script:inventoryTab){continue}
       $short=if($c.revision){$c.revision.Substring(0,8)}else{'Unknown'}
       $version=if($g){[string]$g.version}elseif($c.version){[string]$c.version}else{'Unknown'}
+      if($c.revision){$version="$version / $short"}
       $health='#81E1B0';$status='Installed';$voice='Not applicable';$voiceColour='#9DAEC9'
       if(@($c.missing|Where-Object {$_}).Count){$health='#FF9292';$status='Missing files'}
       elseif($c.id -eq 'server'){

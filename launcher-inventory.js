@@ -11,7 +11,7 @@ const definitions=[
  ['stupidity','Cards of Stupidity','1.0.0',['cards-engine.js','cards-browser.js','dialogue/stupidity.js']],
  ['sheep',"Don't Be A Sheep",'1.0.0',['sheep-engine.js','sheep-lan.js','sheep-browser.js','sheep-questions.js','sheep-shared.js','dialogue/sheep.js']],
  ['dicebluff','Dice Bluff','1.0.0',['dice-bluff-engine.js','dice-bluff-lan.js','dialogue/dicebluff.js','lan-client.js','dice-bluff-table.webp']],
- ['avalie',"Avalie's Adventure",'1.2.0',['adventure-engine.js','adventure-lan.js','adventure-guide.js','dialogue/avalie.js','assets/adventure','assets/adventure-guide.css']]
+ ['avalie',"Avalie's Adventure",'5.6.0',['adventure-preview.html','adventure-engine.js','adventure-lan.js','adventure-guide.js','lan-client.js','index.html','dialogue/avalie.js','assets/adventure','assets/adventure-guide.css']]
 ];
 const required={
  launcher:['Play Box Launcher.ps1','launcher.xaml','Update Play Box.ps1','launcher-inventory.js'],
@@ -24,7 +24,7 @@ const required={
  stupidity:['cards-engine.js','cards-browser.js'],
  sheep:['sheep-engine.js','sheep-lan.js','sheep-questions.js','sheep-shared.js'],
  dicebluff:['dice-bluff-engine.js','dice-bluff-lan.js','dialogue/dicebluff.js'],
- avalie:['adventure-engine.js','adventure-lan.js','adventure-guide.js']
+ avalie:['adventure-preview.html','adventure-engine.js','adventure-lan.js','adventure-guide.js']
 };
 function inventory(root=__dirname,{persist=true}={}){
  const marker=path.join(root,'.playbox-inventory.json');let previous={};
