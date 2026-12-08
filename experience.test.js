@@ -56,7 +56,7 @@ test('Survey dialogue manifest is coherent and two-host runtime preserves questi
   cmd(host,'beginShow');await wait('buzz');let g=engine.testState(),device=i=>ps.find(p=>p.id===g.roster[i].id);
   let opening=[...cues.values()].filter(c=>c.speak&&c.text);
   assert.ok(opening[0].text.includes('I am Jerry'));assert.ok(opening[1].text.includes('I am Janine'));
-  assert.ok(opening.slice(2,5).map(c=>c.slot).join(',')==='1,2,1','three-turn opening banter');
+  assert.ok(script.exchanges.filter(x=>x.scene==='opening').some(x=>x.cues.every((id,i)=>opening[i+2]?.slot===byId.get(id).slot&&opening[i+2]?.text===byId.get(id).text.replaceAll('{{voice1}}','Jerry').replaceAll('{{voice2}}','Janine'))),'authored opening banter preserves speaker order');
   assert.ok(!opening.some(c=>c.text.includes('{{voice')));
   assert.equal(g.deadline> Date.now(),true);assert.equal(prepares.length,0,'fixed dialogue did not queue runtime generation');
   for(let r=0;r<3;r++){
