@@ -382,6 +382,16 @@ test('Adventure phone keeps logo, spinner and action inside small viewports',asy
  await page.locator('.pav-adventure-console').waitFor();
  const frame=page.frameLocator('#adventureFrame');
  await frame.locator('.spin-action').waitFor({timeout:15000});
+ // The embedder and embedded document must agree on their colour scheme,
+ // otherwise Chromium can paint an opaque white canvas on a transparent iframe.
+ const parentScheme=await page.locator('#adventureFrame').evaluate(el=>getComputedStyle(el).colorScheme);
+ const childScheme=await frame.locator('html').evaluate(el=>getComputedStyle(el).colorScheme);
+ assert.equal(parentScheme,'dark');assert.equal(childScheme,'dark');
+ assert.equal(await frame.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+ // Inspect real composited pixels, not just declared CSS.
+ const shot=await page.locator('#adventureFrame').screenshot();
+ const pixel=await page.evaluate(async src=>{const img=new Image();img.src=src;await img.decode();const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d');x.drawImage(img,0,0);return Array.from(x.getImageData(2,Math.floor(c.height*.8),1,1).data);},'data:image/png;base64,'+shot.toString('base64'));
+ assert.ok(Math.min(...pixel.slice(0,3))<150, 'White controller canvas: '+pixel.join(','));
  // The controller now uses the selected world's logo, not the generic Adventure logo.
  const worldLogo=page.locator('.pav-adventure-console .pav-av-world-logo');
  await worldLogo.waitFor();
