@@ -231,7 +231,7 @@ html.av-embedded-player #controller .emotegrid button{min-height:34px;font-size:
 html.av-embedded-player #controller .spin-action{min-height:44px}
 html.av-embedded-player #controller .waiting-emotes{margin:0}
 }
-</style></head><body>
+</style><style>.capybara-theme .avalie-board-logo{width:24%;height:12.5%;top:1.8%}.ceremony-heading .av-ceremony-logo{position:absolute;left:2%;top:2%;width:16%;height:15%;object-fit:contain;pointer-events:none}.av-world-card-logo{width:100%;height:100%;object-fit:contain}.world-option .av-world-card-logo{height:78px;max-height:78px;object-fit:contain}</style></head><body>
 <main id="shell" class="shell hostmode">
 <header class="dev"><a href="index.html">← Park Ave Play Box</a><span><span id="boardName">Classic Original</span> · visual test v2.1.6</span><div class="modes"><button class="pill on" data-mode="host">Host</button><button class="pill" data-mode="tv">TV</button><button class="pill" data-mode="player">Player</button></div><label class="small"><input type="checkbox" id="ceremonyMusic" checked> Awards music</label><label class="small"><input type="checkbox" id="commentarySubs" checked> Commentary</label><button id="fs" class="quiet">⛶ TV</button></header><div id="botBar" class="bot-bar" hidden><span id="botState" aria-live="polite">Autoplay running</span><button id="botPause" class="quiet">Pause bots</button><button id="botStep" class="quiet">Next action</button><button id="botNew" class="quiet">New demo</button><button id="botWorld" class="quiet">Choose world</button><button id="botLobby" class="quiet" hidden>Return to lobby</button></div>
 <section class="stage fullstage" id="stage" aria-label="Shared TV stage">
@@ -426,7 +426,7 @@ function overlayComment(){return !$('avaliePresenter')&&commentLine&&$('commenta
 function commentJump(id,from,to){const up=to>from,scenes={classic:['ladder','snake'],demon:['portal','demonAttack'],capybara:['river','mud'],unicorn:['bridge','storm'],duck:['slide','whirlpool']},scene=scenes[boardKey][up?0:1];comment(cue(scene),3000)}
 const awardScenes={'Treasure Hunter':'treasure','Shortcut Superstar':'shortcut','Disaster Magnet':'disaster','Rainbow Collector':'collector','Globetrotter':'globe','Sweet Tooth':'choc','Speed Runner':'speed'};
 const loadingMessages=['Polishing the stepping stones…','Untangling the rainbows…','Preparing the treats…','Waking the sleepy capybaras…','Checking the water slides…','Shining the Golden Tile…','Dusting the crystals…','Testing the spinner…','Chasing away the storm clouds…','Gathering our adventurers…','Checking the portals…','Getting the adventure ready…'];
-async function adventureIntro(e){const o=$('tvOverlay');o.hidden=false;o.classList.add('av-loading');const began=Date.now();do{const message=loadingMessages[Math.floor((Date.now()-began)/1100)%loadingMessages.length];o.innerHTML='<div class="av-loading-card"><img src="assets/adventure/logos/'+boardKey+'.svg" alt="'+safe(B.name)+'" onerror="this.hidden=true"><h2>'+safe(B.name)+'</h2><div class="av-loading-roster">'+view.players.map(p=>themedPiece(p,72,false)).join('')+'</div><p>'+safe(message)+'</p><div class="av-loading-progress"><i></i></div></div>';await sleep(1100);if(e!==epoch)return;}while(Date.now()-began<3300||lanFrame&&lanMatch?.preparation?.active&&Date.now()-began<15000);o.hidden=true;o.classList.remove('av-loading');
+async function adventureIntro(e){const o=$('tvOverlay');o.hidden=false;o.classList.add('av-loading');const began=Date.now();do{const message=loadingMessages[Math.floor((Date.now()-began)/1100)%loadingMessages.length];o.innerHTML='<div class="av-loading-card">'+avLogoMarkup(boardKey)+'<h2>'+safe(B.name)+'</h2><div class="av-loading-roster">'+view.players.map(p=>themedPiece(p,72,false)).join('')+'</div><p>'+safe(message)+'</p><div class="av-loading-progress"><i></i></div></div>';await sleep(1100);if(e!==epoch)return;}while(Date.now()-began<3300||lanFrame&&lanMatch?.preparation?.active&&Date.now()-began<15000);o.hidden=true;o.classList.remove('av-loading');
  if(!$('commentarySubs').checked&&(!lanFrame||lanMatch?.settings.voice===false))return;for(const line of [cue('welcome'),cue(boardKey),cue('players')]){await comment(line,3000);if(e!==epoch)return}for(const p of view.players){const text=dynamicCue('player-intro',{player:p.name});preparedCommentary.set(text,'player-intro|'+p.id);await comment(text,1150);if(e!==epoch)return}clearComment()}
 
 
@@ -460,7 +460,7 @@ function podiumMarkup(stage,awardIndex){
  if(award){detail=safe(award.title);lower='<div class="ceremony-award"><b>'+safe(award.ids.map(id=>player(id).name).join(' & '))+'</b><span>'+safe(awardText(award))+'</span></div>'}
  else if(awardIndex>=awards.length&&complete){detail='Final results';lower='<div class="ceremony-stats">'+view.players.map(p=>'<div><b>'+safe(p.name)+'</b><span>'+(view.podium.includes(p.id)?'#'+(view.podium.indexOf(p.id)+1)+' · £'+A.prizes[view.podium.indexOf(p.id)]:'Not finished · £0 · Tile '+p.pos)+' · '+p.rolls+' spins</span><small>'+p.stats.ladders+' up · '+p.stats.snakes+' back · '+p.stats.rainbows+' cards</small></div>').join('')+'</div>'}
  const confetti=complete&&awardIndex===-1&&!reduced?'<div class="podium-confetti">'+Array.from({length:32},(_,i)=>'<i style="--x:'+((i*71)%100)+'%;--delay:'+((i*13)%18/10)+'s;--rot:'+((i*53)%360)+'deg;--cc:'+RAIN[i%RAIN.length]+'"></i>').join('')+'</div>':'';
- return '<div class="ceremony '+material+'" style="--award-world:url(\''+worldArtworkPath(boardKey)+'\')">'+confetti+'<div class="ceremony-heading"><small>'+safe(B.name)+' · AWARDS CEREMONY</small><h2>'+title+'</h2><p>'+detail+'</p>'+''+'</div><div class="podium-line">'+podium+'</div><div class="ceremony-lower">'+lower+'</div></div>';
+ return '<div class="ceremony '+material+'" style="--award-world:url(\''+worldArtworkPath(boardKey)+'\')">'+confetti+'<div class="ceremony-heading">'+(capy?avLogoMarkup(boardKey,'av-ceremony-logo'):'')+'<small>'+safe(B.name)+' · AWARDS CEREMONY</small><h2>'+title+'</h2><p>'+detail+'</p>'+''+'</div><div class="podium-line">'+podium+'</div><div class="ceremony-lower">'+lower+'</div></div>';
 }
 function renderCeremony(narrate=false){
  const o=$('tvOverlay');o.classList.remove('card-overlay','starter-overlay');o.classList.add('podium-overlay');o.hidden=false;
@@ -1005,9 +1005,11 @@ async function starterReveal(e){
  overlay.hidden=true;overlay.classList.remove('starter-overlay');await revealGolden(e);if(e!==epoch)return;busy=false;notice='Ready to spin';spinnerDisplay();hudState();controls();
 }
 function setMode(m){if(remote)return;mode=m;$('shell').className='shell '+m+'mode';document.querySelectorAll('[data-mode]').forEach(b=>{b.classList.toggle('on',b.dataset.mode===m);b.setAttribute('aria-pressed',String(b.dataset.mode===m))});showWorldUI();if(!choosing)controls()}
+function avLogoPath(key){return 'assets/adventure/logos/'+key+(key==='capybara'?'.png':'.svg')}
+function avLogoMarkup(key,cls=''){const fallback=key==='capybara'?' onerror="this.onerror=null;this.src=\'assets/adventure/logos/capybara.svg\'"':'';return '<img class="'+cls+'" src="'+avLogoPath(key)+'" alt="'+safe(A.boards[key].name)+'"'+fallback+'>'}
 function applyTheme(){
  document.body.classList.remove('demon-theme','capybara-theme','unicorn-theme','duck-theme');if(boardKey!=='classic')document.body.classList.add(boardKey+'-theme');
- $('boardName').textContent=B.name;$('controllerBoard').textContent=B.name;const logo=document.querySelector('.avalie-board-logo');if(logo){logo.src='assets/adventure/logos/'+boardKey+'.svg';logo.hidden=false;logo.alt=B.name;}
+ $('boardName').textContent=B.name;$('controllerBoard').textContent=B.name;const logo=document.querySelector('.avalie-board-logo');if(logo){const key=boardKey;logo.hidden=false;logo.onerror=()=>{logo.onerror=()=>{logo.hidden=true};if(key==='capybara')logo.src='assets/adventure/logos/capybara.svg';else logo.hidden=true};logo.src=avLogoPath(key);logo.alt=B.name;}
  document.title="Avalie's Adventure | "+B.name;
 }
 function previewArt(key){
@@ -1023,7 +1025,7 @@ function previewArt(key){
  for(let i=0;i<7;i++){let x=40+i*38,y=136-i*5,c=p[i%p.length];a+=key==='duck'?el('path',{d:'M'+x+' '+(y-14)+'l-14 24h28Z',fill:'#28445c',stroke:c,'stroke-width':2}):key==='capybara'?el('ellipse',{cx:x,cy:y,rx:16,ry:10,fill:'#263644',stroke:c,'stroke-width':2}):el('path',{d:key==='demon'?'M'+(x-17)+' '+y+'l9 -12h18l9 12-9 12h-18Z':'M'+(x-17)+' '+(y-7)+'l30 -5 7 18-30 5Z',fill:'#28223f',stroke:c,'stroke-width':2})}
  return '<svg viewBox="0 0 320 145" aria-hidden="true">'+a+'</svg>';
 }
-function worldCards(){return Object.entries(THEMES).map(([key,t])=>'<div class="world-tile '+(key===choice?'chosen':'')+'" style="--world-accent:'+t.palette[0]+'">'+previewArt(key)+'<div class="world-meta"><strong>'+safe(A.boards[key].name)+'</strong><span>'+safe(t.desc)+'</span><div class="world-tags"><span>'+A.boards[key].size+' tiles</span><span>'+safe(t.shape)+'</span><span>'+safe(t.tag)+'</span></div></div></div>').join('')}
+function worldCards(){return Object.entries(THEMES).map(([key,t])=>'<div class="world-tile '+(key===choice?'chosen':'')+'" style="--world-accent:'+t.palette[0]+'">'+ (key==='capybara'?avLogoMarkup(key,'av-world-card-logo'):previewArt(key))+'<div class="world-meta"><strong>'+safe(A.boards[key].name)+'</strong><span>'+safe(t.desc)+'</span><div class="world-tags"><span>'+A.boards[key].size+' tiles</span><span>'+safe(t.shape)+'</span><span>'+safe(t.tag)+'</span></div></div></div>').join('')}
 
 let guideActive=false,guideIndex=0,guidePages=[];
 function buildAdventureGuide(){return PAPBAdventureGuide.pages({board:boardKey,boards:A.boards,roles:TILE_ROLES[boardKey],up:T.up,down:T.down,avatar:(i,rain)=>rawThemedPiece({id:'guide-'+i,name:'Example '+(i+1),avatar:PAPBAvatar.palette[i]},100,rain,true),exact:$('exactFinish').checked,treats:$('treats').checked})}
@@ -1048,7 +1050,7 @@ function showWorldUI(){
  if(!choosing){$('controller').classList.remove('waiting-world');return;}
  if(mode==='player')showWaiting(choice);
  $('worldStage').innerHTML='<div class="world-heading"><span>AVALIE’S ADVENTURE</span><h2>Choose your adventure</h2></div><div class="world-grid">'+worldCards()+'</div><div class="world-footer">Selected: '+safe(A.boards[choice].name)+' · Waiting for the host to start'+(rosterForGame().some(p=>sameChampion(p,crownRecord()))?' · 👑 '+safe(crownRecord().name)+' (reigning champion)':'')+'</div>';
- $('worldButtons').innerHTML=Object.entries(THEMES).map(([key,t])=>'<button class="world-option '+(choice===key?'chosen':'')+'" data-board="'+key+'" aria-pressed="'+(choice===key)+'">'+previewArt(key)+'<strong>'+safe(A.boards[key].name)+'</strong><small>'+A.boards[key].size+' tiles · '+safe(t.tag)+'</small></button>').join('');
+ $('worldButtons').innerHTML=Object.entries(THEMES).map(([key,t])=>'<button class="world-option '+(choice===key?'chosen':'')+'" data-board="'+key+'" aria-pressed="'+(choice===key)+'">'+ (key==='capybara'?avLogoMarkup(key,'av-world-card-logo'):previewArt(key))+'<strong>'+safe(A.boards[key].name)+'</strong><small>'+A.boards[key].size+' tiles · '+safe(t.tag)+'</small></button>').join('');
  $('worldButtons').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(remote||mode!=='host')return;choice=b.dataset.board;showWorldUI();broadcast()});
  $('launchWorld').textContent=(botMode?'Watch ':'Start ')+A.boards[choice].name;
  $('boardName').textContent='Choose an adventure';
