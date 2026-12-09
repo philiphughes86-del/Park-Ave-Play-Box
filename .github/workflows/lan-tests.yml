@@ -36,6 +36,15 @@ jobs:
             smoke
           fi
       - run: node --test lan.browser.test.js
+      - name: Capture Adventure previews
+        if: always()
+        run: node dev-tools/adventure-screenshots.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: adventure-world-previews
+          path: adventure-previews/*.png
+          if-no-files-found: warn
   windows-launcher-smoke:
     runs-on: windows-latest
     steps:

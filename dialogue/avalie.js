@@ -2,8 +2,11 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "1.8",
+  "version": "1.9",
   "lines": [
+{"id":"reveal-prankClothes-other-1","slot":1,"scene":"reveal-prankClothes-other","kind":"fixed","text":"Time for a surprise makeover!"},
+{"id":"bubble-ride-1","slot":1,"scene":"bubbleRide","kind":"fixed","text":"A bubble ride! Up you go!"},
+{"id":"jelly-sting-1","slot":1,"scene":"jellySting","kind":"fixed","text":"Oh no, a jellyfish sting! Back you go!"},
 {"id":"reveal-prankTreat-other-1","slot":1,"scene":"reveal-prankTreat-other","kind":"fixed","text":"Treat Bandit! Steal someone’s treat, or head straight to the treat tile if nobody has claimed it."},
 {"id":"plain-starter-1","slot":1,"scene":"plainStarter","kind":"fixed","text":"Who will go first? Let us find out!"},
 {"id":"plain-first-1","slot":1,"scene":"plainFirst","kind":"fixed","text":"Here is our first adventurer! Ready to spin?"},
@@ -23,7 +26,7 @@
 {"id":"reveal-prankBackFive-final-11","slot":1,"scene":"reveal-prankBackFive","kind":"fixed","text":"A muddy mess! Send someone back five spaces."},
 {"id":"reveal-prankRainbow-final-12","slot":1,"scene":"reveal-prankRainbow","kind":"fixed","text":"Steal those lovely rainbow colours!"},
 {"id":"reveal-prankFlip-final-13","slot":1,"scene":"reveal-prankFlip","kind":"fixed","text":"Topsy turvy! Someone is going upside down!"},
-{"id":"reveal-prankClothes-final-14","slot":1,"scene":"reveal-prankClothes","kind":"fixed","text":"Time for a surprise makeover!"},
+{"id":"reveal-prankClothes-final-14","slot":1,"scene":"reveal-prankClothes","kind":"fixed","text":"Time for a surprise hat and scarf makeover!"},
 {"id":"reveal-prankTreat-final-15","slot":1,"scene":"reveal-prankTreat","kind":"fixed","text":"Watermelon bandit! That watermelon is yours if you can grab it."},
 {"id":"raceReady-final-16","slot":1,"scene":"raceReady","kind":"fixed","text":"You each get a spin. Ready, adventurers?"},
 {"id":"raceTotal-final-17","slot":1,"scene":"raceTotal","kind":"fixed","text":"Add those numbers together! Off you both go!"},
@@ -743,14 +746,14 @@
     {
       "id": "treat-unicorn-1",
       "slot": 1,
-      "text": "Chocolate drops time!",
+      "text": "Krabby Patty time!",
       "scene": "treat-unicorn",
       "kind": "fixed"
     },
     {
       "id": "treat-unicorn-2",
       "slot": 1,
-      "text": "Enjoy your chocolate drops!",
+      "text": "Enjoy your Krabby Patty!",
       "scene": "treat-unicorn",
       "kind": "fixed"
     }
