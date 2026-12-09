@@ -25,3 +25,13 @@ UK English. Private family LAN party games, usually 4–6 players, support 2–8
 ## Start a new chat
 
 Read this file and the current branch before working. Continue from the most recent approved decisions and implement requested changes directly on multiplayer-lan. Keep this handover updated when major decisions or project-wide workflows change.
+
+## Thursday 10 December 2026 — next development session
+
+1. Playtest tonight's Adventure v6.5.0 and shared settings changes on the home LAN (TV and phones). Check all five worlds, movement interactions, magic/prank variants, intro, loading/customisation/ready states, board sizing, reconnect and final presentation. Install the approved Pineapple Sponge background locally if missing. Collect feedback and implement final fixes before sign-off.
+2. **Do not forget themed shortcut/setback artwork.** Current water/mud artwork is incorrectly reused across worlds. Rainbow Classic: snakes and ladders; Demon Hunters: demon attacks and magical portals; Capybara Paradise: mudslides and river rides; Duck Splash: whirlpools and water slides; Pineapple Sponge: jellyfish stings and bubble rides. Match the board style and existing terminology. Keep the balanced jump rules.
+3. Audit existing theme music assets and complete the five world tracks (Phil reports two already installed; verify which before duplicating). Review movement SFX for every world; Capybara spinner already approved, others need actual listening/polish: crystal rub/reveal, reel spin/stops, bubble pops, sand brushing/reveal. Check music, effects and Ava dialogue balance; do not regenerate unchanged clips.
+4. Move to Don't Be A Sheep as primary development focus: inspect latest implementation and prior feedback, Split the Flock content, scoring/sheep rules, reveal pacing, host voice generation, TV/phone flow and LAN stability. Agree specific changes and implement directly.
+5. Cards of Stupidity: lower-priority targeted polish and voice readiness. Existing generate-as-you-play approach should be retained; check content, voice fallback and missing fixed clips, avoid broad redesign unless needed.
+6. Dice Bluff: reassess whether it is fun enough to keep, revise or shelve before investing further. No commitment to a new game yet. Sixth Adventure world remains paused.
+7. Run a standards-based readiness audit against GAME-BUILD-STANDARD.md for every implemented title (Survey Says, Cards of Stupidity, Don't Be A Sheep, Avalie's Adventure, Dice Bluff), with individual Adventure worlds and other modes where relevant. Explicit GO / conditional GO / NO-GO with evidence, blockers, outstanding physical checks, owner/action. Automated tests alone are not family game-night sign-off. Prioritise finishing existing games over expanding the catalogue.
