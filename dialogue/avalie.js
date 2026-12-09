@@ -2,8 +2,11 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "2.5",
+  "version": "2.6",
   "lines": [
+{"id":"v66-duck-pop-demo","slot":1,"scene":"duck-pop-demo","kind":"fixed","text":"Tap the bubble on your phone to pop one bubble on the television. Hold your finger on it to pop the rest really quickly!"},
+{"id":"v66-duck-pop-survivor","slot":1,"scene":"duck-pop-survivor","kind":"fixed","text":"The last bubble left tells you how far to move, or gives you a magical surprise!"},
+
 {"id":"v65-demon-sum-000","slot":1,"scene":"demon-sum-000","kind":"fixed","text":"That's zero plus zero plus zero. No movement this time."},
 {"id":"v65-demon-sum-001","slot":1,"scene":"demon-sum-001","kind":"fixed","text":"That's zero plus zero plus one. Moving one space."},
 {"id":"v65-demon-sum-002","slot":1,"scene":"demon-sum-002","kind":"fixed","text":"That's zero plus zero plus two. Moving two spaces."},
