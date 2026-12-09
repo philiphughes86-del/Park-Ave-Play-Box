@@ -2,8 +2,14 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "2.1",
+  "version": "2.2",
   "lines": [
+{"id":"v62-classic-rub-demo","slot":1,"scene":"classic-rub-demo","kind":"fixed","text":"Rub the crystal ball on your phone to reveal your move. The number tells you how many spaces to move forward."},
+{"id":"v62-classic-demo-both","slot":1,"scene":"classic-demo-both","kind":"fixed","text":"You might reveal a rainbow surprise card, or an orange prank to play on another adventurer!"},
+{"id":"v62-classic-demo-rainbow","slot":1,"scene":"classic-demo-rainbow","kind":"fixed","text":"Look out for a rainbow surprise card! It can bring a little extra magic."},
+{"id":"v62-classic-demo-prank","slot":1,"scene":"classic-demo-prank","kind":"fixed","text":"Look out for an orange prank to play on another adventurer!"},
+{"id":"v62-classic-overview","slot":1,"scene":"classic-overview","kind":"fixed","text":"Here is the whole rainbow trail. Let's head back to the start!"},
+
 {"id":"v61-move-result","slot":1,"scene":"move-result","kind":"fixed","text":"There you go! Let’s move your adventurer."},
 {"id":"v61-move-result-1","slot":1,"scene":"move-result-1","kind":"fixed","text":"One space! Every little step counts."},
 {"id":"v61-move-result-2","slot":1,"scene":"move-result-2","kind":"fixed","text":"Two spaces forward!"},
