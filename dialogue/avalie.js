@@ -2,8 +2,9 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "1.6",
+  "version": "1.7",
   "lines": [
+{"id":"reveal-prankTreat-other-1","slot":1,"scene":"reveal-prankTreat-other","kind":"fixed","text":"Treat Bandit! Steal someone’s treat, or head straight to the treat tile if nobody has claimed it."},
 {"id":"plain-starter-1","slot":1,"scene":"plainStarter","kind":"fixed","text":"Who will go first? Let us find out!"},
 {"id":"plain-first-1","slot":1,"scene":"plainFirst","kind":"fixed","text":"Here is our first adventurer! Ready to spin?"},
 {"id":"podium-cheer-1","slot":1,"scene":"podiumCheer","kind":"fixed","text":"Yayyyyy! Well done, adventurers!"},
