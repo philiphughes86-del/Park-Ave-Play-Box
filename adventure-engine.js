@@ -72,15 +72,15 @@
   const result=()=>{const w=pick();return {wedge:w,mechanic:kind}};
   if(kind==='shells'){const selected=Number.isInteger(choice)&&choice>=0&&choice<9?choice:Math.floor(rng()*9);const w=(hiddenShells||shellOptions(wheel,rng))[selected];return {wedge:w,mechanic:kind,shell:selected};}
   if(kind!=='reels')return result();
-  // With unmodified numbers, independent 0/1/2 reels sum to 0–6. A pair of identical magic symbols earns its card; a lone unmatched symbol counts as one.
-  const enabled=magic.map(w=>w.kind),p=.22,faces=['0','1','2'];
-  const reels=Array.from({length:3},()=>{let n=rng();for(const k of enabled){if(n<p)return k;n-=p;}return faces[Math.min(2,Math.floor(n/(1-enabled.length*p)*3))];});
-  const matched=enabled.find(k=>reels.filter(x=>x===k).length>=2);
-  const raw=reels.reduce((a,x)=>a+(faces.includes(x)?+x:matched?0:1),0);
+  // Independent numeric reels and a dedicated magic reel.
+  const enabled=magic.map(w=>w.kind),p=.125;
+  const reels=Array.from({length:3},()=>{const r=rng();return r<.40?'0':r<.75?'1':'2'});
+  let magicDraw=rng();const matched=enabled.find(k=>(magicDraw-=p)<0);
+  const raw=reels.reduce((a,x)=>a+Number(x),0);reels.push(matched||'none');
   const standard=number.length===6&&number.every((w,i)=>w.raw===i+1&&w.value===w.raw&&w.weight===number[0].weight);
-  let n;if(standard)n=raw;else if(raw===0)n=matched?0:number.length===1?number[0].value:number[0].raw===1?Math.max(0,number[0].value-1):pickWedge(number,rng).value;else{const candidates=number.filter(w=>w.raw===raw);n=(candidates.length===1&&number.length===6&&number.every(w=>w.weight===number[0].weight)?candidates[0]:pickWedge(number,rng)).value;}
+  let n;if(standard)n=raw;else if(raw===0)n=number.length===1?number[0].value:number[0].raw===1?Math.max(0,number[0].value-1):pickWedge(number,rng).value;else{const candidates=number.filter(w=>w.raw===raw);n=(candidates.length===1&&number.length===6&&number.every(w=>w.weight===number[0].weight)?candidates[0]:pickWedge(number,rng)).value;}
   const base=matched?magic.find(w=>w.kind===matched):number.find(w=>w.raw===raw)||number[0];
-  return {wedge:{...base,index:wheel.indexOf(base),raw:matched?undefined:raw,value:n},mechanic:kind,reels,move:n};
+  return {wedge:{...base,index:wheel.indexOf(base),raw,value:n},mechanic:kind,reels,move:n};
  }
  function wheelAngle(wheel,index){const sum=wheel.reduce((n,w)=>n+w.weight,0);return ((-(wheel.slice(0,index).reduce((n,w)=>n+w.weight,0)+wheel[index].weight/2-wheel[0].weight/2)*360/sum)%360+360)%360}
  function wheelModified(e={}){return ['extraSixes','sixWeight','highWheel','fixed','mult','boost','deduct','opposite','dice','prankDeduct','prankLow','prankLock','prankHalf','prankOne','lowWheel','evenWheel','oddWheel'].some(k=>!!e[k])||Object.keys(e).some(k=>/^weight[1-6]$/.test(k)&&e[k]>0)}
@@ -136,7 +136,7 @@
    const seq=spinSequence,wheel=wheelFor(e,b.rainbowPercent,seq,!!b.pranks),draw=movementDraw(board,wheel,rng,value?.shell,privateShells(wheel)),wedge=draw.wedge,fromAngle=wheelRest,modified=wheelModified(e),prankModified=['prankDeduct','prankLow','prankLock','prankHalf','prankOne'].some(k=>!!e[k]);const landing=wheelLanding(wheel,wedge.index,revision);wheelRest=landing.angle;if(board==='unicorn')shellPlan=null;
    const strength=Number.isFinite(value?.strength)?Math.max(0,Math.min(1,value.strength)):.5;
    seq.done++;p.rolls++;
-   if(wedge.kind==='rainbow'){seq.rainbows++}else if(wedge.kind==='prank'){seq.pranks=(seq.pranks||0)+1}if(wedge.kind==='number'||draw.move>0){
+   if(wedge.kind==='rainbow'){seq.rainbows++}else if(wedge.kind==='prank'){seq.pranks=(seq.pranks||0)+1}if(wedge.kind==='number'||draw.mechanic==='reels'||draw.move>0){
     seq.numericUsed=true;seq.raws.push(wedge.raw??draw.move);seq.moves.push(wedge.value);seq.total+=wedge.value;
     if(wedge.raw===6)delete e.extraSixes;if(wedge.value===6)delete e.sixWeight;
     for(const k of ['opposite','fixed','boost','deduct','prankDeduct','prankLow','prankHalf','prankOne'])delete e[k];
@@ -191,7 +191,7 @@ function awards(v){
  const incoming=v.players.filter(q=>q.id!==id&&!v.podium.includes(q.id)&&q.effects?.copy===id).map(q=>q.name+' moves by your next spin');
  const prankIcon=({classic:'🍎',demon:'🔮',capybara:'🍊',unicorn:'🍔',duck:'🧼'}[v.board]||'🍊');return [...own,...incoming].map(text=>text.replace(/^🍊/,prankIcon));
  }
- function spinBreakdown(roll){if(!roll)return '';if(roll.wedge){if(!roll.complete)return 'Spin '+roll.spinNumber+' of '+roll.spinCount+' · total '+roll.runningTotal;if(roll.moves.length>1)return roll.moves.join(' + ')+' = '+roll.runningTotal;return roll.wedge.kind==='prank'?'Orange prank'+(roll.runningTotal?' · '+roll.runningTotal+' spaces':''):roll.wedge.kind==='rainbow'?'Rainbow card'+(roll.runningTotal?' · '+roll.runningTotal+' spaces':''):roll.wedge.raw!==roll.wedge.value?'Spun '+roll.wedge.raw+' → '+roll.wedge.value+' spaces':'Spun '+roll.wedge.value;}const m=roll.modifiers||{},raw=roll.dice.reduce((a,b)=>a+b,0);let parts=[roll.dice.length>1?'Spun '+roll.dice.join(' + '):'Spun '+raw],n=raw;
+ function spinBreakdown(roll){if(!roll)return '';if(roll.mechanic==='reels'&&roll.reels?.length===4){const nums=roll.reels.slice(0,3).map(Number),sum=nums.reduce((a,b)=>a+b,0),move=roll.wedge.value;return nums.join(' + ')+' = '+sum+(sum!==move?' → '+move:'')+(roll.moves?.length>1?' · Total '+roll.runningTotal:'')+(roll.wedge.kind==='rainbow'?' · Rainbow card':roll.wedge.kind==='prank'?' · Cursed Charm':'');}if(roll.wedge){if(!roll.complete)return 'Spin '+roll.spinNumber+' of '+roll.spinCount+' · total '+roll.runningTotal;if(roll.moves.length>1)return roll.moves.join(' + ')+' = '+roll.runningTotal;return roll.wedge.kind==='prank'?'Orange prank'+(roll.runningTotal?' · '+roll.runningTotal+' spaces':''):roll.wedge.kind==='rainbow'?'Rainbow card'+(roll.runningTotal?' · '+roll.runningTotal+' spaces':''):roll.wedge.raw!==roll.wedge.value?'Spun '+roll.wedge.raw+' → '+roll.wedge.value+' spaces':'Spun '+roll.wedge.value;}const m=roll.modifiers||{},raw=roll.dice.reduce((a,b)=>a+b,0);let parts=[roll.dice.length>1?'Spun '+roll.dice.join(' + '):'Spun '+raw],n=raw;
  if(m.opposite&&roll.dice.length===1){n=7-n;parts.push('opposite → '+n)}
  if(m.fixed){n=m.fixed;parts.push('fixed → '+n)}
  if(m.mult&&m.mult!==1)parts.push('× '+m.mult);
