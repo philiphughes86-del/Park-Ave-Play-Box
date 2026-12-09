@@ -22,8 +22,16 @@ jobs:
       # All LAN browser tests use Chromium's default headless shell.
       # The Ubuntu runner already supplies most native libraries. Avoid slow
       # apt downloads on healthy runners, but retain dependency repair if needed.
-      - name: Install headless Chromium
-        run: npx playwright install --only-shell chromium
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-headless-${{ runner.os }}-${{ runner.arch }}-1.55.0
+      - name: Install headless Chromium only if missing
+        shell: bash
+        run: |
+          if ! find "$HOME/.cache/ms-playwright" -type f -name headless_shell -executable 2>/dev/null | grep -q .; then
+            npx playwright install --only-shell chromium
+          fi
       - name: Verify Chromium launches (repair dependencies if needed)
         shell: bash
         run: |
@@ -32,6 +40,7 @@ jobs:
           }
           if ! smoke; then
             echo "::warning::Browser smoke check failed; installing required system dependencies"
+            npx playwright install --only-shell chromium
             npx playwright install-deps chromium
             smoke
           fi
