@@ -133,7 +133,7 @@
   function magicSpin(p,value){
    const id=p.id,e=p.effects;
    if(!spinSequence)spinSequence={id,count:Math.max(1,Math.min(3,e.dice||1)),done:0,numericUsed:false,raws:[],moves:[],total:0,rainbows:0,pranks:0,modifiers:{...e}};
-   const seq=spinSequence,wheel=wheelFor(e,b.rainbowPercent,seq,!!b.pranks),draw=movementDraw(board,wheel,rng,value?.shell,privateShells(wheel)),wedge=draw.wedge,fromAngle=wheelRest,modified=wheelModified(e);const landing=wheelLanding(wheel,wedge.index,revision);wheelRest=landing.angle;if(board==='unicorn')shellPlan=null;
+   const seq=spinSequence,wheel=wheelFor(e,b.rainbowPercent,seq,!!b.pranks),draw=movementDraw(board,wheel,rng,value?.shell,privateShells(wheel)),wedge=draw.wedge,fromAngle=wheelRest,modified=wheelModified(e),prankModified=['prankDeduct','prankLow','prankLock','prankHalf','prankOne'].some(k=>!!e[k]);const landing=wheelLanding(wheel,wedge.index,revision);wheelRest=landing.angle;if(board==='unicorn')shellPlan=null;
    const strength=Number.isFinite(value?.strength)?Math.max(0,Math.min(1,value.strength)):.5;
    seq.done++;p.rolls++;
    if(wedge.kind==='rainbow'){seq.rainbows++}else if(wedge.kind==='prank'){seq.pranks=(seq.pranks||0)+1}if(wedge.kind==='number'||draw.move>0){
@@ -142,7 +142,7 @@
     for(const k of ['opposite','fixed','boost','deduct','prankDeduct','prankLow','prankHalf','prankOne'])delete e[k];
    }
    const complete=seq.done>=seq.count;
-   emit('roll',{id,dice:wedge.kind==='number'?[wedge.raw]:[],total:complete?seq.total:wedge.value,wheel,wedge,mechanic:draw.mechanic,reels:draw.reels,shell:draw.shell,fromAngle,restAngle:wheelRest,landingOffset:landing.offset,modified,spinNumber:seq.done,spinCount:seq.count,complete,runningTotal:seq.total,moves:seq.moves.slice(),strength,modifiers:seq.modifiers});
+   emit('roll',{id,dice:wedge.kind==='number'?[wedge.raw]:[],total:complete?seq.total:wedge.value,wheel,wedge,mechanic:draw.mechanic,reels:draw.reels,shell:draw.shell,fromAngle,restAngle:wheelRest,landingOffset:landing.offset,modified,prankModified,spinNumber:seq.done,spinCount:seq.count,complete,runningTotal:seq.total,moves:seq.moves.slice(),strength,modifiers:seq.modifiers});
    if(!complete)return true;
    const total=seq.total,magic=seq.rainbows,prankCount=seq.pranks||0;
    delete e.dice;for(const k of ["highWheel","lowWheel","evenWheel","oddWheel","prankLock"])delete e[k];
@@ -189,7 +189,7 @@ function awards(v){
  const name=id=>v.players.find(p=>p.id===id)?.name||'another player';
  const own=Object.entries(p.effects||{}).map(([k,n])=>({dice:'Spin '+n+' times next turn',mult:n===.5?'Halve your next spin':'Multiply next spin by '+n,fixed:'Next spin is fixed at '+n,boost:'Add '+n+' to next spin',deduct:'Subtract '+n+' from next spin',copy:'Copy '+name(n)+'’s next spin',shield:'🛡️ Blocks the next hostile prank',lowWheel:'Only 1, 2 and 3 next turn',evenWheel:'Only even numbers next turn',oddWheel:'Only odd numbers next turn',prankHalf:'🍊 Half your next numbered move',prankOne:'🍊 Next numbered spin fixed at 1',upsideDown:'🍊 Upside down for this game',hatColour:'🍊 Changed '+({classic:'horn',demon:'eye',capybara:'hat',unicorn:'shell',duck:'beak'}[v.board])+' colour',scarfColour:'🍊 Changed '+({classic:'mane and tail',demon:'bird hat',capybara:'scarf',unicorn:'spiral',duck:'rubber ring'}[v.board])+' colour',prankDeduct:'🍊 Subtract 2 from next numbered spin',prankLow:'🍊 Next numbered spin capped at 3',prankLock:'🍊 No special wedges next turn',prankSkip:'🍊 Miss your next turn',escape:'🥾 Welly Boots: avoid your next board setback',skip:'Miss your next turn',opposite:'Next spin becomes 7 minus your result',reroll:'Spin again once if you get 1 or 2',extraSixes:'Three extra sixes until you spin a six',highWheel:'Only 4, 5 and 6 next turn',sixWeight:'Six wedges are 30% bigger until you spin a six'}[k]||(/^weight[1-6]$/.test(k)?'Number '+k.slice(-1)+' has a '+n+'% bigger wedge for this game':k)));
  const incoming=v.players.filter(q=>q.id!==id&&!v.podium.includes(q.id)&&q.effects?.copy===id).map(q=>q.name+' moves by your next spin');
- return [...own,...incoming];
+ const prankIcon=({classic:'🍎',demon:'🔮',capybara:'🍊',unicorn:'🍔',duck:'🧼'}[v.board]||'🍊');return [...own,...incoming].map(text=>text.replace(/^🍊/,prankIcon));
  }
  function spinBreakdown(roll){if(!roll)return '';if(roll.wedge){if(!roll.complete)return 'Spin '+roll.spinNumber+' of '+roll.spinCount+' · total '+roll.runningTotal;if(roll.moves.length>1)return roll.moves.join(' + ')+' = '+roll.runningTotal;return roll.wedge.kind==='prank'?'Orange prank'+(roll.runningTotal?' · '+roll.runningTotal+' spaces':''):roll.wedge.kind==='rainbow'?'Rainbow card'+(roll.runningTotal?' · '+roll.runningTotal+' spaces':''):roll.wedge.raw!==roll.wedge.value?'Spun '+roll.wedge.raw+' → '+roll.wedge.value+' spaces':'Spun '+roll.wedge.value;}const m=roll.modifiers||{},raw=roll.dice.reduce((a,b)=>a+b,0);let parts=[roll.dice.length>1?'Spun '+roll.dice.join(' + '):'Spun '+raw],n=raw;
  if(m.opposite&&roll.dice.length===1){n=7-n;parts.push('opposite → '+n)}
