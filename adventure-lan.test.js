@@ -109,3 +109,16 @@ test('Bikini Bottom shells are chosen from a private saved nine-shell plan',()=>
 test('Triple Reels matching magic grants both movement and the card',()=>{const A=require('./adventure-engine'),wheel=A.wheelFor({},null,null,true);let n=0;const draw=A.movementDraw('demon',wheel,()=>[.01,.01,.99][n++%3]);assert.equal(draw.wedge.kind,'prank');assert.equal(draw.move,2);assert.equal(draw.reels.length,3);});
 
 test('All new worlds expose correct accessory descriptions',()=>{const A=require('./adventure-engine');for(const [board,label] of Object.entries({classic:'horn',demon:'eye',capybara:'hat',duck:'beak',unicorn:'shell'})){const g=A.create({board,players:[{id:'a',name:'A'},{id:'b',name:'B'}],procedural:true});const v=g.view();v.players[0].effects.hatColour='colour:blue';assert.ok(A.effectDescriptions(v,'a').some(x=>x.includes(label+' colour')));}});
+
+
+test('Classic rub progress is shared, monotonic, authenticated and cleared on roll',()=>{
+ const a=createAdventureLan(),tv={id:'tv',role:'tv'};
+ a.start(['a','b'].map(id=>({id,name:id,avatar:'colour:blue',online:true,contestant:true})),{board:'classic'});
+ let m=a.view(tv,true);a.command(tv,{match:m.id,type:'adventureAck',seq:m.gate.seq},true);m=a.view(tv,true);
+ const player={id:m.adventure.actor,role:'player'},other={id:player.id==='a'?'b':'a',role:'player'},cmd={match:m.id,type:'adventureRub',revision:m.adventure.revision};
+ assert.throws(()=>a.command(other,{...cmd,progress:.5},true));assert.throws(()=>a.command(tv,{...cmd,progress:.5},true));assert.throws(()=>a.command(player,{...cmd,revision:cmd.revision-1,progress:.5},true));assert.throws(()=>a.command(player,{...cmd,progress:2},true));
+ a.command(player,{...cmd,progress:.4},true);assert.equal(a.view(tv,true).rub,.4);assert.equal(a.view(player,true).rub,.4);
+ a.command(player,{...cmd,progress:.2},true);assert.equal(a.view(tv,true).rub,.4);
+ a.command(player,{...cmd,progress:1},true);assert.equal(a.view(tv,true).rub,1);
+ a.command(player,{match:m.id,type:'adventureAction',action:'roll',revision:cmd.revision},true);assert.equal(a.view(tv,true).rub,0);assert.throws(()=>a.command(player,{...cmd,progress:1},true));
+});
