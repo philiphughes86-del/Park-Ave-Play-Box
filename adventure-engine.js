@@ -14,8 +14,8 @@
   const N=worldSizes[board][size],used=new Set(),jumps={};
   const shuffle=a=>{for(let j=a.length-1;j>0;j--){const k=Math.min(j,Math.floor(rng()*(j+1)));[a[j],a[k]]=[a[k],a[j]]}return a};
   const range=(a,b)=>Array.from({length:Math.max(0,b-a+1)},(_,j)=>a+j);
-  const maxJump=Math.max(3,Math.floor(N*.25)),middle=Math.floor(N/2);
-  for(const [lo,hi] of [[3,middle],[middle+1,N-2]]){
+  const maxJump=Math.max(3,Math.floor(N*.25)),count=N<=36?2:N<=60?3:N<=90?4:5,available=N-4;
+  for(let band=0;band<count;band++){const lo=3+Math.floor(band*available/count),hi=2+Math.floor((band+1)*available/count);
    const pairs=[];for(let a=lo;a<=hi;a++)for(let b=a+3;b<=Math.min(hi,a+maxJump);b++)pairs.push([a,b]);
    const shuffled=shuffle(pairs);let chosen=null;
    for(const ladder of shuffled){const snake=shuffled.find(p=>p[1]>=Math.max(5,Math.ceil(N*.2))&&p.every(n=>!ladder.includes(n)));if(snake){chosen=[ladder,snake];break}}
@@ -88,7 +88,7 @@
  const targets=new Set(["copy","swap","start","bothBack","help","sabotage","freeze","friends","race",...prankCards.map(c=>c[0])]);
  function wheelLanding(wheel,index,revision){const center=wheelAngle(wheel,index),arc=360*wheel[index].weight/wheel.reduce((n,w)=>n+w.weight,0);const hash=Math.imul((revision+1)^0x9e3779b9,0x85ebca6b)^Math.imul(index+1,0xc2b2ae35);const fraction=((hash>>>0)%10001)/10000;const edge=(hash>>>0)%20===0,offset=edge?(fraction<.5?-1:1)*(arc/2-Math.min(2.5,arc*.08)):(fraction-.5)*arc*.84;return {angle:((center+offset)%360+360)%360,offset,arc}}
  function jumpOptions(b,from){const dest=b.jumps[from];if(!b.magicWheel||dest==null)return dest==null?[]:[dest];const direction=Math.sign(dest-from),max=Math.max(3,Math.floor(b.size*.25)),blocked=new Set([...Object.keys(b.jumps).map(Number),b.goldSpace,b.treatSpace]);const options=[];for(let n=dest-2;n<=dest+2;n++)if(n>=3&&n<=b.size-2&&!blocked.has(n)&&Math.sign(n-from)===direction&&Math.abs(n-from)>=3&&Math.abs(n-from)<=max)options.push(n);return options.length?options:[]}
- function openingLines(v){const b=v.b,cap=v.board==='capybara',up=Object.entries(b.jumps).filter(([a,z])=>z>+a).map(([a])=>a),down=Object.entries(b.jumps).filter(([a,z])=>z<+a).map(([a])=>a);return [{key:'gold',tiles:[v.golden.space],text:'The Golden Tile is on space '+v.golden.space+'.'},...(b.treatSpace?[{key:'treat',tiles:[b.treatSpace],text:boardTreats[v.board].label+' is on space '+b.treatSpace+'.'}]:[]),{key:'down',tiles:down,text:(cap?'Mud slides':'Setbacks')+' are on spaces '+down.join(' and ')+'.'},{key:'up',tiles:up,text:(cap?'Water rides':'Shortcuts')+' are on spaces '+up.join(' and ')+'.'}]}
+ function openingLines(v){const b=v.b,labels={classic:['Snakes','Ladders'],demon:['Demon attacks','Portals'],capybara:['Mudslides','River rides'],unicorn:['Jellyfish stings','Bubble rides'],duck:['Whirlpools','Water slides']}[v.board],spoken=ns=>ns.length<=2?ns.join(' and '):ns.slice(0,-1).join(', ')+' and '+ns.at(-1),up=Object.entries(b.jumps).filter(([a,z])=>z>+a).map(([a])=>a),down=Object.entries(b.jumps).filter(([a,z])=>z<+a).map(([a])=>a);return [{key:'gold',tiles:[v.golden.space],text:'The Golden Tile is on space '+v.golden.space+'.'},...(b.treatSpace?[{key:'treat',tiles:[b.treatSpace],text:boardTreats[v.board].label+' is on space '+b.treatSpace+'.'}]:[]),{key:'down',tiles:down,text:labels[0]+' are on spaces '+spoken(down)+'.'},{key:'up',tiles:up,text:labels[1]+' are on spaces '+spoken(up)+'.'}]}
  function create({board="classic",players,rng=Math.random,treats=true,exactFinish=false,demo=false,saved=null,procedural=false,size=defaultSize(board),rainbowPercent=null,pranks=rainbowPercent==null,rainbows=true}={}){
   if(!boards[board]||!Array.isArray(players)||players.length<2||players.length>8||new Set(players.map(p=>p.id)).size!==players.length||players.some(p=>!p.id))throw Error("Invalid board or roster");
   if(saved)saved=JSON.parse(JSON.stringify(saved));

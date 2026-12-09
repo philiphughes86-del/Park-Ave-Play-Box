@@ -2,8 +2,14 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "2.2",
+  "version": "2.3",
   "lines": [
+{"id":"v63-prankDraw-classic","slot":1,"scene":"prankDraw-classic","kind":"fixed","text":"The rainbow magic has a cheeky trick in store!"},
+{"id":"v63-prankDraw-demon","slot":1,"scene":"prankDraw-demon","kind":"fixed","text":"Watch out, a mischievous demon is stirring up trouble!"},
+{"id":"v63-prankDraw-capybara","slot":1,"scene":"prankDraw-capybara","kind":"fixed","text":"Uh oh, someone is causing mischief at the hot springs!"},
+{"id":"v63-prankDraw-unicorn","slot":1,"scene":"prankDraw-unicorn","kind":"fixed","text":"A cheeky bit of underwater mischief is heading your way!"},
+{"id":"v63-prankDraw-duck","slot":1,"scene":"prankDraw-duck","kind":"fixed","text":"Quack! Someone is making a splash with a cheeky prank!"},
+
 {"id":"v62-classic-rub-demo","slot":1,"scene":"classic-rub-demo","kind":"fixed","text":"Rub the crystal ball on your phone to reveal your move. The number tells you how many spaces to move forward."},
 {"id":"v62-classic-demo-both","slot":1,"scene":"classic-demo-both","kind":"fixed","text":"You might reveal a rainbow surprise card, or an orange prank to play on another adventurer!"},
 {"id":"v62-classic-demo-rainbow","slot":1,"scene":"classic-demo-rainbow","kind":"fixed","text":"Look out for a rainbow surprise card! It can bring a little extra magic."},
