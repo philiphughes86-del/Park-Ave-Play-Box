@@ -3,6 +3,12 @@ on:
   push:
     branches: [multiplayer-lan]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      capture_previews:
+        description: 'Capture optional Adventure screenshots'
+        type: boolean
+        default: false
 jobs:
   test:
     runs-on: ubuntu-24.04
@@ -45,11 +51,13 @@ jobs:
             smoke
           fi
       - run: node --test lan.browser.test.js
-      - name: Capture Adventure previews
-        if: always()
+      - name: Capture Adventure previews (optional)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.capture_previews }}
+        continue-on-error: true
+        timeout-minutes: 5
         run: node dev-tools/adventure-screenshots.cjs
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.capture_previews }}
         with:
           name: adventure-world-previews
           path: adventure-previews/*.png
