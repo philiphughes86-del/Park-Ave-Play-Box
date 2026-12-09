@@ -1,10 +1,10 @@
 /* Avalie's Adventure: isolated rules prototype. Board geometry and original jumps provisional. */
 (function(root){const api=(function adventureFactory(){
  const boards={
- classic:{name:"Classic Original",size:48,shape:"square",rainbows:[5,11,13,15,22,25,30,36,42,45],jumps:{4:28,14:31,41:18,44:17},provisional:true},
- demon:{name:"Demon Hunter Adventure",size:61,shape:"hexagon",rainbows:[5,10,16,21,27,33,39,45,51,57],jumps:{9:19,24:36,43:54,31:20,48:37,59:49}},
+ classic:{name:"Rainbow Classic",size:48,shape:"square",rainbows:[5,11,13,15,22,25,30,36,42,45],jumps:{4:28,14:31,41:18,44:17},provisional:true},
+ demon:{name:"Demon Hunters",size:61,shape:"hexagon",rainbows:[5,10,16,21,27,33,39,45,51,57],jumps:{9:19,24:36,43:54,31:20,48:37,59:49}},
  capybara:{name:"Capybara Paradise",size:37,shape:"circle",rainbows:[5,10,15,20,25,30,34],jumps:{9:16,18:12,22:29,28:21,32:36,35:27}},
- unicorn:{name:"Bikini Bottom Adventure",size:91,shape:"flower",rainbows:[5,12,17,23,29,35,41,47,53,59,65,71,77,83,87],jumps:{10:20,21:14,25:35,40:30,44:54,58:49,62:73,75:64,79:87,89:80}},
+ unicorn:{name:"Pineapple Sponge",size:91,shape:"flower",rainbows:[5,12,17,23,29,35,41,47,53,59,65,71,77,83,87],jumps:{10:20,21:14,25:35,40:30,44:54,58:49,62:73,75:64,79:87,89:80}},
  duck:{name:"Duck Splash!",size:25,shape:"triangle",rainbows:[5,9,13,17,22],jumps:{4:11,12:6,15:21,23:16}}
  };
  const worldSizes={classic:{small:35,medium:48,large:63},capybara:{small:19,medium:37,large:61},demon:{small:37,medium:61,large:91},unicorn:{small:61,medium:91,large:127},duck:{small:25,medium:36,large:49}};

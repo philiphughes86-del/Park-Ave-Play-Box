@@ -453,7 +453,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         if(!fs.existsSync(file))return json(404,{error:'Typography asset not installed.'});
         res.writeHead(200,{'Content-Type':isFont?'font/woff2':'text/css; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(file));
       }
-      if(['/assets/music/survey-says-gameplay','/assets/music/survey-says-finale','/assets/music/survey-says-theme','/assets/music/playbox-lobby','/assets/music/gameshow-intro','/assets/music/adventure-capybara'].includes(route)){
+      if(['/assets/music/survey-says-gameplay','/assets/music/survey-says-finale','/assets/music/survey-says-theme','/assets/music/playbox-lobby','/assets/music/gameshow-intro','/assets/music/adventure-capybara','/assets/music/adventure-classic','/assets/music/adventure-demon','/assets/music/adventure-duck','/assets/music/adventure-unicorn'].includes(route)){
         const folder=path.join(__dirname,'assets','music'),types={ogg:'audio/ogg',mp3:'audio/mpeg',wav:'audio/wav'};
         for(const ext of Object.keys(types)){const file=path.join(folder,path.posix.basename(route)+'.'+ext);if(fs.existsSync(file)&&fs.statSync(file).isFile()){const stat=fs.statSync(file);res.writeHead(200,{'Content-Type':types[ext],'Content-Length':stat.size,'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return fs.createReadStream(file).pipe(res);}}
         return json(404,{error:'Optional Play Box music not installed.'});
@@ -465,14 +465,14 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
       }
       if(route==='/assets/cos/jack.png'){const file=path.join(__dirname,'assets','cos','jack.png');if(!fs.existsSync(file)){res.writeHead(404);return res.end();}res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'no-store'});return res.end(fs.readFileSync(file));}
       if(['/assets/sheep/logo.png','/assets/sheep/presenter.png'].includes(route)){const file=path.join(__dirname,route.slice(1));if(!fs.existsSync(file)){res.writeHead(404);return res.end();}res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'no-store'});return res.end(fs.readFileSync(file));}
-      if(route==='/assets/adventure/logos/capybara.png'){
-        const file=path.join(__dirname,'assets','adventure','logos','capybara.png');
-        if(!fs.existsSync(file))return json(404,{error:'Optional Capybara logo not installed.'});
+      if(/^\/assets\/adventure\/logos\/(classic|demon|capybara|unicorn|duck)\.png$/.test(route)){
+        const file=path.join(__dirname,route.slice(1));
+        if(!fs.existsSync(file))return json(404,{error:'Optional world logo not installed.'});
         res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(file));
       }
-      if(route==='/assets/adventure/characters/capybara-base.png'){
-        const file=path.join(__dirname,'assets','adventure','characters','capybara-base.png');
-        if(!fs.existsSync(file))return json(404,{error:'Optional Capybara character artwork not installed.'});
+      if(/^\/assets\/adventure\/characters\/(classic|demon|capybara|unicorn|duck)-(base|mask)\.png$/.test(route)){
+        const file=path.join(__dirname,route.slice(1));
+        if(!fs.existsSync(file))return json(404,{error:'Optional world character artwork not installed.'});
         res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(file));
       }
       if(['/assets/adventure/logo.png','/assets/adventure/presenter.png'].includes(route)){
@@ -480,7 +480,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         if(!fs.existsSync(file))return json(404,{error:'Adventure artwork not installed.'});
         res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(file));
       }
-      if(['/adventure-preview.html','/adventure-engine.js','/adventure-guide.js','/dialogue/avalie.js','/assets/adventure-guide.css'].includes(route)||/^\/assets\/adventure\/worlds\/(classic|demon|capybara|unicorn|duck)\.webp$/.test(route)||/^\/assets\/adventure\/logos\/(classic|demon|capybara|unicorn|duck)\.svg$/.test(route)){
+      if(['/adventure-preview.html','/adventure-engine.js','/adventure-guide.js','/dialogue/avalie.js','/assets/adventure-guide.css'].includes(route)||/^\/assets\/adventure\/worlds\/(classic|demon|capybara|unicorn|duck)\.(webp|svg)$/.test(route)||/^\/assets\/adventure\/logos\/(classic|demon|capybara|unicorn|duck)\.svg$/.test(route)){
         const file=path.join(__dirname,route.slice(1));if(!fs.existsSync(file))return json(404,{error:'Adventure asset not installed.'});
         const mime=route.endsWith('.html')?'text/html; charset=utf-8':route.endsWith('.css')?'text/css; charset=utf-8':route.endsWith('.webp')?'image/webp':route.endsWith('.svg')?'image/svg+xml':'text/javascript; charset=utf-8';
         res.writeHead(200,{'Content-Type':mime,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(file));

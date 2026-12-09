@@ -1,7 +1,7 @@
 (function(root){
 'use strict';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const worlds=[['duck','Duck Splash!',25],['capybara','Capybara Paradise',37],['classic','Classic Original',48],['demon','Demon Hunter Adventure',61],['unicorn','Bikini Bottom Adventure',91]];
+const worlds=[['duck','Duck Splash!',25],['capybara','Capybara Paradise',37],['classic','Rainbow Classic',48],['demon','Demon Hunters',61],['unicorn','Pineapple Sponge',91]];
 function pages({board='classic',boards,roles,up='Ladder',down='Snake',avatar,exact=null,treats=null,rainbows=true,pranks=true}={}){
  const treat=({classic:'Chocolate',capybara:'Watermelon',demon:'Popcorn',duck:'Gummy bears',unicorn:'Krabby Patty'})[board],b=boards[board],col={...(roles||{normal:'#479cf5',ladder:'#79d951',snake:'#ef4148',treat:'#ff9b49',finish:'#fff0bc'})};
  const av=(i,rain=false)=>avatar(i,rain);

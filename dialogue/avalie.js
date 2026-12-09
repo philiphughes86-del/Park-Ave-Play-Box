@@ -2,7 +2,7 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "2.0",
+  "version": "2.1",
   "lines": [
 {"id":"v61-move-result","slot":1,"scene":"move-result","kind":"fixed","text":"There you go! Let’s move your adventurer."},
 {"id":"v61-move-result-1","slot":1,"scene":"move-result-1","kind":"fixed","text":"One space! Every little step counts."},
@@ -166,14 +166,14 @@
     {
       "id": "classic-1",
       "slot": 1,
-      "text": "Welcome to the original rainbow adventure. Let's see where the path takes us!",
+      "text": "Welcome to Rainbow Classic. Let's see where the path takes us!",
       "scene": "classic",
       "kind": "fixed"
     },
     {
       "id": "demon-1",
       "slot": 1,
-      "text": "Welcome to Demon Hunter Adventure. Neon platforms, mysterious portals and a few demons along the way.",
+      "text": "Welcome to Demon Hunters. Neon platforms, mysterious portals and a few demons along the way.",
       "scene": "demon",
       "kind": "fixed"
     },
@@ -187,7 +187,7 @@
     {
       "id": "unicorn-1",
       "slot": 1,
-      "text": "Welcome to Bikini Bottom! Choose your lucky shells and enjoy the adventure under the sea!",
+      "text": "Welcome to Pineapple Sponge! Choose your lucky shells and enjoy the adventure under the sea!",
       "scene": "unicorn",
       "kind": "fixed"
     },
