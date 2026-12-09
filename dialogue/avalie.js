@@ -2,8 +2,10 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "2.6",
+  "version": "2.7",
   "lines": [
+{"id":"v67-sand-demo","slot":1,"scene":"sand-demo","kind":"fixed","text":"Brush away the sand on your phone. Watch your treasure appear on the television. It might be a number, a rainbow card, or a cheeky burger prank!"},
+
 {"id":"v66-duck-pop-demo","slot":1,"scene":"duck-pop-demo","kind":"fixed","text":"Tap the bubble on your phone to pop one bubble on the television. Hold your finger on it to pop the rest really quickly!"},
 {"id":"v66-duck-pop-survivor","slot":1,"scene":"duck-pop-survivor","kind":"fixed","text":"The last bubble left tells you how far to move, or gives you a magical surprise!"},
 
@@ -251,9 +253,9 @@
       "kind": "fixed"
     },
     {
-      "id": "unicorn-1",
+      "id": "v67-unicorn-welcome",
       "slot": 1,
-      "text": "Welcome to Pineapple Sponge! Choose your lucky shells and enjoy the adventure under the sea!",
+      "text": "Welcome to Pineapple Sponge! Uncover buried treasure and enjoy the adventure under the sea!",
       "scene": "unicorn",
       "kind": "fixed"
     },
