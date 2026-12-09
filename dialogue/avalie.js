@@ -2,7 +2,7 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "1.7",
+  "version": "1.8",
   "lines": [
 {"id":"reveal-prankTreat-other-1","slot":1,"scene":"reveal-prankTreat-other","kind":"fixed","text":"Treat Bandit! Steal someone’s treat, or head straight to the treat tile if nobody has claimed it."},
 {"id":"plain-starter-1","slot":1,"scene":"plainStarter","kind":"fixed","text":"Who will go first? Let us find out!"},
@@ -23,7 +23,7 @@
 {"id":"reveal-prankBackFive-final-11","slot":1,"scene":"reveal-prankBackFive","kind":"fixed","text":"A muddy mess! Send someone back five spaces."},
 {"id":"reveal-prankRainbow-final-12","slot":1,"scene":"reveal-prankRainbow","kind":"fixed","text":"Steal those lovely rainbow colours!"},
 {"id":"reveal-prankFlip-final-13","slot":1,"scene":"reveal-prankFlip","kind":"fixed","text":"Topsy turvy! Someone is going upside down!"},
-{"id":"reveal-prankClothes-final-14","slot":1,"scene":"reveal-prankClothes","kind":"fixed","text":"Time for a surprise hat and scarf makeover!"},
+{"id":"reveal-prankClothes-final-14","slot":1,"scene":"reveal-prankClothes","kind":"fixed","text":"Time for a surprise makeover!"},
 {"id":"reveal-prankTreat-final-15","slot":1,"scene":"reveal-prankTreat","kind":"fixed","text":"Watermelon bandit! That watermelon is yours if you can grab it."},
 {"id":"raceReady-final-16","slot":1,"scene":"raceReady","kind":"fixed","text":"You each get a spin. Ready, adventurers?"},
 {"id":"raceTotal-final-17","slot":1,"scene":"raceTotal","kind":"fixed","text":"Add those numbers together! Off you both go!"},
@@ -155,7 +155,7 @@
     {
       "id": "unicorn-1",
       "slot": 1,
-      "text": "Welcome to Unicorn Kingdom. A magical adventure awaits!",
+      "text": "Welcome to Bikini Bottom! Choose your lucky shells and enjoy the adventure under the sea!",
       "scene": "unicorn",
       "kind": "fixed"
     },

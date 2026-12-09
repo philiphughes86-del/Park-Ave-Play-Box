@@ -438,6 +438,6 @@ test('Adventure world selector is shared, logo assets load, and swipe moves both
 
 test('Adventure shared world UI uses distinct palettes and retains each board layout',async t=>{
  const room=createRoom(Date.now,{fast:true}),server=createServer(room);await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const browser=await chromium.launch({headless:true});t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));});
- const page=await browser.newPage({viewport:{width:1440,height:900}});const palettes={classic:['#502480','#c572ff'],demon:['#38266b','#67eaff'],capybara:['#345e55','#a2e6cf'],unicorn:['#6b4e83','#f8b8db'],duck:['#255f81','#ffe58b']};
+ const page=await browser.newPage({viewport:{width:1440,height:900}});const palettes={classic:['#502480','#c572ff'],demon:['#38266b','#67eaff'],capybara:['#345e55','#a2e6cf'],unicorn:['#176c83','#ffe66d'],duck:['#255f81','#ffe58b']};
  for(const [board,[panel,track]] of Object.entries(palettes)){await page.goto('http://127.0.0.1:'+server.address().port+'/adventure-preview.html?board='+board);await page.locator('body[data-adventure-world="'+board+'"] #avPanel stop').first().waitFor({state:'attached'});assert.equal(await page.locator('#avPanel stop').first().getAttribute('stop-color'),panel);assert.equal(await page.locator('#avTrack stop').first().getAttribute('stop-color'),track);assert.equal(await page.locator('#tiles > [id^="tile-"]').count(),await page.evaluate(b=>PAPBAdventure.worldSizes[b][PAPBAdventure.defaultSize(b)],board));}
 });
