@@ -107,3 +107,6 @@ Increase available half-wheel diameter without changing its 2:1 proportions or c
 
 ## Adventure 6.6.16 / interface 0.25.16 — world lobby
 TV world setup uses selected world artwork/logo and shared Bloobie lineup instead of five-logo strip. Host remote mirrors lobby card and stacked arrows; vertical swipe uses touch-action none and board size remains directly accessible. Existing settings preserved, duplicated summary visually hidden. Browser assertions cover party lineup, arrows and touch gesture; CI and physical checks pending. No engine/voice changes. How to Play refresh is low priority after gameplay polish.
+
+## Adventure 6.6.17 — reconnect and reactions
+Authenticated recovery-only join for an existing active contestant using saved profile credential; no new contestant or token rotation on automatic recovery. Clear local pending spin on reconnect. Add compact eight-reaction row (existing four emojis plus jump/dance/spin/cheer), animate nested mascot art independently of board movement. Voice manifest 3.9: three changed and six new Duck/Pineapple themed lines; existing clips retained. Browser assertions for reactions and active-turn refresh. No gameplay rules/schema change; adapter fingerprint changes so use fresh game. CI/physical verification pending. Mask user reports done; tile spacing and music await physical check; guide low priority.
