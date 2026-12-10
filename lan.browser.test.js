@@ -222,7 +222,10 @@ test('Survey Says TV worst-case scenes and portrait player input fit the viewpor
  });
  async function fit(label){
   for(const [width,height] of [[1280,720],[2560,1440],[3840,2160]]){
-   await page.setViewportSize({width,height});await page.waitForTimeout(160);
+   await page.setViewportSize({width,height});
+   // Wait for the viewport-specific scale, not an arbitrary frame delay.
+   // Keep the independent bounds and internal overflow assertions below.
+   await page.waitForFunction(({width,height})=>{const stage=document.querySelector('#main>.show,#main>.party-stage');if(!stage)return false;const measured=stage.matches('.stage-show')?900:Math.max(900,stage.offsetHeight,stage.matches('.party-stage:not(.shared-guide)')?0:stage.scrollHeight);return innerWidth===width&&innerHeight===height&&Math.abs(Number(stage.dataset.fitScale)-Math.min(width/1600,height/measured))<.00051;},{width,height},{timeout:5000});
    const d=await page.evaluate(()=>{
     const stage=document.querySelector('#main>.show,#main>.party-stage'),r=stage.getBoundingClientRect();
     return {sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,r:[r.left,r.top,r.right,r.bottom],fit:stage.dataset.fitScale,stageW:stage.scrollWidth,stageH:stage.scrollHeight,clientW:stage.clientWidth,clientH:stage.clientHeight};
