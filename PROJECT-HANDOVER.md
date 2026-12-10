@@ -104,3 +104,6 @@ Restore the cropped upper half of the full rotating wheel on the focused phone c
 
 ## Adventure 6.6.15 — targeted playtest polish
 Increase available half-wheel diameter without changing its 2:1 proportions or controls; retain browser bounds assertion. World selector accepts vertical as well as horizontal swipe, vertical arrow glyphs, and TV Pineapple artwork path matches phone fallback. Bubble/Pineapple card names in live reveal and setup; Ava reel-sum clips use varied total-only text (manifest 3.8). Full lobby-style redesign, exact mask correction, map spacing, reactions and reconnect remain pending. No engine rules/save schema changes; CI and physical test pending.
+
+## Adventure 6.6.16 / interface 0.25.16 — world lobby
+TV world setup uses selected world artwork/logo and shared Bloobie lineup instead of five-logo strip. Host remote mirrors lobby card and stacked arrows; vertical swipe uses touch-action none and board size remains directly accessible. Existing settings preserved, duplicated summary visually hidden. Browser assertions cover party lineup, arrows and touch gesture; CI and physical checks pending. No engine/voice changes. How to Play refresh is low priority after gameplay polish.
