@@ -381,6 +381,8 @@ test('Adventure phone focuses movement controls and restores waiting layout',asy
  for(const [width,height] of [[360,640],[390,844],[430,932],[844,390]]){
   await page.setViewportSize({width,height});
   assert.equal(await page.locator('.av-rotate-prompt').isVisible(),height>width);
+  assert.equal(await page.locator('.av-rotate-prompt').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+  assert.equal(await page.locator('#adventureFrame').evaluate(el=>getComputedStyle(el).opacity),height>width?'0':'1');
   const outer=await page.locator('.pav-adventure-console').evaluate(el=>{const logo=el.querySelector('.pav-game-logo').getBoundingClientRect(),f=el.querySelector('iframe').getBoundingClientRect();return {logo:logo.height,top:f.top,bottom:f.bottom,height:f.height,scroll:el.scrollHeight,client:el.clientHeight};});
   assert.ok(outer.logo===0&&outer.height>=height-100&&outer.bottom<=height+1&&outer.scroll<=outer.client+2,JSON.stringify(outer));
   const inner=await frame.locator('.spin-action').evaluate(el=>{const b=el.getBoundingClientRect(),w=document.querySelector('#phoneSpinner').getBoundingClientRect(),a=document.querySelector('#phoneSpinnerWheels .spin-unit').getBoundingClientRect();return {top:b.top,bottom:b.bottom,wheelTop:w.top,wheelBottom:w.bottom,wheelWidth:a.width,wheelHeight:a.height,height:innerHeight,width:innerWidth,scroll:document.documentElement.scrollHeight};});
