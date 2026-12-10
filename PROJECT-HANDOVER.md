@@ -83,3 +83,6 @@ Adventure 6.6.7 CI failed only the Survey Says Big Money 1280×720 browser fit a
 
 ## Adventure 6.6.8 — Demon Hunters audio
 Optional local assets: assets/music/adventure-demon.mp3 (Newer Wave, Kevin MacLeod); assets/sfx/adventure/demon-soul.mp3 (supplied demon laugh), demon-reel-loop.mp3 and demon-reel-stop.mp3 (original synthetic effects). Keep audio household-local, retain source licence/credit. World-specific Soul target cue and dynamic voice wording, timed reel loop and individual stops, stop scheduled audio on pause/gate changes. Voice manifest 3.4. No movement rule change. Existing asset filenames elsewhere unchanged. Audio audition and full CI pending. Shared settings and remaining world-specific card vocabulary still require audit.
+
+## Adventure 6.6.9 — phone reel fit and themed copy
+Phone Demon reels fill the housing, scale numbers to actual reel width, remove iframe edging; Demon board token shadow hidden. Single world intro, demonstration explanation only. Mango replaces orange fruit wording/icon for Capybara (colour unchanged). Shared card ids/weights unchanged; selected themed card names and descriptions, per-world reveal cues incl Demon reel effects. Voice manifest 3.5; remaining full world-by-world commentary and physical phone/TV audit pending. Previous 6.6.8 CI passed.
