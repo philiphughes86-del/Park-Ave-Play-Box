@@ -2,7 +2,7 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "3.2",
+  "version": "3.3",
   "lines": [
 {"id":"v32-demon-sum-003","slot":1,"scene":"demon-sum-003","kind":"fixed","text":"That's zero plus zero plus three. Moving three spaces."},
 {"id":"v32-demon-sum-013","slot":1,"scene":"demon-sum-013","kind":"fixed","text":"That's zero plus one plus three. Moving four spaces."},
@@ -106,8 +106,8 @@
 {"id":"v65-demon-adjust-15","slot":1,"scene":"demon-adjust-15","kind":"fixed","text":"Your effect changes the result. Moving fifteen spaces."},
 {"id":"v65-demon-magic-rainbow","slot":1,"scene":"demon-magic-rainbow","kind":"fixed","text":"And you have found an Invitation!"},
 {"id":"v65-demon-magic-prank","slot":1,"scene":"demon-magic-prank","kind":"fixed","text":"And you have found a Soul!"},
-{"id":"v65-demon-demo-numbers","slot":1,"scene":"demon-demo-numbers","kind":"fixed","text":"Spin all four reels together. Add the first three numbers, from zero to three, to move up to nine spaces. Zero means no movement."},
-{"id":"v65-demon-demo-both","slot":1,"scene":"demon-demo-both","kind":"fixed","text":"The fourth reel might give you an Invitation or a Soul to affect another adventurer. A dash means no magic this time."},
+{"id":"v65-demon-demo-numbers","slot":1,"scene":"demon-demo-numbers","kind":"fixed","text":"Add the first three reels together. Each can show zero to three, so you can move up to nine spaces. If they all show zero, you stay where you are."},
+{"id":"v65-demon-demo-both","slot":1,"scene":"demon-demo-both","kind":"fixed","text":"The fourth reel is your chance to find a helpful Invitation or a mischievous Soul. A dash means no magic this time."},
 {"id":"v65-demon-demo-rainbow","slot":1,"scene":"demon-demo-rainbow","kind":"fixed","text":"The fourth reel might give you an Invitation. A dash means no magic this time."},
 {"id":"v65-demon-demo-prank","slot":1,"scene":"demon-demo-prank","kind":"fixed","text":"The fourth reel might give you a Soul to affect another adventurer. A dash means no magic this time."},
 {"id":"v65-demon-demo-none","slot":1,"scene":"demon-demo-none","kind":"fixed","text":"Magic cards are switched off. Only the first three numbers count."},
