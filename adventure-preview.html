@@ -1431,9 +1431,9 @@ function angleNear(current,target){let delta=(target-current)%(2*Math.PI);if(del
 function pieceDestinations(){let seen={},a={};let ordered=[...view.players].sort((p,q)=>revealed?Number(q.id===activeId)-Number(p.id===activeId):0);for(let p of ordered){let n=positions[p.id]??p.pos,key=String(n),idx=seen[key]||0;seen[key]=idx+1;let [x,y]=point(n);a[p.id]={x,y,n,ox:idx===0?0:((idx%2?1:-1)*Math.ceil(idx/2)*16),oy:idx===0?0:-Math.ceil(idx/2)*9}}return a}
 function visibility(n,c=camera){if(c.overview)return 1;if(boardKey!=='classic'){if(n===0)return c.n===0?1:0;if(c.bright.has(n)||c.bend===n)return 1;let [x,y]=point(n),[a,b]=c.anchor,ang=c.angle;let side=Math.abs(-(x-a)*Math.sin(ang)+(y-b)*Math.cos(ang));return side<1.4&&dist([x,y],[a,b])<5.6?.16:0;}if(n===0)return c.n===0?1:c.lane===0&&c.axis===1?.13:0;let lane=point(n)[c.axis];return c.bright.has(n)||c.bend===n?1:Math.abs(lane-c.lane)<=1?.13:0}
 function paint(p,parts){
- pose=p;framePieces=parts;
- for(let n=1;n<=N;n++){let g=$('tile-'+n),[x,y]=project(point(n),p);g.setAttribute('transform','translate('+x+' '+y+') scale('+p.zoom+')');if(boardKey!=='classic'){let c=Math.cos(p.angle),s=Math.sin(p.angle),m='matrix('+(STEP*c-30*s)+' '+(-STEP*.29*c-106*s)+' '+(STEP*s+30*c)+' '+(-STEP*.29*s+106*c)+' 0 0)';g.querySelectorAll('.plane').forEach(q=>q.setAttribute('transform',m));}}
- let [sx,sy]=project(point(0),p);$('startMark').setAttribute('transform','translate('+sx+' '+sy+') scale('+p.zoom+')');if(boardKey!=='classic'){let c=Math.cos(p.angle),s=Math.sin(p.angle),m='matrix('+(STEP*c-30*s)+' '+(-STEP*.29*c-106*s)+' '+(STEP*s+30*c)+' '+(-STEP*.29*s+106*c)+' 0 0)';$('startMark').querySelectorAll('.plane').forEach(q=>q.setAttribute('transform',m));}
+ pose=p;framePieces=parts;const tileZoom=p.zoom*(1-(p.overviewSpacing||0)*.14);
+ for(let n=1;n<=N;n++){let g=$('tile-'+n),[x,y]=project(point(n),p);g.setAttribute('transform','translate('+x+' '+y+') scale('+tileZoom+')');if(boardKey!=='classic'){let c=Math.cos(p.angle),s=Math.sin(p.angle),m='matrix('+(STEP*c-30*s)+' '+(-STEP*.29*c-106*s)+' '+(STEP*s+30*c)+' '+(-STEP*.29*s+106*c)+' 0 0)';g.querySelectorAll('.plane').forEach(q=>q.setAttribute('transform',m));}}
+ let [sx,sy]=project(point(0),p);$('startMark').setAttribute('transform','translate('+sx+' '+sy+') scale('+tileZoom+')');if(boardKey!=='classic'){let c=Math.cos(p.angle),s=Math.sin(p.angle),m='matrix('+(STEP*c-30*s)+' '+(-STEP*.29*c-106*s)+' '+(STEP*s+30*c)+' '+(-STEP*.29*s+106*c)+' 0 0)';$('startMark').querySelectorAll('.plane').forEach(q=>q.setAttribute('transform',m));}
 
  for(let q of view.players){let a=parts[q.id];if(!a)continue;let [x,y]=project([a.x,a.y],p);let g=$('piece-'+q.id);g.style.transform='translate('+(x+a.ox*p.zoom)+'px,'+(y+a.oy*p.zoom-1)+'px) scale('+Math.min(1.35,p.zoom*.92)+')';}
 }
@@ -1445,20 +1445,20 @@ function setVisibility(blend=false){for(let n=1;n<=N;n++){let g=$('tile-'+n);g.s
 function renderPieces(hopId=null,style='normal'){
  const dest=pieceDestinations();for(let q of view.players){let g=$('piece-'+q.id);const rain=isRainbowPlayer(view,q.id,revealed,false),hop=g?.querySelector('.hop');if(hop&&hop.dataset.rain!==String(rain)){hop.dataset.rain=String(rain);hop.innerHTML=svg(-43,-105,86,86,themedPiece(q,86,rain))}g.classList.toggle('active',revealed&&q.id===activeId);g.querySelector('.halo')?.setAttribute('opacity','0');g.classList.remove('hopping','transferring');if(q.id===hopId){void g.getBoundingClientRect();g.classList.add(style==='transfer'?'transferring':'hopping')}}
  const blending=style==='transfer'||style==='handover';setVisibility(blending);
- if(!painted){painted=true;pose={x:camera.anchor[0],y:camera.anchor[1],angle:cameraAngle(camera),zoom:camera.zoom,cx:camera.cx,cy:camera.cy};paint(pose,dest);return 0}
- cancelAnimationFrame(raf);const from={...pose},old=framePieces,angle=angleNear(from.angle,cameraAngle(camera)),to={x:camera.anchor[0],y:camera.anchor[1],angle,zoom:camera.zoom,cx:camera.cx,cy:camera.cy};
+ if(!painted){painted=true;pose={x:camera.anchor[0],y:camera.anchor[1],angle:cameraAngle(camera),zoom:camera.zoom,cx:camera.cx,cy:camera.cy,overviewSpacing:demon&&camera.overview?1:0};paint(pose,dest);return 0}
+ cancelAnimationFrame(raf);const from={...pose},old=framePieces,angle=angleNear(from.angle,cameraAngle(camera)),to={x:camera.anchor[0],y:camera.anchor[1],angle,zoom:camera.zoom,cx:camera.cx,cy:camera.cy,overviewSpacing:demon&&camera.overview?1:0};
  const delta=Math.abs(angle-from.angle),distance=Math.hypot(to.x-from.x,to.y-from.y);
  const duration=reduced?0:style==='transfer'?TIMING.transfer:style==='handover'?TIMING.handover:hopId?(delta>.01?TIMING.corner:TIMING.hop):distance>.01||delta>.01?500:0;
  if(!duration){paint(to,dest);setVisibility();return 0}
  let start=null;
  function tick(now){now=adventureTime();if(start===null)start=now;let t=Math.min(1,(now-start)/duration),e=ease(t),z=from.zoom+(to.zoom-from.zoom)*e;
  if(blending)z-=Math.sin(Math.PI*t)*Math.min(.27,distance*.045);
- let p={x:from.x+(to.x-from.x)*e,y:from.y+(to.y-from.y)*e,angle:from.angle+(to.angle-from.angle)*e,zoom:z,cx:from.cx+(to.cx-from.cx)*e,cy:from.cy+(to.cy-from.cy)*e},parts={};
+ let p={x:from.x+(to.x-from.x)*e,y:from.y+(to.y-from.y)*e,angle:from.angle+(to.angle-from.angle)*e,zoom:z,cx:from.cx+(to.cx-from.cx)*e,cy:from.cy+(to.cy-from.cy)*e,overviewSpacing:(from.overviewSpacing||0)+(to.overviewSpacing-(from.overviewSpacing||0))*e},parts={};
  for(let id in dest){let b=dest[id],a=old[id]||b;parts[id]={x:a.x+(b.x-a.x)*e,y:a.y+(b.y-a.y)*e,ox:a.ox+(b.ox-a.ox)*e,oy:a.oy+(b.oy-a.oy)*e,n:b.n}}
  paint(p,parts);if(t<1)raf=requestAnimationFrame(tick);else{setVisibility();for(let q of view.players)$('piece-'+q.id).classList.remove('transferring')}
  }raf=requestAnimationFrame(tick);return duration;
 }
-function boardOverview(){const all=Array.from({length:N+1},(_,n)=>point(n)),xs=all.map(p=>p[0]),ys=all.map(p=>p[1]),anchor=[(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2],p={x:anchor[0],y:anchor[1],angle:0,zoom:1,cx:0,cy:0},projected=all.map(q=>project(q,p)),xx=projected.map(q=>q[0]),yy=projected.map(q=>q[1]),loX=Math.min(...xx),hiX=Math.max(...xx),loY=Math.min(...yy),hiY=Math.max(...yy),zoom=Math.min(.92,850/(hiX-loX+100),455/(hiY-loY+155));previousCamera=camera;camera={...focus(0),overview:true,angle:0,anchor,zoom,cx:543-(loX+hiX)*zoom/2,cy:456-(loY+hiY)*zoom/2,minLane:0,maxLane:ROWS-1,bright:new Set(Array.from({length:N+1},(_,n)=>n))}}
+function boardOverview(){const all=Array.from({length:N+1},(_,n)=>point(n)),xs=all.map(p=>p[0]),ys=all.map(p=>p[1]),anchor=[(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2],p={x:anchor[0],y:anchor[1],angle:0,zoom:1,cx:0,cy:0},projected=all.map(q=>project(q,p)),xx=projected.map(q=>q[0]),yy=projected.map(q=>q[1]),loX=Math.min(...xx),hiX=Math.max(...xx),loY=Math.min(...yy),hiY=Math.max(...yy),zoom=Math.min(.92,(demon?910:850)/(hiX-loX+100),(demon?490:455)/(hiY-loY+155));previousCamera=camera;camera={...focus(0),overview:true,angle:0,anchor,zoom,cx:543-(loX+hiX)*zoom/2,cy:456-(loY+hiY)*zoom/2,minLane:0,maxLane:ROWS-1,bright:new Set(Array.from({length:N+1},(_,n)=>n))}}
 function setCamera(n,instant=false){if(!Number.isInteger(n)||n<0||n>N||!point(n))n=0;previousCamera=camera;camera=focus(n);if(instant){cancelAnimationFrame(raf);painted=false;pose=null;framePieces={};previousCamera=null}}
 
 let miniActiveTile=null,miniActiveId=null,miniTransfer=false;
