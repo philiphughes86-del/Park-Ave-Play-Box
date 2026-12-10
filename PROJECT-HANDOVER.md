@@ -80,3 +80,6 @@ All worlds zoom to full-board view for opening shortcut/setback reveals and actu
 
 ## Shared interface 0.25.13 — CI viewport regression
 Adventure 6.6.7 CI failed only the Survey Says Big Money 1280×720 browser fit assertion: scale 1.245 matched the preceding larger viewport. Apply shared canvas scaling synchronously on resize, retain queued reflow, and wait for the correct measured scale in browser tests rather than a fixed delay. All original bounds and internal-overflow assertions retained. Adventure release/rules unchanged; full CI verification pending.
+
+## Adventure 6.6.8 — Demon Hunters audio
+Optional local assets: assets/music/adventure-demon.mp3 (Newer Wave, Kevin MacLeod); assets/sfx/adventure/demon-soul.mp3 (supplied demon laugh), demon-reel-loop.mp3 and demon-reel-stop.mp3 (original synthetic effects). Keep audio household-local, retain source licence/credit. World-specific Soul target cue and dynamic voice wording, timed reel loop and individual stops, stop scheduled audio on pause/gate changes. Voice manifest 3.4. No movement rule change. Existing asset filenames elsewhere unchanged. Audio audition and full CI pending. Shared settings and remaining world-specific card vocabulary still require audit.

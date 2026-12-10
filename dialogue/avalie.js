@@ -2,7 +2,7 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "3.3",
+  "version": "3.4",
   "lines": [
 {"id":"v32-demon-sum-003","slot":1,"scene":"demon-sum-003","kind":"fixed","text":"That's zero plus zero plus three. Moving three spaces."},
 {"id":"v32-demon-sum-013","slot":1,"scene":"demon-sum-013","kind":"fixed","text":"That's zero plus one plus three. Moving four spaces."},
@@ -113,7 +113,7 @@
 {"id":"v65-demon-demo-none","slot":1,"scene":"demon-demo-none","kind":"fixed","text":"Magic cards are switched off. Only the first three numbers count."},
 
 {"id":"v63-prankDraw-classic","slot":1,"scene":"prankDraw-classic","kind":"fixed","text":"The rainbow magic has a cheeky trick in store!"},
-{"id":"v63-prankDraw-demon","slot":1,"scene":"prankDraw-demon","kind":"fixed","text":"Watch out, a mischievous demon is stirring up trouble!"},
+{"id":"v63-prankDraw-demon","slot":1,"scene":"prankDraw-demon","kind":"fixed","text":"Watch out, a mischievous Soul is stirring up trouble!"},
 {"id":"v63-prankDraw-capybara","slot":1,"scene":"prankDraw-capybara","kind":"fixed","text":"Uh oh, someone is causing mischief at the hot springs!"},
 {"id":"v63-prankDraw-unicorn","slot":1,"scene":"prankDraw-unicorn","kind":"fixed","text":"A cheeky bit of underwater mischief is heading your way!"},
 {"id":"v63-prankDraw-duck","slot":1,"scene":"prankDraw-duck","kind":"fixed","text":"Quack! Someone is making a splash with a cheeky prank!"},
