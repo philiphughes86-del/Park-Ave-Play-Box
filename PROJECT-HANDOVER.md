@@ -38,3 +38,6 @@ Read this file and the current branch before working. Continue from the most rec
 
 ## Rainbow Classic live playtest fixes — 10 December
 v6.5.1: coalesced rub/scratch progress requests prevent busy sender dropping terminal progress; Classic auto-roll on server at 100% rub. Continuous captured pointer movement, local progress retained across server responses, visible meter, stronger moving glass layers, larger globe, shaped pedestal and saturated animated rainbow background. Themed arrival icons no longer default to mud/water. Physical retest pending; retain reduced-motion preference. Complete remaining themed artwork, movement audio and missing local music before sign-off.
+
+## Rainbow Classic asset revision — v6.5.2
+Local art pack contains assets/adventure/crystal/orb.webp, assets/adventure/crystal/stand.webp and assets/adventure/worlds/pineapple-sponge.webp. Extract into server root. Server serves the exact asset paths; fallback remains when absent. Glass and stand stay fixed, animated interior layers are feathered, result magic takes precedence over held spin effects. Full board overview now precedes snake/ladder announcements. Remove classic HUD's grey back wash so stage matches loading gradient. Await physical retest.
