@@ -2,7 +2,7 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "4.1",
+  "version": "4.2",
   "lines": [
     {
       "id": "v35-demon-evenWheel",
@@ -1318,7 +1318,7 @@
       "slot": 1,
       "scene": "reveal-prankStart",
       "kind": "fixed",
-      "text": "Oh my goodness! Choose someone to go right back to the start."
+      "text": "Oh my goodness! Choose someone to move backwards by up to half the board length."
     },
     {
       "id": "reveal-prankHalf-final-9",
@@ -1759,7 +1759,7 @@
       "slot": 1,
       "scene": "reveal-start",
       "kind": "fixed",
-      "text": "Choose a player to return to the start"
+      "text": "Choose a player to move backwards by up to half the board length"
     },
     {
       "id": "reveal-bothBack",
@@ -2690,7 +2690,7 @@
       "slot": 1,
       "scene": "reveal-prankStart-classic",
       "kind": "fixed",
-      "text": "Broken Spell! Send a chosen player back to the start."
+      "text": "Broken Spell! Send a chosen player backwards by up to half the board length."
     },
     {
       "id": "v36-reveal-prankHalf-classic",
@@ -2774,7 +2774,7 @@
       "slot": 1,
       "scene": "reveal-prankStart-demon",
       "kind": "fixed",
-      "text": "Banished! Send a chosen player back to the start."
+      "text": "Banished! Send a chosen player backwards by up to half the board length."
     },
     {
       "id": "v36-reveal-prankHalf-demon",
@@ -2865,7 +2865,7 @@
       "slot": 1,
       "scene": "reveal-prankStart-capybara",
       "kind": "fixed",
-      "text": "Back to the Springs! Send a chosen player back to the start."
+      "text": "Back to the Springs! Send a chosen player backwards by up to half the board length."
     },
     {
       "id": "v36-reveal-prankHalf-capybara",
@@ -2970,7 +2970,7 @@
       "slot": 1,
       "scene": "reveal-prankStart-duck",
       "kind": "fixed",
-      "text": "Back to the Pond! Send a chosen player back to the start."
+      "text": "Back to the Pond! Send a chosen player backwards by up to half the board length."
     },
     {
       "id": "v36-reveal-prankHalf-duck",
@@ -3075,7 +3075,7 @@
       "slot": 1,
       "scene": "reveal-prankStart-unicorn",
       "kind": "fixed",
-      "text": "Back to the Beach! Send a chosen player back to the start."
+      "text": "Back to the Beach! Send a chosen player backwards by up to half the board length."
     },
     {
       "id": "v36-reveal-prankHalf-unicorn",
