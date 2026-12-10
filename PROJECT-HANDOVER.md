@@ -113,3 +113,6 @@ Authenticated recovery-only join for an existing active contestant using saved p
 
 ## Adventure 6.6.18 / interface 0.25.17 — world titles
 TV world selector shows Map Size - Small (37 Tiles) format using selected size and tile count. Five prepared lobby-world clips in dialogue/lobby.js use only world names; selected-world key cancels stale clips and size/roster changes do not replay. Uses existing primary lobby audio authority, assigned Ava voice and prepared clip cache. No gameplay or Adventure dialogue manifest changes. Browser label assertion added. CI/physical audio verification pending.
+
+## Adventure 6.6.19 — Demon Hunters visual/audio polish
+Overview only: reduce tile footprints by 14%, smoothly interpolate spacing during camera transitions, modestly increase map fit bounds. Close-up movement untouched. Demon music volume doubled (.055 to .11 idle, .032 to .064 moving), existing voice ducking retained; other worlds unchanged. User accepts character mask, no edits. No rules, save or dialogue changes. CI and physical checks pending.
