@@ -77,3 +77,6 @@ All five worlds use action-only phone layout for eligible movement and the conte
 
 ## Adventure 6.6.7 — shared board overview and Demon demo
 All worlds zoom to full-board view for opening shortcut/setback reveals and actual jump transfers, then refocus on the landing tile. Demon reels centered within board panel, remove persistent movement/magic tags and duplicated movement total. Intro example 1+1+2 stops first three reels, fades plus signs, explains sum while fourth continues, then settles magic reel and explains enabled options. Voice manifest 3.3 (two changed clips). Keep phone action mode simple and Survey Says untouched. Presentation only; rules/save unchanged. Physical camera and demo timing pending.
+
+## Shared interface 0.25.13 — CI viewport regression
+Adventure 6.6.7 CI failed only the Survey Says Big Money 1280×720 browser fit assertion: scale 1.245 matched the preceding larger viewport. Apply shared canvas scaling synchronously on resize, retain queued reflow, and wait for the correct measured scale in browser tests rather than a fixed delay. All original bounds and internal-overflow assertions retained. Adventure release/rules unchanged; full CI verification pending.
