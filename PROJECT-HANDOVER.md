@@ -101,3 +101,6 @@ Portrait rotate prompt uses transparent background over the existing player grad
 
 ## Adventure 6.6.14 — Capybara half-wheel
 Restore the cropped upper half of the full rotating wheel on the focused phone controller, using twice the available height as the diameter limit and keeping the existing top pointer, spin gestures, gold/magic/prank rims and TV wheel unchanged. Update browser fit assertion to require a 2:1 visible wheel and larger diameter. No rule/save/voice change. Physical and CI verification pending.
+
+## Adventure 6.6.15 — targeted playtest polish
+Increase available half-wheel diameter without changing its 2:1 proportions or controls; retain browser bounds assertion. World selector accepts vertical as well as horizontal swipe, vertical arrow glyphs, and TV Pineapple artwork path matches phone fallback. Bubble/Pineapple card names in live reveal and setup; Ava reel-sum clips use varied total-only text (manifest 3.8). Full lobby-style redesign, exact mask correction, map spacing, reactions and reconnect remain pending. No engine rules/save schema changes; CI and physical test pending.
