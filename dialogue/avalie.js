@@ -2,7 +2,7 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "3.7",
+  "version": "3.8",
   "lines": [
     {
       "id": "v35-demon-evenWheel",
@@ -219,259 +219,259 @@
       "slot": 1,
       "scene": "demon-sum-003",
       "kind": "fixed",
-      "text": "That's zero plus zero plus three. Moving three spaces."
+      "text": "That's a total of three!"
     },
     {
       "id": "v32-demon-sum-013",
       "slot": 1,
       "scene": "demon-sum-013",
       "kind": "fixed",
-      "text": "That's zero plus one plus three. Moving four spaces."
+      "text": "You've got four!"
     },
     {
       "id": "v32-demon-sum-023",
       "slot": 1,
       "scene": "demon-sum-023",
       "kind": "fixed",
-      "text": "That's zero plus two plus three. Moving five spaces."
+      "text": "Five spaces for you!"
     },
     {
       "id": "v32-demon-sum-030",
       "slot": 1,
       "scene": "demon-sum-030",
       "kind": "fixed",
-      "text": "That's zero plus three plus zero. Moving three spaces."
+      "text": "That's a total of three!"
     },
     {
       "id": "v32-demon-sum-031",
       "slot": 1,
       "scene": "demon-sum-031",
       "kind": "fixed",
-      "text": "That's zero plus three plus one. Moving four spaces."
+      "text": "You've got four!"
     },
     {
       "id": "v32-demon-sum-032",
       "slot": 1,
       "scene": "demon-sum-032",
       "kind": "fixed",
-      "text": "That's zero plus three plus two. Moving five spaces."
+      "text": "Five spaces for you!"
     },
     {
       "id": "v32-demon-sum-033",
       "slot": 1,
       "scene": "demon-sum-033",
       "kind": "fixed",
-      "text": "That's zero plus three plus three. Moving six spaces."
+      "text": "That's a total of six!"
     },
     {
       "id": "v32-demon-sum-103",
       "slot": 1,
       "scene": "demon-sum-103",
       "kind": "fixed",
-      "text": "That's one plus zero plus three. Moving four spaces."
+      "text": "You've got four!"
     },
     {
       "id": "v32-demon-sum-113",
       "slot": 1,
       "scene": "demon-sum-113",
       "kind": "fixed",
-      "text": "That's one plus one plus three. Moving five spaces."
+      "text": "Five spaces for you!"
     },
     {
       "id": "v32-demon-sum-123",
       "slot": 1,
       "scene": "demon-sum-123",
       "kind": "fixed",
-      "text": "That's one plus two plus three. Moving six spaces."
+      "text": "That's a total of six!"
     },
     {
       "id": "v32-demon-sum-130",
       "slot": 1,
       "scene": "demon-sum-130",
       "kind": "fixed",
-      "text": "That's one plus three plus zero. Moving four spaces."
+      "text": "You've got four!"
     },
     {
       "id": "v32-demon-sum-131",
       "slot": 1,
       "scene": "demon-sum-131",
       "kind": "fixed",
-      "text": "That's one plus three plus one. Moving five spaces."
+      "text": "Five spaces for you!"
     },
     {
       "id": "v32-demon-sum-132",
       "slot": 1,
       "scene": "demon-sum-132",
       "kind": "fixed",
-      "text": "That's one plus three plus two. Moving six spaces."
+      "text": "That's a total of six!"
     },
     {
       "id": "v32-demon-sum-133",
       "slot": 1,
       "scene": "demon-sum-133",
       "kind": "fixed",
-      "text": "That's one plus three plus three. Moving seven spaces."
+      "text": "You've got seven!"
     },
     {
       "id": "v32-demon-sum-203",
       "slot": 1,
       "scene": "demon-sum-203",
       "kind": "fixed",
-      "text": "That's two plus zero plus three. Moving five spaces."
+      "text": "Five spaces for you!"
     },
     {
       "id": "v32-demon-sum-213",
       "slot": 1,
       "scene": "demon-sum-213",
       "kind": "fixed",
-      "text": "That's two plus one plus three. Moving six spaces."
+      "text": "That's a total of six!"
     },
     {
       "id": "v32-demon-sum-223",
       "slot": 1,
       "scene": "demon-sum-223",
       "kind": "fixed",
-      "text": "That's two plus two plus three. Moving seven spaces."
+      "text": "You've got seven!"
     },
     {
       "id": "v32-demon-sum-230",
       "slot": 1,
       "scene": "demon-sum-230",
       "kind": "fixed",
-      "text": "That's two plus three plus zero. Moving five spaces."
+      "text": "Five spaces for you!"
     },
     {
       "id": "v32-demon-sum-231",
       "slot": 1,
       "scene": "demon-sum-231",
       "kind": "fixed",
-      "text": "That's two plus three plus one. Moving six spaces."
+      "text": "That's a total of six!"
     },
     {
       "id": "v32-demon-sum-232",
       "slot": 1,
       "scene": "demon-sum-232",
       "kind": "fixed",
-      "text": "That's two plus three plus two. Moving seven spaces."
+      "text": "You've got seven!"
     },
     {
       "id": "v32-demon-sum-233",
       "slot": 1,
       "scene": "demon-sum-233",
       "kind": "fixed",
-      "text": "That's two plus three plus three. Moving eight spaces."
+      "text": "Eight spaces for you!"
     },
     {
       "id": "v32-demon-sum-300",
       "slot": 1,
       "scene": "demon-sum-300",
       "kind": "fixed",
-      "text": "That's three plus zero plus zero. Moving three spaces."
+      "text": "That's a total of three!"
     },
     {
       "id": "v32-demon-sum-301",
       "slot": 1,
       "scene": "demon-sum-301",
       "kind": "fixed",
-      "text": "That's three plus zero plus one. Moving four spaces."
+      "text": "You've got four!"
     },
     {
       "id": "v32-demon-sum-302",
       "slot": 1,
       "scene": "demon-sum-302",
       "kind": "fixed",
-      "text": "That's three plus zero plus two. Moving five spaces."
+      "text": "Five spaces for you!"
     },
     {
       "id": "v32-demon-sum-303",
       "slot": 1,
       "scene": "demon-sum-303",
       "kind": "fixed",
-      "text": "That's three plus zero plus three. Moving six spaces."
+      "text": "That's a total of six!"
     },
     {
       "id": "v32-demon-sum-310",
       "slot": 1,
       "scene": "demon-sum-310",
       "kind": "fixed",
-      "text": "That's three plus one plus zero. Moving four spaces."
+      "text": "You've got four!"
     },
     {
       "id": "v32-demon-sum-311",
       "slot": 1,
       "scene": "demon-sum-311",
       "kind": "fixed",
-      "text": "That's three plus one plus one. Moving five spaces."
+      "text": "Five spaces for you!"
     },
     {
       "id": "v32-demon-sum-312",
       "slot": 1,
       "scene": "demon-sum-312",
       "kind": "fixed",
-      "text": "That's three plus one plus two. Moving six spaces."
+      "text": "That's a total of six!"
     },
     {
       "id": "v32-demon-sum-313",
       "slot": 1,
       "scene": "demon-sum-313",
       "kind": "fixed",
-      "text": "That's three plus one plus three. Moving seven spaces."
+      "text": "You've got seven!"
     },
     {
       "id": "v32-demon-sum-320",
       "slot": 1,
       "scene": "demon-sum-320",
       "kind": "fixed",
-      "text": "That's three plus two plus zero. Moving five spaces."
+      "text": "Five spaces for you!"
     },
     {
       "id": "v32-demon-sum-321",
       "slot": 1,
       "scene": "demon-sum-321",
       "kind": "fixed",
-      "text": "That's three plus two plus one. Moving six spaces."
+      "text": "That's a total of six!"
     },
     {
       "id": "v32-demon-sum-322",
       "slot": 1,
       "scene": "demon-sum-322",
       "kind": "fixed",
-      "text": "That's three plus two plus two. Moving seven spaces."
+      "text": "You've got seven!"
     },
     {
       "id": "v32-demon-sum-323",
       "slot": 1,
       "scene": "demon-sum-323",
       "kind": "fixed",
-      "text": "That's three plus two plus three. Moving eight spaces."
+      "text": "Eight spaces for you!"
     },
     {
       "id": "v32-demon-sum-330",
       "slot": 1,
       "scene": "demon-sum-330",
       "kind": "fixed",
-      "text": "That's three plus three plus zero. Moving six spaces."
+      "text": "That's a total of six!"
     },
     {
       "id": "v32-demon-sum-331",
       "slot": 1,
       "scene": "demon-sum-331",
       "kind": "fixed",
-      "text": "That's three plus three plus one. Moving seven spaces."
+      "text": "You've got seven!"
     },
     {
       "id": "v32-demon-sum-332",
       "slot": 1,
       "scene": "demon-sum-332",
       "kind": "fixed",
-      "text": "That's three plus three plus two. Moving eight spaces."
+      "text": "Eight spaces for you!"
     },
     {
       "id": "v32-demon-sum-333",
       "slot": 1,
       "scene": "demon-sum-333",
       "kind": "fixed",
-      "text": "That's three plus three plus three. Moving nine spaces."
+      "text": "That's a total of nine!"
     },
     {
       "id": "v29-reveal-sixParty-world",
@@ -583,189 +583,189 @@
       "slot": 1,
       "scene": "demon-sum-000",
       "kind": "fixed",
-      "text": "That's zero plus zero plus zero. No movement this time."
+      "text": "No movement this time!"
     },
     {
       "id": "v65-demon-sum-001",
       "slot": 1,
       "scene": "demon-sum-001",
       "kind": "fixed",
-      "text": "That's zero plus zero plus one. Moving one space."
+      "text": "You've got one!"
     },
     {
       "id": "v65-demon-sum-002",
       "slot": 1,
       "scene": "demon-sum-002",
       "kind": "fixed",
-      "text": "That's zero plus zero plus two. Moving two spaces."
+      "text": "Two spaces for you!"
     },
     {
       "id": "v65-demon-sum-010",
       "slot": 1,
       "scene": "demon-sum-010",
       "kind": "fixed",
-      "text": "That's zero plus one plus zero. Moving one space."
+      "text": "You've got one!"
     },
     {
       "id": "v65-demon-sum-011",
       "slot": 1,
       "scene": "demon-sum-011",
       "kind": "fixed",
-      "text": "That's zero plus one plus one. Moving two spaces."
+      "text": "Two spaces for you!"
     },
     {
       "id": "v65-demon-sum-012",
       "slot": 1,
       "scene": "demon-sum-012",
       "kind": "fixed",
-      "text": "That's zero plus one plus two. Moving three spaces."
+      "text": "That's a total of three!"
     },
     {
       "id": "v65-demon-sum-020",
       "slot": 1,
       "scene": "demon-sum-020",
       "kind": "fixed",
-      "text": "That's zero plus two plus zero. Moving two spaces."
+      "text": "Two spaces for you!"
     },
     {
       "id": "v65-demon-sum-021",
       "slot": 1,
       "scene": "demon-sum-021",
       "kind": "fixed",
-      "text": "That's zero plus two plus one. Moving three spaces."
+      "text": "That's a total of three!"
     },
     {
       "id": "v65-demon-sum-022",
       "slot": 1,
       "scene": "demon-sum-022",
       "kind": "fixed",
-      "text": "That's zero plus two plus two. Moving four spaces."
+      "text": "You've got four!"
     },
     {
       "id": "v65-demon-sum-100",
       "slot": 1,
       "scene": "demon-sum-100",
       "kind": "fixed",
-      "text": "That's one plus zero plus zero. Moving one space."
+      "text": "You've got one!"
     },
     {
       "id": "v65-demon-sum-101",
       "slot": 1,
       "scene": "demon-sum-101",
       "kind": "fixed",
-      "text": "That's one plus zero plus one. Moving two spaces."
+      "text": "Two spaces for you!"
     },
     {
       "id": "v65-demon-sum-102",
       "slot": 1,
       "scene": "demon-sum-102",
       "kind": "fixed",
-      "text": "That's one plus zero plus two. Moving three spaces."
+      "text": "That's a total of three!"
     },
     {
       "id": "v65-demon-sum-110",
       "slot": 1,
       "scene": "demon-sum-110",
       "kind": "fixed",
-      "text": "That's one plus one plus zero. Moving two spaces."
+      "text": "Two spaces for you!"
     },
     {
       "id": "v65-demon-sum-111",
       "slot": 1,
       "scene": "demon-sum-111",
       "kind": "fixed",
-      "text": "That's one plus one plus one. Moving three spaces."
+      "text": "That's a total of three!"
     },
     {
       "id": "v65-demon-sum-112",
       "slot": 1,
       "scene": "demon-sum-112",
       "kind": "fixed",
-      "text": "That's one plus one plus two. Moving four spaces."
+      "text": "You've got four!"
     },
     {
       "id": "v65-demon-sum-120",
       "slot": 1,
       "scene": "demon-sum-120",
       "kind": "fixed",
-      "text": "That's one plus two plus zero. Moving three spaces."
+      "text": "That's a total of three!"
     },
     {
       "id": "v65-demon-sum-121",
       "slot": 1,
       "scene": "demon-sum-121",
       "kind": "fixed",
-      "text": "That's one plus two plus one. Moving four spaces."
+      "text": "You've got four!"
     },
     {
       "id": "v65-demon-sum-122",
       "slot": 1,
       "scene": "demon-sum-122",
       "kind": "fixed",
-      "text": "That's one plus two plus two. Moving five spaces."
+      "text": "Five spaces for you!"
     },
     {
       "id": "v65-demon-sum-200",
       "slot": 1,
       "scene": "demon-sum-200",
       "kind": "fixed",
-      "text": "That's two plus zero plus zero. Moving two spaces."
+      "text": "Two spaces for you!"
     },
     {
       "id": "v65-demon-sum-201",
       "slot": 1,
       "scene": "demon-sum-201",
       "kind": "fixed",
-      "text": "That's two plus zero plus one. Moving three spaces."
+      "text": "That's a total of three!"
     },
     {
       "id": "v65-demon-sum-202",
       "slot": 1,
       "scene": "demon-sum-202",
       "kind": "fixed",
-      "text": "That's two plus zero plus two. Moving four spaces."
+      "text": "You've got four!"
     },
     {
       "id": "v65-demon-sum-210",
       "slot": 1,
       "scene": "demon-sum-210",
       "kind": "fixed",
-      "text": "That's two plus one plus zero. Moving three spaces."
+      "text": "That's a total of three!"
     },
     {
       "id": "v65-demon-sum-211",
       "slot": 1,
       "scene": "demon-sum-211",
       "kind": "fixed",
-      "text": "That's two plus one plus one. Moving four spaces."
+      "text": "You've got four!"
     },
     {
       "id": "v65-demon-sum-212",
       "slot": 1,
       "scene": "demon-sum-212",
       "kind": "fixed",
-      "text": "That's two plus one plus two. Moving five spaces."
+      "text": "Five spaces for you!"
     },
     {
       "id": "v65-demon-sum-220",
       "slot": 1,
       "scene": "demon-sum-220",
       "kind": "fixed",
-      "text": "That's two plus two plus zero. Moving four spaces."
+      "text": "You've got four!"
     },
     {
       "id": "v65-demon-sum-221",
       "slot": 1,
       "scene": "demon-sum-221",
       "kind": "fixed",
-      "text": "That's two plus two plus one. Moving five spaces."
+      "text": "Five spaces for you!"
     },
     {
       "id": "v65-demon-sum-222",
       "slot": 1,
       "scene": "demon-sum-222",
       "kind": "fixed",
-      "text": "That's two plus two plus two. Moving six spaces."
+      "text": "That's a total of six!"
     },
     {
       "id": "v65-demon-adjust-0",
