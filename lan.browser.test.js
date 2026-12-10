@@ -345,7 +345,7 @@ test('Adventure podium keeps revealed Bloobies mounted and shows ceremony captio
 });
 
 
-test('Adventure phone keeps logo, spinner and action inside small viewports',async t=>{
+test('Adventure phone focuses movement controls and restores waiting layout',async t=>{
  const room=createRoom(Date.now,{fast:true}),server=createServer(room,{voice:{available:false,progress:()=>({active:false}),close(){}}});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const browser=await chromium.launch({headless:true});t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));});
@@ -372,22 +372,16 @@ test('Adventure phone keeps logo, spinner and action inside small viewports',asy
  const shot=await page.locator('#adventureFrame').screenshot();
  const pixel=await page.evaluate(async src=>{const img=new Image();img.src=src;await img.decode();const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d');x.drawImage(img,0,0);return Array.from(x.getImageData(2,Math.floor(c.height*.8),1,1).data);},'data:image/png;base64,'+shot.toString('base64'));
  assert.ok(Math.min(...pixel.slice(0,3))<150, 'White controller canvas: '+pixel.join(','));
- // The controller now uses the selected world's logo, not the generic Adventure logo.
- const worldLogo=page.locator('.pav-adventure-console .pav-av-world-logo');
- await worldLogo.waitFor();
- assert.equal(await worldLogo.getAttribute('alt'),'Capybara Paradise');
- // Test a real replaced image even if private PNG artwork is absent from CI.
- await worldLogo.evaluate(async img=>{img.onerror=null;img.hidden=false;img.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000"><rect width="1200" height="1000" fill="purple"/></svg>');await img.decode();});
- for(const [width,height] of [[360,640],[390,844],[430,932]]){
+ await page.locator('.av-action-focus').waitFor();
+ assert.equal(await page.locator('.pav-adventure-console .pav-game-logo').isVisible(),false);
+ assert.equal(await frame.locator('#ownAvatar').isVisible(),false);assert.equal(await frame.locator('#personalProgress').isVisible(),false);assert.equal(await frame.locator('#reactionPanel').isVisible(),false);
+ for(const [width,height] of [[360,640],[390,844],[430,932],[844,390]]){
   await page.setViewportSize({width,height});
   const outer=await page.locator('.pav-adventure-console').evaluate(el=>{const logo=el.querySelector('.pav-game-logo').getBoundingClientRect(),f=el.querySelector('iframe').getBoundingClientRect();return {logo:logo.height,top:f.top,bottom:f.bottom,height:f.height,scroll:el.scrollHeight,client:el.clientHeight};});
-  assert.ok(outer.logo<=65&&outer.height>=400&&outer.bottom<=height+1&&outer.scroll<=outer.client+2,JSON.stringify(outer));
-  const inner=await frame.locator('.spin-action').evaluate(el=>{const b=el.getBoundingClientRect(),w=document.querySelector('#phoneSpinner').getBoundingClientRect();return {top:b.top,bottom:b.bottom,wheelTop:w.top,wheelBottom:w.bottom,wheelWidth:document.querySelector('#phoneSpinner .spin-wheel')?.getBoundingClientRect().width||0,height:innerHeight,scroll:document.documentElement.scrollHeight};});
-  assert.ok(inner.top>=0&&inner.bottom<=inner.height+1&&inner.wheelWidth>20&&inner.wheelTop>=0&&inner.wheelBottom<=inner.height+1&&inner.wheelBottom>=inner.height-12&&inner.bottom<=inner.wheelTop+1&&inner.scroll<=inner.height+2,JSON.stringify(inner));
+  assert.ok(outer.logo===0&&outer.height>=height-100&&outer.bottom<=height+1&&outer.scroll<=outer.client+2,JSON.stringify(outer));
+  const inner=await frame.locator('.spin-action').evaluate(el=>{const b=el.getBoundingClientRect(),w=document.querySelector('#phoneSpinner').getBoundingClientRect(),a=document.querySelector('#phoneSpinnerWheels .spin-unit').getBoundingClientRect();return {top:b.top,bottom:b.bottom,wheelTop:w.top,wheelBottom:w.bottom,wheelWidth:a.width,wheelHeight:a.height,height:innerHeight,width:innerWidth,scroll:document.documentElement.scrollHeight};});
+  assert.ok(inner.top>=0&&inner.bottom<=inner.height+1&&inner.wheelTop>=0&&inner.wheelBottom<=inner.height+1&&inner.wheelWidth>=Math.min(inner.width,inner.height)*.55&&Math.abs(inner.wheelWidth-inner.wheelHeight)<2&&inner.scroll<=inner.height+2,JSON.stringify(inner));
  }
- // The landscape layout keeps the wheel and fallback control accessible.
- await page.setViewportSize({width:844,height:390});
- const landscape=await frame.locator('.spin-action').evaluate(el=>{const b=el.getBoundingClientRect(),w=document.querySelector('#phoneSpinner').getBoundingClientRect(),a=document.querySelector('#phoneSpinnerWheels .spin-unit').getBoundingClientRect();return {top:b.top,bottom:b.bottom,wheelBottom:w.bottom,wheelWidth:a.width,height:innerHeight,width:innerWidth}});assert.ok(landscape.top>=0&&landscape.bottom<=landscape.height+1&&landscape.wheelBottom<=landscape.height+1&&landscape.wheelWidth>=landscape.width*.85,JSON.stringify(landscape));
  // A physical swipe on the visible wheel submits one authorised spin.
  const wheel=frame.locator('#phoneSpinnerWheels .spin-unit.arc').first();
  await wheel.waitFor({state:'visible'});const wb=await wheel.boundingBox();assert.ok(wb&&wb.width>20,JSON.stringify(wb));
@@ -395,6 +389,7 @@ test('Adventure phone keeps logo, spinner and action inside small viewports',asy
  await page.waitForFunction(()=>document.querySelector('#adventureFrame')?.contentDocument?.querySelector('#phoneSpinnerLabel')?.textContent.includes('Spinning'));
  assert.equal(await frame.locator('#phoneSpinner').isVisible(),true);
  for(let tries=0;tries<50&&room.state(d.token).match.adventure.revision<1;tries++)await new Promise(r=>setTimeout(r,50));assert.equal(room.state(d.token).match.adventure.revision,1);
+ const after=room.state(d.token).match;room.action(d.token,{type:'matchCommand',value:{type:'adventureAck',match:after.id,seq:after.gate.seq}});if(room.state(d.token).match.adventure.actor!==actor.state.self.id){await page.locator('.av-action-focus').waitFor({state:'detached'});assert.equal(await frame.locator('#ownAvatar').isVisible(),true);}
 });
 
 test('Adventure world selector is shared, logo assets load, and swipe moves both axes',async t=>{

@@ -71,3 +71,6 @@ Three numeric reels 0/1/2/3 weights 20/35/30/15%, 0–9 base movement, independe
 
 ## Adventure 6.6.5 — world-specific prize presentation
 Gold and podium highlight reveal share worldAward: Classic crystal, Capybara wheel, Demon four reels, Duck bubble, Pineapple sand. Presentation only; no new prize draws, cash/odds/host gating unchanged. New art direction under consideration: original three-eyed bird with separate hat/iris/body colour regions and preserved line art; existing mascot retained until approved matching PNG/mask available. Physical reveal sizing/timing pending.
+
+## Adventure 6.6.6 — focused movement controller
+All five worlds use action-only phone layout for eligible movement and the contestant's gated roll reveal. Hide logo, identity, progress, effect list and reactions; retain host pause/end and parent fullscreen/audio/party tools. Waiting phones restore normal info; target choices keep their existing dedicated screen. Full circular Capybara wheel, enlarged crystal/reels/bubble/sand. Demon landscape lock best effort in browser fullscreen, portrait fallback. Correct parent red/rainbow backdrop lifetime; Susie accessory labels Eyes/Hat. No rule or save schema change. Browser regression revised; physical gestures/size and local Susie mask remain to verify.
