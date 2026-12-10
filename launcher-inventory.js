@@ -2,10 +2,10 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const definitions=[
  ['launcher','Control Centre','12',['Play Box Launcher.ps1','launcher.xaml','Update Play Box.ps1','launcher-inventory.js']],
- ['server','LAN server','1.0.21',['server.js','lan-client.js','lan-qr.js','launcher-server.js','glory.js','player-identity.js','winner-results.js','device-manager.html']],
+ ['server','LAN server','1.0.22',['server.js','lan-client.js','lan-qr.js','launcher-server.js','glory.js','player-identity.js','winner-results.js','device-manager.html']],
  ['lobby','Lobby & interface','0.25.17',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
  ['avatars','Bloobies & cosmetics','1.0.0',['avatars']],
- ['voice','Voice Studio & engine','1.0.6',['voice-studio.js','voice-bank.js','voice-engine.js','voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],
+ ['voice','Voice Studio & engine','1.0.7',['voice-studio.js','voice-bank.js','voice-engine.js','voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],
  ['saves','Session & game saves','1.0.0',['game-save.js','server.js']],
  ['fortunes','Survey Says!','1.2.0',['survey-engine.js','survey-content.js','index.html','dialogue/fortunes.js','assets/presenters']],
  ['stupidity','Cards of Stupidity','1.1.0',['cards-engine.js','cards-browser.js','dialogue/stupidity.js']],
