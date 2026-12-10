@@ -386,7 +386,7 @@ test('Adventure phone focuses movement controls and restores waiting layout',asy
   const outer=await page.locator('.pav-adventure-console').evaluate(el=>{const logo=el.querySelector('.pav-game-logo').getBoundingClientRect(),f=el.querySelector('iframe').getBoundingClientRect();return {logo:logo.height,top:f.top,bottom:f.bottom,height:f.height,scroll:el.scrollHeight,client:el.clientHeight};});
   assert.ok(outer.logo===0&&outer.height>=height-100&&outer.bottom<=height+1&&outer.scroll<=outer.client+2,JSON.stringify(outer));
   const inner=await frame.locator('.spin-action').evaluate(el=>{const b=el.getBoundingClientRect(),w=document.querySelector('#phoneSpinner').getBoundingClientRect(),a=document.querySelector('#phoneSpinnerWheels .spin-unit').getBoundingClientRect();return {top:b.top,bottom:b.bottom,wheelTop:w.top,wheelBottom:w.bottom,wheelWidth:a.width,wheelHeight:a.height,height:innerHeight,width:innerWidth,scroll:document.documentElement.scrollHeight};});
-  assert.ok(inner.top>=0&&inner.bottom<=inner.height+1&&inner.wheelTop>=0&&inner.wheelBottom<=inner.height+1&&inner.wheelWidth>=Math.min(inner.width,inner.height)*.55&&Math.abs(inner.wheelWidth-inner.wheelHeight)<2&&inner.scroll<=inner.height+2,JSON.stringify(inner));
+  assert.ok(inner.top>=0&&inner.bottom<=inner.height+1&&inner.wheelTop>=0&&inner.wheelBottom<=inner.height+1&&inner.wheelWidth>=Math.min(inner.width,inner.height)*.9&&Math.abs(inner.wheelWidth-2*inner.wheelHeight)<3&&inner.scroll<=inner.height+2,JSON.stringify(inner));
  }
  // An independent non-active contestant must see progress, effects and every reaction without scrolling.
  const waiter=[h,p,q].find(x=>x.state.self.id!==actor.state.self.id&&m.adventure.players.some(z=>z.id===x.state.self.id));assert.ok(waiter);
