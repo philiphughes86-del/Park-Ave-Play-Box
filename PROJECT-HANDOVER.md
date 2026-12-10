@@ -110,3 +110,6 @@ TV world setup uses selected world artwork/logo and shared Bloobie lineup instea
 
 ## Adventure 6.6.17 — reconnect and reactions
 Authenticated recovery-only join for an existing active contestant using saved profile credential; no new contestant or token rotation on automatic recovery. Clear local pending spin on reconnect. Add compact eight-reaction row (existing four emojis plus jump/dance/spin/cheer), animate nested mascot art independently of board movement. Voice manifest 3.9: three changed and six new Duck/Pineapple themed lines; existing clips retained. Browser assertions for reactions and active-turn refresh. No gameplay rules/schema change; adapter fingerprint changes so use fresh game. CI/physical verification pending. Mask user reports done; tile spacing and music await physical check; guide low priority.
+
+## Adventure 6.6.18 / interface 0.25.17 — world titles
+TV world selector shows Map Size - Small (37 Tiles) format using selected size and tile count. Five prepared lobby-world clips in dialogue/lobby.js use only world names; selected-world key cancels stale clips and size/roster changes do not replay. Uses existing primary lobby audio authority, assigned Ava voice and prepared clip cache. No gameplay or Adventure dialogue manifest changes. Browser label assertion added. CI/physical audio verification pending.
