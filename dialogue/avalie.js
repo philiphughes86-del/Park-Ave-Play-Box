@@ -2,7 +2,7 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "3.9",
+  "version": "4.0",
   "lines": [
     {
       "id": "v35-demon-evenWheel",
@@ -3272,6 +3272,13 @@
       "scene": "collector-unicorn",
       "kind": "fixed",
       "text": "Our Pineapple Collector found the most Pineapple cards."
+    },
+    {
+      "id": "v40-reveal-weightBoost-demon",
+      "slot": 1,
+      "scene": "reveal-weightBoost-demon",
+      "kind": "fixed",
+      "text": "Lucky number! Either two or three is now more likely on each reel for your next two turns."
     }
   ],
   "templates": [
