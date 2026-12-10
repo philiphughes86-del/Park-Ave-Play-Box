@@ -2,304 +2,2017 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "3.5",
+  "version": "3.6",
   "lines": [
-{"id":"v35-demon-evenWheel","slot":1,"scene":"reveal-evenWheel-demon","kind":"fixed","text":"Only zero and two can appear on your three movement reels next turn."},
-{"id":"v35-demon-oddWheel","slot":1,"scene":"reveal-oddWheel-demon","kind":"fixed","text":"Only one and three can appear on your movement reels next turn."},
-{"id":"v35-demon-highWheel","slot":1,"scene":"reveal-highWheel-demon","kind":"fixed","text":"Only two and three can appear on your movement reels next turn."},
-{"id":"v35-demon-lowWheel","slot":1,"scene":"reveal-lowWheel-demon","kind":"fixed","text":"Only zero and one can appear on your movement reels next turn."},
-{"id":"v35-demon-opposite","slot":1,"scene":"reveal-opposite-demon","kind":"fixed","text":"Next turn, subtract your combined reel total from nine."},
-{"id":"v35-demon-prankDeduct","slot":1,"scene":"reveal-prankDeduct-demon","kind":"fixed","text":"Choose a hunter to lose two spaces from their combined reel total."},
-{"id":"v35-demon-prankLock","slot":1,"scene":"reveal-prankLock-demon","kind":"fixed","text":"Choose a hunter whose fourth reel cannot award an Invitation or a Soul next turn."},
-{"id":"v35-demon-prankLow","slot":1,"scene":"reveal-prankLow-demon","kind":"fixed","text":"Choose a hunter whose next combined movement is capped at three."},
-{"id":"v35-demon-prankStrip","slot":1,"scene":"reveal-prankStrip-demon","kind":"fixed","text":"Choose a hunter to lose one helpful movement effect."},
-{"id":"v35-demon-prankBack","slot":1,"scene":"reveal-prankBack-demon","kind":"fixed","text":"A Soul Snare! Choose a hunter to move back three spaces."},
-{"id":"v35-demon-prankBackFive","slot":1,"scene":"reveal-prankBackFive-demon","kind":"fixed","text":"A demon ambush! Choose a hunter to move back five spaces."},
-{"id":"v35-demon-escape","slot":1,"scene":"reveal-escape-demon","kind":"fixed","text":"A portal ward! Your next demon attack cannot send you backwards."},
-{"id":"v35-demon-prankTreat","slot":1,"scene":"reveal-prankTreat-demon","kind":"fixed","text":"Choose someone to steal the popcorn from, or travel to its tile if it is unclaimed."},
-{"id":"v35-demon-prankClothes","slot":1,"scene":"reveal-prankClothes-demon","kind":"fixed","text":"Choose a hunter to change the colours of their bird's eyes and hat."},
-{"id":"v35-classic-prankBack","slot":1,"scene":"reveal-prankBack-classic","kind":"fixed","text":"Apple Peel! Choose an adventurer to move back three spaces."},
-{"id":"v35-classic-prankStrip","slot":1,"scene":"reveal-prankStrip-classic","kind":"fixed","text":"Apple Thief! Choose an adventurer to lose one helpful movement effect."},
-{"id":"v35-classic-escape","slot":1,"scene":"reveal-escape-classic","kind":"fixed","text":"Welly Boots! Avoid your next board setback."},
-{"id":"v35-classic-prankClothes","slot":1,"scene":"reveal-prankClothes-classic","kind":"fixed","text":"Choose an adventurer to change their accessory colours."},
-{"id":"v35-capybara-prankBack","slot":1,"scene":"reveal-prankBack-capybara","kind":"fixed","text":"Mango Peel! Choose an adventurer to move back three spaces."},
-{"id":"v35-capybara-prankStrip","slot":1,"scene":"reveal-prankStrip-capybara","kind":"fixed","text":"Mango Thief! Choose an adventurer to lose one helpful movement effect."},
-{"id":"v35-capybara-escape","slot":1,"scene":"reveal-escape-capybara","kind":"fixed","text":"Welly Boots! Avoid your next board setback."},
-{"id":"v35-capybara-prankClothes","slot":1,"scene":"reveal-prankClothes-capybara","kind":"fixed","text":"Choose an adventurer to change their accessory colours."},
-{"id":"v35-duck-prankBack","slot":1,"scene":"reveal-prankBack-duck","kind":"fixed","text":"Soap Slip! Choose an adventurer to move back three spaces."},
-{"id":"v35-duck-prankStrip","slot":1,"scene":"reveal-prankStrip-duck","kind":"fixed","text":"Soap Thief! Choose an adventurer to lose one helpful movement effect."},
-{"id":"v35-duck-escape","slot":1,"scene":"reveal-escape-duck","kind":"fixed","text":"Life Ring! Avoid your next board setback."},
-{"id":"v35-duck-prankClothes","slot":1,"scene":"reveal-prankClothes-duck","kind":"fixed","text":"Choose an adventurer to change their accessory colours."},
-{"id":"v35-unicorn-prankBack","slot":1,"scene":"reveal-prankBack-unicorn","kind":"fixed","text":"Burger Slip! Choose an adventurer to move back three spaces."},
-{"id":"v35-unicorn-prankStrip","slot":1,"scene":"reveal-prankStrip-unicorn","kind":"fixed","text":"Burger Thief! Choose an adventurer to lose one helpful movement effect."},
-{"id":"v35-unicorn-escape","slot":1,"scene":"reveal-escape-unicorn","kind":"fixed","text":"Bubble Shield! Avoid your next board setback."},
-{"id":"v35-unicorn-prankClothes","slot":1,"scene":"reveal-prankClothes-unicorn","kind":"fixed","text":"Choose an adventurer to change their accessory colours."},
-
-{"id":"v32-demon-sum-003","slot":1,"scene":"demon-sum-003","kind":"fixed","text":"That's zero plus zero plus three. Moving three spaces."},
-{"id":"v32-demon-sum-013","slot":1,"scene":"demon-sum-013","kind":"fixed","text":"That's zero plus one plus three. Moving four spaces."},
-{"id":"v32-demon-sum-023","slot":1,"scene":"demon-sum-023","kind":"fixed","text":"That's zero plus two plus three. Moving five spaces."},
-{"id":"v32-demon-sum-030","slot":1,"scene":"demon-sum-030","kind":"fixed","text":"That's zero plus three plus zero. Moving three spaces."},
-{"id":"v32-demon-sum-031","slot":1,"scene":"demon-sum-031","kind":"fixed","text":"That's zero plus three plus one. Moving four spaces."},
-{"id":"v32-demon-sum-032","slot":1,"scene":"demon-sum-032","kind":"fixed","text":"That's zero plus three plus two. Moving five spaces."},
-{"id":"v32-demon-sum-033","slot":1,"scene":"demon-sum-033","kind":"fixed","text":"That's zero plus three plus three. Moving six spaces."},
-{"id":"v32-demon-sum-103","slot":1,"scene":"demon-sum-103","kind":"fixed","text":"That's one plus zero plus three. Moving four spaces."},
-{"id":"v32-demon-sum-113","slot":1,"scene":"demon-sum-113","kind":"fixed","text":"That's one plus one plus three. Moving five spaces."},
-{"id":"v32-demon-sum-123","slot":1,"scene":"demon-sum-123","kind":"fixed","text":"That's one plus two plus three. Moving six spaces."},
-{"id":"v32-demon-sum-130","slot":1,"scene":"demon-sum-130","kind":"fixed","text":"That's one plus three plus zero. Moving four spaces."},
-{"id":"v32-demon-sum-131","slot":1,"scene":"demon-sum-131","kind":"fixed","text":"That's one plus three plus one. Moving five spaces."},
-{"id":"v32-demon-sum-132","slot":1,"scene":"demon-sum-132","kind":"fixed","text":"That's one plus three plus two. Moving six spaces."},
-{"id":"v32-demon-sum-133","slot":1,"scene":"demon-sum-133","kind":"fixed","text":"That's one plus three plus three. Moving seven spaces."},
-{"id":"v32-demon-sum-203","slot":1,"scene":"demon-sum-203","kind":"fixed","text":"That's two plus zero plus three. Moving five spaces."},
-{"id":"v32-demon-sum-213","slot":1,"scene":"demon-sum-213","kind":"fixed","text":"That's two plus one plus three. Moving six spaces."},
-{"id":"v32-demon-sum-223","slot":1,"scene":"demon-sum-223","kind":"fixed","text":"That's two plus two plus three. Moving seven spaces."},
-{"id":"v32-demon-sum-230","slot":1,"scene":"demon-sum-230","kind":"fixed","text":"That's two plus three plus zero. Moving five spaces."},
-{"id":"v32-demon-sum-231","slot":1,"scene":"demon-sum-231","kind":"fixed","text":"That's two plus three plus one. Moving six spaces."},
-{"id":"v32-demon-sum-232","slot":1,"scene":"demon-sum-232","kind":"fixed","text":"That's two plus three plus two. Moving seven spaces."},
-{"id":"v32-demon-sum-233","slot":1,"scene":"demon-sum-233","kind":"fixed","text":"That's two plus three plus three. Moving eight spaces."},
-{"id":"v32-demon-sum-300","slot":1,"scene":"demon-sum-300","kind":"fixed","text":"That's three plus zero plus zero. Moving three spaces."},
-{"id":"v32-demon-sum-301","slot":1,"scene":"demon-sum-301","kind":"fixed","text":"That's three plus zero plus one. Moving four spaces."},
-{"id":"v32-demon-sum-302","slot":1,"scene":"demon-sum-302","kind":"fixed","text":"That's three plus zero plus two. Moving five spaces."},
-{"id":"v32-demon-sum-303","slot":1,"scene":"demon-sum-303","kind":"fixed","text":"That's three plus zero plus three. Moving six spaces."},
-{"id":"v32-demon-sum-310","slot":1,"scene":"demon-sum-310","kind":"fixed","text":"That's three plus one plus zero. Moving four spaces."},
-{"id":"v32-demon-sum-311","slot":1,"scene":"demon-sum-311","kind":"fixed","text":"That's three plus one plus one. Moving five spaces."},
-{"id":"v32-demon-sum-312","slot":1,"scene":"demon-sum-312","kind":"fixed","text":"That's three plus one plus two. Moving six spaces."},
-{"id":"v32-demon-sum-313","slot":1,"scene":"demon-sum-313","kind":"fixed","text":"That's three plus one plus three. Moving seven spaces."},
-{"id":"v32-demon-sum-320","slot":1,"scene":"demon-sum-320","kind":"fixed","text":"That's three plus two plus zero. Moving five spaces."},
-{"id":"v32-demon-sum-321","slot":1,"scene":"demon-sum-321","kind":"fixed","text":"That's three plus two plus one. Moving six spaces."},
-{"id":"v32-demon-sum-322","slot":1,"scene":"demon-sum-322","kind":"fixed","text":"That's three plus two plus two. Moving seven spaces."},
-{"id":"v32-demon-sum-323","slot":1,"scene":"demon-sum-323","kind":"fixed","text":"That's three plus two plus three. Moving eight spaces."},
-{"id":"v32-demon-sum-330","slot":1,"scene":"demon-sum-330","kind":"fixed","text":"That's three plus three plus zero. Moving six spaces."},
-{"id":"v32-demon-sum-331","slot":1,"scene":"demon-sum-331","kind":"fixed","text":"That's three plus three plus one. Moving seven spaces."},
-{"id":"v32-demon-sum-332","slot":1,"scene":"demon-sum-332","kind":"fixed","text":"That's three plus three plus two. Moving eight spaces."},
-{"id":"v32-demon-sum-333","slot":1,"scene":"demon-sum-333","kind":"fixed","text":"That's three plus three plus three. Moving nine spaces."},
-
-{"id":"v29-reveal-sixParty-world","slot":1,"scene":"reveal-sixParty-world","kind":"fixed","text":"A much better chance of moving six spaces for your next two turns, or until you get a six!"},
-{"id":"v29-wheel-sixWeight-4-world","slot":1,"scene":"wheel-sixWeight-4-world","kind":"fixed","text":"You've got a much better chance of moving six spaces!"},
-
-{"id":"v68-shortcut-arrival-classic","slot":1,"scene":"shortcut-arrival-classic","kind":"fixed","text":"You've reached the top of the ladder!"},
-{"id":"v68-setback-arrival-classic","slot":1,"scene":"setback-arrival-classic","kind":"fixed","text":"You've reached the bottom of the snake!"},
-{"id":"v68-shortcut-arrival-demon","slot":1,"scene":"shortcut-arrival-demon","kind":"fixed","text":"You've made it through the portal!"},
-{"id":"v68-setback-arrival-demon","slot":1,"scene":"setback-arrival-demon","kind":"fixed","text":"The demon sent you all the way back here!"},
-{"id":"v68-shortcut-arrival-capybara","slot":1,"scene":"shortcut-arrival-capybara","kind":"fixed","text":"You've reached the end of the river ride!"},
-{"id":"v68-setback-arrival-capybara","slot":1,"scene":"setback-arrival-capybara","kind":"fixed","text":"You've reached the bottom of the mudslide!"},
-{"id":"v68-shortcut-arrival-unicorn","slot":1,"scene":"shortcut-arrival-unicorn","kind":"fixed","text":"Your bubble ride brought you here!"},
-{"id":"v68-setback-arrival-unicorn","slot":1,"scene":"setback-arrival-unicorn","kind":"fixed","text":"That jellyfish sting sent you back here!"},
-{"id":"v68-shortcut-arrival-duck","slot":1,"scene":"shortcut-arrival-duck","kind":"fixed","text":"You've reached the end of the water slide!"},
-{"id":"v68-setback-arrival-duck","slot":1,"scene":"setback-arrival-duck","kind":"fixed","text":"You've escaped the whirlpool!"},
-
-{"id":"v67-sand-demo","slot":1,"scene":"sand-demo","kind":"fixed","text":"Brush away the sand on your phone. Watch your treasure appear on the television. It might be a number, a rainbow card, or a cheeky burger prank!"},
-
-{"id":"v66-duck-pop-demo","slot":1,"scene":"duck-pop-demo","kind":"fixed","text":"Tap the bubble on your phone to pop one bubble on the television. Hold your finger on it to pop the rest really quickly!"},
-{"id":"v66-duck-pop-survivor","slot":1,"scene":"duck-pop-survivor","kind":"fixed","text":"The last bubble left tells you how far to move, or gives you a magical surprise!"},
-
-{"id":"v65-demon-sum-000","slot":1,"scene":"demon-sum-000","kind":"fixed","text":"That's zero plus zero plus zero. No movement this time."},
-{"id":"v65-demon-sum-001","slot":1,"scene":"demon-sum-001","kind":"fixed","text":"That's zero plus zero plus one. Moving one space."},
-{"id":"v65-demon-sum-002","slot":1,"scene":"demon-sum-002","kind":"fixed","text":"That's zero plus zero plus two. Moving two spaces."},
-{"id":"v65-demon-sum-010","slot":1,"scene":"demon-sum-010","kind":"fixed","text":"That's zero plus one plus zero. Moving one space."},
-{"id":"v65-demon-sum-011","slot":1,"scene":"demon-sum-011","kind":"fixed","text":"That's zero plus one plus one. Moving two spaces."},
-{"id":"v65-demon-sum-012","slot":1,"scene":"demon-sum-012","kind":"fixed","text":"That's zero plus one plus two. Moving three spaces."},
-{"id":"v65-demon-sum-020","slot":1,"scene":"demon-sum-020","kind":"fixed","text":"That's zero plus two plus zero. Moving two spaces."},
-{"id":"v65-demon-sum-021","slot":1,"scene":"demon-sum-021","kind":"fixed","text":"That's zero plus two plus one. Moving three spaces."},
-{"id":"v65-demon-sum-022","slot":1,"scene":"demon-sum-022","kind":"fixed","text":"That's zero plus two plus two. Moving four spaces."},
-{"id":"v65-demon-sum-100","slot":1,"scene":"demon-sum-100","kind":"fixed","text":"That's one plus zero plus zero. Moving one space."},
-{"id":"v65-demon-sum-101","slot":1,"scene":"demon-sum-101","kind":"fixed","text":"That's one plus zero plus one. Moving two spaces."},
-{"id":"v65-demon-sum-102","slot":1,"scene":"demon-sum-102","kind":"fixed","text":"That's one plus zero plus two. Moving three spaces."},
-{"id":"v65-demon-sum-110","slot":1,"scene":"demon-sum-110","kind":"fixed","text":"That's one plus one plus zero. Moving two spaces."},
-{"id":"v65-demon-sum-111","slot":1,"scene":"demon-sum-111","kind":"fixed","text":"That's one plus one plus one. Moving three spaces."},
-{"id":"v65-demon-sum-112","slot":1,"scene":"demon-sum-112","kind":"fixed","text":"That's one plus one plus two. Moving four spaces."},
-{"id":"v65-demon-sum-120","slot":1,"scene":"demon-sum-120","kind":"fixed","text":"That's one plus two plus zero. Moving three spaces."},
-{"id":"v65-demon-sum-121","slot":1,"scene":"demon-sum-121","kind":"fixed","text":"That's one plus two plus one. Moving four spaces."},
-{"id":"v65-demon-sum-122","slot":1,"scene":"demon-sum-122","kind":"fixed","text":"That's one plus two plus two. Moving five spaces."},
-{"id":"v65-demon-sum-200","slot":1,"scene":"demon-sum-200","kind":"fixed","text":"That's two plus zero plus zero. Moving two spaces."},
-{"id":"v65-demon-sum-201","slot":1,"scene":"demon-sum-201","kind":"fixed","text":"That's two plus zero plus one. Moving three spaces."},
-{"id":"v65-demon-sum-202","slot":1,"scene":"demon-sum-202","kind":"fixed","text":"That's two plus zero plus two. Moving four spaces."},
-{"id":"v65-demon-sum-210","slot":1,"scene":"demon-sum-210","kind":"fixed","text":"That's two plus one plus zero. Moving three spaces."},
-{"id":"v65-demon-sum-211","slot":1,"scene":"demon-sum-211","kind":"fixed","text":"That's two plus one plus one. Moving four spaces."},
-{"id":"v65-demon-sum-212","slot":1,"scene":"demon-sum-212","kind":"fixed","text":"That's two plus one plus two. Moving five spaces."},
-{"id":"v65-demon-sum-220","slot":1,"scene":"demon-sum-220","kind":"fixed","text":"That's two plus two plus zero. Moving four spaces."},
-{"id":"v65-demon-sum-221","slot":1,"scene":"demon-sum-221","kind":"fixed","text":"That's two plus two plus one. Moving five spaces."},
-{"id":"v65-demon-sum-222","slot":1,"scene":"demon-sum-222","kind":"fixed","text":"That's two plus two plus two. Moving six spaces."},
-{"id":"v65-demon-adjust-0","slot":1,"scene":"demon-adjust-0","kind":"fixed","text":"Your effect changes the result. No movement this time."},
-{"id":"v65-demon-adjust-1","slot":1,"scene":"demon-adjust-1","kind":"fixed","text":"Your effect changes the result. Moving one space."},
-{"id":"v65-demon-adjust-2","slot":1,"scene":"demon-adjust-2","kind":"fixed","text":"Your effect changes the result. Moving two spaces."},
-{"id":"v65-demon-adjust-3","slot":1,"scene":"demon-adjust-3","kind":"fixed","text":"Your effect changes the result. Moving three spaces."},
-{"id":"v65-demon-adjust-4","slot":1,"scene":"demon-adjust-4","kind":"fixed","text":"Your effect changes the result. Moving four spaces."},
-{"id":"v65-demon-adjust-5","slot":1,"scene":"demon-adjust-5","kind":"fixed","text":"Your effect changes the result. Moving five spaces."},
-{"id":"v65-demon-adjust-6","slot":1,"scene":"demon-adjust-6","kind":"fixed","text":"Your effect changes the result. Moving six spaces."},
-{"id":"v65-demon-adjust-7","slot":1,"scene":"demon-adjust-7","kind":"fixed","text":"Your effect changes the result. Moving seven spaces."},
-{"id":"v65-demon-adjust-8","slot":1,"scene":"demon-adjust-8","kind":"fixed","text":"Your effect changes the result. Moving eight spaces."},
-{"id":"v65-demon-adjust-9","slot":1,"scene":"demon-adjust-9","kind":"fixed","text":"Your effect changes the result. Moving nine spaces."},
-{"id":"v65-demon-adjust-10","slot":1,"scene":"demon-adjust-10","kind":"fixed","text":"Your effect changes the result. Moving ten spaces."},
-{"id":"v65-demon-adjust-11","slot":1,"scene":"demon-adjust-11","kind":"fixed","text":"Your effect changes the result. Moving eleven spaces."},
-{"id":"v65-demon-adjust-12","slot":1,"scene":"demon-adjust-12","kind":"fixed","text":"Your effect changes the result. Moving twelve spaces."},
-{"id":"v65-demon-adjust-13","slot":1,"scene":"demon-adjust-13","kind":"fixed","text":"Your effect changes the result. Moving thirteen spaces."},
-{"id":"v65-demon-adjust-14","slot":1,"scene":"demon-adjust-14","kind":"fixed","text":"Your effect changes the result. Moving fourteen spaces."},
-{"id":"v65-demon-adjust-15","slot":1,"scene":"demon-adjust-15","kind":"fixed","text":"Your effect changes the result. Moving fifteen spaces."},
-{"id":"v65-demon-magic-rainbow","slot":1,"scene":"demon-magic-rainbow","kind":"fixed","text":"And you have found an Invitation!"},
-{"id":"v65-demon-magic-prank","slot":1,"scene":"demon-magic-prank","kind":"fixed","text":"And you have found a Soul!"},
-{"id":"v65-demon-demo-numbers","slot":1,"scene":"demon-demo-numbers","kind":"fixed","text":"Add the first three reels together. Here, one plus one plus two makes four spaces. Each reel can show zero to three, so you can move up to nine spaces."},
-{"id":"v65-demon-demo-both","slot":1,"scene":"demon-demo-both","kind":"fixed","text":"The fourth reel is your chance to find a helpful Invitation or a mischievous Soul. A dash means no magic this time."},
-{"id":"v65-demon-demo-rainbow","slot":1,"scene":"demon-demo-rainbow","kind":"fixed","text":"The fourth reel might give you an Invitation. A dash means no magic this time."},
-{"id":"v65-demon-demo-prank","slot":1,"scene":"demon-demo-prank","kind":"fixed","text":"The fourth reel might give you a Soul to affect another adventurer. A dash means no magic this time."},
-{"id":"v65-demon-demo-none","slot":1,"scene":"demon-demo-none","kind":"fixed","text":"Magic cards are switched off. Only the first three numbers count."},
-
-{"id":"v63-prankDraw-classic","slot":1,"scene":"prankDraw-classic","kind":"fixed","text":"The rainbow magic has a cheeky trick in store!"},
-{"id":"v63-prankDraw-demon","slot":1,"scene":"prankDraw-demon","kind":"fixed","text":"Watch out, a mischievous Soul is stirring up trouble!"},
-{"id":"v63-prankDraw-capybara","slot":1,"scene":"prankDraw-capybara","kind":"fixed","text":"Uh oh, someone is causing mischief at the hot springs!"},
-{"id":"v63-prankDraw-unicorn","slot":1,"scene":"prankDraw-unicorn","kind":"fixed","text":"A cheeky bit of underwater mischief is heading your way!"},
-{"id":"v63-prankDraw-duck","slot":1,"scene":"prankDraw-duck","kind":"fixed","text":"Quack! Someone is making a splash with a cheeky prank!"},
-
-{"id":"v62-classic-rub-demo","slot":1,"scene":"classic-rub-demo","kind":"fixed","text":"Rub the crystal ball on your phone to reveal your move. The number tells you how many spaces to move forward."},
-{"id":"v64-classic-demo-both","slot":1,"scene":"classic-demo-both","kind":"fixed","text":"You might reveal a rainbow surprise card, or an enchanted apple to play a prank on another adventurer!"},
-{"id":"v62-classic-demo-rainbow","slot":1,"scene":"classic-demo-rainbow","kind":"fixed","text":"Look out for a rainbow surprise card! It can bring a little extra magic."},
-{"id":"v64-classic-demo-prank","slot":1,"scene":"classic-demo-prank","kind":"fixed","text":"Look out for an enchanted apple! You can play a prank on another adventurer."},
-{"id":"v62-classic-overview","slot":1,"scene":"classic-overview","kind":"fixed","text":"Here is the whole rainbow trail. Let's head back to the start!"},
-
-{"id":"v61-move-result","slot":1,"scene":"move-result","kind":"fixed","text":"There you go! Let’s move your adventurer."},
-{"id":"v61-move-result-1","slot":1,"scene":"move-result-1","kind":"fixed","text":"One space! Every little step counts."},
-{"id":"v61-move-result-2","slot":1,"scene":"move-result-2","kind":"fixed","text":"Two spaces forward!"},
-{"id":"v61-move-result-3","slot":1,"scene":"move-result-3","kind":"fixed","text":"Three spaces forward!"},
-{"id":"v61-move-result-4","slot":1,"scene":"move-result-4","kind":"fixed","text":"Four spaces forward!"},
-{"id":"v61-move-result-5","slot":1,"scene":"move-result-5","kind":"fixed","text":"Five spaces forward!"},
-{"id":"v61-move-result-6","slot":1,"scene":"move-result-6","kind":"fixed","text":"Six spaces! Great result!"},
-{"id":"v61-applyWheel-world","slot":1,"scene":"applyWheel-world","kind":"fixed","text":"A little rainbow magic is changing your next movement!"},
-{"id":"v61-prankApply-world-v29","slot":1,"scene":"prankApply-world","kind":"fixed","text":"Uh oh! A prank is changing your next movement."},
-{"id":"v61-raceReady-world","slot":1,"scene":"raceReady-world","kind":"fixed","text":"You each get one attempt. Add your results together and both move that far!"},
-{"id":"v61-reveal-lowWheel-world","slot":1,"scene":"reveal-lowWheel-world","kind":"fixed","text":"Only one, two and three are possible on your next numbered move."},
-{"id":"v61-reveal-highWheel-world","slot":1,"scene":"reveal-highWheel-world","kind":"fixed","text":"Only four, five and six are possible on your next numbered move."},
-{"id":"v61-reveal-weightBoost-world-v29","slot":1,"scene":"reveal-weightBoost-world","kind":"fixed","text":"One lucky number is more likely for your next two turns!"},
-{"id":"v61-reveal-sixWeight-world","slot":1,"scene":"reveal-sixWeight-world","kind":"fixed","text":"You have a better chance of moving six spaces."},
-{"id":"v61-reveal-prankLock-world-v29","slot":1,"scene":"reveal-prankLock-world","kind":"fixed","text":"No rainbow or prank magic for your next turn!"},
-{"id":"v61-reveal-prankStrip-world","slot":1,"scene":"reveal-prankStrip-world","kind":"fixed","text":"Choose someone to lose one helpful movement effect."},
-{"id":"v61-reveal-doubleDice-world","slot":1,"scene":"reveal-doubleDice-world","kind":"fixed","text":"You have two attempts on your next turn."},
-{"id":"v61-reveal-tripleDice-world","slot":1,"scene":"reveal-tripleDice-world","kind":"fixed","text":"You have three attempts on your next turn."},
-{"id":"v61-wheel-dice-2-world","slot":1,"scene":"wheel-dice-2-world","kind":"fixed","text":"Two attempts for you!"},
-{"id":"v61-wheel-dice-3-world","slot":1,"scene":"wheel-dice-3-world","kind":"fixed","text":"Three attempts for you!"},
-{"id":"v61-wheel-sixWeight-1-world","slot":1,"scene":"wheel-sixWeight-1-world","kind":"fixed","text":"You have a bigger chance of getting six!"},
-{"id":"v61-wheel-prankLock-1-world","slot":1,"scene":"wheel-prankLock-1-world","kind":"fixed","text":"No magic outcomes this turn!"},
-{"id":"v61-reveal-six-world","slot":1,"scene":"reveal-six-world","kind":"fixed","text":"Your next numbered result is guaranteed to be six."},
-{"id":"v61-reveal-one-world","slot":1,"scene":"reveal-one-world","kind":"fixed","text":"Your next numbered result is guaranteed to be one."},
-{"id":"v61-reveal-boost-world","slot":1,"scene":"reveal-boost-world","kind":"fixed","text":"Add three spaces to your next numbered move."},
-{"id":"v61-reveal-boost2-world","slot":1,"scene":"reveal-boost2-world","kind":"fixed","text":"Add two spaces to your next numbered move."},
-{"id":"v61-reveal-copy-world","slot":1,"scene":"reveal-copy-world","kind":"fixed","text":"Choose a player to copy their next movement."},
-{"id":"v61-plainFirst-world","slot":1,"scene":"plainFirst-world","kind":"fixed","text":"Here is our first adventurer! Ready to move?"},
-{"id":"v61-specialGoodLuck-world","slot":1,"scene":"specialGoodLuck-world","kind":"fixed","text":"Good luck, adventurers!"},
-{"id":"reveal-prankClothes-other-1","slot":1,"scene":"reveal-prankClothes-other","kind":"fixed","text":"Time for a surprise makeover!"},
-{"id":"bubble-ride-1","slot":1,"scene":"bubbleRide","kind":"fixed","text":"A bubble ride! Up you go!"},
-{"id":"jelly-sting-1","slot":1,"scene":"jellySting","kind":"fixed","text":"Oh no, a jellyfish sting! Back you go!"},
-{"id":"reveal-prankTreat-other-1","slot":1,"scene":"reveal-prankTreat-other","kind":"fixed","text":"Treat Bandit! Steal someone’s treat, or head straight to the treat tile if nobody has claimed it."},
-{"id":"plain-starter-1","slot":1,"scene":"plainStarter","kind":"fixed","text":"Who will go first? Let us find out!"},
-{"id":"plain-first-1","slot":1,"scene":"plainFirst","kind":"fixed","text":"Here is our first adventurer! Ready to spin?"},
-{"id":"podium-cheer-1","slot":1,"scene":"podiumCheer","kind":"fixed","text":"Yayyyyy! Well done, adventurers!"},
-{"id":"boots-block-1","slot":1,"scene":"bootsBlock","kind":"fixed","text":"Those welly boots saved you from a slippery setback!"},
-{"id":"rareCard-final-0","slot":1,"scene":"rareCard","kind":"fixed","text":"Ooh, that is a rare one!"},
-{"id":"rareCard-final-1","slot":1,"scene":"rareCard","kind":"fixed","text":"Wow, you do not see that card very often!"},
-{"id":"legendaryCard-final-2","slot":1,"scene":"legendaryCard","kind":"fixed","text":"A legendary card! Amazing!"},
-{"id":"legendaryCard-final-3","slot":1,"scene":"legendaryCard","kind":"fixed","text":"Wow! That is one of our rarest cards!"},
-{"id":"reveal-lowWheel-final-4","slot":1,"scene":"reveal-lowWheel","kind":"fixed","text":"Little numbers! Only one, two and three on your next spinner."},
-{"id":"reveal-evenWheel-final-5","slot":1,"scene":"reveal-evenWheel","kind":"fixed","text":"Even Stevens! Only even numbers next turn."},
-{"id":"reveal-oddWheel-final-6","slot":1,"scene":"reveal-oddWheel","kind":"fixed","text":"Odd numbers only next turn!"},
-{"id":"reveal-weightBoost-final-7-v29","slot":1,"scene":"reveal-weightBoost","kind":"fixed","text":"One lucky number is more likely for your next two turns!"},
-{"id":"reveal-prankStart-final-8","slot":1,"scene":"reveal-prankStart","kind":"fixed","text":"Oh my goodness! Choose someone to go right back to the start."},
-{"id":"reveal-prankHalf-final-9","slot":1,"scene":"reveal-prankHalf","kind":"fixed","text":"Pick someone to halve their next numbered move."},
-{"id":"reveal-prankOne-final-10","slot":1,"scene":"reveal-prankOne","kind":"fixed","text":"Choose an unlucky adventurer. Their next number is one."},
-{"id":"reveal-prankBackFive-final-11","slot":1,"scene":"reveal-prankBackFive","kind":"fixed","text":"A muddy mess! Send someone back five spaces."},
-{"id":"reveal-prankRainbow-final-12","slot":1,"scene":"reveal-prankRainbow","kind":"fixed","text":"Steal those lovely rainbow colours!"},
-{"id":"reveal-prankFlip-final-13","slot":1,"scene":"reveal-prankFlip","kind":"fixed","text":"Topsy turvy! Someone is going upside down!"},
-{"id":"reveal-prankClothes-final-14","slot":1,"scene":"reveal-prankClothes","kind":"fixed","text":"Time for a surprise hat and scarf makeover!"},
-{"id":"reveal-prankTreat-final-15","slot":1,"scene":"reveal-prankTreat","kind":"fixed","text":"Watermelon bandit! That watermelon is yours if you can grab it."},
-{"id":"raceReady-final-16","slot":1,"scene":"raceReady","kind":"fixed","text":"You each get a spin. Ready, adventurers?"},
-{"id":"raceTotal-final-17","slot":1,"scene":"raceTotal","kind":"fixed","text":"Add those numbers together! Off you both go!"},
-{"id":"forwardAward-final-18","slot":1,"scene":"forwardAward","kind":"fixed","text":"Look who travelled the most spaces forwards!"},
-{"id":"prankAward-v30","slot":1,"scene":"prankAward","kind":"fixed","text":"Our cheekiest adventurer drew the most pranks!"},
-{"id":"backwardAward-final-20","slot":1,"scene":"backwardAward","kind":"fixed","text":"Oh dear, our adventurer travelled backwards the most!"},
-{"id":"mudAward-final-21","slot":1,"scene":"mudAward","kind":"fixed","text":"Someone really found those slippery setbacks!"},
-{"id":"sleepAward-final-22","slot":1,"scene":"sleepAward","kind":"fixed","text":"Our sleepiest adventurer missed the most turns!"},
-{"id":"closeAward-final-23","slot":1,"scene":"closeAward","kind":"fixed","text":"We had some close calls along the way!"},
-{"id":"spinAward-final-24","slot":1,"scene":"spinAward","kind":"fixed","text":"What a lot of travelling!"},
-{"id":"wheel-lowWheel-1-final-25","slot":1,"scene":"wheel-lowWheel-1","kind":"fixed","text":"Only one, two and three this time!"},
-{"id":"wheel-evenWheel-1-final-26","slot":1,"scene":"wheel-evenWheel-1","kind":"fixed","text":"Even numbers only!"},
-{"id":"wheel-oddWheel-1-final-27","slot":1,"scene":"wheel-oddWheel-1","kind":"fixed","text":"Odd numbers only!"},
-{"id":"wheel-prankHalf-1-final-28","slot":1,"scene":"wheel-prankHalf-1","kind":"fixed","text":"Your next numbered move is cut in half!"},
-{"id":"wheel-prankOne-1-final-29","slot":1,"scene":"wheel-prankOne-1","kind":"fixed","text":"Oh dear, just one!"},
-{"id":"prankDraw-orange-0","slot":1,"scene":"prankDraw","kind":"fixed","text":"Uh oh! An mango prank! Who is going to be the unlucky adventurer?"},
-{"id":"prankDraw-orange-1","slot":1,"scene":"prankDraw","kind":"fixed","text":"Someone has been a cheeky capybara! Time for a prank."},
-{"id":"prankTarget-orange-2","slot":1,"scene":"prankTarget","kind":"fixed","text":"Oh dear! You've been pranked!"},
-{"id":"prankTarget-orange-3","slot":1,"scene":"prankTarget","kind":"fixed","text":"That was a cheeky choice!"},
-{"id":"noTarget-orange-4","slot":1,"scene":"noTarget","kind":"fixed","text":"Nobody can be picked this time. You're all safe!"},
-{"id":"shieldBlock-orange-5","slot":1,"scene":"shieldBlock","kind":"fixed","text":"Your shield has saved you!"},
-{"id":"prankApply-orange-6","slot":1,"scene":"prankApply","kind":"fixed","text":"Uh oh! Let's see what that mango prank has done to your spinner."},
-{"id":"reveal-prankBack-orange-7","slot":1,"scene":"reveal-prankBack","kind":"fixed","text":"Pick someone to slip back three spaces!"},
-{"id":"reveal-prankDeduct-orange-8","slot":1,"scene":"reveal-prankDeduct","kind":"fixed","text":"Sticky paws! Choose someone to lose two spaces from their next numbered spin."},
-{"id":"reveal-prankLow-orange-9","slot":1,"scene":"reveal-prankLow","kind":"fixed","text":"Tiny steps! Pick someone whose next numbered spin can only move up to three spaces."},
-{"id":"reveal-prankLock-orange-10","slot":1,"scene":"reveal-prankLock","kind":"fixed","text":"Choose someone to lose their magic wedges for their next turn."},
-{"id":"reveal-prankSkip-orange-11","slot":1,"scene":"reveal-prankSkip","kind":"fixed","text":"Snack break! Pick someone to miss their next turn."},
-{"id":"reveal-prankStrip-orange-12","slot":1,"scene":"reveal-prankStrip","kind":"fixed","text":"Mango thief! Choose someone to lose one helpful spinner effect."},
-{"id":"reveal-prankSwap-orange-13","slot":1,"scene":"reveal-prankSwap","kind":"fixed","text":"Cheeky switch! Swap places with someone ahead of you."},
-{"id":"wheel-prankDeduct-2-orange-14","slot":1,"scene":"wheel-prankDeduct-2","kind":"fixed","text":"Two spaces have been taken off your next numbered spin!"},
-{"id":"wheel-prankLow-1-orange-15","slot":1,"scene":"wheel-prankLow-1","kind":"fixed","text":"Tiny steps only this time!"},
-{"id":"wheel-prankLock-1-orange-16","slot":1,"scene":"wheel-prankLock-1","kind":"fixed","text":"No magic wedges for you this turn!"},
-{"id":"reveal-forward3","slot":1,"scene":"reveal-forward3","kind":"fixed","text":"Move forward 3 spaces"},
-{"id":"reveal-forward5","slot":1,"scene":"reveal-forward5","kind":"fixed","text":"Move forward 5 spaces"},
-{"id":"reveal-forward7","slot":1,"scene":"reveal-forward7","kind":"fixed","text":"Move forward 7 spaces"},
-{"id":"reveal-back3","slot":1,"scene":"reveal-back3","kind":"fixed","text":"Move back 3 spaces"},
-{"id":"reveal-back5","slot":1,"scene":"reveal-back5","kind":"fixed","text":"Move back 5 spaces"},
-{"id":"reveal-back10","slot":1,"scene":"reveal-back10","kind":"fixed","text":"Move back 10 spaces"},
-{"id":"reveal-express","slot":1,"scene":"reveal-express","kind":"fixed","text":"Move to the next rainbow space"},
-{"id":"reveal-previous","slot":1,"scene":"reveal-previous","kind":"fixed","text":"Return to your previous position"},
-{"id":"reveal-catchup","slot":1,"scene":"reveal-catchup","kind":"fixed","text":"Move to the player immediately ahead"},
-{"id":"reveal-follow","slot":1,"scene":"reveal-follow","kind":"fixed","text":"Move up to five spaces behind the leader"},
-{"id":"reveal-again","slot":1,"scene":"reveal-again","kind":"fixed","text":"spin again immediately"},
-{"id":"reveal-doubleDice","slot":1,"scene":"reveal-doubleDice","kind":"fixed","text":"You've got two spins next turn!"},
-{"id":"reveal-tripleDice","slot":1,"scene":"reveal-tripleDice","kind":"fixed","text":"You've got three spins next turn!"},
-{"id":"reveal-double","slot":1,"scene":"reveal-double","kind":"fixed","text":"Double your next spin"},
-{"id":"reveal-half","slot":1,"scene":"reveal-half","kind":"fixed","text":"Halve your next spin"},
-{"id":"reveal-six","slot":1,"scene":"reveal-six","kind":"fixed","text":"Your next spin is a six"},
-{"id":"reveal-one","slot":1,"scene":"reveal-one","kind":"fixed","text":"Your next spin is a one"},
-{"id":"reveal-boost","slot":1,"scene":"reveal-boost","kind":"fixed","text":"Add three to your next spin"},
-{"id":"reveal-deduct","slot":1,"scene":"reveal-deduct","kind":"fixed","text":"spin a spinner and deduct it from the next player's next spin"},
-{"id":"reveal-copy","slot":1,"scene":"reveal-copy","kind":"fixed","text":"Choose a player to copy their next spin"},
-{"id":"reveal-opposite","slot":1,"scene":"reveal-opposite","kind":"fixed","text":"Your next spin is flipped. Each number becomes seven minus its value!"},
-{"id":"reveal-reroll","slot":1,"scene":"reveal-reroll","kind":"fixed","text":"Reroll your next low spin once"},
-{"id":"reveal-swap","slot":1,"scene":"reveal-swap","kind":"fixed","text":"Swap positions with another player"},
-{"id":"reveal-randomSwap","slot":1,"scene":"reveal-randomSwap","kind":"fixed","text":"Swap with a random player"},
-{"id":"reveal-start","slot":1,"scene":"reveal-start","kind":"fixed","text":"Choose a player to return to the start"},
-{"id":"reveal-bothBack","slot":1,"scene":"reveal-bothBack","kind":"fixed","text":"Both you and a chosen player move back five"},
-{"id":"reveal-help","slot":1,"scene":"reveal-help","kind":"fixed","text":"Choose a player to move forward five"},
-{"id":"reveal-sabotage","slot":1,"scene":"reveal-sabotage","kind":"fixed","text":"Choose a player to move back five"},
-{"id":"reveal-freeze","slot":1,"scene":"reveal-freeze","kind":"fixed","text":"Choose a player to miss a turn"},
-{"id":"reveal-friends","slot":1,"scene":"reveal-friends","kind":"fixed","text":"Both you and a chosen player move forward four"},
-{"id":"reveal-all","slot":1,"scene":"reveal-all","kind":"fixed","text":"Everyone moves forward three"},
-{"id":"reveal-chaos","slot":1,"scene":"reveal-chaos","kind":"fixed","text":"Shuffle active positions"},
-{"id":"reveal-reverse","slot":1,"scene":"reveal-reverse","kind":"fixed","text":"Reverse the playing order"},
-{"id":"reveal-race","slot":1,"scene":"reveal-race","kind":"fixed","text":"Choose a friend! Spin one at a time, add your numbers together and both move that far."},
-{"id":"reveal-shield","slot":1,"scene":"reveal-shield","kind":"fixed","text":"Your shield stays with you until it blocks a nasty prank. Friendly cards are still welcome!"},
-{"id":"reveal-escape","slot":1,"scene":"reveal-escape","kind":"fixed","text":"Welly boots! Your next slippery setback will not send you backwards."},
-{"id":"reveal-sleep","slot":1,"scene":"reveal-sleep","kind":"fixed","text":"Miss your next turn"},
-{"id":"reveal-jackpot","slot":1,"scene":"reveal-jackpot","kind":"fixed","text":"spin two spinner immediately"},
-{"id":"reveal-nothing","slot":1,"scene":"reveal-nothing","kind":"fixed","text":"Nothing happens"},
-{"id":"reveal-forward2","slot":1,"scene":"reveal-forward2","kind":"fixed","text":"Move forward two spaces"},
-{"id":"reveal-back2","slot":1,"scene":"reveal-back2","kind":"fixed","text":"Move back two spaces"},
-{"id":"reveal-boost2","slot":1,"scene":"reveal-boost2","kind":"fixed","text":"Add two to your next spin"},
-{"id":"reveal-sixParty-v29","slot":1,"scene":"reveal-sixParty","kind":"fixed","text":"Three extra sixes for your next two turns, or until you get a six!"},
-{"id":"reveal-highWheel","slot":1,"scene":"reveal-highWheel","kind":"fixed","text":"You’ve got four, five and six only on your spinner next time!"},
-{"id":"reveal-sixWeight-v29","slot":1,"scene":"reveal-sixWeight","kind":"fixed","text":"Your chance of getting a six is better for up to two turns!"},
-{"id":"wheel-highWheel-1","slot":1,"scene":"wheel-highWheel-1","kind":"fixed","text":"Four, five and six only for you!"},
-{"id":"wheel-sixWeight-1","slot":1,"scene":"wheel-sixWeight-1","kind":"fixed","text":"Your six wedges are bigger!"},
-{"id":"wheel-extraSixes-3","slot":1,"scene":"wheel-extraSixes-3","kind":"fixed","text":"Three extra sixes for you!"},
-{"id":"wheel-opposite-1","slot":1,"scene":"wheel-opposite-1","kind":"fixed","text":"All your numbers are flipped!"},
-{"id":"wheel-boost-2","slot":1,"scene":"wheel-boost-2","kind":"fixed","text":"Two extra spaces on every number!"},
-{"id":"wheel-boost-3","slot":1,"scene":"wheel-boost-3","kind":"fixed","text":"Three extra spaces on every number!"},
-{"id":"wheel-fixed-6","slot":1,"scene":"wheel-fixed-6","kind":"fixed","text":"A guaranteed six!"},
-{"id":"wheel-fixed-1","slot":1,"scene":"wheel-fixed-1","kind":"fixed","text":"Only ones this time!"},
-{"id":"wheel-mult-2","slot":1,"scene":"wheel-mult-2","kind":"fixed","text":"Double the movement!"},
-{"id":"wheel-mult-0.5","slot":1,"scene":"wheel-mult-0.5","kind":"fixed","text":"Half the movement!"},
-{"id":"wheel-dice-2","slot":1,"scene":"wheel-dice-2","kind":"fixed","text":"Two spins for you!"},
-{"id":"wheel-dice-3","slot":1,"scene":"wheel-dice-3","kind":"fixed","text":"Three spins for you!"},
-{"id":"special-intro","slot":1,"scene":"specialIntro","kind":"fixed","text":"Let's find out where the special tiles are!"},
-{"id":"special-good-luck","slot":1,"scene":"specialGoodLuck","kind":"fixed","text":"Good luck with your spins, adventurers!"},
-    {"id":"applyWheel-1","slot":1,"text":"Let's apply that rainbow magic!","scene":"applyWheel","kind":"fixed"},
-    {"id":"applyWheel-2","slot":1,"text":"Hold on, a little rainbow magic for your spinner!","scene":"applyWheel","kind":"fixed"},
+    {
+      "id": "v35-demon-evenWheel",
+      "slot": 1,
+      "scene": "reveal-evenWheel-demon",
+      "kind": "fixed",
+      "text": "Only zero and two can appear on your three movement reels next turn."
+    },
+    {
+      "id": "v35-demon-oddWheel",
+      "slot": 1,
+      "scene": "reveal-oddWheel-demon",
+      "kind": "fixed",
+      "text": "Only one and three can appear on your movement reels next turn."
+    },
+    {
+      "id": "v35-demon-highWheel",
+      "slot": 1,
+      "scene": "reveal-highWheel-demon",
+      "kind": "fixed",
+      "text": "Only two and three can appear on your movement reels next turn."
+    },
+    {
+      "id": "v35-demon-lowWheel",
+      "slot": 1,
+      "scene": "reveal-lowWheel-demon",
+      "kind": "fixed",
+      "text": "Only zero and one can appear on your movement reels next turn."
+    },
+    {
+      "id": "v35-demon-opposite",
+      "slot": 1,
+      "scene": "reveal-opposite-demon",
+      "kind": "fixed",
+      "text": "Next turn, subtract your combined reel total from nine."
+    },
+    {
+      "id": "v35-demon-prankDeduct",
+      "slot": 1,
+      "scene": "reveal-prankDeduct-demon",
+      "kind": "fixed",
+      "text": "Soul Drain! Choose a player to subtract two from their next combined reel total."
+    },
+    {
+      "id": "v35-demon-prankLock",
+      "slot": 1,
+      "scene": "reveal-prankLock-demon",
+      "kind": "fixed",
+      "text": "Sealed Magic! Choose a player who cannot receive an Invitation or a Soul next turn."
+    },
+    {
+      "id": "v35-demon-prankLow",
+      "slot": 1,
+      "scene": "reveal-prankLow-demon",
+      "kind": "fixed",
+      "text": "Weak Signal! Choose a player whose next combined reel total is capped at three."
+    },
+    {
+      "id": "v35-demon-prankStrip",
+      "slot": 1,
+      "scene": "reveal-prankStrip-demon",
+      "kind": "fixed",
+      "text": "Soul Thief! Choose a player to lose one helpful movement effect."
+    },
+    {
+      "id": "v35-demon-prankBack",
+      "slot": 1,
+      "scene": "reveal-prankBack-demon",
+      "kind": "fixed",
+      "text": "Soul Snare! Choose a player to move back three spaces."
+    },
+    {
+      "id": "v35-demon-prankBackFive",
+      "slot": 1,
+      "scene": "reveal-prankBackFive-demon",
+      "kind": "fixed",
+      "text": "Demon Ambush! Send a player back five spaces."
+    },
+    {
+      "id": "v35-demon-escape",
+      "slot": 1,
+      "scene": "reveal-escape-demon",
+      "kind": "fixed",
+      "text": "Portal Ward! You are safe from your next board setback."
+    },
+    {
+      "id": "v35-demon-prankTreat",
+      "slot": 1,
+      "scene": "reveal-prankTreat-demon",
+      "kind": "fixed",
+      "text": "Popcorn Bandit! Steal the board popcorn, or travel to its tile if unclaimed."
+    },
+    {
+      "id": "v35-demon-prankClothes",
+      "slot": 1,
+      "scene": "reveal-prankClothes-demon",
+      "kind": "fixed",
+      "text": "Haunted Makeover! Change a chosen player’s eyes and hat colours."
+    },
+    {
+      "id": "v35-classic-prankBack",
+      "slot": 1,
+      "scene": "reveal-prankBack-classic",
+      "kind": "fixed",
+      "text": "Apple Peel! Choose a player to move back three spaces."
+    },
+    {
+      "id": "v35-classic-prankStrip",
+      "slot": 1,
+      "scene": "reveal-prankStrip-classic",
+      "kind": "fixed",
+      "text": "Apple Thief! Choose a player to lose one helpful movement effect."
+    },
+    {
+      "id": "v35-classic-escape",
+      "slot": 1,
+      "scene": "reveal-escape-classic",
+      "kind": "fixed",
+      "text": "Welly Boots! You are safe from your next board setback."
+    },
+    {
+      "id": "v35-classic-prankClothes",
+      "slot": 1,
+      "scene": "reveal-prankClothes-classic",
+      "kind": "fixed",
+      "text": "Rainbow Makeover! Change a chosen player’s horn, mane and tail colours."
+    },
+    {
+      "id": "v35-capybara-prankBack",
+      "slot": 1,
+      "scene": "reveal-prankBack-capybara",
+      "kind": "fixed",
+      "text": "Mango Peel! Choose a player to move back three spaces."
+    },
+    {
+      "id": "v35-capybara-prankStrip",
+      "slot": 1,
+      "scene": "reveal-prankStrip-capybara",
+      "kind": "fixed",
+      "text": "Mango Thief! Choose a player to lose one helpful movement effect."
+    },
+    {
+      "id": "v35-capybara-escape",
+      "slot": 1,
+      "scene": "reveal-escape-capybara",
+      "kind": "fixed",
+      "text": "Welly Boots! You are safe from your next board setback."
+    },
+    {
+      "id": "v35-capybara-prankClothes",
+      "slot": 1,
+      "scene": "reveal-prankClothes-capybara",
+      "kind": "fixed",
+      "text": "Fashion Disaster! Change a chosen player’s hat and scarf colours."
+    },
+    {
+      "id": "v35-duck-prankBack",
+      "slot": 1,
+      "scene": "reveal-prankBack-duck",
+      "kind": "fixed",
+      "text": "Soap Slip! Choose a player to move back three spaces."
+    },
+    {
+      "id": "v35-duck-prankStrip",
+      "slot": 1,
+      "scene": "reveal-prankStrip-duck",
+      "kind": "fixed",
+      "text": "Soap Thief! Choose a player to lose one helpful movement effect."
+    },
+    {
+      "id": "v35-duck-escape",
+      "slot": 1,
+      "scene": "reveal-escape-duck",
+      "kind": "fixed",
+      "text": "Life Ring! You are safe from your next board setback."
+    },
+    {
+      "id": "v35-duck-prankClothes",
+      "slot": 1,
+      "scene": "reveal-prankClothes-duck",
+      "kind": "fixed",
+      "text": "Poolside Makeover! Change a chosen player’s beak and rubber ring colours."
+    },
+    {
+      "id": "v35-unicorn-prankBack",
+      "slot": 1,
+      "scene": "reveal-prankBack-unicorn",
+      "kind": "fixed",
+      "text": "Burger Slip! Choose a player to move back three spaces."
+    },
+    {
+      "id": "v35-unicorn-prankStrip",
+      "slot": 1,
+      "scene": "reveal-prankStrip-unicorn",
+      "kind": "fixed",
+      "text": "Burger Thief! Choose a player to lose one helpful movement effect."
+    },
+    {
+      "id": "v35-unicorn-escape",
+      "slot": 1,
+      "scene": "reveal-escape-unicorn",
+      "kind": "fixed",
+      "text": "Bubble Shield! You are safe from your next board setback."
+    },
+    {
+      "id": "v35-unicorn-prankClothes",
+      "slot": 1,
+      "scene": "reveal-prankClothes-unicorn",
+      "kind": "fixed",
+      "text": "Undersea Makeover! Change a chosen player’s shell and spiral colours."
+    },
+    {
+      "id": "v32-demon-sum-003",
+      "slot": 1,
+      "scene": "demon-sum-003",
+      "kind": "fixed",
+      "text": "That's zero plus zero plus three. Moving three spaces."
+    },
+    {
+      "id": "v32-demon-sum-013",
+      "slot": 1,
+      "scene": "demon-sum-013",
+      "kind": "fixed",
+      "text": "That's zero plus one plus three. Moving four spaces."
+    },
+    {
+      "id": "v32-demon-sum-023",
+      "slot": 1,
+      "scene": "demon-sum-023",
+      "kind": "fixed",
+      "text": "That's zero plus two plus three. Moving five spaces."
+    },
+    {
+      "id": "v32-demon-sum-030",
+      "slot": 1,
+      "scene": "demon-sum-030",
+      "kind": "fixed",
+      "text": "That's zero plus three plus zero. Moving three spaces."
+    },
+    {
+      "id": "v32-demon-sum-031",
+      "slot": 1,
+      "scene": "demon-sum-031",
+      "kind": "fixed",
+      "text": "That's zero plus three plus one. Moving four spaces."
+    },
+    {
+      "id": "v32-demon-sum-032",
+      "slot": 1,
+      "scene": "demon-sum-032",
+      "kind": "fixed",
+      "text": "That's zero plus three plus two. Moving five spaces."
+    },
+    {
+      "id": "v32-demon-sum-033",
+      "slot": 1,
+      "scene": "demon-sum-033",
+      "kind": "fixed",
+      "text": "That's zero plus three plus three. Moving six spaces."
+    },
+    {
+      "id": "v32-demon-sum-103",
+      "slot": 1,
+      "scene": "demon-sum-103",
+      "kind": "fixed",
+      "text": "That's one plus zero plus three. Moving four spaces."
+    },
+    {
+      "id": "v32-demon-sum-113",
+      "slot": 1,
+      "scene": "demon-sum-113",
+      "kind": "fixed",
+      "text": "That's one plus one plus three. Moving five spaces."
+    },
+    {
+      "id": "v32-demon-sum-123",
+      "slot": 1,
+      "scene": "demon-sum-123",
+      "kind": "fixed",
+      "text": "That's one plus two plus three. Moving six spaces."
+    },
+    {
+      "id": "v32-demon-sum-130",
+      "slot": 1,
+      "scene": "demon-sum-130",
+      "kind": "fixed",
+      "text": "That's one plus three plus zero. Moving four spaces."
+    },
+    {
+      "id": "v32-demon-sum-131",
+      "slot": 1,
+      "scene": "demon-sum-131",
+      "kind": "fixed",
+      "text": "That's one plus three plus one. Moving five spaces."
+    },
+    {
+      "id": "v32-demon-sum-132",
+      "slot": 1,
+      "scene": "demon-sum-132",
+      "kind": "fixed",
+      "text": "That's one plus three plus two. Moving six spaces."
+    },
+    {
+      "id": "v32-demon-sum-133",
+      "slot": 1,
+      "scene": "demon-sum-133",
+      "kind": "fixed",
+      "text": "That's one plus three plus three. Moving seven spaces."
+    },
+    {
+      "id": "v32-demon-sum-203",
+      "slot": 1,
+      "scene": "demon-sum-203",
+      "kind": "fixed",
+      "text": "That's two plus zero plus three. Moving five spaces."
+    },
+    {
+      "id": "v32-demon-sum-213",
+      "slot": 1,
+      "scene": "demon-sum-213",
+      "kind": "fixed",
+      "text": "That's two plus one plus three. Moving six spaces."
+    },
+    {
+      "id": "v32-demon-sum-223",
+      "slot": 1,
+      "scene": "demon-sum-223",
+      "kind": "fixed",
+      "text": "That's two plus two plus three. Moving seven spaces."
+    },
+    {
+      "id": "v32-demon-sum-230",
+      "slot": 1,
+      "scene": "demon-sum-230",
+      "kind": "fixed",
+      "text": "That's two plus three plus zero. Moving five spaces."
+    },
+    {
+      "id": "v32-demon-sum-231",
+      "slot": 1,
+      "scene": "demon-sum-231",
+      "kind": "fixed",
+      "text": "That's two plus three plus one. Moving six spaces."
+    },
+    {
+      "id": "v32-demon-sum-232",
+      "slot": 1,
+      "scene": "demon-sum-232",
+      "kind": "fixed",
+      "text": "That's two plus three plus two. Moving seven spaces."
+    },
+    {
+      "id": "v32-demon-sum-233",
+      "slot": 1,
+      "scene": "demon-sum-233",
+      "kind": "fixed",
+      "text": "That's two plus three plus three. Moving eight spaces."
+    },
+    {
+      "id": "v32-demon-sum-300",
+      "slot": 1,
+      "scene": "demon-sum-300",
+      "kind": "fixed",
+      "text": "That's three plus zero plus zero. Moving three spaces."
+    },
+    {
+      "id": "v32-demon-sum-301",
+      "slot": 1,
+      "scene": "demon-sum-301",
+      "kind": "fixed",
+      "text": "That's three plus zero plus one. Moving four spaces."
+    },
+    {
+      "id": "v32-demon-sum-302",
+      "slot": 1,
+      "scene": "demon-sum-302",
+      "kind": "fixed",
+      "text": "That's three plus zero plus two. Moving five spaces."
+    },
+    {
+      "id": "v32-demon-sum-303",
+      "slot": 1,
+      "scene": "demon-sum-303",
+      "kind": "fixed",
+      "text": "That's three plus zero plus three. Moving six spaces."
+    },
+    {
+      "id": "v32-demon-sum-310",
+      "slot": 1,
+      "scene": "demon-sum-310",
+      "kind": "fixed",
+      "text": "That's three plus one plus zero. Moving four spaces."
+    },
+    {
+      "id": "v32-demon-sum-311",
+      "slot": 1,
+      "scene": "demon-sum-311",
+      "kind": "fixed",
+      "text": "That's three plus one plus one. Moving five spaces."
+    },
+    {
+      "id": "v32-demon-sum-312",
+      "slot": 1,
+      "scene": "demon-sum-312",
+      "kind": "fixed",
+      "text": "That's three plus one plus two. Moving six spaces."
+    },
+    {
+      "id": "v32-demon-sum-313",
+      "slot": 1,
+      "scene": "demon-sum-313",
+      "kind": "fixed",
+      "text": "That's three plus one plus three. Moving seven spaces."
+    },
+    {
+      "id": "v32-demon-sum-320",
+      "slot": 1,
+      "scene": "demon-sum-320",
+      "kind": "fixed",
+      "text": "That's three plus two plus zero. Moving five spaces."
+    },
+    {
+      "id": "v32-demon-sum-321",
+      "slot": 1,
+      "scene": "demon-sum-321",
+      "kind": "fixed",
+      "text": "That's three plus two plus one. Moving six spaces."
+    },
+    {
+      "id": "v32-demon-sum-322",
+      "slot": 1,
+      "scene": "demon-sum-322",
+      "kind": "fixed",
+      "text": "That's three plus two plus two. Moving seven spaces."
+    },
+    {
+      "id": "v32-demon-sum-323",
+      "slot": 1,
+      "scene": "demon-sum-323",
+      "kind": "fixed",
+      "text": "That's three plus two plus three. Moving eight spaces."
+    },
+    {
+      "id": "v32-demon-sum-330",
+      "slot": 1,
+      "scene": "demon-sum-330",
+      "kind": "fixed",
+      "text": "That's three plus three plus zero. Moving six spaces."
+    },
+    {
+      "id": "v32-demon-sum-331",
+      "slot": 1,
+      "scene": "demon-sum-331",
+      "kind": "fixed",
+      "text": "That's three plus three plus one. Moving seven spaces."
+    },
+    {
+      "id": "v32-demon-sum-332",
+      "slot": 1,
+      "scene": "demon-sum-332",
+      "kind": "fixed",
+      "text": "That's three plus three plus two. Moving eight spaces."
+    },
+    {
+      "id": "v32-demon-sum-333",
+      "slot": 1,
+      "scene": "demon-sum-333",
+      "kind": "fixed",
+      "text": "That's three plus three plus three. Moving nine spaces."
+    },
+    {
+      "id": "v29-reveal-sixParty-world",
+      "slot": 1,
+      "scene": "reveal-sixParty-world",
+      "kind": "fixed",
+      "text": "A much better chance of moving six spaces for your next two turns, or until you get a six!"
+    },
+    {
+      "id": "v29-wheel-sixWeight-4-world",
+      "slot": 1,
+      "scene": "wheel-sixWeight-4-world",
+      "kind": "fixed",
+      "text": "You've got a much better chance of moving six spaces!"
+    },
+    {
+      "id": "v68-shortcut-arrival-classic",
+      "slot": 1,
+      "scene": "shortcut-arrival-classic",
+      "kind": "fixed",
+      "text": "You've reached the top of the ladder!"
+    },
+    {
+      "id": "v68-setback-arrival-classic",
+      "slot": 1,
+      "scene": "setback-arrival-classic",
+      "kind": "fixed",
+      "text": "You've reached the bottom of the snake!"
+    },
+    {
+      "id": "v68-shortcut-arrival-demon",
+      "slot": 1,
+      "scene": "shortcut-arrival-demon",
+      "kind": "fixed",
+      "text": "You've made it through the portal!"
+    },
+    {
+      "id": "v68-setback-arrival-demon",
+      "slot": 1,
+      "scene": "setback-arrival-demon",
+      "kind": "fixed",
+      "text": "The demon sent you all the way back here!"
+    },
+    {
+      "id": "v68-shortcut-arrival-capybara",
+      "slot": 1,
+      "scene": "shortcut-arrival-capybara",
+      "kind": "fixed",
+      "text": "You've reached the end of the river ride!"
+    },
+    {
+      "id": "v68-setback-arrival-capybara",
+      "slot": 1,
+      "scene": "setback-arrival-capybara",
+      "kind": "fixed",
+      "text": "You've reached the bottom of the mudslide!"
+    },
+    {
+      "id": "v68-shortcut-arrival-unicorn",
+      "slot": 1,
+      "scene": "shortcut-arrival-unicorn",
+      "kind": "fixed",
+      "text": "Your bubble ride brought you here!"
+    },
+    {
+      "id": "v68-setback-arrival-unicorn",
+      "slot": 1,
+      "scene": "setback-arrival-unicorn",
+      "kind": "fixed",
+      "text": "That jellyfish sting sent you back here!"
+    },
+    {
+      "id": "v68-shortcut-arrival-duck",
+      "slot": 1,
+      "scene": "shortcut-arrival-duck",
+      "kind": "fixed",
+      "text": "You've reached the end of the water slide!"
+    },
+    {
+      "id": "v68-setback-arrival-duck",
+      "slot": 1,
+      "scene": "setback-arrival-duck",
+      "kind": "fixed",
+      "text": "You've escaped the whirlpool!"
+    },
+    {
+      "id": "v67-sand-demo",
+      "slot": 1,
+      "scene": "sand-demo",
+      "kind": "fixed",
+      "text": "Brush away the sand on your phone. Watch your treasure appear on the television. It might be a number, a rainbow card, or a cheeky burger prank!"
+    },
+    {
+      "id": "v66-duck-pop-demo",
+      "slot": 1,
+      "scene": "duck-pop-demo",
+      "kind": "fixed",
+      "text": "Tap the bubble on your phone to pop one bubble on the television. Hold your finger on it to pop the rest really quickly!"
+    },
+    {
+      "id": "v66-duck-pop-survivor",
+      "slot": 1,
+      "scene": "duck-pop-survivor",
+      "kind": "fixed",
+      "text": "The last bubble left tells you how far to move, or gives you a magical surprise!"
+    },
+    {
+      "id": "v65-demon-sum-000",
+      "slot": 1,
+      "scene": "demon-sum-000",
+      "kind": "fixed",
+      "text": "That's zero plus zero plus zero. No movement this time."
+    },
+    {
+      "id": "v65-demon-sum-001",
+      "slot": 1,
+      "scene": "demon-sum-001",
+      "kind": "fixed",
+      "text": "That's zero plus zero plus one. Moving one space."
+    },
+    {
+      "id": "v65-demon-sum-002",
+      "slot": 1,
+      "scene": "demon-sum-002",
+      "kind": "fixed",
+      "text": "That's zero plus zero plus two. Moving two spaces."
+    },
+    {
+      "id": "v65-demon-sum-010",
+      "slot": 1,
+      "scene": "demon-sum-010",
+      "kind": "fixed",
+      "text": "That's zero plus one plus zero. Moving one space."
+    },
+    {
+      "id": "v65-demon-sum-011",
+      "slot": 1,
+      "scene": "demon-sum-011",
+      "kind": "fixed",
+      "text": "That's zero plus one plus one. Moving two spaces."
+    },
+    {
+      "id": "v65-demon-sum-012",
+      "slot": 1,
+      "scene": "demon-sum-012",
+      "kind": "fixed",
+      "text": "That's zero plus one plus two. Moving three spaces."
+    },
+    {
+      "id": "v65-demon-sum-020",
+      "slot": 1,
+      "scene": "demon-sum-020",
+      "kind": "fixed",
+      "text": "That's zero plus two plus zero. Moving two spaces."
+    },
+    {
+      "id": "v65-demon-sum-021",
+      "slot": 1,
+      "scene": "demon-sum-021",
+      "kind": "fixed",
+      "text": "That's zero plus two plus one. Moving three spaces."
+    },
+    {
+      "id": "v65-demon-sum-022",
+      "slot": 1,
+      "scene": "demon-sum-022",
+      "kind": "fixed",
+      "text": "That's zero plus two plus two. Moving four spaces."
+    },
+    {
+      "id": "v65-demon-sum-100",
+      "slot": 1,
+      "scene": "demon-sum-100",
+      "kind": "fixed",
+      "text": "That's one plus zero plus zero. Moving one space."
+    },
+    {
+      "id": "v65-demon-sum-101",
+      "slot": 1,
+      "scene": "demon-sum-101",
+      "kind": "fixed",
+      "text": "That's one plus zero plus one. Moving two spaces."
+    },
+    {
+      "id": "v65-demon-sum-102",
+      "slot": 1,
+      "scene": "demon-sum-102",
+      "kind": "fixed",
+      "text": "That's one plus zero plus two. Moving three spaces."
+    },
+    {
+      "id": "v65-demon-sum-110",
+      "slot": 1,
+      "scene": "demon-sum-110",
+      "kind": "fixed",
+      "text": "That's one plus one plus zero. Moving two spaces."
+    },
+    {
+      "id": "v65-demon-sum-111",
+      "slot": 1,
+      "scene": "demon-sum-111",
+      "kind": "fixed",
+      "text": "That's one plus one plus one. Moving three spaces."
+    },
+    {
+      "id": "v65-demon-sum-112",
+      "slot": 1,
+      "scene": "demon-sum-112",
+      "kind": "fixed",
+      "text": "That's one plus one plus two. Moving four spaces."
+    },
+    {
+      "id": "v65-demon-sum-120",
+      "slot": 1,
+      "scene": "demon-sum-120",
+      "kind": "fixed",
+      "text": "That's one plus two plus zero. Moving three spaces."
+    },
+    {
+      "id": "v65-demon-sum-121",
+      "slot": 1,
+      "scene": "demon-sum-121",
+      "kind": "fixed",
+      "text": "That's one plus two plus one. Moving four spaces."
+    },
+    {
+      "id": "v65-demon-sum-122",
+      "slot": 1,
+      "scene": "demon-sum-122",
+      "kind": "fixed",
+      "text": "That's one plus two plus two. Moving five spaces."
+    },
+    {
+      "id": "v65-demon-sum-200",
+      "slot": 1,
+      "scene": "demon-sum-200",
+      "kind": "fixed",
+      "text": "That's two plus zero plus zero. Moving two spaces."
+    },
+    {
+      "id": "v65-demon-sum-201",
+      "slot": 1,
+      "scene": "demon-sum-201",
+      "kind": "fixed",
+      "text": "That's two plus zero plus one. Moving three spaces."
+    },
+    {
+      "id": "v65-demon-sum-202",
+      "slot": 1,
+      "scene": "demon-sum-202",
+      "kind": "fixed",
+      "text": "That's two plus zero plus two. Moving four spaces."
+    },
+    {
+      "id": "v65-demon-sum-210",
+      "slot": 1,
+      "scene": "demon-sum-210",
+      "kind": "fixed",
+      "text": "That's two plus one plus zero. Moving three spaces."
+    },
+    {
+      "id": "v65-demon-sum-211",
+      "slot": 1,
+      "scene": "demon-sum-211",
+      "kind": "fixed",
+      "text": "That's two plus one plus one. Moving four spaces."
+    },
+    {
+      "id": "v65-demon-sum-212",
+      "slot": 1,
+      "scene": "demon-sum-212",
+      "kind": "fixed",
+      "text": "That's two plus one plus two. Moving five spaces."
+    },
+    {
+      "id": "v65-demon-sum-220",
+      "slot": 1,
+      "scene": "demon-sum-220",
+      "kind": "fixed",
+      "text": "That's two plus two plus zero. Moving four spaces."
+    },
+    {
+      "id": "v65-demon-sum-221",
+      "slot": 1,
+      "scene": "demon-sum-221",
+      "kind": "fixed",
+      "text": "That's two plus two plus one. Moving five spaces."
+    },
+    {
+      "id": "v65-demon-sum-222",
+      "slot": 1,
+      "scene": "demon-sum-222",
+      "kind": "fixed",
+      "text": "That's two plus two plus two. Moving six spaces."
+    },
+    {
+      "id": "v65-demon-adjust-0",
+      "slot": 1,
+      "scene": "demon-adjust-0",
+      "kind": "fixed",
+      "text": "Your effect changes the result. No movement this time."
+    },
+    {
+      "id": "v65-demon-adjust-1",
+      "slot": 1,
+      "scene": "demon-adjust-1",
+      "kind": "fixed",
+      "text": "Your effect changes the result. Moving one space."
+    },
+    {
+      "id": "v65-demon-adjust-2",
+      "slot": 1,
+      "scene": "demon-adjust-2",
+      "kind": "fixed",
+      "text": "Your effect changes the result. Moving two spaces."
+    },
+    {
+      "id": "v65-demon-adjust-3",
+      "slot": 1,
+      "scene": "demon-adjust-3",
+      "kind": "fixed",
+      "text": "Your effect changes the result. Moving three spaces."
+    },
+    {
+      "id": "v65-demon-adjust-4",
+      "slot": 1,
+      "scene": "demon-adjust-4",
+      "kind": "fixed",
+      "text": "Your effect changes the result. Moving four spaces."
+    },
+    {
+      "id": "v65-demon-adjust-5",
+      "slot": 1,
+      "scene": "demon-adjust-5",
+      "kind": "fixed",
+      "text": "Your effect changes the result. Moving five spaces."
+    },
+    {
+      "id": "v65-demon-adjust-6",
+      "slot": 1,
+      "scene": "demon-adjust-6",
+      "kind": "fixed",
+      "text": "Your effect changes the result. Moving six spaces."
+    },
+    {
+      "id": "v65-demon-adjust-7",
+      "slot": 1,
+      "scene": "demon-adjust-7",
+      "kind": "fixed",
+      "text": "Your effect changes the result. Moving seven spaces."
+    },
+    {
+      "id": "v65-demon-adjust-8",
+      "slot": 1,
+      "scene": "demon-adjust-8",
+      "kind": "fixed",
+      "text": "Your effect changes the result. Moving eight spaces."
+    },
+    {
+      "id": "v65-demon-adjust-9",
+      "slot": 1,
+      "scene": "demon-adjust-9",
+      "kind": "fixed",
+      "text": "Your effect changes the result. Moving nine spaces."
+    },
+    {
+      "id": "v65-demon-adjust-10",
+      "slot": 1,
+      "scene": "demon-adjust-10",
+      "kind": "fixed",
+      "text": "Your effect changes the result. Moving ten spaces."
+    },
+    {
+      "id": "v65-demon-adjust-11",
+      "slot": 1,
+      "scene": "demon-adjust-11",
+      "kind": "fixed",
+      "text": "Your effect changes the result. Moving eleven spaces."
+    },
+    {
+      "id": "v65-demon-adjust-12",
+      "slot": 1,
+      "scene": "demon-adjust-12",
+      "kind": "fixed",
+      "text": "Your effect changes the result. Moving twelve spaces."
+    },
+    {
+      "id": "v65-demon-adjust-13",
+      "slot": 1,
+      "scene": "demon-adjust-13",
+      "kind": "fixed",
+      "text": "Your effect changes the result. Moving thirteen spaces."
+    },
+    {
+      "id": "v65-demon-adjust-14",
+      "slot": 1,
+      "scene": "demon-adjust-14",
+      "kind": "fixed",
+      "text": "Your effect changes the result. Moving fourteen spaces."
+    },
+    {
+      "id": "v65-demon-adjust-15",
+      "slot": 1,
+      "scene": "demon-adjust-15",
+      "kind": "fixed",
+      "text": "Your effect changes the result. Moving fifteen spaces."
+    },
+    {
+      "id": "v65-demon-magic-rainbow",
+      "slot": 1,
+      "scene": "demon-magic-rainbow",
+      "kind": "fixed",
+      "text": "And you have found an Invitation!"
+    },
+    {
+      "id": "v65-demon-magic-prank",
+      "slot": 1,
+      "scene": "demon-magic-prank",
+      "kind": "fixed",
+      "text": "And you have found a Soul!"
+    },
+    {
+      "id": "v65-demon-demo-numbers",
+      "slot": 1,
+      "scene": "demon-demo-numbers",
+      "kind": "fixed",
+      "text": "Add the first three reels together. Here, one plus one plus two makes four spaces. Each reel can show zero to three, so you can move up to nine spaces."
+    },
+    {
+      "id": "v65-demon-demo-both",
+      "slot": 1,
+      "scene": "demon-demo-both",
+      "kind": "fixed",
+      "text": "The fourth reel is your chance to find a helpful Invitation or a mischievous Soul. A dash means no magic this time."
+    },
+    {
+      "id": "v65-demon-demo-rainbow",
+      "slot": 1,
+      "scene": "demon-demo-rainbow",
+      "kind": "fixed",
+      "text": "The fourth reel might give you an Invitation. A dash means no magic this time."
+    },
+    {
+      "id": "v65-demon-demo-prank",
+      "slot": 1,
+      "scene": "demon-demo-prank",
+      "kind": "fixed",
+      "text": "The fourth reel might give you a Soul to affect another adventurer. A dash means no magic this time."
+    },
+    {
+      "id": "v65-demon-demo-none",
+      "slot": 1,
+      "scene": "demon-demo-none",
+      "kind": "fixed",
+      "text": "Magic cards are switched off. Only the first three numbers count."
+    },
+    {
+      "id": "v63-prankDraw-classic",
+      "slot": 1,
+      "scene": "prankDraw-classic",
+      "kind": "fixed",
+      "text": "The rainbow magic has a cheeky trick in store!"
+    },
+    {
+      "id": "v63-prankDraw-demon",
+      "slot": 1,
+      "scene": "prankDraw-demon",
+      "kind": "fixed",
+      "text": "Watch out, a mischievous Soul is stirring up trouble!"
+    },
+    {
+      "id": "v63-prankDraw-capybara",
+      "slot": 1,
+      "scene": "prankDraw-capybara",
+      "kind": "fixed",
+      "text": "Uh oh, someone is causing mischief at the hot springs!"
+    },
+    {
+      "id": "v63-prankDraw-unicorn",
+      "slot": 1,
+      "scene": "prankDraw-unicorn",
+      "kind": "fixed",
+      "text": "A cheeky bit of underwater mischief is heading your way!"
+    },
+    {
+      "id": "v63-prankDraw-duck",
+      "slot": 1,
+      "scene": "prankDraw-duck",
+      "kind": "fixed",
+      "text": "Quack! Someone is making a splash with a cheeky prank!"
+    },
+    {
+      "id": "v62-classic-rub-demo",
+      "slot": 1,
+      "scene": "classic-rub-demo",
+      "kind": "fixed",
+      "text": "Rub the crystal ball on your phone to reveal your move. The number tells you how many spaces to move forward."
+    },
+    {
+      "id": "v64-classic-demo-both",
+      "slot": 1,
+      "scene": "classic-demo-both",
+      "kind": "fixed",
+      "text": "You might reveal a rainbow surprise card, or an enchanted apple to play a prank on another adventurer!"
+    },
+    {
+      "id": "v62-classic-demo-rainbow",
+      "slot": 1,
+      "scene": "classic-demo-rainbow",
+      "kind": "fixed",
+      "text": "Look out for a rainbow surprise card! It can bring a little extra magic."
+    },
+    {
+      "id": "v64-classic-demo-prank",
+      "slot": 1,
+      "scene": "classic-demo-prank",
+      "kind": "fixed",
+      "text": "Look out for an enchanted apple! You can play a prank on another adventurer."
+    },
+    {
+      "id": "v62-classic-overview",
+      "slot": 1,
+      "scene": "classic-overview",
+      "kind": "fixed",
+      "text": "Here is the whole rainbow trail. Let's head back to the start!"
+    },
+    {
+      "id": "v61-move-result",
+      "slot": 1,
+      "scene": "move-result",
+      "kind": "fixed",
+      "text": "There you go! Let’s move your adventurer."
+    },
+    {
+      "id": "v61-move-result-1",
+      "slot": 1,
+      "scene": "move-result-1",
+      "kind": "fixed",
+      "text": "One space! Every little step counts."
+    },
+    {
+      "id": "v61-move-result-2",
+      "slot": 1,
+      "scene": "move-result-2",
+      "kind": "fixed",
+      "text": "Two spaces forward!"
+    },
+    {
+      "id": "v61-move-result-3",
+      "slot": 1,
+      "scene": "move-result-3",
+      "kind": "fixed",
+      "text": "Three spaces forward!"
+    },
+    {
+      "id": "v61-move-result-4",
+      "slot": 1,
+      "scene": "move-result-4",
+      "kind": "fixed",
+      "text": "Four spaces forward!"
+    },
+    {
+      "id": "v61-move-result-5",
+      "slot": 1,
+      "scene": "move-result-5",
+      "kind": "fixed",
+      "text": "Five spaces forward!"
+    },
+    {
+      "id": "v61-move-result-6",
+      "slot": 1,
+      "scene": "move-result-6",
+      "kind": "fixed",
+      "text": "Six spaces! Great result!"
+    },
+    {
+      "id": "v61-applyWheel-world",
+      "slot": 1,
+      "scene": "applyWheel-world",
+      "kind": "fixed",
+      "text": "A little rainbow magic is changing your next movement!"
+    },
+    {
+      "id": "v61-prankApply-world-v29",
+      "slot": 1,
+      "scene": "prankApply-world",
+      "kind": "fixed",
+      "text": "Uh oh! A prank is changing your next movement."
+    },
+    {
+      "id": "v61-raceReady-world",
+      "slot": 1,
+      "scene": "raceReady-world",
+      "kind": "fixed",
+      "text": "You each get one attempt. Add your results together and both move that far!"
+    },
+    {
+      "id": "v61-reveal-lowWheel-world",
+      "slot": 1,
+      "scene": "reveal-lowWheel-world",
+      "kind": "fixed",
+      "text": "Only one, two and three are possible on your next numbered move."
+    },
+    {
+      "id": "v61-reveal-highWheel-world",
+      "slot": 1,
+      "scene": "reveal-highWheel-world",
+      "kind": "fixed",
+      "text": "Only four, five and six are possible on your next numbered move."
+    },
+    {
+      "id": "v61-reveal-weightBoost-world-v29",
+      "slot": 1,
+      "scene": "reveal-weightBoost-world",
+      "kind": "fixed",
+      "text": "One lucky number is more likely for your next two turns!"
+    },
+    {
+      "id": "v61-reveal-sixWeight-world",
+      "slot": 1,
+      "scene": "reveal-sixWeight-world",
+      "kind": "fixed",
+      "text": "You have a better chance of moving six spaces."
+    },
+    {
+      "id": "v61-reveal-prankLock-world-v29",
+      "slot": 1,
+      "scene": "reveal-prankLock-world",
+      "kind": "fixed",
+      "text": "No rainbow or prank magic for your next turn!"
+    },
+    {
+      "id": "v61-reveal-prankStrip-world",
+      "slot": 1,
+      "scene": "reveal-prankStrip-world",
+      "kind": "fixed",
+      "text": "Choose someone to lose one helpful movement effect."
+    },
+    {
+      "id": "v61-reveal-doubleDice-world",
+      "slot": 1,
+      "scene": "reveal-doubleDice-world",
+      "kind": "fixed",
+      "text": "You have two attempts on your next turn."
+    },
+    {
+      "id": "v61-reveal-tripleDice-world",
+      "slot": 1,
+      "scene": "reveal-tripleDice-world",
+      "kind": "fixed",
+      "text": "You have three attempts on your next turn."
+    },
+    {
+      "id": "v61-wheel-dice-2-world",
+      "slot": 1,
+      "scene": "wheel-dice-2-world",
+      "kind": "fixed",
+      "text": "Two attempts for you!"
+    },
+    {
+      "id": "v61-wheel-dice-3-world",
+      "slot": 1,
+      "scene": "wheel-dice-3-world",
+      "kind": "fixed",
+      "text": "Three attempts for you!"
+    },
+    {
+      "id": "v61-wheel-sixWeight-1-world",
+      "slot": 1,
+      "scene": "wheel-sixWeight-1-world",
+      "kind": "fixed",
+      "text": "You have a bigger chance of getting six!"
+    },
+    {
+      "id": "v61-wheel-prankLock-1-world",
+      "slot": 1,
+      "scene": "wheel-prankLock-1-world",
+      "kind": "fixed",
+      "text": "No magic outcomes this turn!"
+    },
+    {
+      "id": "v61-reveal-six-world",
+      "slot": 1,
+      "scene": "reveal-six-world",
+      "kind": "fixed",
+      "text": "Your next numbered result is guaranteed to be six."
+    },
+    {
+      "id": "v61-reveal-one-world",
+      "slot": 1,
+      "scene": "reveal-one-world",
+      "kind": "fixed",
+      "text": "Your next numbered result is guaranteed to be one."
+    },
+    {
+      "id": "v61-reveal-boost-world",
+      "slot": 1,
+      "scene": "reveal-boost-world",
+      "kind": "fixed",
+      "text": "Add three spaces to your next numbered move."
+    },
+    {
+      "id": "v61-reveal-boost2-world",
+      "slot": 1,
+      "scene": "reveal-boost2-world",
+      "kind": "fixed",
+      "text": "Add two spaces to your next numbered move."
+    },
+    {
+      "id": "v61-reveal-copy-world",
+      "slot": 1,
+      "scene": "reveal-copy-world",
+      "kind": "fixed",
+      "text": "Choose a player to copy their next movement."
+    },
+    {
+      "id": "v61-plainFirst-world",
+      "slot": 1,
+      "scene": "plainFirst-world",
+      "kind": "fixed",
+      "text": "Here is our first adventurer! Ready to move?"
+    },
+    {
+      "id": "v61-specialGoodLuck-world",
+      "slot": 1,
+      "scene": "specialGoodLuck-world",
+      "kind": "fixed",
+      "text": "Good luck, adventurers!"
+    },
+    {
+      "id": "reveal-prankClothes-other-1",
+      "slot": 1,
+      "scene": "reveal-prankClothes-other",
+      "kind": "fixed",
+      "text": "Time for a surprise makeover!"
+    },
+    {
+      "id": "bubble-ride-1",
+      "slot": 1,
+      "scene": "bubbleRide",
+      "kind": "fixed",
+      "text": "A bubble ride! Up you go!"
+    },
+    {
+      "id": "jelly-sting-1",
+      "slot": 1,
+      "scene": "jellySting",
+      "kind": "fixed",
+      "text": "Oh no, a jellyfish sting! Back you go!"
+    },
+    {
+      "id": "reveal-prankTreat-other-1",
+      "slot": 1,
+      "scene": "reveal-prankTreat-other",
+      "kind": "fixed",
+      "text": "Treat Bandit! Steal someone’s treat, or head straight to the treat tile if nobody has claimed it."
+    },
+    {
+      "id": "plain-starter-1",
+      "slot": 1,
+      "scene": "plainStarter",
+      "kind": "fixed",
+      "text": "Who will go first? Let us find out!"
+    },
+    {
+      "id": "plain-first-1",
+      "slot": 1,
+      "scene": "plainFirst",
+      "kind": "fixed",
+      "text": "Here is our first adventurer! Ready to spin?"
+    },
+    {
+      "id": "podium-cheer-1",
+      "slot": 1,
+      "scene": "podiumCheer",
+      "kind": "fixed",
+      "text": "Yayyyyy! Well done, adventurers!"
+    },
+    {
+      "id": "boots-block-1",
+      "slot": 1,
+      "scene": "bootsBlock",
+      "kind": "fixed",
+      "text": "Those welly boots saved you from a slippery setback!"
+    },
+    {
+      "id": "rareCard-final-0",
+      "slot": 1,
+      "scene": "rareCard",
+      "kind": "fixed",
+      "text": "Ooh, that is a rare one!"
+    },
+    {
+      "id": "rareCard-final-1",
+      "slot": 1,
+      "scene": "rareCard",
+      "kind": "fixed",
+      "text": "Wow, you do not see that card very often!"
+    },
+    {
+      "id": "legendaryCard-final-2",
+      "slot": 1,
+      "scene": "legendaryCard",
+      "kind": "fixed",
+      "text": "A legendary card! Amazing!"
+    },
+    {
+      "id": "legendaryCard-final-3",
+      "slot": 1,
+      "scene": "legendaryCard",
+      "kind": "fixed",
+      "text": "Wow! That is one of our rarest cards!"
+    },
+    {
+      "id": "reveal-lowWheel-final-4",
+      "slot": 1,
+      "scene": "reveal-lowWheel",
+      "kind": "fixed",
+      "text": "Little numbers! Only one, two and three on your next spinner."
+    },
+    {
+      "id": "reveal-evenWheel-final-5",
+      "slot": 1,
+      "scene": "reveal-evenWheel",
+      "kind": "fixed",
+      "text": "Even Stevens! Only even numbers next turn."
+    },
+    {
+      "id": "reveal-oddWheel-final-6",
+      "slot": 1,
+      "scene": "reveal-oddWheel",
+      "kind": "fixed",
+      "text": "Odd numbers only next turn!"
+    },
+    {
+      "id": "reveal-weightBoost-final-7-v29",
+      "slot": 1,
+      "scene": "reveal-weightBoost",
+      "kind": "fixed",
+      "text": "One lucky number is more likely for your next two turns!"
+    },
+    {
+      "id": "reveal-prankStart-final-8",
+      "slot": 1,
+      "scene": "reveal-prankStart",
+      "kind": "fixed",
+      "text": "Oh my goodness! Choose someone to go right back to the start."
+    },
+    {
+      "id": "reveal-prankHalf-final-9",
+      "slot": 1,
+      "scene": "reveal-prankHalf",
+      "kind": "fixed",
+      "text": "Pick someone to halve their next numbered move."
+    },
+    {
+      "id": "reveal-prankOne-final-10",
+      "slot": 1,
+      "scene": "reveal-prankOne",
+      "kind": "fixed",
+      "text": "Choose an unlucky adventurer. Their next number is one."
+    },
+    {
+      "id": "reveal-prankBackFive-final-11",
+      "slot": 1,
+      "scene": "reveal-prankBackFive",
+      "kind": "fixed",
+      "text": "A muddy mess! Send someone back five spaces."
+    },
+    {
+      "id": "reveal-prankRainbow-final-12",
+      "slot": 1,
+      "scene": "reveal-prankRainbow",
+      "kind": "fixed",
+      "text": "Steal those lovely rainbow colours!"
+    },
+    {
+      "id": "reveal-prankFlip-final-13",
+      "slot": 1,
+      "scene": "reveal-prankFlip",
+      "kind": "fixed",
+      "text": "Topsy turvy! Someone is going upside down!"
+    },
+    {
+      "id": "reveal-prankClothes-final-14",
+      "slot": 1,
+      "scene": "reveal-prankClothes",
+      "kind": "fixed",
+      "text": "Time for a surprise hat and scarf makeover!"
+    },
+    {
+      "id": "reveal-prankTreat-final-15",
+      "slot": 1,
+      "scene": "reveal-prankTreat",
+      "kind": "fixed",
+      "text": "Watermelon bandit! That watermelon is yours if you can grab it."
+    },
+    {
+      "id": "raceReady-final-16",
+      "slot": 1,
+      "scene": "raceReady",
+      "kind": "fixed",
+      "text": "You each get a spin. Ready, adventurers?"
+    },
+    {
+      "id": "raceTotal-final-17",
+      "slot": 1,
+      "scene": "raceTotal",
+      "kind": "fixed",
+      "text": "Add those numbers together! Off you both go!"
+    },
+    {
+      "id": "forwardAward-final-18",
+      "slot": 1,
+      "scene": "forwardAward",
+      "kind": "fixed",
+      "text": "Look who travelled the most spaces forwards!"
+    },
+    {
+      "id": "prankAward-v30",
+      "slot": 1,
+      "scene": "prankAward",
+      "kind": "fixed",
+      "text": "Our cheekiest adventurer drew the most pranks!"
+    },
+    {
+      "id": "backwardAward-final-20",
+      "slot": 1,
+      "scene": "backwardAward",
+      "kind": "fixed",
+      "text": "Oh dear, our adventurer travelled backwards the most!"
+    },
+    {
+      "id": "mudAward-final-21",
+      "slot": 1,
+      "scene": "mudAward",
+      "kind": "fixed",
+      "text": "Someone really found those slippery setbacks!"
+    },
+    {
+      "id": "sleepAward-final-22",
+      "slot": 1,
+      "scene": "sleepAward",
+      "kind": "fixed",
+      "text": "Our sleepiest adventurer missed the most turns!"
+    },
+    {
+      "id": "closeAward-final-23",
+      "slot": 1,
+      "scene": "closeAward",
+      "kind": "fixed",
+      "text": "We had some close calls along the way!"
+    },
+    {
+      "id": "spinAward-final-24",
+      "slot": 1,
+      "scene": "spinAward",
+      "kind": "fixed",
+      "text": "What a lot of travelling!"
+    },
+    {
+      "id": "wheel-lowWheel-1-final-25",
+      "slot": 1,
+      "scene": "wheel-lowWheel-1",
+      "kind": "fixed",
+      "text": "Only one, two and three this time!"
+    },
+    {
+      "id": "wheel-evenWheel-1-final-26",
+      "slot": 1,
+      "scene": "wheel-evenWheel-1",
+      "kind": "fixed",
+      "text": "Even numbers only!"
+    },
+    {
+      "id": "wheel-oddWheel-1-final-27",
+      "slot": 1,
+      "scene": "wheel-oddWheel-1",
+      "kind": "fixed",
+      "text": "Odd numbers only!"
+    },
+    {
+      "id": "wheel-prankHalf-1-final-28",
+      "slot": 1,
+      "scene": "wheel-prankHalf-1",
+      "kind": "fixed",
+      "text": "Your next numbered move is cut in half!"
+    },
+    {
+      "id": "wheel-prankOne-1-final-29",
+      "slot": 1,
+      "scene": "wheel-prankOne-1",
+      "kind": "fixed",
+      "text": "Oh dear, just one!"
+    },
+    {
+      "id": "prankDraw-orange-0",
+      "slot": 1,
+      "scene": "prankDraw",
+      "kind": "fixed",
+      "text": "Uh oh! An mango prank! Who is going to be the unlucky adventurer?"
+    },
+    {
+      "id": "prankDraw-orange-1",
+      "slot": 1,
+      "scene": "prankDraw",
+      "kind": "fixed",
+      "text": "Someone has been a cheeky capybara! Time for a prank."
+    },
+    {
+      "id": "prankTarget-orange-2",
+      "slot": 1,
+      "scene": "prankTarget",
+      "kind": "fixed",
+      "text": "Oh dear! You've been pranked!"
+    },
+    {
+      "id": "prankTarget-orange-3",
+      "slot": 1,
+      "scene": "prankTarget",
+      "kind": "fixed",
+      "text": "That was a cheeky choice!"
+    },
+    {
+      "id": "noTarget-orange-4",
+      "slot": 1,
+      "scene": "noTarget",
+      "kind": "fixed",
+      "text": "Nobody can be picked this time. You're all safe!"
+    },
+    {
+      "id": "shieldBlock-orange-5",
+      "slot": 1,
+      "scene": "shieldBlock",
+      "kind": "fixed",
+      "text": "Your shield has saved you!"
+    },
+    {
+      "id": "prankApply-orange-6",
+      "slot": 1,
+      "scene": "prankApply",
+      "kind": "fixed",
+      "text": "Uh oh! Let's see what that mango prank has done to your spinner."
+    },
+    {
+      "id": "reveal-prankBack-orange-7",
+      "slot": 1,
+      "scene": "reveal-prankBack",
+      "kind": "fixed",
+      "text": "Pick someone to slip back three spaces!"
+    },
+    {
+      "id": "reveal-prankDeduct-orange-8",
+      "slot": 1,
+      "scene": "reveal-prankDeduct",
+      "kind": "fixed",
+      "text": "Sticky paws! Choose someone to lose two spaces from their next numbered spin."
+    },
+    {
+      "id": "reveal-prankLow-orange-9",
+      "slot": 1,
+      "scene": "reveal-prankLow",
+      "kind": "fixed",
+      "text": "Tiny steps! Pick someone whose next numbered spin can only move up to three spaces."
+    },
+    {
+      "id": "reveal-prankLock-orange-10",
+      "slot": 1,
+      "scene": "reveal-prankLock",
+      "kind": "fixed",
+      "text": "Choose someone to lose their magic wedges for their next turn."
+    },
+    {
+      "id": "reveal-prankSkip-orange-11",
+      "slot": 1,
+      "scene": "reveal-prankSkip",
+      "kind": "fixed",
+      "text": "Snack break! Pick someone to miss their next turn."
+    },
+    {
+      "id": "reveal-prankStrip-orange-12",
+      "slot": 1,
+      "scene": "reveal-prankStrip",
+      "kind": "fixed",
+      "text": "Mango thief! Choose someone to lose one helpful spinner effect."
+    },
+    {
+      "id": "reveal-prankSwap-orange-13",
+      "slot": 1,
+      "scene": "reveal-prankSwap",
+      "kind": "fixed",
+      "text": "Cheeky switch! Swap places with someone ahead of you."
+    },
+    {
+      "id": "wheel-prankDeduct-2-orange-14",
+      "slot": 1,
+      "scene": "wheel-prankDeduct-2",
+      "kind": "fixed",
+      "text": "Two spaces have been taken off your next numbered spin!"
+    },
+    {
+      "id": "wheel-prankLow-1-orange-15",
+      "slot": 1,
+      "scene": "wheel-prankLow-1",
+      "kind": "fixed",
+      "text": "Tiny steps only this time!"
+    },
+    {
+      "id": "wheel-prankLock-1-orange-16",
+      "slot": 1,
+      "scene": "wheel-prankLock-1",
+      "kind": "fixed",
+      "text": "No magic wedges for you this turn!"
+    },
+    {
+      "id": "reveal-forward3",
+      "slot": 1,
+      "scene": "reveal-forward3",
+      "kind": "fixed",
+      "text": "Move forward 3 spaces"
+    },
+    {
+      "id": "reveal-forward5",
+      "slot": 1,
+      "scene": "reveal-forward5",
+      "kind": "fixed",
+      "text": "Move forward 5 spaces"
+    },
+    {
+      "id": "reveal-forward7",
+      "slot": 1,
+      "scene": "reveal-forward7",
+      "kind": "fixed",
+      "text": "Move forward 7 spaces"
+    },
+    {
+      "id": "reveal-back3",
+      "slot": 1,
+      "scene": "reveal-back3",
+      "kind": "fixed",
+      "text": "Move back 3 spaces"
+    },
+    {
+      "id": "reveal-back5",
+      "slot": 1,
+      "scene": "reveal-back5",
+      "kind": "fixed",
+      "text": "Move back 5 spaces"
+    },
+    {
+      "id": "reveal-back10",
+      "slot": 1,
+      "scene": "reveal-back10",
+      "kind": "fixed",
+      "text": "Move back 10 spaces"
+    },
+    {
+      "id": "reveal-express",
+      "slot": 1,
+      "scene": "reveal-express",
+      "kind": "fixed",
+      "text": "Move to the next rainbow space"
+    },
+    {
+      "id": "reveal-previous",
+      "slot": 1,
+      "scene": "reveal-previous",
+      "kind": "fixed",
+      "text": "Return to your previous position"
+    },
+    {
+      "id": "reveal-catchup",
+      "slot": 1,
+      "scene": "reveal-catchup",
+      "kind": "fixed",
+      "text": "Move to the player immediately ahead"
+    },
+    {
+      "id": "reveal-follow",
+      "slot": 1,
+      "scene": "reveal-follow",
+      "kind": "fixed",
+      "text": "Move up to five spaces behind the leader"
+    },
+    {
+      "id": "reveal-again",
+      "slot": 1,
+      "scene": "reveal-again",
+      "kind": "fixed",
+      "text": "spin again immediately"
+    },
+    {
+      "id": "reveal-doubleDice",
+      "slot": 1,
+      "scene": "reveal-doubleDice",
+      "kind": "fixed",
+      "text": "You've got two spins next turn!"
+    },
+    {
+      "id": "reveal-tripleDice",
+      "slot": 1,
+      "scene": "reveal-tripleDice",
+      "kind": "fixed",
+      "text": "You've got three spins next turn!"
+    },
+    {
+      "id": "reveal-double",
+      "slot": 1,
+      "scene": "reveal-double",
+      "kind": "fixed",
+      "text": "Double your next spin"
+    },
+    {
+      "id": "reveal-half",
+      "slot": 1,
+      "scene": "reveal-half",
+      "kind": "fixed",
+      "text": "Halve your next spin"
+    },
+    {
+      "id": "reveal-six",
+      "slot": 1,
+      "scene": "reveal-six",
+      "kind": "fixed",
+      "text": "Your next spin is a six"
+    },
+    {
+      "id": "reveal-one",
+      "slot": 1,
+      "scene": "reveal-one",
+      "kind": "fixed",
+      "text": "Your next spin is a one"
+    },
+    {
+      "id": "reveal-boost",
+      "slot": 1,
+      "scene": "reveal-boost",
+      "kind": "fixed",
+      "text": "Add three to your next spin"
+    },
+    {
+      "id": "reveal-deduct",
+      "slot": 1,
+      "scene": "reveal-deduct",
+      "kind": "fixed",
+      "text": "spin a spinner and deduct it from the next player's next spin"
+    },
+    {
+      "id": "reveal-copy",
+      "slot": 1,
+      "scene": "reveal-copy",
+      "kind": "fixed",
+      "text": "Choose a player to copy their next spin"
+    },
+    {
+      "id": "reveal-opposite",
+      "slot": 1,
+      "scene": "reveal-opposite",
+      "kind": "fixed",
+      "text": "Your next spin is flipped. Each number becomes seven minus its value!"
+    },
+    {
+      "id": "reveal-reroll",
+      "slot": 1,
+      "scene": "reveal-reroll",
+      "kind": "fixed",
+      "text": "Reroll your next low spin once"
+    },
+    {
+      "id": "reveal-swap",
+      "slot": 1,
+      "scene": "reveal-swap",
+      "kind": "fixed",
+      "text": "Swap positions with another player"
+    },
+    {
+      "id": "reveal-randomSwap",
+      "slot": 1,
+      "scene": "reveal-randomSwap",
+      "kind": "fixed",
+      "text": "Swap with a random player"
+    },
+    {
+      "id": "reveal-start",
+      "slot": 1,
+      "scene": "reveal-start",
+      "kind": "fixed",
+      "text": "Choose a player to return to the start"
+    },
+    {
+      "id": "reveal-bothBack",
+      "slot": 1,
+      "scene": "reveal-bothBack",
+      "kind": "fixed",
+      "text": "Both you and a chosen player move back five"
+    },
+    {
+      "id": "reveal-help",
+      "slot": 1,
+      "scene": "reveal-help",
+      "kind": "fixed",
+      "text": "Choose a player to move forward five"
+    },
+    {
+      "id": "reveal-sabotage",
+      "slot": 1,
+      "scene": "reveal-sabotage",
+      "kind": "fixed",
+      "text": "Choose a player to move back five"
+    },
+    {
+      "id": "reveal-freeze",
+      "slot": 1,
+      "scene": "reveal-freeze",
+      "kind": "fixed",
+      "text": "Choose a player to miss a turn"
+    },
+    {
+      "id": "reveal-friends",
+      "slot": 1,
+      "scene": "reveal-friends",
+      "kind": "fixed",
+      "text": "Both you and a chosen player move forward four"
+    },
+    {
+      "id": "reveal-all",
+      "slot": 1,
+      "scene": "reveal-all",
+      "kind": "fixed",
+      "text": "Everyone moves forward three"
+    },
+    {
+      "id": "reveal-chaos",
+      "slot": 1,
+      "scene": "reveal-chaos",
+      "kind": "fixed",
+      "text": "Shuffle active positions"
+    },
+    {
+      "id": "reveal-reverse",
+      "slot": 1,
+      "scene": "reveal-reverse",
+      "kind": "fixed",
+      "text": "Reverse the playing order"
+    },
+    {
+      "id": "reveal-race",
+      "slot": 1,
+      "scene": "reveal-race",
+      "kind": "fixed",
+      "text": "Choose a friend! Spin one at a time, add your numbers together and both move that far."
+    },
+    {
+      "id": "reveal-shield",
+      "slot": 1,
+      "scene": "reveal-shield",
+      "kind": "fixed",
+      "text": "Your shield stays with you until it blocks a nasty prank. Friendly cards are still welcome!"
+    },
+    {
+      "id": "reveal-escape",
+      "slot": 1,
+      "scene": "reveal-escape",
+      "kind": "fixed",
+      "text": "Welly boots! Your next slippery setback will not send you backwards."
+    },
+    {
+      "id": "reveal-sleep",
+      "slot": 1,
+      "scene": "reveal-sleep",
+      "kind": "fixed",
+      "text": "Miss your next turn"
+    },
+    {
+      "id": "reveal-jackpot",
+      "slot": 1,
+      "scene": "reveal-jackpot",
+      "kind": "fixed",
+      "text": "spin two spinner immediately"
+    },
+    {
+      "id": "reveal-nothing",
+      "slot": 1,
+      "scene": "reveal-nothing",
+      "kind": "fixed",
+      "text": "Nothing happens"
+    },
+    {
+      "id": "reveal-forward2",
+      "slot": 1,
+      "scene": "reveal-forward2",
+      "kind": "fixed",
+      "text": "Move forward two spaces"
+    },
+    {
+      "id": "reveal-back2",
+      "slot": 1,
+      "scene": "reveal-back2",
+      "kind": "fixed",
+      "text": "Move back two spaces"
+    },
+    {
+      "id": "reveal-boost2",
+      "slot": 1,
+      "scene": "reveal-boost2",
+      "kind": "fixed",
+      "text": "Add two to your next spin"
+    },
+    {
+      "id": "reveal-sixParty-v29",
+      "slot": 1,
+      "scene": "reveal-sixParty",
+      "kind": "fixed",
+      "text": "Three extra sixes for your next two turns, or until you get a six!"
+    },
+    {
+      "id": "reveal-highWheel",
+      "slot": 1,
+      "scene": "reveal-highWheel",
+      "kind": "fixed",
+      "text": "You’ve got four, five and six only on your spinner next time!"
+    },
+    {
+      "id": "reveal-sixWeight-v29",
+      "slot": 1,
+      "scene": "reveal-sixWeight",
+      "kind": "fixed",
+      "text": "Your chance of getting a six is better for up to two turns!"
+    },
+    {
+      "id": "wheel-highWheel-1",
+      "slot": 1,
+      "scene": "wheel-highWheel-1",
+      "kind": "fixed",
+      "text": "Four, five and six only for you!"
+    },
+    {
+      "id": "wheel-sixWeight-1",
+      "slot": 1,
+      "scene": "wheel-sixWeight-1",
+      "kind": "fixed",
+      "text": "Your six wedges are bigger!"
+    },
+    {
+      "id": "wheel-extraSixes-3",
+      "slot": 1,
+      "scene": "wheel-extraSixes-3",
+      "kind": "fixed",
+      "text": "Three extra sixes for you!"
+    },
+    {
+      "id": "wheel-opposite-1",
+      "slot": 1,
+      "scene": "wheel-opposite-1",
+      "kind": "fixed",
+      "text": "All your numbers are flipped!"
+    },
+    {
+      "id": "wheel-boost-2",
+      "slot": 1,
+      "scene": "wheel-boost-2",
+      "kind": "fixed",
+      "text": "Two extra spaces on every number!"
+    },
+    {
+      "id": "wheel-boost-3",
+      "slot": 1,
+      "scene": "wheel-boost-3",
+      "kind": "fixed",
+      "text": "Three extra spaces on every number!"
+    },
+    {
+      "id": "wheel-fixed-6",
+      "slot": 1,
+      "scene": "wheel-fixed-6",
+      "kind": "fixed",
+      "text": "A guaranteed six!"
+    },
+    {
+      "id": "wheel-fixed-1",
+      "slot": 1,
+      "scene": "wheel-fixed-1",
+      "kind": "fixed",
+      "text": "Only ones this time!"
+    },
+    {
+      "id": "wheel-mult-2",
+      "slot": 1,
+      "scene": "wheel-mult-2",
+      "kind": "fixed",
+      "text": "Double the movement!"
+    },
+    {
+      "id": "wheel-mult-0.5",
+      "slot": 1,
+      "scene": "wheel-mult-0.5",
+      "kind": "fixed",
+      "text": "Half the movement!"
+    },
+    {
+      "id": "wheel-dice-2",
+      "slot": 1,
+      "scene": "wheel-dice-2",
+      "kind": "fixed",
+      "text": "Two spins for you!"
+    },
+    {
+      "id": "wheel-dice-3",
+      "slot": 1,
+      "scene": "wheel-dice-3",
+      "kind": "fixed",
+      "text": "Three spins for you!"
+    },
+    {
+      "id": "special-intro",
+      "slot": 1,
+      "scene": "specialIntro",
+      "kind": "fixed",
+      "text": "Let's find out where the special tiles are!"
+    },
+    {
+      "id": "special-good-luck",
+      "slot": 1,
+      "scene": "specialGoodLuck",
+      "kind": "fixed",
+      "text": "Good luck with your spins, adventurers!"
+    },
+    {
+      "id": "applyWheel-1",
+      "slot": 1,
+      "text": "Let's apply that rainbow magic!",
+      "scene": "applyWheel",
+      "kind": "fixed"
+    },
+    {
+      "id": "applyWheel-2",
+      "slot": 1,
+      "text": "Hold on, a little rainbow magic for your spinner!",
+      "scene": "applyWheel",
+      "kind": "fixed"
+    },
     {
       "id": "welcome-1",
       "slot": 1,
@@ -936,6 +2649,538 @@
       "text": "Enjoy your Krabby Patty!",
       "scene": "treat-unicorn",
       "kind": "fixed"
+    },
+    {
+      "id": "v36-reveal-prankDeduct-classic",
+      "slot": 1,
+      "scene": "reveal-prankDeduct-classic",
+      "kind": "fixed",
+      "text": "Tangled Mane! Choose a player to subtract two from their next numbered move."
+    },
+    {
+      "id": "v36-reveal-prankLow-classic",
+      "slot": 1,
+      "scene": "reveal-prankLow-classic",
+      "kind": "fixed",
+      "text": "Tiny Hooves! Choose a player whose next numbered move is capped at three."
+    },
+    {
+      "id": "v36-reveal-prankLock-classic",
+      "slot": 1,
+      "scene": "reveal-prankLock-classic",
+      "kind": "fixed",
+      "text": "Magic Eclipse! Choose a player who cannot receive rainbow or prank magic next turn."
+    },
+    {
+      "id": "v36-reveal-prankSkip-classic",
+      "slot": 1,
+      "scene": "reveal-prankSkip-classic",
+      "kind": "fixed",
+      "text": "Unicorn Nap! Choose a player to miss their next turn."
+    },
+    {
+      "id": "v36-reveal-prankSwap-classic",
+      "slot": 1,
+      "scene": "reveal-prankSwap-classic",
+      "kind": "fixed",
+      "text": "Mirror Switch! Swap places with a player ahead of you."
+    },
+    {
+      "id": "v36-reveal-prankStart-classic",
+      "slot": 1,
+      "scene": "reveal-prankStart-classic",
+      "kind": "fixed",
+      "text": "Broken Spell! Send a chosen player back to the start."
+    },
+    {
+      "id": "v36-reveal-prankHalf-classic",
+      "slot": 1,
+      "scene": "reveal-prankHalf-classic",
+      "kind": "fixed",
+      "text": "Half a Spell! Halve a chosen player’s next numbered move."
+    },
+    {
+      "id": "v36-reveal-prankOne-classic",
+      "slot": 1,
+      "scene": "reveal-prankOne-classic",
+      "kind": "fixed",
+      "text": "Single Spark! Fix a chosen player’s next numbered move at one."
+    },
+    {
+      "id": "v36-reveal-prankBackFive-classic",
+      "slot": 1,
+      "scene": "reveal-prankBackFive-classic",
+      "kind": "fixed",
+      "text": "Apple Avalanche! Send a player back five spaces."
+    },
+    {
+      "id": "v36-reveal-prankFlip-classic",
+      "slot": 1,
+      "scene": "reveal-prankFlip-classic",
+      "kind": "fixed",
+      "text": "Upside-down Magic! Turn a player and their screen upside down for the rest of the game."
+    },
+    {
+      "id": "v36-reveal-prankTreat-classic",
+      "slot": 1,
+      "scene": "reveal-prankTreat-classic",
+      "kind": "fixed",
+      "text": "Chocolate Bandit! Steal the board chocolate, or travel to its tile if unclaimed."
+    },
+    {
+      "id": "v36-bootsBlock-classic",
+      "slot": 1,
+      "scene": "bootsBlock-classic",
+      "kind": "fixed",
+      "text": "Welly Boots saved you from that setback!"
+    },
+    {
+      "id": "v36-shieldBlock-classic",
+      "slot": 1,
+      "scene": "shieldBlock-classic",
+      "kind": "fixed",
+      "text": "Your shield blocked the prank!"
+    },
+    {
+      "id": "v36-applyWheel-classic",
+      "slot": 1,
+      "scene": "applyWheel-classic",
+      "kind": "fixed",
+      "text": "Rainbow magic is changing your crystal ball!"
+    },
+    {
+      "id": "v36-prankApply-classic",
+      "slot": 1,
+      "scene": "prankApply-classic",
+      "kind": "fixed",
+      "text": "Uh oh! That enchanted apple has changed your crystal ball."
+    },
+    {
+      "id": "v36-reveal-prankSkip-demon",
+      "slot": 1,
+      "scene": "reveal-prankSkip-demon",
+      "kind": "fixed",
+      "text": "Demon Distraction! Choose a player to miss their next turn."
+    },
+    {
+      "id": "v36-reveal-prankSwap-demon",
+      "slot": 1,
+      "scene": "reveal-prankSwap-demon",
+      "kind": "fixed",
+      "text": "Shadow Switch! Swap places with a player ahead of you."
+    },
+    {
+      "id": "v36-reveal-prankStart-demon",
+      "slot": 1,
+      "scene": "reveal-prankStart-demon",
+      "kind": "fixed",
+      "text": "Banished! Send a chosen player back to the start."
+    },
+    {
+      "id": "v36-reveal-prankHalf-demon",
+      "slot": 1,
+      "scene": "reveal-prankHalf-demon",
+      "kind": "fixed",
+      "text": "Half Power! Halve a chosen player’s next combined reel total."
+    },
+    {
+      "id": "v36-reveal-prankOne-demon",
+      "slot": 1,
+      "scene": "reveal-prankOne-demon",
+      "kind": "fixed",
+      "text": "Fading Spark! Fix a chosen player’s next combined reel total at one."
+    },
+    {
+      "id": "v36-reveal-prankFlip-demon",
+      "slot": 1,
+      "scene": "reveal-prankFlip-demon",
+      "kind": "fixed",
+      "text": "Reality Flip! Turn a player and their screen upside down for the rest of the game."
+    },
+    {
+      "id": "v36-bootsBlock-demon",
+      "slot": 1,
+      "scene": "bootsBlock-demon",
+      "kind": "fixed",
+      "text": "Portal Ward saved you from that setback!"
+    },
+    {
+      "id": "v36-shieldBlock-demon",
+      "slot": 1,
+      "scene": "shieldBlock-demon",
+      "kind": "fixed",
+      "text": "Your shield blocked the Soul!"
+    },
+    {
+      "id": "v36-applyWheel-demon",
+      "slot": 1,
+      "scene": "applyWheel-demon",
+      "kind": "fixed",
+      "text": "Your Invitation is changing your reels!"
+    },
+    {
+      "id": "v36-prankApply-demon",
+      "slot": 1,
+      "scene": "prankApply-demon",
+      "kind": "fixed",
+      "text": "Uh oh! That Soul has changed your reels."
+    },
+    {
+      "id": "v36-reveal-prankDeduct-capybara",
+      "slot": 1,
+      "scene": "reveal-prankDeduct-capybara",
+      "kind": "fixed",
+      "text": "Sticky Paws! Choose a player to subtract two from their next numbered move."
+    },
+    {
+      "id": "v36-reveal-prankLow-capybara",
+      "slot": 1,
+      "scene": "reveal-prankLow-capybara",
+      "kind": "fixed",
+      "text": "Tiny Steps! Choose a player whose next numbered move is capped at three."
+    },
+    {
+      "id": "v36-reveal-prankLock-capybara",
+      "slot": 1,
+      "scene": "reveal-prankLock-capybara",
+      "kind": "fixed",
+      "text": "Mango Muddle! Choose a player who cannot receive rainbow or prank magic next turn."
+    },
+    {
+      "id": "v36-reveal-prankSkip-capybara",
+      "slot": 1,
+      "scene": "reveal-prankSkip-capybara",
+      "kind": "fixed",
+      "text": "Snack Break! Choose a player to miss their next turn."
+    },
+    {
+      "id": "v36-reveal-prankSwap-capybara",
+      "slot": 1,
+      "scene": "reveal-prankSwap-capybara",
+      "kind": "fixed",
+      "text": "Cheeky Switch! Swap places with a player ahead of you."
+    },
+    {
+      "id": "v36-reveal-prankStart-capybara",
+      "slot": 1,
+      "scene": "reveal-prankStart-capybara",
+      "kind": "fixed",
+      "text": "Back to the Springs! Send a chosen player back to the start."
+    },
+    {
+      "id": "v36-reveal-prankHalf-capybara",
+      "slot": 1,
+      "scene": "reveal-prankHalf-capybara",
+      "kind": "fixed",
+      "text": "Half a Mango! Halve a chosen player’s next numbered move."
+    },
+    {
+      "id": "v36-reveal-prankOne-capybara",
+      "slot": 1,
+      "scene": "reveal-prankOne-capybara",
+      "kind": "fixed",
+      "text": "Tiny Paw! Fix a chosen player’s next numbered move at one."
+    },
+    {
+      "id": "v36-reveal-prankBackFive-capybara",
+      "slot": 1,
+      "scene": "reveal-prankBackFive-capybara",
+      "kind": "fixed",
+      "text": "Muddy Mess! Send a player back five spaces."
+    },
+    {
+      "id": "v36-reveal-prankFlip-capybara",
+      "slot": 1,
+      "scene": "reveal-prankFlip-capybara",
+      "kind": "fixed",
+      "text": "Topsy Turvy! Turn a player and their screen upside down for the rest of the game."
+    },
+    {
+      "id": "v36-reveal-prankTreat-capybara",
+      "slot": 1,
+      "scene": "reveal-prankTreat-capybara",
+      "kind": "fixed",
+      "text": "Watermelon Bandit! Steal the board watermelon, or travel to its tile if unclaimed."
+    },
+    {
+      "id": "v36-bootsBlock-capybara",
+      "slot": 1,
+      "scene": "bootsBlock-capybara",
+      "kind": "fixed",
+      "text": "Welly Boots saved you from that setback!"
+    },
+    {
+      "id": "v36-shieldBlock-capybara",
+      "slot": 1,
+      "scene": "shieldBlock-capybara",
+      "kind": "fixed",
+      "text": "Your shield blocked the prank!"
+    },
+    {
+      "id": "v36-applyWheel-capybara",
+      "slot": 1,
+      "scene": "applyWheel-capybara",
+      "kind": "fixed",
+      "text": "Rainbow magic is changing your wheel!"
+    },
+    {
+      "id": "v36-prankApply-capybara",
+      "slot": 1,
+      "scene": "prankApply-capybara",
+      "kind": "fixed",
+      "text": "Uh oh! That mango has changed your wheel."
+    },
+    {
+      "id": "v36-reveal-prankDeduct-duck",
+      "slot": 1,
+      "scene": "reveal-prankDeduct-duck",
+      "kind": "fixed",
+      "text": "Leaky Float! Choose a player to subtract two from their next numbered move."
+    },
+    {
+      "id": "v36-reveal-prankLow-duck",
+      "slot": 1,
+      "scene": "reveal-prankLow-duck",
+      "kind": "fixed",
+      "text": "Little Paddles! Choose a player whose next numbered move is capped at three."
+    },
+    {
+      "id": "v36-reveal-prankLock-duck",
+      "slot": 1,
+      "scene": "reveal-prankLock-duck",
+      "kind": "fixed",
+      "text": "Bubble Block! Choose a player who cannot receive rainbow or prank magic next turn."
+    },
+    {
+      "id": "v36-reveal-prankSkip-duck",
+      "slot": 1,
+      "scene": "reveal-prankSkip-duck",
+      "kind": "fixed",
+      "text": "Duck Nap! Choose a player to miss their next turn."
+    },
+    {
+      "id": "v36-reveal-prankSwap-duck",
+      "slot": 1,
+      "scene": "reveal-prankSwap-duck",
+      "kind": "fixed",
+      "text": "Duck Switch! Swap places with a player ahead of you."
+    },
+    {
+      "id": "v36-reveal-prankStart-duck",
+      "slot": 1,
+      "scene": "reveal-prankStart-duck",
+      "kind": "fixed",
+      "text": "Back to the Pond! Send a chosen player back to the start."
+    },
+    {
+      "id": "v36-reveal-prankHalf-duck",
+      "slot": 1,
+      "scene": "reveal-prankHalf-duck",
+      "kind": "fixed",
+      "text": "Half a Paddle! Halve a chosen player’s next numbered move."
+    },
+    {
+      "id": "v36-reveal-prankOne-duck",
+      "slot": 1,
+      "scene": "reveal-prankOne-duck",
+      "kind": "fixed",
+      "text": "One Little Splash! Fix a chosen player’s next numbered move at one."
+    },
+    {
+      "id": "v36-reveal-prankBackFive-duck",
+      "slot": 1,
+      "scene": "reveal-prankBackFive-duck",
+      "kind": "fixed",
+      "text": "Splash Back! Send a player back five spaces."
+    },
+    {
+      "id": "v36-reveal-prankFlip-duck",
+      "slot": 1,
+      "scene": "reveal-prankFlip-duck",
+      "kind": "fixed",
+      "text": "Upside-down Duck! Turn a player and their screen upside down for the rest of the game."
+    },
+    {
+      "id": "v36-reveal-prankTreat-duck",
+      "slot": 1,
+      "scene": "reveal-prankTreat-duck",
+      "kind": "fixed",
+      "text": "Gummy Bear Bandit! Steal the board gummy bears, or travel to its tile if unclaimed."
+    },
+    {
+      "id": "v36-bootsBlock-duck",
+      "slot": 1,
+      "scene": "bootsBlock-duck",
+      "kind": "fixed",
+      "text": "Life Ring saved you from that setback!"
+    },
+    {
+      "id": "v36-shieldBlock-duck",
+      "slot": 1,
+      "scene": "shieldBlock-duck",
+      "kind": "fixed",
+      "text": "Your shield blocked the prank!"
+    },
+    {
+      "id": "v36-applyWheel-duck",
+      "slot": 1,
+      "scene": "applyWheel-duck",
+      "kind": "fixed",
+      "text": "Rainbow magic is changing your bubbles!"
+    },
+    {
+      "id": "v36-prankApply-duck",
+      "slot": 1,
+      "scene": "prankApply-duck",
+      "kind": "fixed",
+      "text": "Uh oh! That slippery soap has changed your bubbles."
+    },
+    {
+      "id": "v36-reveal-prankDeduct-unicorn",
+      "slot": 1,
+      "scene": "reveal-prankDeduct-unicorn",
+      "kind": "fixed",
+      "text": "Soggy Steps! Choose a player to subtract two from their next numbered move."
+    },
+    {
+      "id": "v36-reveal-prankLow-unicorn",
+      "slot": 1,
+      "scene": "reveal-prankLow-unicorn",
+      "kind": "fixed",
+      "text": "Tiny Bubbles! Choose a player whose next numbered move is capped at three."
+    },
+    {
+      "id": "v36-reveal-prankLock-unicorn",
+      "slot": 1,
+      "scene": "reveal-prankLock-unicorn",
+      "kind": "fixed",
+      "text": "Treasure Lock! Choose a player who cannot receive rainbow or prank magic next turn."
+    },
+    {
+      "id": "v36-reveal-prankSkip-unicorn",
+      "slot": 1,
+      "scene": "reveal-prankSkip-unicorn",
+      "kind": "fixed",
+      "text": "Lunch Break! Choose a player to miss their next turn."
+    },
+    {
+      "id": "v36-reveal-prankSwap-unicorn",
+      "slot": 1,
+      "scene": "reveal-prankSwap-unicorn",
+      "kind": "fixed",
+      "text": "Undersea Switch! Swap places with a player ahead of you."
+    },
+    {
+      "id": "v36-reveal-prankStart-unicorn",
+      "slot": 1,
+      "scene": "reveal-prankStart-unicorn",
+      "kind": "fixed",
+      "text": "Back to the Beach! Send a chosen player back to the start."
+    },
+    {
+      "id": "v36-reveal-prankHalf-unicorn",
+      "slot": 1,
+      "scene": "reveal-prankHalf-unicorn",
+      "kind": "fixed",
+      "text": "Half a Bubble! Halve a chosen player’s next numbered move."
+    },
+    {
+      "id": "v36-reveal-prankOne-unicorn",
+      "slot": 1,
+      "scene": "reveal-prankOne-unicorn",
+      "kind": "fixed",
+      "text": "One Tiny Bubble! Fix a chosen player’s next numbered move at one."
+    },
+    {
+      "id": "v36-reveal-prankBackFive-unicorn",
+      "slot": 1,
+      "scene": "reveal-prankBackFive-unicorn",
+      "kind": "fixed",
+      "text": "Jellyfish Trouble! Send a player back five spaces."
+    },
+    {
+      "id": "v36-reveal-prankFlip-unicorn",
+      "slot": 1,
+      "scene": "reveal-prankFlip-unicorn",
+      "kind": "fixed",
+      "text": "Topsy Turvy Tide! Turn a player and their screen upside down for the rest of the game."
+    },
+    {
+      "id": "v36-reveal-prankTreat-unicorn",
+      "slot": 1,
+      "scene": "reveal-prankTreat-unicorn",
+      "kind": "fixed",
+      "text": "Burger Bandit! Steal the board krabby patty, or travel to its tile if unclaimed."
+    },
+    {
+      "id": "v36-bootsBlock-unicorn",
+      "slot": 1,
+      "scene": "bootsBlock-unicorn",
+      "kind": "fixed",
+      "text": "Bubble Shield saved you from that setback!"
+    },
+    {
+      "id": "v36-shieldBlock-unicorn",
+      "slot": 1,
+      "scene": "shieldBlock-unicorn",
+      "kind": "fixed",
+      "text": "Your shield blocked the prank!"
+    },
+    {
+      "id": "v36-applyWheel-unicorn",
+      "slot": 1,
+      "scene": "applyWheel-unicorn",
+      "kind": "fixed",
+      "text": "Rainbow magic is changing your buried treasure!"
+    },
+    {
+      "id": "v36-prankApply-unicorn",
+      "slot": 1,
+      "scene": "prankApply-unicorn",
+      "kind": "fixed",
+      "text": "Uh oh! That burger has changed your buried treasure."
+    },
+    {
+      "id": "v36-wheel-evenWheel-1-demon",
+      "slot": 1,
+      "scene": "wheel-evenWheel-1-demon",
+      "kind": "fixed",
+      "text": "Zero and two only on every movement reel!"
+    },
+    {
+      "id": "v36-wheel-oddWheel-1-demon",
+      "slot": 1,
+      "scene": "wheel-oddWheel-1-demon",
+      "kind": "fixed",
+      "text": "One and three only on every movement reel!"
+    },
+    {
+      "id": "v36-wheel-highWheel-1-demon",
+      "slot": 1,
+      "scene": "wheel-highWheel-1-demon",
+      "kind": "fixed",
+      "text": "Two and three only on every movement reel!"
+    },
+    {
+      "id": "v36-wheel-lowWheel-1-demon",
+      "slot": 1,
+      "scene": "wheel-lowWheel-1-demon",
+      "kind": "fixed",
+      "text": "Zero and one only on every movement reel!"
+    },
+    {
+      "id": "v36-wheel-prankLock-1-demon",
+      "slot": 1,
+      "scene": "wheel-prankLock-1-demon",
+      "kind": "fixed",
+      "text": "No Invitations or Souls this turn!"
+    },
+    {
+      "id": "v36-wheel-prankDeduct-2-demon",
+      "slot": 1,
+      "scene": "wheel-prankDeduct-2-demon",
+      "kind": "fixed",
+      "text": "Two spaces come off your combined reel total."
     }
   ],
   "templates": [

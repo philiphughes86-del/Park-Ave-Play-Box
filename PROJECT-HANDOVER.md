@@ -86,3 +86,6 @@ Optional local assets: assets/music/adventure-demon.mp3 (Newer Wave, Kevin MacLe
 
 ## Adventure 6.6.9 — phone reel fit and themed copy
 Phone Demon reels fill the housing, scale numbers to actual reel width, remove iframe edging; Demon board token shadow hidden. Single world intro, demonstration explanation only. Mango replaces orange fruit wording/icon for Capybara (colour unchanged). Shared card ids/weights unchanged; selected themed card names and descriptions, per-world reveal cues incl Demon reel effects. Voice manifest 3.5; remaining full world-by-world commentary and physical phone/TV audit pending. Previous 6.6.8 CI passed.
+
+## Adventure 6.6.10 — themed commentary completion pass
+Builds on verified 6.6.9 (full-width phone reels, Mango, single intro and demo). All 14 drawable hostile cards now have world-specific names/cues; retained existing themed names where already established. Correct target descriptions, protection names, effect application and Demon face restriction voice lines. Fix reveal cue selection so world-specific treat/accessory lines are used. Manifest 3.6; rule ids/weights and save schema unchanged. Shared neutral helpful cards retain familiar names, physical voice/phone/TV checks pending.
