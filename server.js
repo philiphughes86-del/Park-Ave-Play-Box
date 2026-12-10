@@ -358,7 +358,8 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         if(req.method==='GET'&&route==='/api/lobby-voice'){
           const s=room.state(token),id=url.searchParams.get('game'),lineId=url.searchParams.get('line');
           if(s.match||!s.lobbyAudio||s.selectedGame!==id)fail('Lobby voice unavailable.',403);
-          if(lineId==='lobby-title'&&s.setup||lineId!=='lobby-title'&&(s.setup?.screen!=='guide'||s.setup.paused||lineId!=='lobby-guide-'+s.guidePage))fail('Lobby voice expired.',404);
+          const worldTitle=id==='avalie'&&s.setup?.screen==='world'&&lineId==='lobby-world-'+s.setup.world;
+          if(!worldTitle&&(lineId==='lobby-title'&&s.setup||lineId!=='lobby-title'&&(s.setup?.screen!=='guide'||s.setup.paused||lineId!=='lobby-guide-'+s.guidePage)))fail('Lobby voice expired.',404);
           const line=(require('./dialogue/lobby')[id]||[]).find(l=>l.id===lineId),a=room.studio.assignment(id);
           if(!line||!a.primary||!a.explicit)fail('No assigned lobby voice.',404);
           const slot=line.slot===2&&a.secondary?2:1,voiceId=slot===2?a.secondary:a.primary;const wave=bank.read(id,slot,voiceId,line.text);if(!wave)fail('Prepared lobby audio unavailable.',404);
