@@ -116,3 +116,6 @@ TV world selector shows Map Size - Small (37 Tiles) format using selected size a
 
 ## Adventure 6.6.19 — Demon Hunters visual/audio polish
 Overview only: reduce tile footprints by 14%, smoothly interpolate spacing during camera transitions, modestly increase map fit bounds. Close-up movement untouched. Demon music volume doubled (.055 to .11 idle, .032 to .064 moving), existing voice ducking retained; other worlds unchanged. User accepts character mask, no edits. No rules, save or dialogue changes. CI and physical checks pending.
+
+## Adventure 6.6.20 — Demon Lucky Number
+Demon only: Lucky Number grants weight2 or weight3 randomly, +30% relative weight per individual reel for two completed turns; no weighting of combined totals for this card. Magic reel unchanged, other worlds unchanged. Existing held-effect label identifies face; new world-specific voice cue (manifest 4.0). Seeded distribution test added; rules version 12, start fresh match. CI pending.
