@@ -2,7 +2,7 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "3.8",
+  "version": "3.9",
   "lines": [
     {
       "id": "v35-demon-evenWheel",
@@ -562,7 +562,7 @@
       "slot": 1,
       "scene": "sand-demo",
       "kind": "fixed",
-      "text": "Brush away the sand on your phone. Watch your treasure appear on the television. It might be a number, a rainbow card, or a cheeky burger prank!"
+      "text": "Brush away the sand on your phone. Watch your treasure appear on the television. It might be a number, a Pineapple card, or a cheeky burger prank!"
     },
     {
       "id": "v66-duck-pop-demo",
@@ -3026,7 +3026,7 @@
       "slot": 1,
       "scene": "applyWheel-duck",
       "kind": "fixed",
-      "text": "Rainbow magic is changing your bubbles!"
+      "text": "Bubble magic is changing your bubbles!"
     },
     {
       "id": "v36-prankApply-duck",
@@ -3131,7 +3131,7 @@
       "slot": 1,
       "scene": "applyWheel-unicorn",
       "kind": "fixed",
-      "text": "Rainbow magic is changing your buried treasure!"
+      "text": "Pineapple magic is changing your buried treasure!"
     },
     {
       "id": "v36-prankApply-unicorn",
@@ -3230,6 +3230,48 @@
       "scene": "prankAward-demon",
       "kind": "fixed",
       "text": "Our Soul Collector found the most Souls!"
+    },
+    {
+      "id": "v39-card-duck",
+      "slot": 1,
+      "scene": "card-duck",
+      "kind": "fixed",
+      "text": "A Bubble card! What will it be?"
+    },
+    {
+      "id": "v39-chain-duck",
+      "slot": 1,
+      "scene": "chain-duck",
+      "kind": "fixed",
+      "text": "The Bubble magic keeps going!"
+    },
+    {
+      "id": "v39-collector-duck",
+      "slot": 1,
+      "scene": "collector-duck",
+      "kind": "fixed",
+      "text": "Our Bubble Collector found the most Bubble cards."
+    },
+    {
+      "id": "v39-card-unicorn",
+      "slot": 1,
+      "scene": "card-unicorn",
+      "kind": "fixed",
+      "text": "A Pineapple card! What will it be?"
+    },
+    {
+      "id": "v39-chain-unicorn",
+      "slot": 1,
+      "scene": "chain-unicorn",
+      "kind": "fixed",
+      "text": "The Pineapple magic keeps going!"
+    },
+    {
+      "id": "v39-collector-unicorn",
+      "slot": 1,
+      "scene": "collector-unicorn",
+      "kind": "fixed",
+      "text": "Our Pineapple Collector found the most Pineapple cards."
     }
   ],
   "templates": [
