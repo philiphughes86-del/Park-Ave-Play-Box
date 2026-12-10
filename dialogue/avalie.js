@@ -2,7 +2,7 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "3.0",
+  "version": "3.1",
   "lines": [
 {"id":"v29-reveal-sixParty-world","slot":1,"scene":"reveal-sixParty-world","kind":"fixed","text":"A much better chance of moving six spaces for your next two turns, or until you get a six!"},
 {"id":"v29-wheel-sixWeight-4-world","slot":1,"scene":"wheel-sixWeight-4-world","kind":"fixed","text":"You've got a much better chance of moving six spaces!"},
@@ -332,28 +332,28 @@
     {
       "id": "goldIntro-2",
       "slot": 1,
-      "text": "Keep your eyes peeled. There's a Golden Tile waiting to be discovered.",
+      "text": "Keep your eyes peeled. There's Gold waiting to be discovered.",
       "scene": "goldIntro",
       "kind": "fixed"
     },
     {
       "id": "goldReveal-1",
       "slot": 1,
-      "text": "There it is! Land on the Golden Tile first to claim the prize.",
+      "text": "There it is! Land on Gold first to claim the prize.",
       "scene": "goldReveal",
       "kind": "fixed"
     },
     {
       "id": "goldReveal-2",
       "slot": 1,
-      "text": "That's the Golden Tile! Who will get there first?",
+      "text": "There's the Gold! Who will get there first?",
       "scene": "goldReveal",
       "kind": "fixed"
     },
     {
       "id": "goldClaim-1",
       "slot": 1,
-      "text": "You've found the Golden Tile! What a lovely surprise.",
+      "text": "You've found Gold! What a lovely surprise.",
       "scene": "goldClaim",
       "kind": "fixed"
     },
@@ -906,7 +906,7 @@
     {
       "id": "gold-player",
       "scene": "goldClaim",
-      "text": "{player} found the Golden Tile!",
+      "text": "{player} found Gold!",
       "fallback": [
         "goldClaim-1",
         "goldClaim-2"

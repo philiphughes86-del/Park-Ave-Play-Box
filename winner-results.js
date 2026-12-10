@@ -1,7 +1,7 @@
 'use strict';
 const adventure=require('./adventure-engine');
 function summaryFor(m,records){
- if(!m?.done||m.ceremonyReady===false)return null;
+ if(!m?.done||m.ceremonyReady===false||m.gameId==='avalie'&&!m.finalResults)return null;
  let record=m.ceremonyResult||records.findLast(r=>r.gameId===m.gameId&&(r.matchId||r.id)===m.id);
  if(!record&&m.gameId==='avalie'&&m.adventure?.phase==='done'){
   const v=m.adventure;record={winnerIds:v.podium.slice(0,1),players:adventure.results(v).map(p=>({...p,avatar:v.players.find(x=>x.id===p.id)?.avatar,stats:{winningsPence:p.cash*100}}))};

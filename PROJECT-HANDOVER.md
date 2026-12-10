@@ -59,3 +59,6 @@ First winner (default) or all finish modes; podium top three use actual finish o
 
 ## v6.6.1 — Rainbow Classic playtest polish
 Card-directed moves now resolve jumps and treats before draining the card queue; temporary prank notices expire on the victim's next completed normal turn while cosmetic colours persist. TV active-player progress fill, prank card text and red target treatment, stronger tile hop audio, logo inset and dark outline protection. Local PNG mask accuracy, TV/phone appearance and actual audio balance need physical verification. No new snake/ladder audio; no voice changes. Rules version 10; start a fresh match.
+
+## v6.6.2 — Classic final feedback
+Gold terminology and gold cash reveal, rainbow minimap finish and borderless current-player track; hide inactive Rainbow Player label, starter status expires after opening opportunity (held movement magic still displays). TV parent plays a short synthetic hoof clop for Classic and existing step MP3 for other worlds, with reduced Adventure background music during action gates. Shared winner summary is withheld until host explicitly advances after Adventure podium/awards. Voice manifest 3.1 updates Gold wording; generate changed clips only. No gameplay or save schema change. Physical audio and ceremony checks pending.
