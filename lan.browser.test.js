@@ -386,6 +386,19 @@ test('Adventure phone focuses movement controls and restores waiting layout',asy
   const inner=await frame.locator('.spin-action').evaluate(el=>{const b=el.getBoundingClientRect(),w=document.querySelector('#phoneSpinner').getBoundingClientRect(),a=document.querySelector('#phoneSpinnerWheels .spin-unit').getBoundingClientRect();return {top:b.top,bottom:b.bottom,wheelTop:w.top,wheelBottom:w.bottom,wheelWidth:a.width,wheelHeight:a.height,height:innerHeight,width:innerWidth,scroll:document.documentElement.scrollHeight};});
   assert.ok(inner.top>=0&&inner.bottom<=inner.height+1&&inner.wheelTop>=0&&inner.wheelBottom<=inner.height+1&&inner.wheelWidth>=Math.min(inner.width,inner.height)*.55&&Math.abs(inner.wheelWidth-inner.wheelHeight)<2&&inner.scroll<=inner.height+2,JSON.stringify(inner));
  }
+ // An independent non-active contestant must see progress, effects and every reaction without scrolling.
+ const waiter=[h,p,q].find(x=>x.state.self.id!==actor.state.self.id&&m.adventure.players.some(z=>z.id===x.state.self.id));assert.ok(waiter);
+ const waitingContext=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true});
+ const waitingPage=await waitingContext.newPage();await waitingPage.addInitScript(token=>sessionStorage.setItem('pav-lan-session',token),waiter.token);
+ await waitingPage.goto('http://127.0.0.1:'+server.address().port+'/join');
+ const waitingFrame=waitingPage.frameLocator('#adventureFrame');await waitingFrame.locator('#reactionPanel').waitFor({state:'visible',timeout:15000});
+ for(const [width,height] of [[844,390],[740,320],[360,640],[390,844]]){
+  await waitingPage.setViewportSize({width,height});
+  const layout=await waitingFrame.locator('#controller').evaluate(el=>{const b=el.getBoundingClientRect();return {height:b.height,client:el.clientHeight,scroll:el.scrollHeight,items:['#personalProgress','#effect','#reactionPanel','#actions',...Array.from(el.querySelectorAll('[data-reaction]')).map(x=>'[data-reaction="'+x.dataset.reaction+'"]')].map(sel=>{const r=el.querySelector(sel).getBoundingClientRect();return {sel,top:r.top,bottom:r.bottom,height:r.height};}),innerHeight};});
+  assert.ok(layout.scroll<=layout.client+2,JSON.stringify(layout));
+  assert.ok(layout.items.every(x=>x.height>0&&x.top>=-1&&x.bottom<=layout.innerHeight+1),JSON.stringify(layout));
+ }
+ await waitingContext.close();
  // A physical swipe on the visible wheel submits one authorised spin.
  const wheel=frame.locator('#phoneSpinnerWheels .spin-unit.arc').first();
  await wheel.waitFor({state:'visible'});const wb=await wheel.boundingBox();assert.ok(wb&&wb.width>20,JSON.stringify(wb));
