@@ -393,7 +393,7 @@ test('Adventure phone focuses movement controls and restores waiting layout',asy
  const waitingContext=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true});
  const waitingPage=await waitingContext.newPage();await waitingPage.addInitScript(token=>sessionStorage.setItem('pav-lan-session',token),waiter.token);
  await waitingPage.goto('http://127.0.0.1:'+server.address().port+'/join');
- const waitingFrame=waitingPage.frameLocator('#adventureFrame');await waitingFrame.locator('#reactionPanel').waitFor({state:'visible',timeout:15000});
+ const waitingFrame=waitingPage.frameLocator('#adventureFrame');await waitingFrame.locator('#reactionPanel').waitFor({state:'visible',timeout:15000});assert.equal(await waitingFrame.locator('[data-reaction]').count(),8);for(const kind of ['jump','dance','spin','cheer'])assert.equal(await waitingFrame.locator('[data-reaction="'+kind+'"]').count(),1);await waitingFrame.getByRole('button',{name:'Jump',exact:true}).click();await waitingPage.waitForFunction(()=>document.querySelector('#adventureFrame')?.contentDocument?.querySelector('#ownAvatar .phone-reaction'));
  for(const [width,height] of [[844,390],[740,320],[360,640],[390,844]]){
   await waitingPage.setViewportSize({width,height});
   const layout=await waitingFrame.locator('#controller').evaluate(el=>{const b=el.getBoundingClientRect();return {height:b.height,client:el.clientHeight,scroll:el.scrollHeight,items:['#personalProgress','#effect','#reactionPanel','#actions',...Array.from(el.querySelectorAll('[data-reaction]')).map(x=>'[data-reaction="'+x.dataset.reaction+'"]')].map(sel=>{const r=el.querySelector(sel).getBoundingClientRect();return {sel,top:r.top,bottom:r.bottom,height:r.height};}),innerHeight};});
@@ -401,6 +401,7 @@ test('Adventure phone focuses movement controls and restores waiting layout',asy
   assert.ok(layout.items.every(x=>x.height>0&&x.top>=-1&&x.bottom<=layout.innerHeight+1),JSON.stringify(layout));
  }
  await waitingContext.close();
+ await page.reload();await frame.locator('.spin-action').waitFor();await page.setViewportSize({width:844,height:390});assert.equal(await frame.locator('.spin-action').isEnabled(),true);assert.equal(room.state(d.token).match.adventure.revision,0);
  // A physical swipe on the visible wheel submits one authorised spin.
  const wheel=frame.locator('#phoneSpinnerWheels .spin-unit.arc').first();
  await wheel.waitFor({state:'visible'});const wb=await wheel.boundingBox();assert.ok(wb&&wb.width>20,JSON.stringify(wb));
