@@ -65,3 +65,6 @@ Gold terminology and gold cash reveal, rainbow minimap finish and borderless cur
 
 ## Shared touch setup v0.25.12 / Adventure 6.6.3
 Host direct four-button setup grid mirrors TV; all five games use native touch switches/selects with compact settings shown together and larger games grouped by tap tabs. Adventure all six controls visible, Pranks label world-neutral, old Orange pranks shared drafts accepted. Existing world carousel, ready/bots, guide, adult confirmation and game configuration paths retained. No gameplay/save changes. Browser regressions updated; physical phone/TV verification pending.
+
+## Adventure 6.6.4 — Demon reels
+Three numeric reels 0/1/2/3 weights 20/35/30/15%, 0–9 base movement, independent magic reel unchanged. Visible parity/high/low effects constrain actual reels; fixed totals choose matching combinations and arithmetic effects apply to the real combined total. Four equal reel widths, swipe gesture, aligned hex seam (start left of top row), refreshed mascot token artwork when loaded, dark outline protection. Invitation/Soul wording introduced in reels and reveal, voice manifest 3.2 includes 37 new sums. Remaining full world-specific card dialogue, new art/mask and action-only phone layout need a separate pass. Rules 11, fresh match recommended.
