@@ -68,3 +68,6 @@ Host direct four-button setup grid mirrors TV; all five games use native touch s
 
 ## Adventure 6.6.4 — Demon reels
 Three numeric reels 0/1/2/3 weights 20/35/30/15%, 0–9 base movement, independent magic reel unchanged. Visible parity/high/low effects constrain actual reels; fixed totals choose matching combinations and arithmetic effects apply to the real combined total. Four equal reel widths, swipe gesture, aligned hex seam (start left of top row), refreshed mascot token artwork when loaded, dark outline protection. Invitation/Soul wording introduced in reels and reveal, voice manifest 3.2 includes 37 new sums. Remaining full world-specific card dialogue, new art/mask and action-only phone layout need a separate pass. Rules 11, fresh match recommended.
+
+## Adventure 6.6.5 — world-specific prize presentation
+Gold and podium highlight reveal share worldAward: Classic crystal, Capybara wheel, Demon four reels, Duck bubble, Pineapple sand. Presentation only; no new prize draws, cash/odds/host gating unchanged. New art direction under consideration: original three-eyed bird with separate hat/iris/body colour regions and preserved line art; existing mascot retained until approved matching PNG/mask available. Physical reveal sizing/timing pending.
