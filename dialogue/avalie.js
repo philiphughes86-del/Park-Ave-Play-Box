@@ -2,7 +2,7 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "4.3",
+  "version": "4.4",
   "lines": [
     {
       "id": "v35-demon-evenWheel",
@@ -562,7 +562,7 @@
       "slot": 1,
       "scene": "sand-demo",
       "kind": "fixed",
-      "text": "Brush away the sand on your phone. Watch your treasure appear on the television. It might be a number, a Patty card, or a cheeky Chum card!"
+      "text": "Brush away the sand on your phone. Watch your treasure appear on the television. It might be a number from one to six, or a treasure chest! Choose a Patty Card or a Chum Card when you find a chest."
     },
     {
       "id": "v66-duck-pop-demo",
@@ -3306,7 +3306,7 @@
       "slot": 1,
       "scene": "sunshine-bonus",
       "kind": "fixed",
-      "text": "The Sunshine Meter is full! You have earned a Sunshine Card."
+      "text": "Thirty degrees! The Sunshine Meter is full! You have earned a Sunshine Card."
     },
     {
       "id": "v43-whirlpool-switch",
@@ -3314,6 +3314,13 @@
       "scene": "whirlpool-switch",
       "kind": "fixed",
       "text": "Caught in a whirlpool! Oh no, two duckies have swapped places!"
+    },
+    {
+      "id": "v44-whirlpool-bonus",
+      "slot": 1,
+      "scene": "whirlpool-bonus",
+      "kind": "fixed",
+      "text": "Well done to the lucky ducks who escaped the whirlpool. Fifty pounds each!"
     }
   ],
   "templates": [
