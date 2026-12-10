@@ -669,6 +669,37 @@ html.av-embedded-player body[data-adventure-world="demon"] #shell.playermode #co
 html.av-embedded-player body[data-adventure-world="demon"] #shell.playermode #controller.av-action-mode #phoneSpinnerWheels .av-reel{width:100%!important;max-width:none!important;aspect-ratio:1.05!important;height:auto!important;min-width:0!important}
 html.av-embedded-player body[data-adventure-world="demon"] #shell.playermode #controller.av-action-mode #phoneSpinnerWheels .dh-symbol{font-size:42cqw!important;line-height:1!important}
 html.av-embedded-player body[data-adventure-world="demon"] #shell.playermode #controller.av-action-mode #phoneSpinnerWheels .dh-magic .dh-symbol{font-size:36cqw!important}
+</style>
+<style id="av-waiting-responsive-6612">
+/* Waiting is a player console, not a reduced movement controller. Keep reactions in view. */
+html.av-embedded-player body.lan-adventure-frame #shell.playermode #controller:not(.av-action-mode):not(.av-target-mode):has(>.actions>.wait-action):not(:has(>#avCustom:not([hidden]))){
+  display:flex!important;flex-direction:column!important;gap:clamp(4px,1dvh,10px)!important;padding:6px 10px!important;min-height:0;overflow:auto
+}
+html.av-embedded-player #controller:not(.av-action-mode):has(>.actions>.wait-action)>.actions{flex:0 0 auto!important;min-height:0;margin:0!important}
+html.av-embedded-player #controller:not(.av-action-mode):has(>.actions>.wait-action) .wait-action{padding:4px 0!important;min-height:0;font-size:clamp(14px,4vw,21px)}
+html.av-embedded-player #controller:not(.av-action-mode):has(>.actions>.wait-action)>#reactionPanel{margin-top:auto!important;flex:none;padding:0 0 4px!important}
+html.av-embedded-player #controller:not(.av-action-mode):has(>.actions>.wait-action)>.effect{min-height:0;max-height:min(22dvh,130px);overflow:auto}
+@media(orientation:landscape){
+html.av-embedded-player body.lan-adventure-frame #shell.playermode #controller:not(.av-action-mode):not(.av-target-mode):has(>.actions>.wait-action):not(:has(>#avCustom:not([hidden]))){
+ display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;align-content:stretch;align-items:start;gap:4px 14px!important;padding:4px 12px 6px!important;overflow:hidden
+}
+html.av-embedded-player #controller:not(.av-action-mode):has(>.actions>.wait-action)>.panel-head{grid-column:1/-1;grid-row:1;margin:0!important}
+html.av-embedded-player #controller:not(.av-action-mode):has(>.actions>.wait-action)>.personal-identity{grid-column:1;grid-row:2;padding:0!important;gap:8px;min-width:0}
+html.av-embedded-player #controller:not(.av-action-mode):has(>.actions>.wait-action)>.personal-identity .avatar{width:clamp(38px,17dvh,64px);height:clamp(38px,17dvh,64px);flex-basis:clamp(38px,17dvh,64px)}
+html.av-embedded-player #controller:not(.av-action-mode):has(>.actions>.wait-action)>.personal-identity h2{font-size:clamp(17px,6dvh,24px);overflow-wrap:anywhere}
+html.av-embedded-player #controller:not(.av-action-mode):has(>.actions>.wait-action)>.personal-identity p{font-size:12px;margin-top:2px}
+html.av-embedded-player #controller:not(.av-action-mode):has(>.actions>.wait-action)>.personal-progress{grid-column:1;grid-row:3;min-height:0;padding:0!important;align-self:center}
+html.av-embedded-player #controller:not(.av-action-mode):has(>.actions>.wait-action) .race-standing strong{font-size:18px}
+html.av-embedded-player #controller:not(.av-action-mode):has(>.actions>.wait-action) .progress-copy{font-size:12px}
+html.av-embedded-player #controller:not(.av-action-mode):has(>.actions>.wait-action) .progress-track{height:7px;margin-top:4px}
+html.av-embedded-player #controller:not(.av-action-mode):has(>.actions>.wait-action)>.effect{grid-column:2;grid-row:2/4;align-self:stretch;max-height:none;min-height:0;overflow:auto;padding:6px 8px!important;font-size:13px}
+html.av-embedded-player #controller:not(.av-action-mode):has(>.actions>.wait-action)>.actions{grid-column:1;grid-row:4;align-self:center}
+html.av-embedded-player #controller:not(.av-action-mode):has(>.actions>.wait-action) .wait-action{font-size:15px}
+html.av-embedded-player #controller:not(.av-action-mode):has(>.actions>.wait-action)>#reactionPanel{grid-column:2;grid-row:4;align-self:end;margin:0!important;padding:0!important}
+html.av-embedded-player #controller:not(.av-action-mode):has(>.actions>.wait-action)>#reactionPanel .label{font-size:10px}
+html.av-embedded-player #controller:not(.av-action-mode):has(>.actions>.wait-action) .emotegrid{gap:5px;margin-top:2px}
+html.av-embedded-player #controller:not(.av-action-mode):has(>.actions>.wait-action) .emotegrid button{min-height:36px;font-size:20px;padding:2px}
+}
 </style></head><body>
 <main id="shell" class="shell hostmode">
 <header class="dev"><a href="index.html">← Park Ave Play Box</a><span><span id="boardName">Rainbow Classic</span> · visual test v2.1.6</span><div class="modes"><button class="pill on" data-mode="host">Host</button><button class="pill" data-mode="tv">TV</button><button class="pill" data-mode="player">Player</button></div><label class="small"><input type="checkbox" id="ceremonyMusic" checked> Awards music</label><label class="small"><input type="checkbox" id="commentarySubs" checked> Commentary</label><button id="fs" class="quiet">⛶ TV</button></header><div id="botBar" class="bot-bar" hidden><span id="botState" aria-live="polite">Autoplay running</span><button id="botPause" class="quiet">Pause bots</button><button id="botStep" class="quiet">Next action</button><button id="botNew" class="quiet">New demo</button><button id="botWorld" class="quiet">Choose world</button><button id="botLobby" class="quiet" hidden>Return to lobby</button></div>
