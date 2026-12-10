@@ -142,11 +142,14 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
     const requested=data.role;let name=typeof data.name==='string'?data.name.trim().slice(0,24):'';
     if(!['host','player','tv'].includes(requested)||!name)fail('Choose a valid role and name.');
     // A recovery credential is independent of the browser's ephemeral session token.
+    if(data.resumeOnly&&(!engine.active()||requested==='tv'||!data.profileKey))fail('No active player session.',409);
     if(requested!=='tv'&&data.profileKey){
       const identity=identities.resolve(name,data.profileKey);
       const prior=[...members.entries()].find(([,m])=>m.profileId===identity.id);
+      if(prior&&data.resumeOnly){const [oldToken,m]=prior;if(!engine.view(m,[...members.values()].some(x=>x.role==='tv'&&x.online))?.selfId)fail('No active contestant session.',409);m.online=true;m.lastSeen=now();electHost();touch();return {token:oldToken,state:snapshot(m)};}
       if(prior){const [oldToken,m]=prior,newToken=randomBytes(24).toString('hex');members.delete(oldToken);m.online=true;m.lastSeen=now();m.name=identity.name;members.set(newToken,m);electHost();touch();return {token:newToken,state:snapshot(m)};}
     }
+    if(data.resumeOnly)fail('No active player session.',409);
     if(engine.active()&&requested!=='tv')fail('A match is in progress. Rejoin using your existing device or wait for the lobby.',409);
     if(requested==='host'&&[...members.values()].some(m=>m.role==='host'))fail('A party host already exists. Join as a player.',409);
     const role=requested==='tv'?'tv':[...members.values()].some(m=>m.role==='host')?'player':'host';
