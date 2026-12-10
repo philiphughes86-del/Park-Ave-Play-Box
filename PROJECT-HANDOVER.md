@@ -98,3 +98,6 @@ Physical feedback: large Demon reels and Classic prank-turn crystal presentation
 
 ## Adventure 6.6.13 / interface 0.25.15 — rotation prompt
 Portrait rotate prompt uses transparent background over the existing player gradient (including rainbow/prank tint); conceal the underlying iframe during the prompt while retaining its layout. Landscape movement and waiting layouts unchanged. Browser assertions added; CI/physical retest pending. No rule, save schema or voice changes.
+
+## Adventure 6.6.14 — Capybara half-wheel
+Restore the cropped upper half of the full rotating wheel on the focused phone controller, using twice the available height as the diameter limit and keeping the existing top pointer, spin gestures, gold/magic/prank rims and TV wheel unchanged. Update browser fit assertion to require a 2:1 visible wheel and larger diameter. No rule/save/voice change. Physical and CI verification pending.
