@@ -2,7 +2,7 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "2.9",
+  "version": "3.0",
   "lines": [
 {"id":"v29-reveal-sixParty-world","slot":1,"scene":"reveal-sixParty-world","kind":"fixed","text":"A much better chance of moving six spaces for your next two turns, or until you get a six!"},
 {"id":"v29-wheel-sixWeight-4-world","slot":1,"scene":"wheel-sixWeight-4-world","kind":"fixed","text":"You've got a much better chance of moving six spaces!"},
@@ -142,7 +142,7 @@
 {"id":"raceReady-final-16","slot":1,"scene":"raceReady","kind":"fixed","text":"You each get a spin. Ready, adventurers?"},
 {"id":"raceTotal-final-17","slot":1,"scene":"raceTotal","kind":"fixed","text":"Add those numbers together! Off you both go!"},
 {"id":"forwardAward-final-18","slot":1,"scene":"forwardAward","kind":"fixed","text":"Look who travelled the most spaces forwards!"},
-{"id":"prankAward-final-19","slot":1,"scene":"prankAward","kind":"fixed","text":"Our cheekiest adventurer drew the most orange pranks!"},
+{"id":"prankAward-v30","slot":1,"scene":"prankAward","kind":"fixed","text":"Our cheekiest adventurer drew the most pranks!"},
 {"id":"backwardAward-final-20","slot":1,"scene":"backwardAward","kind":"fixed","text":"Oh dear, our adventurer travelled backwards the most!"},
 {"id":"mudAward-final-21","slot":1,"scene":"mudAward","kind":"fixed","text":"Someone really found those slippery setbacks!"},
 {"id":"sleepAward-final-22","slot":1,"scene":"sleepAward","kind":"fixed","text":"Our sleepiest adventurer missed the most turns!"},

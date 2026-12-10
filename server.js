@@ -41,7 +41,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   const cardRecordMode=r=>r.recordMode==='family'?'family':'test';
   const activeCardsMode=()=>bots>0?'test':cardsMode;
   const cardRecords=mode=>results.filter(r=>r.gameId==='stupidity'&&cardRecordMode(r)===mode);
-  const adventure=createAdventureLan({...options,now,nameProgress:()=>{const p=voiceBank?.preparation();return p?.game==='avalie'?p:null;}});
+  const adventure=createAdventureLan({...options,now,preparePrankVoice:(text)=>voiceBank?.prepare('avalie',text,1,25),nameProgress:()=>{const p=voiceBank?.preparation();return p?.game==='avalie'?p:null;}});
   const sheep=createSheepLan({...options,now,prepareLive:(text,slot,priority)=>voiceBank?.prepare('sheep',text,slot,priority),prepareNames:lines=>voiceBank?.prepareMatch('sheep',lines),nameProgress:()=>{const p=voiceBank?.preparation();return p?.game==='sheep'?p:null;},cancelNames:()=>voiceBank?.cancelPreparation('sheep'),chooseVoice:(text,opts)=>voiceBank?.choose('sheep',text,opts),chooseSequence:parts=>voiceBank?.chooseSequence('sheep',parts),presenterName:()=>studio.catalog().find(p=>p.id===studio.assignment('sheep').primary)?.name||'Emma'});
   const diceBluff=createDiceBluffLan({...options,now,chooseVoice:(text,opts)=>voiceBank?.choose('dicebluff',text,opts)});
   const current=()=>diceBluff.active()?diceBluff:sheep.active()?sheep:adventure.active()?adventure:cards.active()?cards:survey;
@@ -173,7 +173,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
       if(value.action==='replay'&&voiceBank?.batchActive())fail('Finish or stop the Voice Builder batch first.',409);
       const config=matchConfig;engine.stop();resultScene=null;guidePage=null;guideEpoch++;ready.clear();
       if(value.action==='lobby'){setup=null;touch();return snapshot(m);}
-      setup=selectedGame==='avalie'&&value.action==='settings'?{game:selectedGame,screen:'world',world:config?.board||'classic',worldSize:config?.size||null,rows:[{group:'Format',label:'Treats',value:config?.treats!==false?'On':'Off'},{group:'Format',label:'Exact finish',value:config?.exactFinish===true?'On':'Off'},{group:'Format',label:'Rainbow cards',value:config?.rainbows!==false?'On':'Off'},{group:'Format',label:'Orange pranks',value:config?.pranks!==false?'On':'Off'},{group:'Format',label:'Family records',value:config?.recordFamily===true?'On':'Off'}],group:'Overview',paused:false,voice:true}:{game:selectedGame,screen:'menu',rows:[],group:'Overview',paused:false,voice:true};touch();
+      setup=selectedGame==='avalie'&&value.action==='settings'?{game:selectedGame,screen:'world',world:config?.board||'classic',worldSize:config?.size||null,rows:[{group:'Format',label:'Treats',value:config?.treats!==false?'On':'Off'},{group:'Format',label:'Exact finish',value:config?.exactFinish===true?'On':'Off'},{group:'Format',label:'End of race',value:config?.endMode==='all'?'All players must finish':'First to win ends the game'},{group:'Format',label:'Rainbow cards',value:config?.rainbows!==false?'On':'Off'},{group:'Format',label:'Orange pranks',value:config?.pranks!==false?'On':'Off'},{group:'Format',label:'Family records',value:config?.recordFamily===true?'On':'Off'}],group:'Overview',paused:false,voice:true}:{game:selectedGame,screen:'menu',rows:[],group:'Overview',paused:false,voice:true};touch();
       if(value.action==='replay'){setup=null;return action(token,{type:'matchStart',value:config});}
       return snapshot(m);
     }
@@ -371,6 +371,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
           let text,wave;
           if(lineId.startsWith('board-reveal|')){const row=require('./adventure-engine').openingLines(m.adventure).find(x=>x.key===lineId.slice(13));if(!row||m.gate?.kind!=='intro')fail('Unknown board reveal.',404);text=row.text;wave=bank.read('avalie',1,assignment.primary,text);}
           else if(lineId.startsWith('player-intro|')){const player=m.adventure.players.find(p=>p.id===lineId.slice(13));if(!player||m.gate?.kind!=='intro')fail('Unknown adventurer introduction.',404);text='Ready to go, '+player.name+'?';wave=bank.read('avalie',1,assignment.primary,text);}
+          else if(lineId.startsWith('prank-choice|')||lineId.startsWith('prank-name|')){const [kind,by,id]=lineId.split('|'),ev=m.adventure.events.find(e=>e.type==='prankTarget'&&e.by===by&&e.id===id),source=m.adventure.players.find(p=>p.id===by),target=m.adventure.players.find(p=>p.id===id);if(m.gate?.kind!=='action'||!ev||!source||!target)fail('Unknown prank target.',404);text=kind==='prank-choice'?source.name+' has chosen to prank…':target.name+'!';wave=bank.read('avalie',1,assignment.primary,text);}
           else if(lineId.startsWith('roll-result|')){
             const [,id,totalString]=lineId.split('|'),total=Number(totalString);
             const player=m.adventure.players.find(p=>p.id===id);
@@ -453,6 +454,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         if(!fs.existsSync(file))return json(404,{error:'Typography asset not installed.'});
         res.writeHead(200,{'Content-Type':isFont?'font/woff2':'text/css; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(file));
       }
+      if(/^\/assets\/sfx\/adventure\/(crystal-rub-loop|crystal-reveal|tile-step|tile-special|rainbow-card|prank-target|golden-reveal)\.mp3$/.test(route)){const file=path.join(__dirname,route.slice(1));if(!fs.existsSync(file)||!fs.statSync(file).isFile())return json(404,{error:'Optional adventure sound not installed.'});res.writeHead(200,{'Content-Type':'audio/mpeg','Content-Length':fs.statSync(file).size,'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return fs.createReadStream(file).pipe(res);}
       if(['/assets/music/survey-says-gameplay','/assets/music/survey-says-finale','/assets/music/survey-says-theme','/assets/music/playbox-lobby','/assets/music/gameshow-intro','/assets/music/adventure-capybara','/assets/music/adventure-classic','/assets/music/adventure-demon','/assets/music/adventure-duck','/assets/music/adventure-unicorn'].includes(route)){
         const folder=path.join(__dirname,'assets','music'),types={ogg:'audio/ogg',mp3:'audio/mpeg',wav:'audio/wav'};
         for(const ext of Object.keys(types)){const file=path.join(folder,path.posix.basename(route)+'.'+ext);if(fs.existsSync(file)&&fs.statSync(file).isFile()){const stat=fs.statSync(file);res.writeHead(200,{'Content-Type':types[ext],'Content-Length':stat.size,'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return fs.createReadStream(file).pipe(res);}}
