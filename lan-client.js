@@ -77,14 +77,14 @@
     stopLocalVoice();if(musicBus&&audioCtx&&musicKey.startsWith('lobby:'))try{musicBus.gain.setTargetAtTime(.07,audioCtx.currentTime,.12)}catch{}
   }
   function refreshLobbyAudio(){
-    const s=state,id=s?.selectedGame,guide=s?.setup?.screen==='guide',page=s?.guidePage;
-    const key=!s||s.match||offline||!s.lobbyAudio||!id||s.setup&&!guide||guide&&s.setup.paused?'':id+':'+(guide?'guide:'+page+':'+s.guideEpoch:'title');
+    const s=state,id=s?.selectedGame,guide=s?.setup?.screen==='guide',page=s?.guidePage,world=id==='avalie'&&s?.setup?.screen==='world'?s.setup.world:null;
+    const key=!s||s.match||offline||!s.lobbyAudio||!id||s.setup&&!guide&&!world||guide&&s.setup.paused?'':id+':'+(guide?'guide:'+page+':'+s.guideEpoch:world?'world:'+world:'title');
     if(key&& !guide && (lobbyAudioBlocked||!audioCtx||audioCtx.state!=='running'))return;
     if(key===lobbyAudioKey)return;lobbyAudioKey=key;cancelLobbyAudio();if(!key)return;
     const p=guide?gameGuides[id]?.[page]:null;
-    const line=guide?'lobby-guide-'+page:'lobby-title';
+    const line=guide?'lobby-guide-'+page:world?'lobby-world-'+world:'lobby-title';
     const titleLines={fortunes:'Surveyyyyy says!',avalie:"Avalie’s Adventure! Let the magic begin!",sheep:"Don't be a sheep!",dicebluff:"Dice Bluff! Know your dice. Read your rivals.",stupidity:"Cards of Stupidity. Well, this should be embarrassing."};
-    const text=p?p.title+'. '+p.body:titleLines[id];if(!text)return;
+    const text=p?p.title+'. '+p.body:world?({classic:'Rainbow Classic',capybara:'Capybara Paradise',demon:'Demon Hunters',duck:'Duck Splash',unicorn:'Pineapple Sponge'}[world]):titleLines[id];if(!text)return;
     const done=()=>{if(key!==lobbyAudioKey)return;surveyVoiceActive=false;duckMusic();clearTimeout(lobbyGuideTimer);if(musicBus&&audioCtx&&musicKey.startsWith('lobby:'))try{musicBus.gain.setTargetAtTime(.07,audioCtx.currentTime,.12)}catch{}if(guide)setupCommand('guideAdvance',{epoch:s.guideEpoch,page});};
     const fallback=()=>{if(key!==lobbyAudioKey)return;surveyVoiceActive=false;duckMusic();if(!guide)return; // Unprepared title clips stay silent rather than using the wrong presenter.
       if(s.setup.voice!==false&&!s.lobbyPrepared&&window.speechSynthesis&&window.SpeechSynthesisUtterance){try{const u=new SpeechSynthesisUtterance(text);lobbySpeech=u;u.lang='en-GB';u.rate=.94;u.onend=done;u.onerror=()=>{};window.speechSynthesis.speak(u);}catch{}}
