@@ -182,6 +182,11 @@ module.exports={
     }
   ],
   "avalie": [
+{"id":"lobby-world-classic","slot":1,"scene":"lobby","text":"Rainbow Classic"},
+{"id":"lobby-world-capybara","slot":1,"scene":"lobby","text":"Capybara Paradise"},
+{"id":"lobby-world-demon","slot":1,"scene":"lobby","text":"Demon Hunters"},
+{"id":"lobby-world-duck","slot":1,"scene":"lobby","text":"Duck Splash"},
+{"id":"lobby-world-unicorn","slot":1,"scene":"lobby","text":"Pineapple Sponge"},
     {
       "id": "lobby-title",
       "slot": 1,
