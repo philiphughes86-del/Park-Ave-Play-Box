@@ -128,3 +128,6 @@ Colour-coded movement equation from authoritative wedge/reel result; negative re
 
 ## Adventure 6.6.23 — Demon award reels and glows
 Replace individual award overlay with one persistent row of independent looping player reels. Only eligible awards shown (two or three); stop sequentially, await category and winner voice completion before next stop. Keep other spinning DOM nodes intact. Extend voice watchdog and metadata allowance. Stronger rainbow/prank edge glow on phone, controller and Demon reel machine. No new dialogue/rules/save changes. Static regression checks added; CI and physical timing pending.
+
+## Adventure 6.6.24 — release verification fixes
+CI run 48620399464 identified missing semicolon before jackpot celebration and stale family winnings assertion omitting jackpot cash. Fix both, compile all embedded scripts before publishing, retain gameplay and voice changes. CI pending.
