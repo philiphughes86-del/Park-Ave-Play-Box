@@ -2,7 +2,7 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "3.6",
+  "version": "3.7",
   "lines": [
     {
       "id": "v35-demon-evenWheel",
@@ -2816,7 +2816,7 @@
       "slot": 1,
       "scene": "applyWheel-demon",
       "kind": "fixed",
-      "text": "Your Invitation is changing your reels!"
+      "text": "Your Invitation is changing the reels!"
     },
     {
       "id": "v36-prankApply-demon",
@@ -2921,7 +2921,7 @@
       "slot": 1,
       "scene": "applyWheel-capybara",
       "kind": "fixed",
-      "text": "Rainbow magic is changing your wheel!"
+      "text": "Sunshine magic is changing your wheel!"
     },
     {
       "id": "v36-prankApply-capybara",
@@ -3181,6 +3181,55 @@
       "scene": "wheel-prankDeduct-2-demon",
       "kind": "fixed",
       "text": "Two spaces come off your combined reel total."
+    },
+    {
+      "id": "v37-card-demon",
+      "slot": 1,
+      "scene": "card-demon",
+      "kind": "fixed",
+      "text": "You found an Invitation!"
+    },
+    {
+      "id": "v37-chain-demon",
+      "slot": 1,
+      "scene": "chain-demon",
+      "kind": "fixed",
+      "text": "Another Invitation!"
+    },
+    {
+      "id": "v37-collector-demon",
+      "slot": 1,
+      "scene": "collector-demon",
+      "kind": "fixed",
+      "text": "Our Invitation Collector found the most Invitations."
+    },
+    {
+      "id": "v37-card-capybara",
+      "slot": 1,
+      "scene": "card-capybara",
+      "kind": "fixed",
+      "text": "You found a Sunshine card!"
+    },
+    {
+      "id": "v37-chain-capybara",
+      "slot": 1,
+      "scene": "chain-capybara",
+      "kind": "fixed",
+      "text": "Another Sunshine card!"
+    },
+    {
+      "id": "v37-collector-capybara",
+      "slot": 1,
+      "scene": "collector-capybara",
+      "kind": "fixed",
+      "text": "Our Sunshine Collector found the most Sunshine cards."
+    },
+    {
+      "id": "v37-prankAward-demon",
+      "slot": 1,
+      "scene": "prankAward-demon",
+      "kind": "fixed",
+      "text": "Our Soul Collector found the most Souls!"
     }
   ],
   "templates": [

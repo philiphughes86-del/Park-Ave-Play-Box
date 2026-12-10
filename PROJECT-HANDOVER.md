@@ -89,3 +89,6 @@ Phone Demon reels fill the housing, scale numbers to actual reel width, remove i
 
 ## Adventure 6.6.10 — themed commentary completion pass
 Builds on verified 6.6.9 (full-width phone reels, Mango, single intro and demo). All 14 drawable hostile cards now have world-specific names/cues; retained existing themed names where already established. Correct target descriptions, protection names, effect application and Demon face restriction voice lines. Fix reveal cue selection so world-specific treat/accessory lines are used. Manifest 3.6; rule ids/weights and save schema unchanged. Shared neutral helpful cards retain familiar names, physical voice/phone/TV checks pending.
+
+## Adventure 6.6.11 — world magic and single reel highlights
+Demon Invitations/Souls, Capybara Sunshine cards/Mango; rainbow positive visual stays. Demon highlight awards use one deterministic tied winner, omit zero setbacks, reveal each through a central player reel then populate the lower cards. No cash or race placement changes. Landscape preferred for Demon/Capybara/Pineapple with portrait rotate prompt; Classic/Duck remain portrait-friendly. Full-width reel CSS, voice 3.7. Restore default Welly Boots icon for boardless fixture. Physical screen and ceremony checks pending.
