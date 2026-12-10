@@ -2,7 +2,7 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "4.2",
+  "version": "4.3",
   "lines": [
     {
       "id": "v35-demon-evenWheel",
@@ -191,14 +191,14 @@
       "slot": 1,
       "scene": "reveal-prankBack-unicorn",
       "kind": "fixed",
-      "text": "Burger Slip! Choose a player to move back three spaces."
+      "text": "Chum Slip! Choose a player to move back three spaces."
     },
     {
       "id": "v35-unicorn-prankStrip",
       "slot": 1,
       "scene": "reveal-prankStrip-unicorn",
       "kind": "fixed",
-      "text": "Burger Thief! Choose a player to lose one helpful movement effect."
+      "text": "Chum Thief! Choose a player to lose one helpful movement effect."
     },
     {
       "id": "v35-unicorn-escape",
@@ -562,7 +562,7 @@
       "slot": 1,
       "scene": "sand-demo",
       "kind": "fixed",
-      "text": "Brush away the sand on your phone. Watch your treasure appear on the television. It might be a number, a Pineapple card, or a cheeky burger prank!"
+      "text": "Brush away the sand on your phone. Watch your treasure appear on the television. It might be a number, a Patty card, or a cheeky Chum card!"
     },
     {
       "id": "v66-duck-pop-demo",
@@ -3054,7 +3054,7 @@
       "slot": 1,
       "scene": "reveal-prankLock-unicorn",
       "kind": "fixed",
-      "text": "Treasure Lock! Choose a player who cannot receive a Pineapple Card or prank next turn."
+      "text": "Treasure Lock! Choose a player who cannot receive a Patty Card or prank next turn."
     },
     {
       "id": "v36-reveal-prankSkip-unicorn",
@@ -3110,7 +3110,7 @@
       "slot": 1,
       "scene": "reveal-prankTreat-unicorn",
       "kind": "fixed",
-      "text": "Burger Bandit! Steal the board krabby patty, or travel to its tile if unclaimed."
+      "text": "Chum Bandit! Steal the board krabby patty, or travel to its tile if unclaimed."
     },
     {
       "id": "v36-bootsBlock-unicorn",
@@ -3131,7 +3131,7 @@
       "slot": 1,
       "scene": "applyWheel-unicorn",
       "kind": "fixed",
-      "text": "Pineapple magic is changing your buried treasure!"
+      "text": "Patty magic is changing your buried treasure!"
     },
     {
       "id": "v36-prankApply-unicorn",
@@ -3257,21 +3257,21 @@
       "slot": 1,
       "scene": "card-unicorn",
       "kind": "fixed",
-      "text": "A Pineapple card! What will it be?"
+      "text": "A Patty card! What will it be?"
     },
     {
       "id": "v39-chain-unicorn",
       "slot": 1,
       "scene": "chain-unicorn",
       "kind": "fixed",
-      "text": "The Pineapple magic keeps going!"
+      "text": "The Patty magic keeps going!"
     },
     {
       "id": "v39-collector-unicorn",
       "slot": 1,
       "scene": "collector-unicorn",
       "kind": "fixed",
-      "text": "Our Pineapple Collector found the most Pineapple cards."
+      "text": "Our Patty Collector found the most Patty cards."
     },
     {
       "id": "v40-reveal-weightBoost-demon",
@@ -3293,6 +3293,27 @@
       "scene": "reveal-race-capybara",
       "kind": "fixed",
       "text": "Choose a friend! Take one spin each, without held effects. Add your results together and both move that far."
+    },
+    {
+      "id": "v43-treasure-choice",
+      "slot": 1,
+      "scene": "treasure-choice",
+      "kind": "fixed",
+      "text": "Treasure or Trouble! Choose a Patty Card or a Chum Card."
+    },
+    {
+      "id": "v43-sunshine-bonus",
+      "slot": 1,
+      "scene": "sunshine-bonus",
+      "kind": "fixed",
+      "text": "The Sunshine Meter is full! You have earned a Sunshine Card."
+    },
+    {
+      "id": "v43-whirlpool-switch",
+      "slot": 1,
+      "scene": "whirlpool-switch",
+      "kind": "fixed",
+      "text": "Caught in a whirlpool! Oh no, two duckies have swapped places!"
     }
   ],
   "templates": [
