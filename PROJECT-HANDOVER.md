@@ -41,3 +41,6 @@ v6.5.1: coalesced rub/scratch progress requests prevent busy sender dropping ter
 
 ## Rainbow Classic asset revision — v6.5.2
 Local art pack contains assets/adventure/crystal/orb.webp, assets/adventure/crystal/stand.webp and assets/adventure/worlds/pineapple-sponge.webp. Extract into server root. Server serves the exact asset paths; fallback remains when absent. Glass and stand stay fixed, animated interior layers are feathered, result magic takes precedence over held spin effects. Full board overview now precedes snake/ladder announcements. Remove classic HUD's grey back wash so stage matches loading gradient. Await physical retest.
+
+## v6.5.3 loading and demonstration
+Shared Adventure loading progress reflects real selected-world artwork, mascot/outfit preparation, player readiness and actual voice-bank ready/failed counts. No fixed 94% cap, timed status carousel or forced 3.3 second loading period; optional art retains fallback after timeout. Classic intro demonstrates number, enabled rainbow and enabled enchanted apple separately with existing narration clips, stationary globe and animated inner bloom. Rub progress line appears only during rubbing. No rules or save schema changes.
