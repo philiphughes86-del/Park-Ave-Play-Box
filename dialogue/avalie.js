@@ -2,7 +2,7 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "4.0",
+  "version": "4.1",
   "lines": [
     {
       "id": "v35-demon-evenWheel",
@@ -2669,7 +2669,7 @@
       "slot": 1,
       "scene": "reveal-prankLock-classic",
       "kind": "fixed",
-      "text": "Magic Eclipse! Choose a player who cannot receive rainbow or prank magic next turn."
+      "text": "Magic Eclipse! Choose a player who cannot receive a Rainbow Card or prank next turn."
     },
     {
       "id": "v36-reveal-prankSkip-classic",
@@ -2844,7 +2844,7 @@
       "slot": 1,
       "scene": "reveal-prankLock-capybara",
       "kind": "fixed",
-      "text": "Mango Muddle! Choose a player who cannot receive rainbow or prank magic next turn."
+      "text": "Mango Muddle! Choose a player who cannot receive a Sunshine Card or prank next turn."
     },
     {
       "id": "v36-reveal-prankSkip-capybara",
@@ -2949,7 +2949,7 @@
       "slot": 1,
       "scene": "reveal-prankLock-duck",
       "kind": "fixed",
-      "text": "Bubble Block! Choose a player who cannot receive rainbow or prank magic next turn."
+      "text": "Bubble Block! Choose a player who cannot receive a Bubble Card or prank next turn."
     },
     {
       "id": "v36-reveal-prankSkip-duck",
@@ -3054,7 +3054,7 @@
       "slot": 1,
       "scene": "reveal-prankLock-unicorn",
       "kind": "fixed",
-      "text": "Treasure Lock! Choose a player who cannot receive rainbow or prank magic next turn."
+      "text": "Treasure Lock! Choose a player who cannot receive a Pineapple Card or prank next turn."
     },
     {
       "id": "v36-reveal-prankSkip-unicorn",
@@ -3279,6 +3279,20 @@
       "scene": "reveal-weightBoost-demon",
       "kind": "fixed",
       "text": "Lucky number! Either two or three is now more likely on each reel for your next two turns."
+    },
+    {
+      "id": "v41-reveal-race-world",
+      "slot": 1,
+      "scene": "reveal-race-world",
+      "kind": "fixed",
+      "text": "Choose a friend! Take one movement attempt each, without held effects. Add your results together and both move that far."
+    },
+    {
+      "id": "v41-reveal-race-capybara",
+      "slot": 1,
+      "scene": "reveal-race-capybara",
+      "kind": "fixed",
+      "text": "Choose a friend! Take one spin each, without held effects. Add your results together and both move that far."
     }
   ],
   "templates": [
