@@ -95,3 +95,6 @@ Demon Invitations/Souls, Capybara Sunshine cards/Mango; rainbow positive visual 
 
 ## Adventure 6.6.12 / interface 0.25.14 — responsive waiting console
 Physical feedback: large Demon reels and Classic prank-turn crystal presentation approved visually by Phil. Keep action-focus sizing unchanged. Waiting phones use compact two-column landscape layout (identity/race/progress left, held effects and reactions right) and retain stacked portrait; long held-effect lists scroll internally rather than pushing reactions offscreen. Remove redundant game logo in landscape. Added independent waiting-player browser fit assertions at 844×390, 740×320, 360×640 and 390×844; CI and physical retest pending. No rule/save/voice changes. Prior requested full-map spacing, varied Ava reel totals, Bubble Cards/Pineapple Cards terminology and exact mascot mask correction still pending.
+
+## Adventure 6.6.13 / interface 0.25.15 — rotation prompt
+Portrait rotate prompt uses transparent background over the existing player gradient (including rainbow/prank tint); conceal the underlying iframe during the prompt while retaining its layout. Landscape movement and waiting layouts unchanged. Browser assertions added; CI/physical retest pending. No rule, save schema or voice changes.
