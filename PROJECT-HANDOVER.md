@@ -131,3 +131,6 @@ Replace individual award overlay with one persistent row of independent looping 
 
 ## Adventure 6.6.24 — release verification fixes
 CI run 48620399464 identified missing semicolon before jackpot celebration and stale family winnings assertion omitting jackpot cash. Fix both, compile all embedded scripts before publishing, retain gameplay and voice changes. CI pending.
+
+## Voice Studio 1.0.7 / LAN server 1.0.22 — flagged composites
+Old reports lacking component metadata can be dismissed without audio deletion, or searched using editable text (switches to correct game and includes generated clips). New composite reports store exact component text and can regenerate unique components after play ends, or find each individually. Localhost admin only. Existing flags remain until user resolves/dismisses them. No game/voice manifest changes. Syntax and static regression checked; CI pending.
