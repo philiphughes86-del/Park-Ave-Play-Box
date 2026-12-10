@@ -2,8 +2,19 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "2.7",
+  "version": "2.8",
   "lines": [
+{"id":"v68-shortcut-arrival-classic","slot":1,"scene":"shortcut-arrival-classic","kind":"fixed","text":"You've reached the top of the ladder!"},
+{"id":"v68-setback-arrival-classic","slot":1,"scene":"setback-arrival-classic","kind":"fixed","text":"You've reached the bottom of the snake!"},
+{"id":"v68-shortcut-arrival-demon","slot":1,"scene":"shortcut-arrival-demon","kind":"fixed","text":"You've made it through the portal!"},
+{"id":"v68-setback-arrival-demon","slot":1,"scene":"setback-arrival-demon","kind":"fixed","text":"The demon sent you all the way back here!"},
+{"id":"v68-shortcut-arrival-capybara","slot":1,"scene":"shortcut-arrival-capybara","kind":"fixed","text":"You've reached the end of the river ride!"},
+{"id":"v68-setback-arrival-capybara","slot":1,"scene":"setback-arrival-capybara","kind":"fixed","text":"You've reached the bottom of the mudslide!"},
+{"id":"v68-shortcut-arrival-unicorn","slot":1,"scene":"shortcut-arrival-unicorn","kind":"fixed","text":"Your bubble ride brought you here!"},
+{"id":"v68-setback-arrival-unicorn","slot":1,"scene":"setback-arrival-unicorn","kind":"fixed","text":"That jellyfish sting sent you back here!"},
+{"id":"v68-shortcut-arrival-duck","slot":1,"scene":"shortcut-arrival-duck","kind":"fixed","text":"You've reached the end of the water slide!"},
+{"id":"v68-setback-arrival-duck","slot":1,"scene":"setback-arrival-duck","kind":"fixed","text":"You've escaped the whirlpool!"},
+
 {"id":"v67-sand-demo","slot":1,"scene":"sand-demo","kind":"fixed","text":"Brush away the sand on your phone. Watch your treasure appear on the television. It might be a number, a rainbow card, or a cheeky burger prank!"},
 
 {"id":"v66-duck-pop-demo","slot":1,"scene":"duck-pop-demo","kind":"fixed","text":"Tap the bubble on your phone to pop one bubble on the television. Hold your finger on it to pop the rest really quickly!"},

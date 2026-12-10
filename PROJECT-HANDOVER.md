@@ -44,3 +44,6 @@ Local art pack contains assets/adventure/crystal/orb.webp, assets/adventure/crys
 
 ## v6.5.3 loading and demonstration
 Shared Adventure loading progress reflects real selected-world artwork, mascot/outfit preparation, player readiness and actual voice-bank ready/failed counts. No fixed 94% cap, timed status carousel or forced 3.3 second loading period; optional art retains fallback after timeout. Classic intro demonstrates number, enabled rainbow and enabled enchanted apple separately with existing narration clips, stationary globe and animated inner bloom. Rub progress line appears only during rubbing. No rules or save schema changes.
+
+## v6.5.4 — movement presentation and minimap
+TV presentation progress is relayed by validated action-gate event/tile updates. Phones stage their distance and standing from gate.before and presentation positions, not the already-resolved final result. The server remains authoritative. Minimap title and camera outlines removed, active tile pulses in player colour, step-by-step highlights follow hops and timed shortcut/setback transfer. Rainbow Classic panels use lavender/plum gradient. Arrival captions and ten new fixed world-specific Ava clips (manifest v2.8); generate only missing clips locally. No rule/save schema change. Real LAN synchronisation/visual/voice audition pending.
