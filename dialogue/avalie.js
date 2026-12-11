@@ -2,7 +2,7 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "4.5",
+  "version": "4.6",
   "lines": [
     {
       "id": "v35-demon-evenWheel",
@@ -3405,6 +3405,27 @@
       "scene": "identity-move",
       "kind": "fixed",
       "text": "That movement goes straight to the player who cast Identity Crisis!"
+    },
+    {
+      "id": "v46-whirlpool-warning",
+      "slot": 1,
+      "scene": "whirlpool-warning",
+      "kind": "fixed",
+      "text": "Uh oh! Here comes a whirlpool. The leading duck and the trailing duck are about to swap places."
+    },
+    {
+      "id": "v46-whirlpool-about-to-swap",
+      "slot": 1,
+      "scene": "whirlpool-about-to-swap",
+      "kind": "fixed",
+      "text": "Hold on tight, duckies. Round and round you go!"
+    },
+    {
+      "id": "v46-whirlpool-no-bonus",
+      "slot": 1,
+      "scene": "whirlpool-no-bonus",
+      "kind": "fixed",
+      "text": "Both ducks were caught this time, so there is no bonus money."
     }
   ],
   "templates": [
