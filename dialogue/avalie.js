@@ -2,8 +2,12 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "4.7",
+  "version": "4.8",
   "lines": [
+{"id":"v48-right-way-up","slot":1,"scene":"reveal-rightWayUp","kind":"fixed","text":"Right Way Up! You are back to normal."},
+{"id":"v48-sunshine-treat","slot":1,"scene":"sunshine-treat","kind":"fixed","text":"Thirty degrees! The Sunshine Meter is full. The treat is yours!"},
+{"id":"v48-treat-transfer","slot":1,"scene":"treat-transfer","kind":"fixed","text":"The treat has changed hands!"},
+{"id":"v48-demon-treat","slot":1,"scene":"demon-magic-treat","kind":"fixed","text":"And the treat goes to you!"},
     {
       "id": "v35-demon-evenWheel",
       "slot": 1,
@@ -2639,14 +2643,14 @@
     {
       "id": "treat-unicorn-1",
       "slot": 1,
-      "text": "Kelp Fries time!",
+      "text": "Kelp French fries time!",
       "scene": "treat-unicorn",
       "kind": "fixed"
     },
     {
       "id": "treat-unicorn-2",
       "slot": 1,
-      "text": "Enjoy your Kelp Fries!",
+      "text": "Enjoy your kelp French fries!",
       "scene": "treat-unicorn",
       "kind": "fixed"
     },
@@ -3110,7 +3114,7 @@
       "slot": 1,
       "scene": "reveal-prankTreat-unicorn",
       "kind": "fixed",
-      "text": "Chum Bandit! Steal the board kelp fries, or travel to its tile if unclaimed."
+      "text": "Chum Bandit! Steal the board kelp French fries, or travel to its tile if unclaimed."
     },
     {
       "id": "v36-bootsBlock-unicorn",
