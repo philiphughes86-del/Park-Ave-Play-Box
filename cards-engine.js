@@ -31,7 +31,7 @@ function createCardsEngine({onChange=()=>{},onResult=()=>{},fast=false,bank,now=
  function tick(){if(!g||g.paused||g.done)return;if(g.deadline&&now()<g.deadline){arm();return;}if(g.phase==='loading')nameLoadingTick();else if(g.phase==='intro')next();else if(g.phase==='votePrompt')setPhase('vote',20000);else if(g.phase==='draw')openQuestion();else if(g.phase==='submit')beginVote();else if(g.phase==='reveal')revealNext();else if(g.phase==='vote')score();else if(g.phase==='result'){for(const p of g.players)if(!Object.hasOwn(g.swapped,p.id))g.swapped[p.id]=0;next();}bots();changed();}
  function start(roster,c={}){
   if(g)fail('A match already exists.',409);
-  const ps=roster.filter(p=>p.contestant&&p.online);
+  const ps=roster.filter(p=>p.contestant&&p.online).map(p=>({...p}));
   if(ps.length<3||ps.length>8)fail('Choose 3–8 connected contestants.');
   if(c.adultConfirmed!==true)fail('Adult pack requires confirmation.');
   const pack=c.pack??'general';
