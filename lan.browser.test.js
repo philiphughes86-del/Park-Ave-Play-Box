@@ -98,17 +98,17 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   assert.equal(await a.locator('header').isVisible(),false);
   assert.equal(await a.locator('#main .pav-phone-brand').count(),0);
   assert.ok(await a.locator('.personal-lobby .pav-game-logo').isVisible());
-  assert.equal(await a.locator('.pav-lifetime-cash').textContent(),'£0');
+  assert.equal(await a.locator('.wallet-life b').textContent(),'£0');assert.equal(await a.locator('.wallet-available b').textContent(),'£0');assert.equal(await a.locator('.pav-four-reactions button').count(),4);
   assert.ok(await host.locator('.pav-remote-current .pav-game-logo').isVisible());
   assert.equal(await tv.getByRole('button',{name:'Leave TV',exact:true}).count(),0);
   assert.equal(await tv.locator('.party-stage .stage-top .lobby-pill:visible').count(),0);
   assert.ok(await a.getByRole('button',{name:'Toggle full screen',exact:true}).isVisible());
   for(const page of [a,host]){for(const [width,height] of [[360,640],[390,844],[375,560]]){await page.setViewportSize({width,height});const dims=await page.evaluate(()=>{const s=document.querySelector('.pav-phone-shell'),c=s.querySelector('.pav-phone-content'),n=s.querySelector('.pav-phone-nav');return {h:innerHeight,doc:document.documentElement.scrollHeight,box:s.getBoundingClientRect().height,content:c.clientHeight,scroll:c.scrollHeight,nav:n.getBoundingClientRect().bottom};});assert.ok(dims.doc<=height+1&&dims.box<=height+1&&dims.scroll<=dims.content+2&&dims.nav<=height+1,JSON.stringify(dims));}await page.setViewportSize({width:390,height:844});}
   await a.getByRole('button',{name:'Jump',exact:true}).click();
-  await tv.locator('[data-voter]').filter({hasText:'Alice'}).locator('.action-jump').waitFor();
+  await tv.locator('[data-voter]').filter({hasText:'Alice'}).locator('[data-bloobie-react="jump"]').waitFor();
   await tv.locator('[data-voter]').filter({hasText:'Bob'}).waitFor();
-  await a.getByRole('button',{name:'React 👏',exact:true}).click();
-  await tv.locator('[data-voter]').filter({hasText:'Alice'}).waitFor();
+  await b.getByRole('button',{name:'Cheer',exact:true}).click();
+  await tv.locator('[data-voter]').filter({hasText:'Bob'}).locator('[data-bloobie-react="cheer"]').waitFor();
   assert.ok(await tv.evaluate(()=>window.__lobbyArtwork===document.querySelector('#main .stage-art')&&window.__lobbyTitle===document.querySelector('#main .stage-title')&&window.__lobbyRoot===document.querySelector('#main .party-stage')),'TV lobby artwork, title and root must remain mounted across joins and reactions');
   await a.getByRole('button',{name:'🏆 Glory',exact:true}).click();
   await a.locator('.pav-console-page').getByText('No family records yet.',{exact:false}).waitFor();
@@ -406,7 +406,7 @@ test('Adventure phone focuses movement controls and restores waiting layout',asy
  const waitingContext=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true});
  const waitingPage=await waitingContext.newPage();await waitingPage.addInitScript(token=>sessionStorage.setItem('pav-lan-session',token),waiter.token);
  await waitingPage.goto('http://127.0.0.1:'+server.address().port+'/join');
- const waitingFrame=waitingPage.frameLocator('#adventureFrame');await waitingFrame.locator('#reactionPanel').waitFor({state:'visible',timeout:15000});assert.equal(await waitingFrame.locator('[data-reaction]').count(),8);for(const kind of ['jump','dance','spin','cheer'])assert.equal(await waitingFrame.locator('[data-reaction="'+kind+'"]').count(),1);await waitingFrame.getByRole('button',{name:'Jump',exact:true}).click();await waitingPage.waitForFunction(()=>document.querySelector('#adventureFrame')?.contentDocument?.querySelector('#ownAvatar .phone-reaction'));
+ const waitingFrame=waitingPage.frameLocator('#adventureFrame');await waitingFrame.locator('#reactionPanel').waitFor({state:'visible',timeout:15000});assert.equal(await waitingFrame.locator('[data-reaction]').count(),4);for(const kind of ['jump','dance','spin','cheer'])assert.equal(await waitingFrame.locator('[data-reaction="'+kind+'"]').count(),1);await waitingFrame.getByRole('button',{name:'Jump',exact:true}).click();await waitingPage.waitForFunction(()=>document.querySelector('#adventureFrame')?.contentDocument?.querySelector('#ownAvatar .phone-reaction'));
  for(const [width,height] of [[844,390],[740,320],[360,640],[390,844]]){
   await waitingPage.setViewportSize({width,height});
   const layout=await waitingFrame.locator('#controller').evaluate(el=>{const b=el.getBoundingClientRect();return {height:b.height,client:el.clientHeight,scroll:el.scrollHeight,items:['#personalProgress','#effect','#reactionPanel','#actions',...Array.from(el.querySelectorAll('[data-reaction]')).map(x=>'[data-reaction="'+x.dataset.reaction+'"]')].map(sel=>{const r=el.querySelector(sel).getBoundingClientRect();return {sel,top:r.top,bottom:r.bottom,height:r.height};}),innerHeight};});
