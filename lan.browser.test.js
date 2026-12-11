@@ -27,6 +27,15 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
     return page;
   }
   const host=await connect('Player','Host PC',false);
+  await host.getByRole('button',{name:/Mystery Box/}).click();
+  await host.getByRole('button',{name:'Open free Mystery Box',exact:true}).click();
+  await host.locator('.pav-box-reward').waitFor();
+  assert.equal(await host.getByRole('button',{name:'Open Mystery Box · £1,000',exact:true}).isDisabled(),true);
+  await host.getByRole('button',{name:/My Bloobie →/}).click();
+  await host.getByLabel('Reaction slot 1',{exact:true}).waitFor();
+  assert.equal(await host.locator('.pav-loadout select').count(),4);
+  await host.getByRole('button',{name:'🎮 Lobby',exact:true}).click();
+  assert.equal(await host.locator('.pav-four-reactions button').count(),4);
   await host.getByRole('button',{name:'Party management',exact:true}).click();
   await host.locator('.partytools input[type=checkbox]').uncheck();
   await host.getByRole('button',{name:'🎮 Lobby',exact:true}).click();
