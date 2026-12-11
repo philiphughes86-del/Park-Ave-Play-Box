@@ -2,7 +2,7 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "4.4",
+  "version": "4.5",
   "lines": [
     {
       "id": "v35-demon-evenWheel",
@@ -3321,6 +3321,90 @@
       "scene": "whirlpool-bonus",
       "kind": "fixed",
       "text": "Well done to the lucky ducks who escaped the whirlpool. Fifty pounds each!"
+    },
+    {
+      "id": "v45-prankRemote-classic",
+      "slot": 1,
+      "scene": "reveal-prankRemote-classic",
+      "kind": "fixed",
+      "text": "Remote Control! Choose someone, and you get to operate their next move. They still keep the result."
+    },
+    {
+      "id": "v45-prankIdentity-classic",
+      "slot": 1,
+      "scene": "reveal-prankIdentity-classic",
+      "kind": "fixed",
+      "text": "Identity Crisis! Everyone without protection looks like you, and their next numbered movement belongs to you. No magic on those attempts!"
+    },
+    {
+      "id": "v45-prankRemote-capybara",
+      "slot": 1,
+      "scene": "reveal-prankRemote-capybara",
+      "kind": "fixed",
+      "text": "Remote Control! Choose someone, and you get to operate their next move. They still keep the result."
+    },
+    {
+      "id": "v45-prankIdentity-capybara",
+      "slot": 1,
+      "scene": "reveal-prankIdentity-capybara",
+      "kind": "fixed",
+      "text": "Identity Crisis! Everyone without protection looks like you, and their next numbered movement belongs to you. No magic on those attempts!"
+    },
+    {
+      "id": "v45-prankRemote-demon",
+      "slot": 1,
+      "scene": "reveal-prankRemote-demon",
+      "kind": "fixed",
+      "text": "Remote Control! Choose someone, and you get to operate their next move. They still keep the result."
+    },
+    {
+      "id": "v45-prankIdentity-demon",
+      "slot": 1,
+      "scene": "reveal-prankIdentity-demon",
+      "kind": "fixed",
+      "text": "Identity Crisis! Everyone without protection looks like you, and their next numbered movement belongs to you. No magic on those attempts!"
+    },
+    {
+      "id": "v45-prankRemote-duck",
+      "slot": 1,
+      "scene": "reveal-prankRemote-duck",
+      "kind": "fixed",
+      "text": "Remote Control! Choose someone, and you get to operate their next move. They still keep the result."
+    },
+    {
+      "id": "v45-prankIdentity-duck",
+      "slot": 1,
+      "scene": "reveal-prankIdentity-duck",
+      "kind": "fixed",
+      "text": "Identity Crisis! Everyone without protection looks like you, and their next numbered movement belongs to you. No magic on those attempts!"
+    },
+    {
+      "id": "v45-prankRemote-unicorn",
+      "slot": 1,
+      "scene": "reveal-prankRemote-unicorn",
+      "kind": "fixed",
+      "text": "Remote Control! Choose someone, and you get to operate their next move. They still keep the result."
+    },
+    {
+      "id": "v45-prankIdentity-unicorn",
+      "slot": 1,
+      "scene": "reveal-prankIdentity-unicorn",
+      "kind": "fixed",
+      "text": "Identity Crisis! Everyone without protection looks like you, and their next numbered movement belongs to you. No magic on those attempts!"
+    },
+    {
+      "id": "v45-identity-cast",
+      "slot": 1,
+      "scene": "identity-cast",
+      "kind": "fixed",
+      "text": "Look at all those matching adventurers! This is going to be interesting."
+    },
+    {
+      "id": "v45-identity-move",
+      "slot": 1,
+      "scene": "identity-move",
+      "kind": "fixed",
+      "text": "That movement goes straight to the player who cast Identity Crisis!"
     }
   ],
   "templates": [
