@@ -1,5 +1,5 @@
 'use strict';
-const gameNames={fortunes:'Survey Says!',avalie:"Avalie's Adventure",sheep:"Don't Be a Sheep!",dicebluff:'Dice Bluff',stupidity:'Cards of Stupidity'};
+const gameNames={fortunewheel:'Fortune Wheel',fortunes:'Survey Says!',avalie:"Avalie's Adventure",sheep:"Don't Be a Sheep!",dicebluff:'Dice Bluff',stupidity:'Cards of Stupidity'};
 const nameKey=n=>String(n||'').trim().toLowerCase();
 const eligible=r=>Object.hasOwn(gameNames,r.gameId)&&r.gloryEligible!==false&&(r.gameId==='stupidity'?r.recordMode==='family':r.contentMode==='full')&&!(r.players||[]).some(p=>p.bot)&&!(r.winningPlayers||[]).some(p=>p.bot)&&(r.gameId!=='fortunes'||r.gloryEligible===true);
 const won=(r,p)=>r.gameId==='fortunes'?r.winner!==-1&&r.winner===p.team:Array.isArray(r.winnerIds)&&r.winnerIds.includes(p.id);

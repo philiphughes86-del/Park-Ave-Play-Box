@@ -2,15 +2,15 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const definitions=[
  ['launcher','Control Centre','12',['Play Box Launcher.ps1','launcher.xaml','Update Play Box.ps1','launcher-inventory.js']],
- ['server','LAN server','1.0.39',['server.js','lan-client.js','lan-qr.js','launcher-server.js','glory.js','player-identity.js','winner-results.js','device-manager.html']],
- ['lobby','Lobby & interface','0.25.30',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
+ ['server','LAN server','1.0.40',['server.js','lan-client.js','lan-qr.js','launcher-server.js','glory.js','player-identity.js','winner-results.js','device-manager.html']],
+ ['lobby','Lobby & interface','0.25.31',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
  ['avatars','Bloobies & cosmetics','2.0.1',['avatars']],
- ['voice','Voice Studio & engine','1.0.9',['voice-studio.js','voice-bank.js','voice-engine.js','voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],
+ ['voice','Voice Studio & engine','1.0.10',['voice-studio.js','voice-bank.js','voice-engine.js','voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],
  ['saves','Session & game saves','1.0.0',['game-save.js','server.js']],
  ['fortunes','Survey Says!','1.5.4',['survey-engine.js','survey-content.js','index.html','dialogue/fortunes.js','assets/presenters']],
  ['stupidity','Cards of Stupidity','2.3.1',['cards-engine.js','cards-browser.js','dialogue/stupidity.js']],
  ['sheep',"Don't Be A Sheep",'1.0.1',['sheep-engine.js','sheep-lan.js','sheep-browser.js','sheep-questions.js','sheep-shared.js','dialogue/sheep.js']],
- ['dicebluff','Dice Bluff','1.0.1',['dice-bluff-engine.js','dice-bluff-lan.js','dialogue/dicebluff.js','lan-client.js','dice-bluff-table.webp']],
+ ['fortunewheel','Fortune Wheel (prototype)','0.1.0',['fortune-wheel-lan.js','dialogue/fortunewheel.js','lan-client.js','index.html']],
  ['avalie',"Avalie's Adventure",'6.6.38',['adventure-preview.html','adventure-engine.js','adventure-lan.js','adventure-guide.js','lan-client.js','index.html','dialogue/avalie.js','assets/adventure','assets/adventure-guide.css']]
 ];
 const required={
@@ -23,7 +23,7 @@ const required={
  fortunes:['survey-engine.js','index.html','survey-content.js'],
  stupidity:['cards-engine.js','cards-browser.js'],
  sheep:['sheep-engine.js','sheep-lan.js','sheep-questions.js','sheep-shared.js'],
- dicebluff:['dice-bluff-engine.js','dice-bluff-lan.js','dialogue/dicebluff.js'],
+ fortunewheel:['fortune-wheel-lan.js','dialogue/fortunewheel.js'],
  avalie:['adventure-preview.html','adventure-engine.js','adventure-lan.js','adventure-guide.js']
 };
 function inventory(root=__dirname,{persist=true}={}){

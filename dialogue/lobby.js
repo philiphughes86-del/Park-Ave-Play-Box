@@ -1,4 +1,5 @@
 module.exports={
+  fortunewheel:[{"id":"lobby-title","slot":1,"scene":"lobby","text":"Fortune Wheel! Spin it. Spell it. Solve it."},{"id":"lobby-guide-0","slot":1,"scene":"how-to-play","text":"Spin for cash, then choose an unused consonant. Every matching letter earns the wheel value."},{"id":"lobby-guide-1","slot":1,"scene":"how-to-play","text":"Buy a vowel for one hundred pounds from your round bank, or solve the whole phrase."},{"id":"lobby-guide-2","slot":1,"scene":"how-to-play","text":"Bankrupt loses the round bank. Lose a turn passes play. Only the solver banks their round money."},{"id":"lobby-guide-3","slot":1,"scene":"how-to-play","text":"A sole leader gets a bonus puzzle for five hundred pounds. Most banked cash wins."}],
   "fortunes": [
     {
       "id": "lobby-title",

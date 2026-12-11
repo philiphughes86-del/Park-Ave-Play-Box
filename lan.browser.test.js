@@ -69,8 +69,8 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   assert.equal(await host.locator('#dialog .pav-library-tile').count(),5);
   assert.match(await host.locator('#dialog .pav-library-tile').last().textContent(),/Cards of Stupidity.*18\+/);
   await tv.evaluate(()=>{window.__lobbyMotions=[];const original=Element.prototype.animate;Element.prototype.animate=function(frames,options){if(this.matches('.party-stage,[data-voter]'))window.__lobbyMotions.push({stage:this.matches('.party-stage'),frames,options});return original.call(this,frames,options);};});
-  await host.locator('#dialog .pav-library-tile').filter({hasText:'Dice Bluff'}).click();
-  await tv.locator('#main .party-stage[data-pav-lobby-game="dicebluff"]').waitFor();
+  await host.locator('#dialog .pav-library-tile').filter({hasText:'Fortune Wheel'}).click();
+  await tv.locator('#main .party-stage[data-pav-lobby-game="fortunewheel"]').waitFor();
   await host.getByRole('button',{name:'TV library',exact:true}).click();
   await tv.locator('#main .party-stage[data-pav-lobby-game="neutral"] .pav-game-library').waitFor();
   assert.equal(await tv.locator('#main .pav-library-tile').count(),5);
