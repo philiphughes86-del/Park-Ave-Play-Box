@@ -3,11 +3,29 @@
 module.exports={
   "id": "stupidity",
   "title": "Cards of Stupidity",
-  "version": "2.0",
+  "version": "2.1",
   "lines": [
-{"id":"missing-answer-1","slot":1,"scene":"answer-reaction","kind":"fixed","text":"Well, that’s certainly a choice."},
-{"id":"missing-answer-2","slot":1,"scene":"answer-reaction","kind":"fixed","text":"I’m not even going to read that."},
-{"id":"missing-answer-3","slot":1,"scene":"answer-reaction","kind":"fixed","text":"Good grief."},
+    {
+      "id": "missing-answer-1",
+      "slot": 1,
+      "scene": "answer-reaction",
+      "kind": "fixed",
+      "text": "Well, that’s certainly a choice."
+    },
+    {
+      "id": "missing-answer-2",
+      "slot": 1,
+      "scene": "answer-reaction",
+      "kind": "fixed",
+      "text": "I’m not even going to read that."
+    },
+    {
+      "id": "missing-answer-3",
+      "slot": 1,
+      "scene": "answer-reaction",
+      "kind": "fixed",
+      "text": "Good grief."
+    },
     {
       "id": "intro-named",
       "slot": 1,
@@ -53,7 +71,7 @@ module.exports={
     {
       "id": "intro-colours",
       "slot": 1,
-      "text": "Four white phrase cards, two red character cards and two green item cards. Match the colour of the blank. Any accepts all three colours.",
+      "text": "You have four white cards, two red cards and two green cards. Any colour can fill any blank. You have one minute to play, and thirty seconds to trade up to two cards.",
       "scene": "intro",
       "kind": "fixed"
     },
@@ -193,14 +211,14 @@ module.exports={
     {
       "id": "pick-any",
       "slot": 1,
-      "text": "Any of the three colours will do for this blank.",
+      "text": "Pick any card from your hand. Make it count.",
       "scene": "submit",
       "kind": "fixed"
     },
     {
       "id": "pick-mixed",
       "slot": 1,
-      "text": "Check the colours and the order of both blanks.",
+      "text": "Two blanks, two cards, any colours. In that order.",
       "scene": "submit",
       "kind": "fixed"
     },
@@ -585,21 +603,21 @@ module.exports={
     {
       "id": "refresh",
       "slot": 1,
-      "text": "You can swap up to two cards, or keep your hand and confirm you're ready.",
+      "text": "Trade up to two cards, or keep your hand. You have thirty seconds.",
       "scene": "refresh",
       "kind": "fixed"
     },
     {
       "id": "refresh-alt",
       "slot": 1,
-      "text": "Keep what you've got, or trade up to two cards. Then we'll carry on.",
+      "text": "Trade up to two cards, or keep your hand. You have thirty seconds.",
       "scene": "refresh",
       "kind": "fixed"
     },
     {
       "id": "refresh-2",
       "slot": 1,
-      "text": "If your hand's a load of crap, swap up to two cards.",
+      "text": "Trade up to two cards, or keep your hand. You have thirty seconds.",
       "scene": "refresh",
       "kind": "fixed"
     },
@@ -805,6 +823,160 @@ module.exports={
       "text": "I'm {{voice1}}. Cards of Stupidity. Right, let's get on with this.",
       "scene": "intro",
       "kind": "fixed"
+    },
+    {
+      "id": "pick-one-2",
+      "slot": 1,
+      "scene": "question",
+      "kind": "fixed",
+      "text": "One card. No excuses."
+    },
+    {
+      "id": "pick-one-3",
+      "slot": 1,
+      "scene": "question",
+      "kind": "fixed",
+      "text": "Find the funniest thing in your hand."
+    },
+    {
+      "id": "pick-one-4",
+      "slot": 1,
+      "scene": "question",
+      "kind": "fixed",
+      "text": "Choose carefully. Or recklessly. I have no preference."
+    },
+    {
+      "id": "pick-one-5",
+      "slot": 1,
+      "scene": "question",
+      "kind": "fixed",
+      "text": "One answer, any colour. Show us what you have got."
+    },
+    {
+      "id": "pick-two-2",
+      "slot": 1,
+      "scene": "question",
+      "kind": "fixed",
+      "text": "Two cards this time. The order matters."
+    },
+    {
+      "id": "pick-two-3",
+      "slot": 1,
+      "scene": "question",
+      "kind": "fixed",
+      "text": "Double trouble. Pick two from any part of your hand."
+    },
+    {
+      "id": "pick-two-4",
+      "slot": 1,
+      "scene": "question",
+      "kind": "fixed",
+      "text": "Two blanks to fill. This could be glorious."
+    },
+    {
+      "id": "missing-answer-4",
+      "slot": 1,
+      "scene": "answer-reaction",
+      "kind": "fixed",
+      "text": "That took an unexpected turn."
+    },
+    {
+      "id": "missing-answer-5",
+      "slot": 1,
+      "scene": "answer-reaction",
+      "kind": "fixed",
+      "text": "I shall pretend I did not see that."
+    },
+    {
+      "id": "missing-answer-6",
+      "slot": 1,
+      "scene": "answer-reaction",
+      "kind": "fixed",
+      "text": "A bold contribution."
+    },
+    {
+      "id": "missing-answer-7",
+      "slot": 1,
+      "scene": "answer-reaction",
+      "kind": "fixed",
+      "text": "Well, there goes the last shred of dignity."
+    },
+    {
+      "id": "missing-answer-8",
+      "slot": 1,
+      "scene": "answer-reaction",
+      "kind": "fixed",
+      "text": "Someone has been saving that one."
+    },
+    {
+      "id": "missing-answer-9",
+      "slot": 1,
+      "scene": "answer-reaction",
+      "kind": "fixed",
+      "text": "I have questions. None of them are appropriate."
+    },
+    {
+      "id": "missing-answer-10",
+      "slot": 1,
+      "scene": "answer-reaction",
+      "kind": "fixed",
+      "text": "Right. Moving swiftly on."
+    },
+    {
+      "id": "refresh-3",
+      "slot": 1,
+      "scene": "refresh",
+      "kind": "fixed",
+      "text": "Thirty seconds to improve your hand. Or make it worse."
+    },
+    {
+      "id": "refresh-4",
+      "slot": 1,
+      "scene": "refresh",
+      "kind": "fixed",
+      "text": "Keep the good stuff, trade up to two. No pressure."
+    },
+    {
+      "id": "refresh-5",
+      "slot": 1,
+      "scene": "refresh",
+      "kind": "fixed",
+      "text": "Time for a quick clear out. Thirty seconds."
+    },
+    {
+      "id": "refresh-6",
+      "slot": 1,
+      "scene": "refresh",
+      "kind": "fixed",
+      "text": "You can keep every card, or exchange up to two."
+    },
+    {
+      "id": "round-win-4",
+      "slot": 1,
+      "scene": "result",
+      "kind": "fixed",
+      "text": "The votes are in. We have a winner."
+    },
+    {
+      "id": "round-win-5",
+      "slot": 1,
+      "scene": "result",
+      "kind": "fixed",
+      "text": "That one has won the room."
+    },
+    {
+      "id": "round-win-6",
+      "slot": 1,
+      "scene": "result",
+      "kind": "fixed",
+      "text": "A thoroughly deserved victory. Probably."
+    },
+    {
+      "id": "round-win-7",
+      "slot": 1,
+      "scene": "result",
+      "kind": "fixed",
+      "text": "And that is our winning answer."
     }
   ],
   "exchanges": [],
