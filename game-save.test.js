@@ -34,9 +34,9 @@ test('Cards three-colour games preserve 4/2/2 hands and legal mixed blanks',()=>
    const questions=new Set();let previous;
    while(!g.done){
     assert.equal(g.phase,'draw');assert.ok(!questions.has(g.question));questions.add(g.question);
-    assert.notEqual(g.lastQuestionType,previous);previous=g.lastQuestionType;assert.equal(g.lastQuestionType,g.slotTypes.length===2?'double':g.slotTypes[0]);assert.equal(Object.values(g.questionTypeCounts).reduce((n,v)=>n+v,0),g.round);assert.equal(g.questionPlan.length,20-g.round);
+    assert.notEqual(g.lastQuestionType,previous);previous=g.lastQuestionType;assert.ok(g.slotTypes.length===2?g.lastQuestionType==='double':['answer','item','character','any'].includes(g.lastQuestionType));assert.equal(Object.values(g.questionTypeCounts).reduce((n,v)=>n+v,0),g.round);assert.equal(g.questionPlan.length,20-g.round);
     assert.ok(g.slotTypes.length===1||g.slotTypes[0]!==g.slotTypes[1]||g.slotTypes[0]==='any');
-    seenTypes.add(g.slotTypes.join('+'));tick();
+    seenTypes.add(g.slotTypes.join('+'));assert.ok(g.slotTypes.every(x=>x==='any'));tick();
     for(const actor of actors){
      const p=g.players.find(x=>x.id===actor.id);
      assert.deepEqual(['answer','character','item'].map(t=>p.hand.filter(c=>c.type===t).length),[4,2,2]);
@@ -56,12 +56,11 @@ test('Cards three-colour games preserve 4/2/2 hands and legal mixed blanks',()=>
    assert.equal(g.round,20);assert.ok(record);assert.equal(new Set(g.players.flatMap(p=>p.hand.map(c=>c.id))).size,size*8);
   }finally{game.stop();}
  }
- for(const t of ['answer','item','character','any'])assert.ok(seenTypes.has(t));
- assert.ok([...seenTypes].some(t=>t.includes('+')&&t.includes('item')));
+ assert.ok(seenTypes.has('any'));assert.ok(seenTypes.has('any+any'));
 });
 test('Cards rejects old two-colour saves rather than corrupting hands',()=>{
  const game=createCardsEngine({schedule:()=>null,cancel:()=>{}});
- try{game.start(roster,{adultConfirmed:true,voice:false});const record=copy(saves.capture('stupidity',game));assert.equal(record.rules,3);assert.equal(record.save,2);game.stop();record.rules=1;record.save=1;assert.equal(saves.restore(record,{stupidity:game}),false);assert.equal(game.active(),false);}finally{game.stop();}
+ try{game.start(roster,{adultConfirmed:true,voice:false});const record=copy(saves.capture('stupidity',game));assert.equal(record.rules,4);assert.equal(record.save,2);game.stop();record.rules=1;record.save=1;assert.equal(saves.restore(record,{stupidity:game}),false);assert.equal(game.active(),false);}finally{game.stop();}
 });
 test('Survey stable round checkpoint retains hidden questions and teams, score and active buzzer',()=>{
  const a=createEngine({fast:true}),b=createEngine({fast:true});try{
