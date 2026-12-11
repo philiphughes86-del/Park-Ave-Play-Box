@@ -165,7 +165,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
           if(!g.done){
             if(isPresenter&&phase==='review')action='Review answer';
             else if(i>=0){
-              if(phase==='teamPick'&&!Object.hasOwn(g.openingPicks,i))action='Choose your team';else if(phase==='colourPick'&&g.captains.includes(i)&&!g.colourConfirmed[g.roster[i].team])action='Choose team colour';else if(phase==='buzz'&&g.nominees.includes(i))action='Get ready to buzz';
+              if(phase==='presentation'&&g.presentation?.scene==='bonusReady'&&g.hiddenPrize?.claimedBy===i)action='Spin your bonus wheel';else if(phase==='teamPick'&&!Object.hasOwn(g.openingPicks,i))action='Choose your team';else if(phase==='colourPick'&&g.captains.includes(i)&&!g.colourConfirmed[g.roster[i].team])action='Choose team colour';else if(phase==='buzz'&&g.nominees.includes(i))action='Get ready to buzz';
               else if(['face1','face2','play'].includes(phase)&&g.actor===i)action='Your turn';
               else if(phase==='choice'&&g.actor===i)action='Play or Pass';
               else if(phase==='steal'&&person(i).team===1-g.team&&(g.conferenceStage==='suggest'||g.actor===i))action=g.conferenceStage==='suggest'?'Suggest an answer':'Choose the final answer';
@@ -219,6 +219,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
         const actorOnly=()=>check(i>=0&&i===g.actor,'It is not your turn.',403);
         const answer=()=>{check(typeof v==='string'&&v.trim()&&v.length<=120,'Enter an answer.');return v.trim();};
         switch(type){
+          case 'bonusSpin':{check(g.phase==='presentation'&&g.presentation?.scene==='bonusReady'&&i>=0&&g.hiddenPrize?.claimedBy===i&&typeof g.bonusSpinStart==='function','Only the bonus winner can spin.',403);check(g.bonusSpinStart(),'The wheel has already been spun.');break;}
           case 'openingTeam':{check(g.phase==='teamPick'&&i>=0&&!person(i).bot&&[0,1].includes(v),'Team selection is unavailable.');check(g.openingPicks[i]===v||openingPickCount(v)<Math.ceil(g.roster.length/2),'That team is full.');g.openingPicks[i]=v;if(g.roster.every((p,j)=>p.bot||Object.hasOwn(g.openingPicks,j)))finishTeamPick();break;}
           case 'captainColour':{const t=g.roster[i]?.team;check(g.phase==='colourPick'&&[0,1].includes(t)&&g.captains[t]===i&&!g.colourConfirmed[t],'Only the captain can choose.');check(surveyTeamPalette.some(([id])=>id===v),'Unknown colour.');check(!g.colourConfirmed[1-t]||g.teamColours[1-t]!==v,'That colour is taken.');g.teamColours[t]=v;break;}
           case 'confirmCaptainColour':{const t=g.roster[i]?.team;check(g.phase==='colourPick'&&[0,1].includes(t)&&g.captains[t]===i&&!g.colourConfirmed[t],'Only the captain can confirm.');check(!g.colourConfirmed[1-t]||g.teamColours[1-t]!==g.teamColours[t],'That colour is taken. Choose another.');g.colourConfirmed[t]=true;if(g.colourConfirmed.every((ok,j)=>ok||person(g.captains[j]).bot))finishColours();break;}
