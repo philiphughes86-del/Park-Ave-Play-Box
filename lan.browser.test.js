@@ -164,7 +164,7 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   await fitTV();
   await a.getByRole('button',{name:'🔔 BUZZ!',exact:true}).waitFor();
   await b.getByRole('button',{name:'🔔 BUZZ!',exact:true}).waitFor();
-  await host.locator('.ss-host-tools summary').click();await host.getByRole('button',{name:'Ⅱ Pause game',exact:true}).click();await tv.getByText('GAME PAUSED',{exact:true}).waitFor();await host.getByRole('button',{name:'▶ Resume game',exact:true}).click();await tv.locator('.pav-paused-overlay').waitFor({state:'detached'});
+  await host.getByRole('button',{name:'Party management',exact:true}).click();await host.getByRole('button',{name:'Ⅱ Pause game',exact:true}).click();await tv.getByText('GAME PAUSED',{exact:true}).waitFor();await host.getByRole('button',{name:'Party management',exact:true}).click();await host.getByRole('button',{name:'▶ Resume game',exact:true}).click();await tv.locator('.pav-paused-overlay').waitFor({state:'detached'});
   assert.equal(await a.locator('#main>.pav-phone-shell[data-phone-page=game]').count(),1);
   assert.equal(await a.getByRole('button',{name:'Toggle full screen',exact:true}).count(),1);
   await a.getByRole('button',{name:'Party management',exact:true}).click();
