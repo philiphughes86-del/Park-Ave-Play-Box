@@ -3,7 +3,7 @@
 module.exports={
   "id": "stupidity",
   "title": "Cards of Stupidity",
-  "version": "2.1",
+  "version": "2.2",
   "lines": [
     {
       "id": "missing-answer-1",
@@ -71,7 +71,7 @@ module.exports={
     {
       "id": "intro-colours",
       "slot": 1,
-      "text": "You have four white cards, two red cards and two green cards. Any colour can fill any blank. You have one minute to play, and thirty seconds to trade up to two cards.",
+      "text": "White cards are phrases, red cards are characters, and green cards are objects. Any colour can fill any blank. You've got one minute to play and thirty seconds to trade up to two cards.",
       "scene": "intro",
       "kind": "fixed"
     },
