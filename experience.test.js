@@ -128,3 +128,25 @@ test('Survey Janine reveals teams in sync and exact three-line farewell follows 
 });
 
 test('opening team pick and captain colours are authoritative and unique',()=>{const {createEngine}=require('./survey-engine'),engine=createEngine({fast:true});const host={id:'h',role:'host',name:'Host',contestant:false,online:true},tv={id:'tv',role:'tv'},ps=Array.from({length:4},(_,i)=>({id:'p'+i,role:'player',name:'Player '+i,avatar:'colour:purple',contestant:true,online:true}));const cmd=(p,type,value)=>{const v=engine.view(p,true);engine.command(p,{matchId:v.id,serial:v.serial,phase:v.phase,round:v.round,finaleIndex:v.finaleIndex,type,value});};try{engine.start([host,...ps],{teams:'players',openingTeams:true,customColours:true,pacing:false,voice:false,sound:false});cmd(host,'beginShow');assert.equal(engine.testState().phase,'teamPick');cmd(ps[0],'openingTeam',0);cmd(ps[1],'openingTeam',0);assert.throws(()=>cmd(ps[2],'openingTeam',0),/team is full/i);cmd(ps[2],'openingTeam',1);cmd(ps[3],'openingTeam',1);assert.equal(engine.testState().phase,'colourPick');const g=engine.testState(),device=i=>ps.find(p=>p.id===g.roster[i].id),captains=Array.from(g.captains,device),nonCaptain=ps.find(p=>!captains.includes(p));assert.equal(new Set(captains).size,2);assert.ok(nonCaptain);assert.equal(g.roster[g.captains[0]].team,0);assert.equal(g.roster[g.captains[1]].team,1);assert.throws(()=>cmd(nonCaptain,'captainColour','red'),/captain/);assert.throws(()=>cmd(captains[0],'captainColour','not-a-colour'),/Unknown colour/);cmd(captains[0],'captainColour','red');assert.throws(()=>cmd(captains[1],'captainColour','red'),/taken/);cmd(captains[1],'captainColour','teal');assert.equal(engine.testState().phase,'buzz');assert.deepEqual(Array.from(engine.view(tv,true).teamColours),['red','teal']);assert.ok(engine.view(tv,true).html.includes('TEAL'));}finally{engine.stop()}});
+
+test('Survey family polish: preview then confirm captain colour; duel disabled; face-offs bounded',()=>{
+ const {createEngine}=require('./survey-engine');
+ const players=Array.from({length:4},(_,i)=>({id:'ss'+i,name:'Player '+i,role:i===0?'host':'player',contestant:true,online:true,avatar:'colour:blue'}));
+ const g=createEngine({fast:true});
+ try{
+ g.start(players,{customColours:true,duel:true,pacing:false,voice:false,length:'quick',teams:'manual',teamById:{ss0:0,ss1:0,ss2:1,ss3:1}});
+ const cmd=(p,type,value)=>{const v=g.view(p,true);return g.command(p,{type,value,matchId:v.id,phase:v.phase,serial:v.serial,round:v.round,finaleIndex:v.finaleIndex})};
+ cmd(players[0],'beginShow');
+ const s=g.testState();assert.equal(s.phase,'colourPick');assert.equal(s.types.length,3);assert.ok(!s.types.includes('duel'));
+ const captain=t=>players.find(p=>p.id===s.roster[s.captains[t]].id);
+ cmd(captain(0),'captainColour','green');assert.equal(s.colourConfirmed[0],false);
+ cmd(captain(0),'captainColour','blue');assert.equal(s.teamColours[0],'blue');assert.equal(s.colourConfirmed[0],false);
+ cmd(captain(0),'confirmCaptainColour');assert.equal(s.colourConfirmed[0],true);
+ assert.throws(()=>cmd(captain(1),'captainColour','blue'),/taken/);
+ cmd(captain(1),'captainColour','pink');cmd(captain(1),'confirmCaptainColour');
+ assert.equal(s.phase,'buzz');const first=s.nominees.slice();
+ const player=i=>players.find(p=>p.id===s.roster[i].id);
+ for(let k=0;k<2;k++){cmd(player(s.nominees[0]),'buzz');cmd(player(s.actor),'guess','zzzz impossible answer 84726');cmd(player(s.actor),'guess','zzzz impossible answer 84727');if(k===0){assert.equal(s.phase,'buzz');assert.equal(s.faceAttempts,2);assert.ok(s.nominees.every(i=>!first.includes(i)));}}
+ assert.equal(s.phase,'roundEnd');assert.equal(s.awardPoints,0);assert.equal(s.faceAttempts,2);assert.ok(s.hiddenPrize===null||s.hiddenPrize.valuePence<=50000);
+ }finally{g.stop();}
+});
