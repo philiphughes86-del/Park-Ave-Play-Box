@@ -62,9 +62,10 @@
    return true;
   }
   function next(){if(state.phase!=='reveal')return false;if(state.round===9){state.final=podium(players,state.sheep);state.phase='finish';}else{state.round++;state.answers=Object.create(null);state.invalid=Object.create(null);state.attempts=Object.create(null);state.result=null;roundBase=null;state.phase='answer';}return true;}
+  function finishEarly(){if(state.phase==='finish')return false;state.final=podium(players,state.sheep);state.phase='finish';return true;}
   function checkpoint(){return JSON.parse(JSON.stringify({state,roundBase,roundRandom}));}
   if(saved){if(!saved.state||saved.state.players.length!==players.length||saved.state.round<0||saved.state.round>9||!['answer','reveal','finish'].includes(saved.state.phase))throw Error('Invalid Sheep save');for(let i=0;i<players.length;i++){if(players[i].id!==saved.state.players[i].id)throw Error('Sheep roster mismatch');Object.assign(players[i],saved.state.players[i]);}Object.assign(state,saved.state,{players,questions});roundBase=saved.roundBase;roundRandom=saved.roundRandom;}
-  return {state,submit,reveal,review,next,checkpoint};
+  return {state,submit,reveal,review,next,finishEarly,checkpoint};
  }
  return {normal,matchAnswer,resolve,podium,schedule,create};
 })();if(typeof module==='object'&&module.exports)module.exports=api;else root.SheepEngine=api;})(globalThis);
