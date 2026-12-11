@@ -2,7 +2,7 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "4.6",
+  "version": "4.7",
   "lines": [
     {
       "id": "v35-demon-evenWheel",
@@ -2639,14 +2639,14 @@
     {
       "id": "treat-unicorn-1",
       "slot": 1,
-      "text": "Krabby Patty time!",
+      "text": "Kelp Fries time!",
       "scene": "treat-unicorn",
       "kind": "fixed"
     },
     {
       "id": "treat-unicorn-2",
       "slot": 1,
-      "text": "Enjoy your Krabby Patty!",
+      "text": "Enjoy your Kelp Fries!",
       "scene": "treat-unicorn",
       "kind": "fixed"
     },
@@ -3110,7 +3110,7 @@
       "slot": 1,
       "scene": "reveal-prankTreat-unicorn",
       "kind": "fixed",
-      "text": "Chum Bandit! Steal the board krabby patty, or travel to its tile if unclaimed."
+      "text": "Chum Bandit! Steal the board kelp fries, or travel to its tile if unclaimed."
     },
     {
       "id": "v36-bootsBlock-unicorn",
