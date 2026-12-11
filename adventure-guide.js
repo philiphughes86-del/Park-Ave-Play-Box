@@ -4,7 +4,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const worlds=[['duck','Duck Splash!',25],['capybara','Capybara Paradise',37],['classic','Rainbow Classic',48],['demon','Demon Hunters',61],['unicorn','Pineapple Sponge',91]];
 function pages({board='classic',artworkPath=key=>'assets/adventure/worlds/'+key+(key==='unicorn'?'.svg':'.webp'),boards,roles,up='Ladder',down='Snake',avatar,exact=null,treats=null,rainbows=true,pranks=true}={}){
  const prank=({classic:['🍎','Enchanted Apple'],demon:['🔮','Soul'],capybara:['🥭','Mango'],unicorn:['🪣','Chum Card'],duck:['🧼','Slippery Soap']}[board]);
- const treat=({classic:'Chocolate',capybara:'Watermelon',demon:'Popcorn',duck:'Gummy bears',unicorn:'Krabby Patty'})[board],b=boards[board],col={...(roles||{normal:'#479cf5',ladder:'#79d951',snake:'#ef4148',treat:'#ff9b49',finish:'#fff0bc'})};
+ const treat=({classic:'Chocolate',capybara:'Watermelon',demon:'Popcorn',duck:'Gummy bears',unicorn:'Kelp Fries'})[board],b=boards[board],col={...(roles||{normal:'#479cf5',ladder:'#79d951',snake:'#ef4148',treat:'#ff9b49',finish:'#fff0bc'})};
  const av=(i,rain=false)=>avatar(i,rain);
  const tile=(n,k='normal')=>'<span class="ag-tile '+(k==='rainbow'?'ag-rainbow':k==='gold'?'ag-gold':'')+'" style="--tile-col:'+esc(col[k]||col.normal)+'">'+esc(n)+'</span>';
  const faded=c=>'#'+[1,3,5].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*.42+parseInt('d6d9df'.slice(i-1,i+1),16)*.58).toString(16).padStart(2,'0')).join('');col.ladderExit=faded(col.ladder);col.snakeExit=faded(col.snake);
