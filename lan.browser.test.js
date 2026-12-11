@@ -165,7 +165,7 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   await fitTV();
   await a.getByRole('button',{name:'🔔 BUZZ!',exact:true}).waitFor();
   await b.getByRole('button',{name:'🔔 BUZZ!',exact:true}).waitFor();
-  await host.getByRole('button',{name:'Party management',exact:true}).click();await host.getByRole('button',{name:'Pause game',exact:true}).click();await tv.getByText('GAME PAUSED',{exact:true}).waitFor();await host.getByRole('button',{name:'Party management',exact:true}).click();await host.getByRole('button',{name:'Resume game',exact:true}).click();await tv.locator('.pav-paused-overlay').waitFor({state:'detached'});
+  await host.getByRole('button',{name:'Party management',exact:true}).click();await host.getByRole('button',{name:'Pause game',exact:true}).click();await tv.getByText('GAME PAUSED',{exact:true}).waitFor();await host.locator('.pav-shared-pause').waitFor();assert.equal(await host.getByRole('button',{name:'Party management',exact:true}).count(),1);await host.getByRole('button',{name:'Party management',exact:true}).click();await host.getByRole('button',{name:'Resume game',exact:true}).click();await tv.locator('.pav-paused-overlay').waitFor({state:'detached'});
   assert.equal(await a.locator('#main>.pav-phone-shell[data-phone-page=game]').count(),1);
   assert.equal(await a.getByRole('button',{name:'Toggle full screen',exact:true}).count(),1);
   await a.getByRole('button',{name:'Party management',exact:true}).click();
@@ -210,6 +210,7 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   assert.equal(await tv.getByRole('button',{name:'Next round →',exact:true}).count(),0);
   await host.getByRole('button',{name:'Next round →',exact:true}).click();
   await a.getByRole('button',{name:'🔔 BUZZ!',exact:true}).waitFor();
+  await host.getByRole('button',{name:'Party management',exact:true}).click();host.once('dialog',d=>d.accept());await host.getByRole('button',{name:'End game & save results',exact:true}).click();await host.getByRole('button',{name:'Check leaderboard',exact:true}).waitFor();await a.getByRole('button',{name:'Check awards',exact:true}).click();await a.getByRole('heading',{name:'Tonight’s awards',exact:true}).waitFor();await a.getByRole('button',{name:'Back to final results',exact:true}).click();await a.getByRole('button',{name:'Check leaderboard',exact:true}).click();await a.getByRole('heading',{name:'Match leaderboard',exact:true}).waitFor();assert.ok(await a.locator('.ss-mobile-leader-row').count()>=2);await a.getByRole('button',{name:'Back to final results',exact:true}).click();await a.getByRole('button',{name:'Return to lobby',exact:true}).click();await a.getByRole('heading',{name:'Ready for the next game',exact:true}).waitFor();assert.equal(await host.getByRole('button',{name:'Play again',exact:true}).count(),1);assert.equal(await host.getByRole('button',{name:'New settings',exact:true}).count(),1);await host.getByRole('button',{name:'Return to lobby',exact:true}).click();await a.locator('[data-phone-page=lobby]').waitFor();
   assert.deepEqual(errors,[]);
 });
 
