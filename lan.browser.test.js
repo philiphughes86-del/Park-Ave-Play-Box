@@ -17,6 +17,7 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   async function connect(role,name,phone){
     const context=await browser.newContext({viewport:phone?{width:390,height:844}:{width:1440,height:900},isMobile:phone,hasTouch:phone});
     const page=await context.newPage();page.on('pageerror',e=>errors.push(name+': '+e.message));
+    if(phone)await page.addInitScript(()=>{Object.defineProperty(AbortSignal,'timeout',{value:undefined,configurable:true});});
     await page.goto(base+(role==='TV display'?'/tv':'/join'));
     assert.equal(await page.locator('.rolecard').count(),0);
     assert.equal(await page.locator('[data-avatar-colour],#joinProfileKey').count(),0);
