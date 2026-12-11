@@ -29,9 +29,10 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   const host=await connect('Player','Host PC',false);
   await host.getByRole('button',{name:/Mystery Box/}).click();
   await host.getByRole('button',{name:'Open free Mystery Box',exact:true}).click();
-  await host.locator('.pav-box-reward').waitFor();
+  await host.locator('.pav-box-stage .pav-box-reward').waitFor();assert.equal(await host.locator('.pav-box-stage .pav-box-prop').count(),1);assert.ok(await host.locator('.pav-box-stage').evaluate(e=>e.contains(e.querySelector('.pav-box-reward'))));
   assert.equal(await host.getByRole('button',{name:'Open Mystery Box · £1,000',exact:true}).isDisabled(),true);
   await host.getByRole('button',{name:/My Bloobie →/}).click();
+  await host.locator('.pav-wardrobe-tabs').waitFor();const unlocked=await host.evaluate(async()=>{const token=sessionStorage.getItem('pav-lan-session');return (await (await fetch('/api/state',{headers:{Authorization:'Bearer '+token}})).json()).self.wardrobe;});for(const [slot,label] of [['face','Expression'],['pattern','Pattern'],['glow','Glow']])assert.equal(await host.getByRole('button',{name:label,exact:true}).count(),Number(unlocked.owned.some(x=>x.slot===slot&&!x.starter)));if(unlocked.last.reward.slot==='pattern'){await host.locator('[data-cosmetic="'+unlocked.last.reward.id+'"]').click();await host.getByRole('button',{name:'Pattern colour teal',exact:true}).click();await host.getByRole('button',{name:'Pattern colour teal',exact:true,pressed:true}).waitFor();}await host.getByRole('button',{name:'Reactions',exact:true}).click();
   await host.getByLabel('Reaction slot 1',{exact:true}).waitFor();
   assert.equal(await host.locator('.pav-loadout select').count(),4);
   await host.getByRole('button',{name:'🎮 Lobby',exact:true}).click();
@@ -118,7 +119,7 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   assert.equal(await a.getByText('Most used',{exact:true}).count(),2);
   assert.ok(await a.getByRole('heading',{name:'My colour records',exact:true}).isVisible());
   await a.getByRole('button',{name:'● My Bloobie',exact:true}).click();
-  await a.getByText('Choose your colour',{exact:true}).waitFor();
+  await a.getByText('Choose your colour',{exact:true}).waitFor();assert.equal(await a.locator('.pav-wardrobe-tabs button').count(),2);await a.getByRole('button',{name:'Reactions',exact:true}).click();assert.equal(await a.locator('.pav-loadout select').count(),4);await a.getByRole('button',{name:'Base Colour',exact:true}).click();
   assert.equal(await a.locator('#modal').isVisible(),false);assert.equal(await a.locator('#main #editPlayerName').isVisible(),true);
   const stableId=await a.evaluate(async()=>{const token=sessionStorage.getItem('pav-lan-session');return (await (await fetch('/api/state',{headers:{Authorization:'Bearer '+token}})).json()).self.profileId;});
   await a.locator('#editPlayerName').fill('Alicia');await a.getByRole('button',{name:'Save name',exact:true}).click();await tv.locator('[data-voter]').filter({hasText:'Alicia'}).waitFor();
