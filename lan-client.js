@@ -132,11 +132,16 @@
   const stash=()=>{try{if(token)sessionStorage.setItem(storageKey,token);else sessionStorage.removeItem(storageKey);}catch{}};
   const selfIndex=()=>state?.roster.findIndex(p=>p.id===state.self.id)??-1;
   const setStatus=()=>{$('status').textContent=offline?'● CONNECTION LOST':state?'● '+state.roster.filter(p=>p.contestant&&p.online).length+' CONNECTED':'● LAN PARTY';};
+  function joinStatus(message='',pending=false){const panel=$('main')?.querySelector('.joinpanel');if(!panel)return;let status=panel.querySelector('[data-join-status]');if(!status){status=document.createElement('p');status.dataset.joinStatus='';status.setAttribute('role','status');status.style.cssText='margin:12px 0 0;line-height:1.4;overflow-wrap:anywhere';panel.append(status);}status.textContent=message;status.hidden=!message;const button=panel.querySelector('.joinbtn');if(button){button.disabled=pending;button.setAttribute('aria-busy',String(pending));}}
   async function request(path,data,t=token){
-    const response=await fetch('/api/'+path,{method:data===undefined?'GET':'POST',headers:{...(t?{Authorization:'Bearer '+t}:{}),...(data===undefined?{}:{'Content-Type':'application/json'})},...(data===undefined?{}:{body:JSON.stringify(data)}),cache:'no-store',signal:AbortSignal.timeout(5000)});
-    const body=await response.json();
-    if(!response.ok)throw Object.assign(new Error(body.error||'Request failed'),{status:response.status,maintenance:!!body.maintenance});
-    return body;
+    // AbortSignal.timeout is not present in some mobile browsers/webviews.
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),path==='join'?10000:5000);
+    try{
+      const response=await fetch('/api/'+path,{method:data===undefined?'GET':'POST',headers:{...(t?{Authorization:'Bearer '+t}:{}),...(data===undefined?{}:{'Content-Type':'application/json'})},...(data===undefined?{}:{body:JSON.stringify(data)}),cache:'no-store',signal:controller.signal});
+      const body=await response.json();
+      if(!response.ok)throw Object.assign(new Error(body.error||'Request failed'),{status:response.status,maintenance:!!body.maintenance});
+      return body;
+    }catch(e){if(controller.signal.aborted)throw new Error('The server did not respond. Check your phone is on the same Wi-Fi, then try again.');throw e;}finally{clearTimeout(timer);}
   }
   let updating=false;
   function showMaintenance(){
@@ -206,12 +211,13 @@
     setStatus();syncMusic();duckMusic();refreshLobbyAudio();paintTVActivation();
   }
   let resumeTried=false;
-  async function resumeAdventure(){if(resumeTried||entry==='tv'||!playerProfileKey||!profile.name||busy)return;resumeTried=true;busy=true;try{const result=await request('join',{role:'player',name:profile.name,profileKey:playerProfileKey,resumeOnly:true},'');token=result.token;stash();apply(result.state);}catch(e){if(!e.status)resumeTried=false;}finally{busy=false;}}
+  async function resumeAdventure(){if(resumeTried||entry==='tv'||!playerProfileKey||!profile.name||busy)return;resumeTried=true;busy=true;joinStatus('Checking your saved player…',true);try{const result=await request('join',{role:'player',name:profile.name,profileKey:playerProfileKey,resumeOnly:true},'');token=result.token;stash();apply(result.state);}catch(e){if(!e.status){console.warn('Player recovery failed',e);joinStatus('Could not recover automatically. Tap Join to try again.');}else joinStatus();}finally{busy=false;const b=$('main')?.querySelector('.joinbtn');if(b){b.disabled=false;b.setAttribute('aria-busy','false');}}}
   async function poll(){
     const current=token, epoch=generation;
     if(current&&!busy){
+      if(!state)joinStatus('Reconnecting to the party…',true);
       try{const s=await request('state',undefined,current);if(epoch===generation&&token===current)apply(s);}
-      catch(e){if(epoch===generation&&token===current){if(e.maintenance){showMaintenance();}else if(e.status===401){if(updating){location.reload();return;}reset();resumeTried=false;notify('Session expired. Recovering your player if possible.');}else if(!offline&&Date.now()-lastSeen>1500){offline=true;setStatus();if(state){if(state.match?.gameId==='dicebluff')drawDiceBluff(state.match);else if(state.match?.gameId==='avalie')drawAdventure(state.match);else if(state.match)drawMatch(state.match,state.match);else renderPartyLobby();}}}}
+      catch(e){if(epoch===generation&&token===current){if(e.maintenance){showMaintenance();}else if(e.status===401){if(updating){location.reload();return;}reset();resumeTried=false;notify('Session expired. Recovering your player if possible.');}else if(!state){joinStatus('Could not reconnect. Check Wi-Fi and reload this page, or tap Join to retry.',false);console.warn('Initial connection failed',e);}else if(!offline&&Date.now()-lastSeen>1500){offline=true;setStatus();if(state){if(state.match?.gameId==='dicebluff')drawDiceBluff(state.match);else if(state.match?.gameId==='avalie')drawAdventure(state.match);else if(state.match)drawMatch(state.match,state.match);else renderPartyLobby();}}}}
     }
     if(!current&&!busy){await resumeAdventure();if(!token)try{const a=await request('avatar-colours',undefined,'');availableTaken=a.taken||[];paintJoinColours();}catch{}}
     setTimeout(poll,state?.match?180:500);
@@ -249,9 +255,9 @@
   window.forgetPlayerProfile=()=>{savePlayerKey('');const field=$('joinProfileKey');if(field)field.value='';notify('Saved player profile cleared on this device.');};
   joinParty=async function(){
     if(busy)return;captureJoin();const name=String(joinDraft.name||'').trim().slice(0,24);if(!name){notify('Enter a display name first.');return;}
-    enterPhoneFullscreenOnJoin();busy=true;generation++;unlockAudio();
+    busy=true;generation++;resumeTried=true;joinStatus('Joining the party…',true);unlockAudio();
     try{const result=await request('join',{role:entry==='tv'?'tv':entry==='player'?'player':role==='tv'?'tv':'player',name,avatar:joinDraft.avatar,...(role!=='tv'?{simpleJoin:true,profileKey:name.toLowerCase()===String(profile.name||'').trim().toLowerCase()?playerProfileKey||undefined:undefined}:{})},'');token=result.token;stash();unlockAudio();apply(result.state);if(role!=='tv')save('profile',profile);window.scrollTo(0,0);}
-    catch(e){notify(e.message);try{availableTaken=(await request('avatar-colours',undefined,'')).taken||[];paintJoinColours();}catch{}}finally{busy=false;}
+    catch(e){console.warn('Join failed',e);joinStatus(e.message||'Could not join. Please try again.');notify(e.message);try{availableTaken=(await request('avatar-colours',undefined,'')).taken||[];paintJoinColours();}catch{}}finally{busy=false;const b=$('main')?.querySelector('.joinbtn');if(b){b.disabled=false;b.setAttribute('aria-busy','false');}}
   };
   changeDevice=()=>send('leave');
   nav=()=>{};
