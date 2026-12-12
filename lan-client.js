@@ -527,7 +527,7 @@ function hostSetupRemote(g){
   function stopSheepWalk(){if(sheepWalk){sheepWalk.cancel();sheepWalk=null;}}
   function sheepBefore(m,previous){const root=$('main'),old=new Map();for(const el of root.querySelectorAll('[data-sheep-player]'))if(!el.closest('.sheep-travelling-member')){const r=el.getBoundingClientRect();if(r.width&&r.height)old.set(el.dataset.sheepPlayer,r);}
     if(sheepWalk?.walker&&sheepWalk.index!=null)old.set(String(sheepWalk.index),sheepWalk.walker.getBoundingClientRect());stopSheepWalk();
-    if(m.gameId!=='sheep'||!m.mainScreen||m.paused||!m.settings.animations||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return null;return old;}
+    if(m.gameId!=='sheep'||!m.mainScreen||m.paused||!m.settings.animations||window.matchMedia('(prefers-reduced-motion: reduce)').matches||m.phase==='roundtable'&&previous?.serial===m.serial)return null;return old;}
   function sheepAfter(old,m){if(!old||!['sheepWalk','roundtable'].includes(m.phase))return;const root=$('main'),pending=m.phase==='sheepWalk',target=pending?root.querySelector('.sheep-holding-field [data-sheep-player="'+m.walk.playerIndex+'"]'):root.querySelector('.sheep-pen-arrival'),index=target?.dataset.sheepPlayer,gate=root.querySelector('.sheep-gate'),path=root.querySelector('.sheep-farm-path');if(!target||!gate||!path)return;
     const from=old.get(index)||target.getBoundingClientRect(),end=target.getBoundingClientRect();if(!from.width||!end.width)return;
     if(!pending&&!old.has(index))return;
