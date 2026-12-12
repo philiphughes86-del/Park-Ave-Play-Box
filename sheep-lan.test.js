@@ -49,8 +49,8 @@ test('private packs reserve questions, rotate across starts, keep specials in ro
  
  const roster=Array.from({length:3},(_,i)=>({id:'p'+i,name:'P'+i,avatar:'colour:red',contestant:true,online:true})),tv={id:'tv',role:'tv'};
  const oldUsage=fs.readFileSync(usage,'utf8');assert.deepEqual(game.packSummary(),{fullAvailable:true});
- game.start(roster,{voice:false});assert.equal(game.testState().engine.questions.length,1);const demoId=game.testState().engine.questions[0].id;assert(!questions.some(q=>q.id===demoId));game.stop();
- game.start(roster,{voice:false,pack:'demo'});assert.equal(game.testState().engine.questions[0].id,demoId);game.stop();assert.equal(fs.readFileSync(usage,'utf8'),oldUsage);
+ game.start(roster,{voice:false});assert.equal(game.testState().engine.questions.length,10);const demoId=game.testState().engine.questions[0].prompt;assert(!questions.some(q=>q.prompt===demoId));game.stop();
+ game.start(roster,{voice:false,pack:'demo'});assert.equal(game.testState().engine.questions[0].prompt,demoId);game.stop();assert.equal(fs.readFileSync(usage,'utf8'),oldUsage);
  game.start(roster,{voice:false,pack:'full'});assert.equal(game.testState().engine.questions.length,10);assert(game.view(tv,true).html.includes('Family Mix'));game.stop();
  questions[0].answers[1].aliases=['Answer 0'];fs.writeFileSync(file,JSON.stringify({version:1,packs:[{id:'family-mix',label:'Family Mix',questions}]}));assert.throws(()=>preparePrivateSheep(file,usage),/private Sheep pack is invalid/);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
@@ -101,7 +101,7 @@ test('farm art follows row capacity, including compact tied and leading groups',
  const s={players,round:0,answers:Object.fromEntries(players.map(p=>[p.id,'Answer '+p.id])),attempts:{}};
  const render=n=>renderPens(s,{revealed:n,avatar:()=>'<i></i>'});
  const sizes=['large','medium','small','compact'];
- for(let n=1;n<=8;n++){const html=render(n),top=Math.max(1,Math.floor(n/2)),bottom=n-top;
+ for(let n=1;n<=8;n++){const html=render(n),top=Math.ceil(n/2),bottom=n-top;
   const rows=html.split(/class="sheep-pen-row sheep-pen-(?:top|bottom)"/).slice(1);
   for(const [i,count] of [top,bottom].entries())assert.deepEqual([...rows[i].matchAll(/data-pen-size="([^"]+)"/g)].map(m=>m[1]),Array(count).fill(sizes[count-1]));
   assert.equal((html.match(/-premium\.png/g)||[]).length,n);assert(!html.includes('WINNING FLOCK'));
@@ -122,7 +122,7 @@ test('eight players progress from question one through question two with no audi
  const tick=()=>{now+=20000;game.tick();};const until=phase=>{for(let i=0;i<100&&game.testState().phase!==phase;i++)tick();assert.equal(game.testState().phase,phase);};const cmd=(actor,type,value)=>{const v=game.view(actor,true);game.command(actor,{type,value,matchId:v.id,serial:v.serial},true);};
  game.start(players,{voice:true,animations:true,pack:'demo-full'});until('intro');assert(!game.view(tv,true).html.includes('Answer privately on your phone'));tick();assert.equal(game.testState().phase,'roundIntro');until('answer');
  for(let round=0;round<2;round++){assert.equal(game.testState().engine.round,round);const q=game.testState().engine.questions[round],a=q.answers[0].label;for(let i=0;i<8;i++)cmd(i?{id:'p'+i,role:'player'}:host,'sheepSubmit',a);
- until('sheepWalk');cmd(host,'sheepPause');tick();assert(game.view(tv,true).paused);cmd(host,'sheepPause');until('ready');assert.equal(game.view(tv,true).waitingForHost,true);assert.match(game.view(host,true).html,/class="btn sheep-next-round"/);cmd(host,'sheepAdvance');until('answer');}
+ until('sheepWalk');cmd(host,'sheepPause');tick();assert(game.view(tv,true).paused);cmd(host,'sheepPause');until('ready');assert.equal(game.view(tv,true).waitingForHost,false);assert.match(game.view(host,true).html,/class="btn sheep-next-round"/);cmd(host,'sheepAdvance');until('answer');}
  assert.equal(game.testState().engine.round,2);game.stop();
 });
 
@@ -133,19 +133,19 @@ test('decisive final walk lasts 8.5 seconds, remains concealed and cannot be sho
  const tick=ms=>{now+=ms;game.tick();};const until=phase=>{for(let i=0;i<100&&game.testState().phase!==phase;i++)tick(20000);assert.equal(game.testState().phase,phase);};const cmd=(actor,type,value)=>{const v=game.view(actor,true);game.command(actor,{type,value,matchId:v.id,serial:v.serial},true);};
  game.start(players,{voice:false,animations:true});until('answer');const q=game.testState().engine.questions[0],a=q.answers[0].label,b=q.answers[1].label;
  cmd(host,'sheepSubmit',a);cmd(phone,'sheepSubmit',b);cmd({id:'p2',role:'player'},'sheepSubmit',b);
- until('sheepWalk');assert.equal(game.view(tv,true).walk.duration,1300);tick(1300);assert.equal(game.view(tv,true).phase,'roundtable');until('sheepWalk');assert.equal(game.view(tv,true).walk.duration,1300);tick(1300);until('sheepWalk');
+ until('sheepWalk');assert.equal(game.view(tv,true).walk.duration,2200);tick(2200);assert.equal(game.view(tv,true).phase,'roundtable');until('sheepWalk');assert.equal(game.view(tv,true).walk.duration,2200);tick(2200);until('sheepWalk');
  const v=game.view(tv,true);assert.equal(v.walk.playerIndex,2);assert.equal(v.walk.suspense,true);assert.equal(v.walk.duration,8500);assert.equal(v.walk.remaining,8500);
  tick(4000);cmd(tv,'sheepAck');assert.equal(game.view(tv,true).phase,'sheepWalk');assert.ok(!game.view(tv,true).html.includes('P2 says'));assert.ok(!game.view(phone,true).html.includes('P2 says'));
  cmd(host,'sheepPause');tick(10000);assert.equal(game.view(tv,true).walk.remaining,4500);cmd(host,'sheepPause');tick(4499);assert.equal(game.view(tv,true).phase,'sheepWalk');tick(1);assert.equal(game.view(tv,true).phase,'roundtable');assert.ok(game.view(tv,true).html.includes('P2 says'));assert.ok(game.view(phone,true).html.includes('P2 says'));game.stop();
 });
 
-test('single-round demo ends at final results without private content or Glory eligibility',()=>{
+test('fixed ten-round demo advances automatically and presents awards before final results',()=>{
  let now=0,results=[];const players=Array.from({length:3},(_,i)=>({id:'p'+i,name:'P'+i,avatar:'colour:red',contestant:true,online:true})),host={id:'p0',role:'host'},tv={id:'tv',role:'tv'},game=createSheepLan({now:()=>now,fast:true,onResult:r=>results.push(r)});
  assert.deepEqual(game.packSummary(),{fullAvailable:false});assert.throws(()=>game.start(players,{pack:'full'}),/not installed/);assert(!game.active());assert.throws(()=>game.start(players,{pack:'unknown'}),/valid Sheep question pack/);
  const until=phase=>{for(let i=0;i<100&&game.testState().phase!==phase;i++){now+=100000;game.tick();}assert.equal(game.testState().phase,phase);};const cmd=(actor,type,value)=>{const v=game.view(actor,true);game.command(actor,{type,value,matchId:v.id,serial:v.serial},true);};
- game.start(players,{pack:'demo',voice:false});until('answer');assert.match(game.view(tv,true).html,/ROUND 1 \/ 1/);const q=game.testState().engine.questions[0];assert.equal(game.testState().engine.questions.length,1);
+ game.start(players,{pack:'demo',voice:false});until('answer');assert.match(game.view(tv,true).html,/ROUND 1 \/ 10/);const q=game.testState().engine.questions[0];assert.equal(game.testState().engine.questions.length,10);
  for(let i=0;i<3;i++)cmd(i?{id:'p'+i,role:'player'}:host,'sheepSubmit',q.answers[0].label);
- until('sheepWalk');let html=game.view(tv,true).html;assert.match(html,/sheep-farm-stage/);assert.match(html,/<p class="sheep-caption" aria-live="polite"><\/p>/);assert.match(html,/sheep-result-slot sheep-slot-empty/);until('roundtable');html=game.view(tv,true).html;assert.match(html,/<p class="sheep-caption" aria-live="polite">[^<]+<\/p>/);until('ready');html=game.view(tv,true).html;assert.match(html,/<p class="sheep-caption" aria-live="polite"><\/p>/);assert.match(html,/sheep-current-answer sheep-slot-empty/);assert.match(game.view(host,true).html,/Final results/);cmd(host,'sheepAdvance');until('done');assert.equal(game.testState().engine.round,0);assert.equal(results.length,1);assert.equal(results[0].recordMode,'test');assert.equal(results[0].gloryEligible,false);cmd(host,'return');assert(!game.active());
+ until('sheepWalk');let html=game.view(tv,true).html;assert.match(html,/sheep-farm-stage/);assert.match(html,/<p class="sheep-caption" aria-live="polite"><\/p>/);assert.match(html,/sheep-result-slot sheep-slot-empty/);until('roundtable');html=game.view(tv,true).html;assert.match(html,/<p class="sheep-caption" aria-live="polite">[^<]+<\/p>/);until('ready');html=game.view(tv,true).html;assert.match(html,/<p class="sheep-caption" aria-live="polite"><\/p>/);assert.match(html,/sheep-current-answer sheep-slot-empty/);assert.match(game.view(host,true).html,/Next round/);now+=12000;game.tick();until('answer');for(let r=1;r<10;r++){assert.equal(game.testState().engine.round,r);const q=game.testState().engine.questions[r];for(let i=0;i<3;i++)cmd(i?{id:'p'+i,role:'player'}:host,'sheepSubmit',q.answers[0].label);until('ready');now+=12000;game.tick();if(r<9)until('answer');}until('awards');assert.equal(game.view(tv,true).done,false);assert.match(game.view(tv,true).html,/END OF GAME/);assert.equal(results.length,0);until('done');assert.equal(game.testState().engine.round,9);assert.equal(results.length,1);assert.equal(results[0].recordMode,'test');assert.equal(results[0].gloryEligible,false);cmd(host,'return');assert(!game.active());
 });
 
 test('cottage pen colours, ground and staged vector construction preserve geometry',()=>{
@@ -157,3 +157,5 @@ test('cottage pen colours, ground and staged vector construction preserve geomet
  assert(!cottageFence(500,240,'north','oak',0).includes('<ellipse cy="-7"'));assert(cottageFence(500,240,'north','oak',.4).includes('<ellipse cy="-7"'));assert(!cottageFence(500,240,'north','oak',.4).includes('stroke-width="18"'));assert(oak.includes('stroke-width="18"'));
  const ground=cottageGround(1600,900,{x:40,y:140,w:380,h:620},{x:450,y:420,w:1100,h:64},[{x:450,y:140,w:1100,h:280,gate:'south',build:1}]);assert(ground.includes('clipPath id="track"')&&!ground.includes('NaN'));
 });
+
+test('new Sheep pens alternate rows in first appearance order even when group sizes change',()=>{const {renderPens}=require('./sheep-shared'),players=Array.from({length:8},(_,i)=>({id:String(i),name:'P'+i,cash:0})),state={players,round:0,answers:{0:'A',1:'B',2:'C',3:'B',4:'D',5:'E',6:'A',7:'F'}};const rows=n=>renderPens(state,{revealed:n,avatar:()=>'<i></i>'}).split(/class="sheep-pen-row sheep-pen-(?:top|bottom)"/).slice(1).map(x=>[...x.matchAll(/data-pen-key="answer:([^"]+)"/g)].map(m=>m[1]));assert.deepEqual(rows(1),[['A'],[]]);assert.deepEqual(rows(3),[['A','C'],['B']]);assert.deepEqual(rows(4),[['A','C'],['B']]);assert.deepEqual(rows(8),[['A','C','E'],['B','D','F']]);const intro=renderPens(state,{preview:true,avatar:()=>'<i></i>'});assert.equal((intro.match(/data-pen-kind="intro"/g)||[]).length,8);assert(!intro.includes('data-pen-key="answer:'));});
