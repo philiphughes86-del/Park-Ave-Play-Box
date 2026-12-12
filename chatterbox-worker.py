@@ -19,6 +19,10 @@ with contextlib.redirect_stdout(sys.stderr):
     import torch
     import torchaudio
     from chatterbox.tts_turbo import ChatterboxTurboTTS
+    import os
+    # Leave CPU capacity for the LAN event loop and the launcher during synthesis.
+    torch.set_num_threads(max(1, min(4, (os.cpu_count() or 2) // 2)))
+    torch.set_num_interop_threads(1)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     report('loading', device=device)
     model = ChatterboxTurboTTS.from_pretrained(device=device)

@@ -121,10 +121,10 @@ async function loadDictionary(){const s=await (await api('dictionary')).json(),s
 function resetRule(){dictEdit=null;el('dictWord').value='';el('dictSpoken').value='';el('dictVoice').value='';el('dictSave').textContent='Add rule';el('dictCancel').hidden=true;}
 async function dictAction(fn){try{await fn();await loadDictionary();await bankRefresh(false);el('dictStatus').textContent='Dictionary saved. Affected game clips will be marked for regeneration.';}catch(e){el('dictStatus').textContent=e.message;}}
 el('dictCancel').onclick=resetRule;el('dictSave').onclick=()=>dictAction(async()=>{await api('dictionary',{id:dictEdit,word:el('dictWord').value,spoken:el('dictSpoken').value,voice:el('dictVoice').value||null});resetRule();});
-let bankCatalog=null,bankPoll=null,bankView=null,selectedClip=null;
+let bankCatalog=null,bankPoll=null,bankView=null,selectedClip=null,bankPolling=false;
 let allAudioRunning=false,allAudioStop=false;
 async function readBank(game){return (await api('bank?game='+encodeURIComponent(game))).json();}
-async function waitAudioIdle(game){for(;;){const s=await readBank(game);if(!s.batch?.active&&!s.busy&&!s.queued)return s;await new Promise(r=>setTimeout(r,1200));}}
+async function waitAudioIdle(game){for(;;){const s=await readBank(game);if(!s.batch?.active&&!s.busy&&!s.queued)return s;await new Promise(r=>setTimeout(r,5000));}}
 async function generateAllAudio(){
  if(allAudioRunning)return;allAudioRunning=true;allAudioStop=false;const start=el('buildAllGames'),stop=el('stopAllGames'),label=el('allAudioStatus');start.disabled=true;stop.disabled=false;let failed=0,completed=0,skipped=[];
  try{const cat=await (await api('games')).json(),games=cat.games.filter(g=>g.scriptAvailable);if(!games.length)return;
@@ -164,7 +164,7 @@ el('stopBank').onclick=()=>bankAction(()=>api('stop-bank',{}));
 el('publishBank').onclick=async()=>{const b=el('publishBank'),game=el('bankGame').value;b.disabled=true;b.textContent='Saving to game…';el('bankStatus').textContent='Saving published voice pack…';try{await api('save-to-game',{game});await bankRefresh(false);el('bankStatus').textContent='Voice pack saved successfully. '+el('bankStatus').textContent;}catch(e){el('bankStatus').textContent='Save failed: '+e.message;b.disabled=false;}finally{b.textContent='Save to game';}};el('refreshBank').onclick=()=>bankAction(()=>bankRefresh(true));el('missingOnly').onchange=renderBankLines;el('clipSearch').oninput=()=>{if(el('clipSearch').value.trim())el('missingOnly').checked=false;renderBankLines();};el('clipScene').onchange=renderBankLines;el('clipVoice').onchange=renderBankLines;el('clearClipSearch').onclick=()=>{el('clipSearch').value='';el('clipScene').value='';el('clipVoice').value='';el('missingOnly').checked=false;renderBankLines();el('clipSearch').focus();};scanSamples().catch(e=>el('sampleFolder').textContent=e.message);
 refresh().catch(e=>el('status').textContent=e.message);loadDictionary().catch(e=>el('dictStatus').textContent=e.message);
 bankRefresh(true).catch(e=>el('bankStatus').textContent=e.message);
-bankPoll=setInterval(()=>{if(bankView?.batch?.active||bankView?.busy)bankRefresh(false).catch(e=>el('bankStatus').textContent=e.message);},1500);
+bankPoll=setInterval(async()=>{if(bankPolling||allAudioRunning||document.hidden||el('packsTab').hidden||!(bankView?.batch?.active||bankView?.busy))return;bankPolling=true;try{await bankRefresh(false)}catch(e){el('bankStatus').textContent='Connection interrupted; generated clips remain on disk. '+e.message}finally{bankPolling=false}},5000);
 
 
 </script></html>

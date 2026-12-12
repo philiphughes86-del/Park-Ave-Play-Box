@@ -100,7 +100,7 @@ try{
   }
   function Brush([string]$colour){return [Windows.Media.BrushConverter]::new().ConvertFromString($colour)}
   function Read-Status{
-    try{$s=Invoke-RestMethod -Uri "$script:baseUrl/admin/server/status" -TimeoutSec 1;if($s.app -eq 'Park Ave Play Box' -and $s.instance){$script:lastStatusError='';return $s};$script:lastStatusError='Unexpected response on configured port.'}catch{$script:lastStatusError=$_.Exception.Message}
+    try{$s=Invoke-RestMethod -Uri "$script:baseUrl/admin/server/status" -TimeoutSec 3;if($s.app -eq 'Park Ave Play Box' -and $s.instance){$script:lastStatusError='';return $s};$script:lastStatusError='Unexpected response on configured port.'}catch{$script:lastStatusError=$_.Exception.Message}
     return $null
   }
   function Is-OwnServer{
@@ -448,7 +448,7 @@ try{
       $script:joinUrls=@();$script:joinIndex=0
       $script:ui.ServerValue.Text=if($script:stopping){'Stopping'}elseif($script:starting){'Starting'}elseif($script:serverProcess){'No response'}else{'Stopped'}
       $script:ui.ServerValue.Foreground=Brush '#F4C779'
-      $script:ui.ServerDetail.Text='No active local status connection'
+      $script:ui.ServerDetail.Text=if($script:serverProcess -and -not $script:serverProcess.HasExited){'Process running; status request timed out. See Logs.'}else{'No active local status connection'}
       $script:ui.DeviceValue.Text='--';$script:ui.DeviceDetail.Text='Players and displays'
       $script:ui.ActivityDetail.Text='No active status connection'
       if($script:starting -and ([DateTime]::UtcNow-$script:startedAt).TotalSeconds -gt 20){$script:starting=$false;Show-Notice "Startup not responding: $script:lastStatusError. Open logs for details."}
