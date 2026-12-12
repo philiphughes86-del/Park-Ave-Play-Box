@@ -1,5 +1,6 @@
 'use strict';
 const http = require('node:http');
+const {gzip}=require('node:zlib');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -366,7 +367,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
       if(route.startsWith('/api/')){
         const token=(req.headers.authorization||'').replace(/^Bearer /,'');
         if(req.method==='GET'&&route==='/api/avatar-colours')return json(200,room.avatarAvailability());
-        if(req.method==='GET'&&route==='/api/state')return json(200,room.state(token));
+        if(req.method==='GET'&&route==='/api/state'){const snapshot=room.state(token);const accepted=String(req.headers['accept-encoding']||'').split(',').some(x=>/^\s*gzip\s*(?:;\s*q=(?!0(?:\.0*)?\s*$)[0-9.]+)?\s*$/i.test(x));if(!accepted)return json(200,snapshot);const raw=Buffer.from(JSON.stringify(snapshot));if(raw.length<1024)return json(200,snapshot);const body=await new Promise((resolve,reject)=>gzip(raw,{level:1},(err,out)=>err?reject(err):resolve(out)));res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Vary':'Accept-Encoding','Content-Encoding':'gzip','Content-Length':body.length,'X-Content-Type-Options':'nosniff'});return res.end(body);}
         if(req.method==='GET'&&route==='/api/lobby-voice'){
           const s=room.state(token),id=url.searchParams.get('game'),lineId=url.searchParams.get('line');
           if(s.match||!s.lobbyAudio||s.selectedGame!==id)fail('Lobby voice unavailable.',403);
@@ -484,7 +485,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(file));
       }
       if(route==='/assets/cos/jack.png'){const file=path.join(__dirname,'assets','cos','jack.png');if(!fs.existsSync(file)){res.writeHead(404);return res.end();}res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'no-store'});return res.end(fs.readFileSync(file));}
-      if(/^\/assets\/sheep\/(?:logo|presenter|farm-background|(?:large|medium|small|compact)-(?:standard|premium)|shelter|water-trough|hay-bale|wildflowers)\.png$/.test(route)){const file=path.join(__dirname,route.slice(1));if(!fs.existsSync(file)){res.writeHead(404);return res.end();}res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'no-store'});return res.end(fs.readFileSync(file));}
+      if(/^\/assets\/sheep\/(?:logo|presenter|farm-background|(?:large|medium|small|compact)-(?:standard|premium)|shelter|water-trough|hay-bale|wildflowers)\.png$/.test(route)){const file=path.join(__dirname,route.slice(1));if(!fs.existsSync(file)){res.writeHead(404);return res.end();}const stat=fs.statSync(file),etag='"'+stat.size.toString(16)+'-'+Math.floor(stat.mtimeMs).toString(16)+'"';const headers={'Content-Type':'image/png','Cache-Control':'private, no-cache','ETag':etag,'X-Content-Type-Options':'nosniff'};if(req.headers['if-none-match']===etag){res.writeHead(304,headers);return res.end();}res.writeHead(200,{...headers,'Content-Length':stat.size});return fs.createReadStream(file).pipe(res);}
       if(/^\/assets\/adventure\/logos\/(classic|demon|capybara|unicorn|duck)\.png$/.test(route)){
         const file=path.join(__dirname,route.slice(1));
         if(!fs.existsSync(file))return json(404,{error:'Optional world logo not installed.'});

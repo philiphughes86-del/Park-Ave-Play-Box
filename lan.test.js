@@ -397,3 +397,8 @@ test('local Sheep farm PNG allowlist serves all approved assets, rejects unrelat
  for(const name of names.slice(0,-1)){const r=await fetch(base+name+'.png');assert.equal(r.status,200,name);assert.equal(r.headers.get('content-type'),'image/png');assert.deepEqual(Buffer.from(await r.arrayBuffer()),fs.readFileSync(path.join(dir,name+'.png')));}
  assert.equal((await fetch(base+'unapproved-test-fixture.png')).status,404);
 });
+
+test('LAN state supports compressed and plain responses with the same authorised state',async t=>{
+ const room=createRoom(),h=room.join({role:'player',name:'Bandwidth check'}),server=createServer(room);await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>{server.closeAllConnections();return new Promise(r=>server.close(r));});
+ const url='http://127.0.0.1:'+server.address().port+'/api/state',headers={Authorization:'Bearer '+h.token};const plain=await fetch(url,{headers:{...headers,'Accept-Encoding':'identity'}}),compressed=await fetch(url,{headers:{...headers,'Accept-Encoding':'gzip'}});assert.equal(plain.status,200);assert.equal(compressed.status,200);assert.equal(plain.headers.get('content-encoding'),null);assert.equal(compressed.headers.get('content-encoding'),'gzip');const a=await plain.json(),b=await compressed.json();assert.equal(a.self.id,b.self.id);assert.equal(a.revision,b.revision);assert.deepEqual(a.roster,b.roster);assert.ok(Number(compressed.headers.get('content-length'))<Buffer.byteLength(JSON.stringify(b)));assert.equal((await fetch(url,{headers:{'Accept-Encoding':'gzip'}})).status,401);
+});
