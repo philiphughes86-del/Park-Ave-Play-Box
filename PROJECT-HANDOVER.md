@@ -215,3 +215,5 @@ After final TV podium/award acknowledgement (or bounded gate timeout), server au
 
 ## Fortune Wheel 0.1.0 (test prototype) / server 1.0.40 / interface 0.25.31
 Adventure 6.6.38 CI 48882725356 passed. Fortune Wheel replaces Dice Bluff in active LAN catalogue, server selection, launcher inventory and Voice Studio game list; historical Dice data and source retained. Provisional game brief and limitations in FORTUNE-WHEEL-BUILD.md. Server-authoritative spin, letter/vowel/solve, round bank, bonus puzzle, bot, timeout, pause, save, demo-only results; new UI and draft voice manifest. No production bank, music, assigned voice, or physical sign-off. Verify CI and review gameplay design before generating voice packs.
+
+Fortune Wheel prototype CI follow-up: update active catalogue assertions to Fortune Wheel, preserve retired Dice engine/save tests, verify retired selection rejected, disable treats in movement-only presentation fixture. CI pending.

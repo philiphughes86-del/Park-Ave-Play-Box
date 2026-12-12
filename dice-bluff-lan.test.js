@@ -14,12 +14,4 @@ test('LAN Dice Bluff completes 2–8 player games, with private projections and 
  if(s.phase==='roll')action(a,actor,'roll');else if(s.phase==='inspect')action(a,actor,'inspect',{id:own.golden.find(d=>d.value===null).id});else if(s.phase==='twistDraw')action(a,actor,'flip');else if(s.phase==='twist'){const need=s.twist==='double'?2:['peek','borrow','swap'].includes(s.twist)?1:0;action(a,actor,'resolve',{targets:own.eligible.slice(0,need)});}else if(s.phase==='bid'){if(own.goldReady)action(a,actor,'goldrush');else if(s.bid&&!s.goldLock&&k%3===0)action(a,actor,'bluff');else{let f=own.minimum.findIndex(x=>x!==null)+1;if(f)action(a,actor,'raise',{q:own.minimum[f-1],f});else action(a,actor,'bluff');}}else if(s.phase==='reveal'||s.phase==='settle'){clock+=100;a.tick();}else if(s.phase==='result')a.command(host,{type:'diceNext',matchId:v.id,serial:s.serial});else assert.fail(s.phase);
  }assert.ok(done,'game reached end');}
 });
-test('real LAN room routes Dice Bluff and preserves private dice across launcher handover',()=>{
- const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-dice-')),sessionFile=path.join(dir,'session.json');let a,b;try{
- a=createRoom(Date.now,{fast:true,sessionFile});const h=a.join({role:'player',name:'H'}),p=a.join({role:'player',name:'P'}),tv=a.join({role:'tv',name:'TV'});
- a.action(h.token,{type:'game',value:'dicebluff'});a.action(h.token,{type:'matchStart',value:{voice:false,startingDice:3}});
- const roll=(j)=>{const m=a.state(j.token).match;return a.action(j.token,{type:'matchCommand',value:{type:'diceAction',matchId:m.id,round:m.round,phase:m.phase,serial:m.serial,value:{action:'roll'}}});};roll(h);roll(p);
- const before=a.state(h.token).match;assert.equal(before.gameId,'dicebluff');assert.equal(before.private.knowledge.length,3);assert.equal(a.state(tv.token).match.private,null);assert.equal(a.state(p.token).match.private.knowledge.length,3);
- a.saveHandover();a.close();a=null;b=createRoom(Date.now,{fast:true,sessionFile});const restored=b.state(h.token).match;assert.equal(restored.id,before.id);assert.deepEqual(restored.private.knowledge,before.private.knowledge);assert.equal(b.state(tv.token).match.private,null);
- }finally{a?.close();b?.close();fs.rmSync(dir,{recursive:true,force:true});}
-});
+test('Retired Dice Bluff cannot be selected in the live LAN catalogue',()=>{const a=createRoom(Date.now,{fast:true});try{const h=a.join({role:'player',name:'H'});assert.throws(()=>a.action(h.token,{type:'game',value:'dicebluff'}),/Unknown game/);a.action(h.token,{type:'game',value:"fortunewheel"});}finally{a.close();}});
