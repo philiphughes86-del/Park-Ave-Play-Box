@@ -122,3 +122,14 @@ test('eight players progress from question one through question two with no audi
 });
 
 test('pen layout keys remain stable when group rank and size change; each has one gate marker',()=>{const {renderPens}=require('./sheep-shared'),players=['a','b','c','d'].map(id=>({id,name:id,cash:0})),state={players,round:0,answers:{a:'Apple',b:'Pear',c:'Pear',d:'Apple'},attempts:{}};const render=n=>renderPens(state,{revealed:n,avatar:()=>'<i></i>'});const first=render(1),next=render(3);assert.match(first,/data-pen-key="answer:Apple"/);assert.match(next,/data-pen-key="answer:Apple"/);assert.match(next,/data-pen-key="answer:Pear"/);assert.equal((next.match(/class="sheep-gate-point"/g)||[]).length,2);assert(!first.includes('Pear'));});
+
+test('decisive final walk lasts 8.5 seconds, remains concealed and cannot be shortened by display acknowledgements',()=>{
+ let now=0;const players=Array.from({length:3},(_,i)=>({id:'p'+i,name:'P'+i,avatar:'colour:red',contestant:true,online:true})),host={id:'p0',role:'host'},tv={id:'tv',role:'tv'},phone={id:'p1',role:'player'},game=createSheepLan({now:()=>now,fast:false,privatePackFile:null,privateUsageFile:null});
+ const tick=ms=>{now+=ms;game.tick();};const until=phase=>{for(let i=0;i<100&&game.testState().phase!==phase;i++)tick(20000);assert.equal(game.testState().phase,phase);};const cmd=(actor,type,value)=>{const v=game.view(actor,true);game.command(actor,{type,value,matchId:v.id,serial:v.serial},true);};
+ game.start(players,{voice:false,animations:true});until('answer');const q=game.testState().engine.questions[0],a=q.answers[0].label,b=q.answers[1].label;
+ cmd(host,'sheepSubmit',a);cmd(phone,'sheepSubmit',b);cmd({id:'p2',role:'player'},'sheepSubmit',b);
+ until('sheepWalk');assert.equal(game.view(tv,true).walk.duration,1300);tick(1300);assert.equal(game.view(tv,true).phase,'roundtable');until('sheepWalk');assert.equal(game.view(tv,true).walk.duration,1300);tick(1300);until('sheepWalk');
+ const v=game.view(tv,true);assert.equal(v.walk.playerIndex,2);assert.equal(v.walk.suspense,true);assert.equal(v.walk.duration,8500);assert.equal(v.walk.remaining,8500);
+ tick(4000);cmd(tv,'sheepAck');assert.equal(game.view(tv,true).phase,'sheepWalk');assert.ok(!game.view(tv,true).html.includes('P2 says'));assert.ok(!game.view(phone,true).html.includes('P2 says'));
+ cmd(host,'sheepPause');tick(10000);assert.equal(game.view(tv,true).walk.remaining,4500);cmd(host,'sheepPause');tick(4499);assert.equal(game.view(tv,true).phase,'sheepWalk');tick(1);assert.equal(game.view(tv,true).phase,'roundtable');assert.ok(game.view(tv,true).html.includes('P2 says'));assert.ok(game.view(phone,true).html.includes('P2 says'));game.stop();
+});
