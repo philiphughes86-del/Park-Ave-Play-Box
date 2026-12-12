@@ -202,7 +202,7 @@ function awards(v){
  const finishers=ps.filter(p=>v.podium.includes(p.id));if(finishers.length){const min=Math.min(...finishers.map(p=>p.rolls));positive.push({title:"Speed Runner",ids:finishers.filter(p=>p.rolls===min).map(p=>p.id),value:min,unit:"spins to finish"})}
  best(negative,"Disaster Magnet","snakeSpaces","spaces lost");best(negative,"Backwards Adventurer","backward","spaces backwards");best(negative,"Mud Magnet","snakes",v.board==="capybara"?"mudslides":"setbacks");best(negative,"Sleepy Adventurer","skips","missed turns");if(!negative.length)best(negative,"Close Call","overshoots","overshoots",v.board!=="demon");
  if(positive.length<2)best(positive,"Spin Star","distance","spaces travelled",true);
- let seed=(v.revision||1)*7919+v.golden.space*17;const pick=pool=>pool.splice((seed=(Math.imul(seed,1664525)+1013904223)>>>0)%pool.length,1)[0];const selected=[positive.length?pick(positive):null,positive.length?pick(positive):null,negative.length?pick(negative):null].filter(Boolean);return selected.map(a=>({...a,bonus:25,ids:[a.ids[(seed=(Math.imul(seed,1664525)+1013904223)>>>0)%a.ids.length]]}));
+ let seed=(v.revision||1)*7919+v.golden.space*17;const pick=pool=>pool.splice((seed=(Math.imul(seed,1664525)+1013904223)>>>0)%pool.length,1)[0];const pool=[...positive,...negative];const selected=Array.from({length:Math.min(3,pool.length)},()=>pick(pool));return selected.map(a=>({...a,bonus:25,ids:[a.ids[(seed=(Math.imul(seed,1664525)+1013904223)>>>0)%a.ids.length]]}));
 }
  function effectDescriptions(v,id){
  const p=v.players.find(p=>p.id===id);if(!p)return [];
