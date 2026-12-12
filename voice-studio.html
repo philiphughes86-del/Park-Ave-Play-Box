@@ -123,7 +123,7 @@ async function dictAction(fn){try{await fn();await loadDictionary();await bankRe
 el('dictCancel').onclick=resetRule;el('dictSave').onclick=()=>dictAction(async()=>{await api('dictionary',{id:dictEdit,word:el('dictWord').value,spoken:el('dictSpoken').value,voice:el('dictVoice').value||null});resetRule();});
 let bankCatalog=null,bankPoll=null,bankView=null,selectedClip=null,bankPolling=false;
 let allAudioRunning=false,allAudioStop=false;
-async function readBank(game){return (await api('bank?game='+encodeURIComponent(game))).json();}
+async function readBank(game){return (await api('bank?game='+encodeURIComponent(game)+'&summary=1')).json();}
 async function waitAudioIdle(game){for(;;){const s=await readBank(game);if(!s.batch?.active&&!s.busy&&!s.queued)return s;await new Promise(r=>setTimeout(r,5000));}}
 async function generateAllAudio(){
  if(allAudioRunning)return;allAudioRunning=true;allAudioStop=false;const start=el('buildAllGames'),stop=el('stopAllGames'),label=el('allAudioStatus');start.disabled=true;stop.disabled=false;let failed=0,completed=0,skipped=[];

@@ -102,7 +102,7 @@ function createVoiceStack(studio=createStudio(),{kokoro=createVoiceEngine(),live
  function start(){
   if(child||closed||!studio.installed())return;
   ready=false;device=null;const p=spawnWorker(studio.python,['-u',path.join(__dirname,'chatterbox-worker.py')],{cwd:__dirname,windowsHide:true,env:{...process.env,HF_HOME:studio.cache,HF_HUB_OFFLINE:'1',TRANSFORMERS_OFFLINE:'1'},stdio:['pipe','pipe','pipe']});child=p;
-  p.stderr.on('data',()=>{});p.stdin.on('error',()=>{if(child===p)finish(Error('Worker pipe failed'));});
+  let stderrTail='';p.stderr.on('data',chunk=>{stderrTail=(stderrTail+chunk.toString()).slice(-3000)});p.stdin.on('error',()=>{if(child===p)finish(Error('Worker pipe failed'));});
   readline.createInterface({input:p.stdout}).on('line',line=>{if(child!==p)return;let r;try{r=JSON.parse(line);}catch{return;}
    if(r.event==='progress'){
     if(['cpu','cuda'].includes(r.device))device=r.device;
@@ -115,7 +115,7 @@ function createVoiceStack(studio=createStudio(),{kokoro=createVoiceEngine(),live
    if(!job||r.id!==job.id)return;
    if(!r.wav){finish(Error(r.error||'Generation failed'));return;}const wav=Buffer.from(r.wav,'base64');if(wav.length<44||wav.length>MAX||wav.toString('ascii',0,4)!=='RIFF'){finish(Error('Invalid generated WAV'));return;}finish(null,wav);
   });
-  const ended=()=>{if(child===p){child=null;ready=false;finish(Error('Chatterbox worker stopped'));}};p.on('exit',ended);p.on('error',ended);
+  const ended=(code,signal)=>{if(child===p){child=null;ready=false;console.error('Chatterbox worker stopped:',code instanceof Error?code.message:'exit '+code+' signal '+(signal||'none'));if(stderrTail.trim())console.error(stderrTail.trim().slice(-2000));finish(Error('Chatterbox worker stopped'));}};p.on('exit',ended);p.on('error',ended);
  }
  function preview(text,id,{force=false,settings:override}={}){
   if(closed||!studio.installed()||!studio.profile(id)||typeof text!=='string'||!text.trim()||text.length>1000)return Promise.reject(Error('Install Chatterbox and import an authorised WAV first.'));
