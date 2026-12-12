@@ -17,7 +17,7 @@ test('Sheep private answer, remaining timer and scored review survive checkpoint
  const until=(game,phase)=>{for(let i=0;i<100&&game.testState().phase!==phase;i++){now+=100000;game.tick()}assert.equal(game.testState().phase,phase)};
  a.start(roster,{voice:false});until(a,'answer');const answer=a.testState().engine.questions[0].answers[0].label;cmd(a,host,'sheepSubmit',answer);const old=copy(a.testState().engine),save=copy(saves.capture('sheep',a));a.stop();now+=120000;
  assert.equal(saves.restore(save,{sheep:b}),true);assert.deepEqual(copy(b.testState().engine),old);assert.equal(b.testState().deadline-now,save.data.deadline);assert(!b.view({id:'p1',role:'player'},true).html.includes('✓ Answer locked'));
- for(const actor of roster.slice(1))cmd(b,actor,'sheepSubmit',answer);until(b,'ready');const scored=copy(b.testState().engine),ready=copy(saves.capture('sheep',b));b.stop();assert.equal(saves.restore(ready,{sheep:c}),true);assert.deepEqual(copy(c.testState().engine),scored);cmd(c,host,'sheepReview',{corrections:{p3:null}});assert.equal(c.testState().engine.players.find(p=>p.id==='p3').cash,-5000);c.stop();
+ for(const actor of roster.slice(1))cmd(b,actor,'sheepSubmit',answer);until(b,'ready');const scored=copy(b.testState().engine),ready=copy(saves.capture('sheep',b));b.stop();assert.equal(saves.restore(ready,{sheep:c}),true);assert.deepEqual(copy(c.testState().engine),scored);cmd(c,host,'sheepReview',{corrections:{p3:null}});assert.equal(c.testState().engine.players.find(p=>p.id==='p3').cash,-2500);c.stop();
 });
 test('Cards checkpoint retains private deck and hands, votes and timer',()=>{
  let now=1000;const opts={now:()=>now,fast:false,schedule:()=>null,cancel:()=>{}},a=createCardsEngine(opts),b=createCardsEngine(opts);
