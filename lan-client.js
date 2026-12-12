@@ -45,8 +45,9 @@
     if(voiceAudio){voiceAudio.pause();voiceAudio=null;}
     if(voiceUrl){URL.revokeObjectURL(voiceUrl);voiceUrl=null;}
   }
-  async function speakLocal(cue,m,preview=false){
-    if(!preview&&(!game?.settings.voice||game.settings.host==='human'))return;
+  let sheepRevealPending=null;
+  async function speakLocal(cue,m,preview=false,onStart=null){
+    if(!preview&&(!game?.settings.voice||game.settings.host==='human')){onStart?.();return;}
     stopLocalVoice();window.speechSynthesis?.cancel();
     const epoch=voiceEpoch;
     if(m?.gameId==='fortunes'&&!preview){surveyVoiceActive=true;duckMusic();}
@@ -54,7 +55,7 @@
     const sheepFallback=()=>{if(m?.gameId!=='sheep'||cue.voice||cue.preparedOnly)return false;try{const u=new SpeechSynthesisUtterance(cue.text);u.lang='en-GB';u.rate=.94;u.onend=()=>{if(epoch===voiceEpoch)sheepDone();};window.speechSynthesis.speak(u);return true;}catch{return false;}};
     const fallback=()=>{
       if(epoch!==voiceEpoch)return;
-      surveyVoiceActive=false;duckMusic();
+      onStart?.();surveyVoiceActive=false;duckMusic();
       if(preview){try{const u=new SpeechSynthesisUtterance('Welcome to Park Avenue Play Box! Players, get ready. Let the games begin!');u.lang='en-GB';window.speechSynthesis.speak(u);}catch{}}
       else if(!cue.voice&&!cue.preparedOnly&&state?.match?.id===m.id&&!state.match.paused){if(!sheepFallback())present(cue.text,null);}else if(!preview)console.warn('Prepared presenter clip unavailable; retaining captions.',cue.id);
     };
@@ -68,8 +69,8 @@
       if(epoch!==voiceEpoch||(!preview&&state?.match?.id!==m.id))return;
       voiceUrl=URL.createObjectURL(blob);voiceAudio=new Audio(voiceUrl);voiceAudio.preload='auto';
       voiceAudio.onended=()=>{if(epoch===voiceEpoch){if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=null;voiceAudio=null;surveyVoiceActive=false;duckMusic();sheepDone();}};
-      if(!state?.match?.paused||preview){await voiceAudio.play();if(!preview)reportVoiceEvent(cue,m,'played');}
-    }catch{if(epoch===voiceEpoch){if(!preview)reportVoiceEvent(cue,m,'missing');stopLocalVoice();if(preview)notify('Local voice unavailable; check the voice installation.');else if(!cue.voice&&!cue.preparedOnly&&state?.match?.id===m.id&&!state.match.paused){if(!sheepFallback())present(cue.text,null);}else if(!preview)console.warn('Prepared presenter clip unavailable; retaining captions.',cue.id);}}
+      if(!state?.match?.paused||preview){await voiceAudio.play();onStart?.();if(!preview)reportVoiceEvent(cue,m,'played');}
+    }catch{if(epoch===voiceEpoch){onStart?.();if(!preview)reportVoiceEvent(cue,m,'missing');stopLocalVoice();if(preview)notify('Local voice unavailable; check the voice installation.');else if(!cue.voice&&!cue.preparedOnly&&state?.match?.id===m.id&&!state.match.paused){if(!sheepFallback())present(cue.text,null);}else if(!preview)console.warn('Prepared presenter clip unavailable; retaining captions.',cue.id);}}
   }
   let lobbyAudioKey='',lobbyAudioTimer=null,lobbyGuideTimer=null,lobbySpeech=null,lobbyAudioBlocked=false;
   function cancelLobbyAudio(){
@@ -217,10 +218,10 @@
       const audible=role==='tv'||(role==='host'&&next.screenCount===0);
       if(!audible){game.settings.sound=false;game.settings.voice=false;game.settings.music=false;}if(m.paused&&!priorMatch?.paused){if(m.gameId==='fortunes'){voiceAudio?.pause();window.speechSynthesis?.pause();syncMusic();}else{stopLocalVoice();window.speechSynthesis?.cancel();}}if(m.gameId==='fortunes'&&!m.paused&&priorMatch?.paused&&audible){voiceAudio?.play().catch(()=>{});window.speechSynthesis?.resume();}
       if(heardMatch!==m.id){heardMatch=m.id;heardCue=m.phase==='intro'&&m.gameId!=='sheep'?m.cueSeq:Math.max(0,m.cueSeq-1);}
-      if(audible&&!m.paused){if(m.gameId==='fortunes'&&m.phase==='steal'&&priorMatch?.phase!=='steal')tone('stealTension');const fresh=m.cues.filter(c=>c.id>heardCue),lastSpeech=fresh.filter(c=>c.speak&&c.text).at(-1);const stop=fresh.filter(x=>x.kind==='stopSpeech').at(-1);if(stop){stopLocalVoice();window.speechSynthesis?.cancel();}for(const cue of fresh)if(cue.kind&&cue.kind!=='stopSpeech'&&(!stop||cue.id>stop.id))tone(cue.kind);if(lastSpeech&&(!stop||lastSpeech.id>stop.id))speakLocal(lastSpeech,m);heardCue=Math.max(heardCue,m.cueSeq||0);}
+      if(audible&&!m.paused){if(m.gameId==='fortunes'&&m.phase==='steal'&&priorMatch?.phase!=='steal')tone('stealTension');const fresh=m.cues.filter(c=>c.id>heardCue),lastSpeech=fresh.filter(c=>c.speak&&c.text).at(-1);const stop=fresh.filter(x=>x.kind==='stopSpeech').at(-1);if(stop){stopLocalVoice();window.speechSynthesis?.cancel();}for(const cue of fresh)if(cue.kind&&cue.kind!=='stopSpeech'&&(!stop||cue.id>stop.id))tone(cue.kind);if(lastSpeech&&(!stop||lastSpeech.id>stop.id)){if(m.gameId==='sheep'&&m.phase==='roundtable'&&lastSpeech.bank){const pending={key:m.id+':'+m.serial,drawn:false};sheepRevealPending=pending;const show=()=>{if(pending.drawn||state?.match?.id!==m.id||state.match.serial!==m.serial||state.match.paused)return;pending.drawn=true;drawMatch(state.match,priorMatch);offerFinalResults();paintBloobies();};speakLocal(lastSpeech,m,false,show);setTimeout(show,2000);}else speakLocal(lastSpeech,m);}heardCue=Math.max(heardCue,m.cueSeq||0);}
       else if(!audible)heardCue=m.cueSeq||heardCue;
       const keepHolding=priorRole===role&&!wasOffline&&['stupidity','fortunes'].includes(m.gameId)&&m.phase==='loading'&&priorMatch?.id===m.id&&priorMatch.phase==='loading'&&priorMatch.mainScreen===m.mainScreen&&$('main').querySelector(m.gameId==='stupidity'?'[data-cos-holding-message]':'[data-survey-holding-message]');
-      if((redraw||entering)&&!keepHolding){if(entering)closeModal();if(entering||wasOffline||priorRole!==role||!patchUnchangedMatch(m,priorMatch)){drawMatch(m,priorMatch);offerFinalResults();}}
+      if((redraw||entering)&&!keepHolding&&!(m.gameId==='sheep'&&!m.paused&&sheepRevealPending?.key===m.id+':'+m.serial)){if(entering)closeModal();if(entering||wasOffline||priorRole!==role||!patchUnchangedMatch(m,priorMatch)){drawMatch(m,priorMatch);offerFinalResults();}}
       syncSharedPause(m);syncAnswerReactions(m);paintBloobies();alertTurn(m);syncWakeLock();syncMusic();duckMusic();setStatus();return;
     }
     document.querySelector('.pav-shared-pause')?.remove();
@@ -552,13 +553,13 @@ function hostSetupRemote(g){
     }
     for(const el of root.querySelectorAll('.sheep-farm [data-sheep-player]')){
       if(el===arriving)continue;const before=old.players.get(el.dataset.sheepPlayer),blob=el.querySelector('.sheep-pen-blob'),slot=el.closest('.sheep-graze-slot');if(!before||!blob||!slot)continue;
-      const [ox,oy]=sheepCentre(before),[nx,ny]=sheepCentre(blob.getBoundingClientRect());if(Math.abs(ox-nx)+Math.abs(oy-ny)>2)sheepAnimate(slot,[{translate:((ox-nx)/scale)+'px '+((oy-ny)/scale)+'px'},{translate:'0px 0px'}],{duration:layoutMs,easing:'cubic-bezier(.22,.7,.25,1)'});
+      const [ox,oy]=sheepCentre(before),[nx,ny]=sheepCentre(blob.getBoundingClientRect());if(Math.abs(ox-nx)+Math.abs(oy-ny)>2)sheepAnimate(slot,[{translate:((ox-nx)/scale)+'px '+((oy-ny)/scale)+'px'},{translate:'0px 0px'}],{duration:layoutMs,delay:m.phase==='locked'&&el.closest('.sheep-split-path-members')?Number(el.dataset.sheepPlayer)*90:0,easing:'cubic-bezier(.22,.7,.25,1)'});
     }
     if(cottage&&changed&&window.sheepCottageTransition){const duration=building?m.buildMs:layoutMs,clock=sheepAnimate(farm,[{opacity:1},{opacity:1}],{duration});window.sheepCottageTransition(farm,old.pens,clock,duration,building);}
     return building?m.buildMs:0;
   }
   function sheepAfter(old,m){
-    if(!old||!['sheepWalk','roundtable','result','ready'].includes(m.phase))return;const root=$('main'),pending=m.phase==='sheepWalk',arrival=m.phase==='roundtable',target=pending?root.querySelector('.sheep-holding-field [data-sheep-player="'+m.walk.playerIndex+'"]'):arrival?root.querySelector('.sheep-pen-arrival'):null;
+    if(!old||!['locked','sheepWalk','roundtable','result','ready'].includes(m.phase))return;const root=$('main'),pending=m.phase==='sheepWalk',arrival=m.phase==='roundtable',target=pending?root.querySelector('.sheep-holding-field [data-sheep-player="'+m.walk.playerIndex+'"],.sheep-split-path-members [data-sheep-player="'+m.walk.playerIndex+'"]'):arrival?root.querySelector('.sheep-pen-arrival'):null;
     const constructionMs=pending?0:sheepRelayout(old,root,target,m);
     const index=target?.dataset.sheepPlayer,gate=root.querySelector('.sheep-gate'),path=root.querySelector('.sheep-farm-path'),targetBlob=target?.querySelector('.sheep-pen-blob');if(!targetBlob||!gate||!path)return;
     const from=old.players.get(index)||targetBlob.getBoundingClientRect();if(!from.width||(!pending&&!old.players.has(index)))return;
@@ -570,7 +571,7 @@ function hostSetupRemote(g){
     document.body.append(walker);const walkerBlob=walker.querySelector('.sheep-pen-blob'),[wx,wy]=sheepCentre(walkerBlob.getBoundingClientRect());walker.style.left=(fx-wx)+'px';walker.style.top=(fy-wy)+'px';target.style.opacity='0';
     const [gx,gy]=sheepCentre(gate.getBoundingClientRect()),p=path.getBoundingClientRect(),py=root.querySelector('.sheep-farm')?.getBoundingClientRect();const pathY=!root.querySelector('.sheep-tv-integrated')&&document.documentElement.classList.contains('sheep-has-art')&&py?py.top+py.height*.497:p.top+p.height/2;
     const near=p.left+p.width*.23,far=p.left+p.width*.78,mid=p.left+p.width*.50,point=(x,y,offset)=>({transform:'translate('+(x-fx)+'px,'+(y-fy)+'px)',offset});let frames,duration;
-    if(pending){frames=m.walk.suspense?[point(fx,fy,0),point(gx,gy,.14),point(near,pathY,.25),point(near,pathY,.34),point(far,pathY,.54),point(far,pathY,.63),point(near,pathY,.83),point(near,pathY,.88),point(mid,pathY,.96),point(mid,pathY,1)]:[point(fx,fy,0),point(gx,gy,.4),point(near,pathY,.65),point(mid,pathY,1)];duration=Math.max(1,m.walk.remaining||1);}
+    if(pending){frames=m.walk.split?[point(fx,fy,0),point(fx,fy,1)]:m.walk.suspense?[point(fx,fy,0),point(gx,gy,.14),point(near,pathY,.25),point(near,pathY,.34),point(far,pathY,.54),point(far,pathY,.63),point(near,pathY,.83),point(near,pathY,.88),point(mid,pathY,.96),point(mid,pathY,1)]:[point(fx,fy,0),point(gx,gy,.4),point(near,pathY,.65),point(mid,pathY,1)];duration=Math.max(1,m.walk.remaining||1);}
     else{const pen=target.closest('.sheep-pen'),marker=pen?.querySelector('.sheep-gate-point');if(!marker){walker.remove();target.style.opacity='';target.classList.remove('sheep-walking-in');return;}
       const [entranceX,entranceY]=sheepCentre(marker.getBoundingClientRect()),r=pen.getBoundingClientRect(),insideY=entranceY+(pen.closest('.sheep-pen-bottom')?1:-1)*Math.min(r.height*.18,size*.65);
       // Stay on the dirt path while the new pen finishes its 420ms transition;

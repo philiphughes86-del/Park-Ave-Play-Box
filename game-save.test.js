@@ -11,13 +11,13 @@ test('Adventure checkpoint preserves turn, committed gate, board, pending effect
  const after=b.view(tv,true);assert.deepEqual(after.adventure,before.adventure);assert.equal(after.gate.seq,before.gate.seq);assert.equal(after.gate.until-now,save.data.gate.until);
  b.command(tv,{match:after.id,type:'adventureAck',seq:after.gate.seq},true);v=b.view(tv,true);const action=v.adventure.phase==='target'?'target':'roll';b.command({id:v.adventure.actor,role:'player'},{match:v.id,type:'adventureAction',action,value:v.adventure.targets[0],revision:v.adventure.revision},true);assert.equal(b.view(tv,true).adventure.revision,v.adventure.revision+1);b.stop();
 });
-test('Sheep private answer, remaining timer and scored review survive checkpoint',()=>{
+test('Sheep private answer, remaining timer and scored result survive checkpoint',()=>{
  let now=1000;const opts={now:()=>now,fast:true},a=createSheepLan(opts),b=createSheepLan(opts),c=createSheepLan(opts);
  const cmd=(game,actor,type,value)=>{const v=game.view(actor,true);game.command(actor,{matchId:v.id,serial:v.serial,type,value},true)};
  const until=(game,phase)=>{for(let i=0;i<100&&game.testState().phase!==phase;i++){now+=100000;game.tick()}assert.equal(game.testState().phase,phase)};
  a.start(roster,{voice:false});until(a,'answer');const answer=a.testState().engine.questions[0].answers[0].label;cmd(a,host,'sheepSubmit',answer);const old=copy(a.testState().engine),save=copy(saves.capture('sheep',a));a.stop();now+=120000;
  assert.equal(saves.restore(save,{sheep:b}),true);assert.deepEqual(copy(b.testState().engine),old);assert.equal(b.testState().deadline-now,save.data.deadline);assert(!b.view({id:'p1',role:'player'},true).html.includes('✓ Answer locked'));
- for(const actor of roster.slice(1))cmd(b,actor,'sheepSubmit',answer);until(b,'ready');const scored=copy(b.testState().engine),ready=copy(saves.capture('sheep',b));b.stop();assert.equal(saves.restore(ready,{sheep:c}),true);assert.deepEqual(copy(c.testState().engine),scored);cmd(c,host,'sheepReview',{corrections:{p3:null}});assert.equal(c.testState().engine.players.find(p=>p.id==='p3').cash,-2500);c.stop();
+ for(const actor of roster.slice(1))cmd(b,actor,'sheepSubmit',answer);until(b,'ready');const scored=copy(b.testState().engine),ready=copy(saves.capture('sheep',b));b.stop();assert.equal(saves.restore(ready,{sheep:c}),true);assert.deepEqual(copy(c.testState().engine),scored);assert.throws(()=>cmd(c,host,'sheepReview',{corrections:{p3:null}}),/Unknown action/);assert.deepEqual(copy(c.testState().engine),scored);c.stop();
 });
 test('Cards checkpoint retains private deck and hands, votes and timer',()=>{
  let now=1000;const opts={now:()=>now,fast:false,schedule:()=>null,cancel:()=>{}},a=createCardsEngine(opts),b=createCardsEngine(opts);
