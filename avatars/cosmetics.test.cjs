@@ -5,4 +5,4 @@ test('achievement and temporary rainbow do not alter original profile',()=>{cons
 
 test('legacy emoji adapter uses a blob and never emits untrusted avatar text',()=>{const bridge=require('./legacy-bridge');assert.match(bridge.render('🦊'),/#bc7b49/);assert.match(bridge.render('🐼'),/#f6f2eb/);assert.doesNotMatch(bridge.render('<script>alert(1)</script>'),/<script/);});
 
-test('all sixteen starter colours are unique; taken colour is rejected or allocated for legacy client',()=>{const b=require('./legacy-bridge');assert.equal(new Set(b.palette).size,16);assert.equal(b.allocate('colour:pink',['colour:pink'],true),null);assert.equal(b.allocate('🦊',['colour:ginger'],true),'colour:purple');assert.equal(b.colourId('colour:teal'),'colour:teal');});
+test('all sixteen starter colours are available even when another player uses them',()=>{const b=require('./legacy-bridge');assert.equal(new Set(b.palette).size,16);assert.equal(b.allocate('colour:pink',['colour:pink'],true),'colour:pink');assert.equal(b.allocate('🦊',['colour:ginger'],true),'colour:ginger');assert.equal(b.colourId('colour:teal'),'colour:teal');});

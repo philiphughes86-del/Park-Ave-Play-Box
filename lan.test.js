@@ -320,36 +320,36 @@ test('automatic first player host, display exclusion, transfer and reconnect gra
  room.close();
 });
 
-test('Blob avatars are restored: unique starter colours, legacy migration and reconnect',()=>{
+test('Blob avatars are restored: shared starter colours, legacy migration and reconnect',()=>{
  const room=createRoom();
  try{
  const host=room.join({role:'player',name:'Peach',avatar:'colour:peach'});
  assert.equal(host.state.self.avatar,'colour:peach');
  assert.equal(host.state.self.role,'host');
- assert.throws(()=>room.join({role:'player',name:'Duplicate',avatar:'colour:peach'}),/already taken/);
+ const duplicate=room.join({role:'player',name:'Duplicate',avatar:'colour:peach'});assert.equal(duplicate.state.self.avatar,'colour:peach');
  const player=room.join({role:'player',name:'Legacy',avatar:'🦊'});
  assert.equal(player.state.self.avatar,'colour:ginger');
  room.action(host.token,{type:'bots',value:5});
  const roster=room.state(host.token).roster;
- assert.equal(new Set(roster.map(p=>p.avatar)).size,roster.length);
+ assert.equal(roster.length,8);assert.equal(new Set(roster.map(p=>p.id)).size,8);
  assert.equal(room.state(host.token).self.avatar,'colour:peach');
- assert.ok(room.avatarAvailability().taken.includes('colour:peach'));
+ assert.deepEqual(room.avatarAvailability().taken,[]);
  }finally{room.close();}
 });
 
-test('neutral lobby and exclusive live Bloobie colour changes',()=>{
+test('neutral lobby and shared live Bloobie colour changes',()=>{
  const room=createRoom(),h=room.join({role:'player',name:'Phil',avatar:'colour:purple'}),p=room.join({role:'player',name:'Player',avatar:'colour:green'}),tv=room.join({role:'tv',name:'TV'});
  assert.equal(room.state(tv.token).selectedGame,null);
  assert.throws(()=>room.action(h.token,{type:'matchStart',value:{}}),/Choose a playable game/);
- assert.throws(()=>room.action(h.token,{type:'avatarColour',value:'colour:green'}),/already taken/);
+ room.action(h.token,{type:'avatarColour',value:'colour:green'});assert.equal(room.state(h.token).self.avatar,'colour:green');
  assert.throws(()=>room.action(tv.token,{type:'avatarColour',value:'colour:yellow'}),/TV screens/);
  assert.throws(()=>room.action(p.token,{type:'avatarColour',value:'bad'}),/Invalid Bloobie/);
  room.action(h.token,{type:'avatarColour',value:'colour:blue'});
  assert.equal(room.state(tv.token).roster.find(x=>x.id===h.state.self.id).avatar,'colour:blue');
  room.action(p.token,{type:'avatarColour',value:'colour:purple'});
  room.action(h.token,{type:'bots',value:6});
- const r=room.state(tv.token).roster;assert.equal(new Set(r.map(x=>x.avatar)).size,8);
- assert.throws(()=>room.action(h.token,{type:'avatarColour',value:r.find(x=>x.bot).avatar}),/already taken/);
+ const r=room.state(tv.token).roster;assert.equal(new Set(r.map(x=>x.id)).size,8);
+ room.action(h.token,{type:'avatarColour',value:r.find(x=>x.bot).avatar});assert.equal(room.state(h.token).self.avatar,room.state(tv.token).roster.find(x=>x.bot).avatar);
  room.action(p.token,{type:'emote',value:'😡'});assert.equal(room.state(tv.token).reactions[p.state.self.id].kind,'😡');
  room.action(h.token,{type:'game',value:'fortunes'});assert.equal(room.state(tv.token).selectedGame,'fortunes');room.close();
 });

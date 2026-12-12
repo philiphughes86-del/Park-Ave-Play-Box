@@ -12,7 +12,7 @@ const selected=()=>catalog[selectedGame]?.[0]==='sheep';
 const s=()=>match.state;
 const q=()=>s().questions[s().round];
 const person=id=>s().players.find(p=>p.id===id);
-const label=p=>avatarMarkup(p.avatar)+' '+esc(p.name);
+const label=p=>avatarMarkup(p)+' '+esc(p.name);
 const noAnswer=id=>s().attempts[id]?'No valid answer':'No response';
 const isOwner=(a,b)=>a&&a.name===b.name&&!!a.bot===!!b.bot;
 // Shared sheepLogo supplies the approved artwork and fallback.
@@ -52,7 +52,7 @@ if(stage==='roundIntro')return out+'<div class="sheep-scene"><span>'+(special()?
 out+='<h1>'+esc(q().prompt)+'</h1>';
 if(special())out+='<div class="sheep-special">⚡ SPECIAL ROUND · THE SHEEP CAN EARN £50</div>';
 if(stage==='question')return out+'<div class="sheep-scene"><h2>Get ready…</h2></div>'+scores()+'</section>';
-if(stage==='locked'||stage==='roundtable'){const shown=sheepRevealOrder(g).slice(0,revealed);return out+'<div class="sheep-scene sheep-reveal-hero">'+(shown.length?'<span>'+avatarMarkup(shown.at(-1).avatar)+'</span><h2>'+esc(shown.at(-1).name)+' says…</h2><h1>'+esc(g.answers[shown.at(-1).id]||noAnswer(shown.at(-1).id))+'</h1>':'<span>🔒</span><h2>Answers locked!</h2><p>Let’s go around the flock.</p>')+'</div>'+sheepRenderPens(g,{revealed,avatar:p=>avatarMarkup(p),formatCash:cash})+'</section>';}
+if(stage==='locked'||stage==='roundtable'){const shown=sheepRevealOrder(g).slice(0,revealed);return out+'<div class="sheep-scene sheep-reveal-hero">'+(shown.length?'<span>'+avatarMarkup(shown.at(-1))+'</span><h2>'+esc(shown.at(-1).name)+' says…</h2><h1>'+esc(g.answers[shown.at(-1).id]||noAnswer(shown.at(-1).id))+'</h1>':'<span>🔒</span><h2>Answers locked!</h2><p>Let’s go around the flock.</p>')+'</div>'+sheepRenderPens(g,{revealed,avatar:p=>avatarMarkup(p),formatCash:cash})+'</section>';}
 if(stage==='answer'){out+='<div class="sheep-meadow"><span>🐑</span><strong data-sheep-clock>'+(manual?'TEST':Math.max(0,Math.ceil((paused?remaining:deadline-Date.now())/1000))+'s')+'</strong><small>'+Object.keys(g.answers).length+' / '+g.players.length+' locked in</small></div><div class="sheep-locks">'+g.players.map(p=>'<span>'+label(p)+' '+(Object.hasOwn(g.answers,p.id)?'✓':'…')+'</span>').join('')+'</div>';}
 else{const r=g.result;out+=sheepRenderPens(g,{result:r,avatar:p=>avatarMarkup(p),formatCash:cash});out+='<div class="sheep-notice">'+(r.sheep?(r.previous!==r.sheep?'🐑 The Sheep goes to ':'🐑 The Sheep stays with ')+esc(person(r.sheep).name):'No Sheep yet!')+'</div>';if(!Object.values(r.awards).some(Boolean))out+='<p class="small muted">No cash awarded this round.</p>';}
 if(g.phase==='reveal'&&challenges.size)out+='<div class="sheep-special">⚑ CHALLENGE RAISED · '+[...challenges].map(id=>esc(person(id).name)).join(', ')+' · awaiting host review</div>';

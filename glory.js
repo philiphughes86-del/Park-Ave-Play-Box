@@ -28,7 +28,7 @@ function buildGlory(results,display=()=>undefined,canonical=id=>id){
  const records=results.filter(eligible).map(r=>({...r,players:(r.players||[]).map(p=>p.profileId?{...p,profileId:canonical(p.profileId)}:p)})),all=aggregate(records,display),games={};
  for(const id of Object.keys(gameNames)){const rows=records.filter(r=>r.gameId===id),s=aggregate(rows,display),last=rows.at(-1),champions=[];
  if(last)for(const p of last.players||[]){if(!won(last,p)||p.bot)continue;const key=playerKey(p);let streak=0;for(let i=rows.length-1;i>=0;i--){const match=rows[i],player=(match.players||[]).find(x=>playerKey(x)===key);if(!player||!won(match,player))break;streak++;}champions.push({key,name:display(key)||p.name,avatar:p.avatar,streak});}
- games[id]={...s,champions,news:headlines(s,champions)};
+ games[id]={...s,champions,news:headlines(s,champions).map(line=>gameNames[id]+' · '+line)};
  }
  return {all:{...all,news:headlines(all)},games};
 }
