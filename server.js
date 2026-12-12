@@ -140,9 +140,9 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   function winnerState(match){
     const summary=summaryFor(match,results);if(!summary)return null;
     if(resultScene?.id!==match.id)resultScene={id:match.id,at:now(),opened:false};
-    const delay=['fortunes','avalie','fortunewheel','sheep'].includes(match.gameId)?0:6500;
+    const delay=['fortunes','avalie','fortunewheel','sheep','stupidity'].includes(match.gameId)?0:6500;
     if(!resultScene.opened&&now()-resultScene.at>=delay){resultScene.opened=true;touch();}
-    const staged=['stupidity','fortunewheel'].includes(match.gameId),all=summary.awards||[],count=staged?Math.min(all.length,resultScene.awardsShown||0):all.length,unrevealed=all.slice(count);if(staged){for(const p of summary.players){const hidden=unrevealed.filter(a=>a.recipientIds?.includes(p.id)).reduce((n,a)=>n+(a.bonusPence||0),0);p.cash-=hidden;if(p.breakdown)p.breakdown.awards-=hidden;}summary.awards=all.slice(0,count);}return {...summary,luckyDiscoveries:results.findLast(r=>r.gameId===match.gameId&&(r.matchId||r.id)===match.id)?.luckyDiscoveries||[],awardsTotal:all.length,awardsShown:count,shown:resultScene.opened,replayAvailable:!!matchConfig&&matchRosterKey===rosterKey()};
+    const staged=match.gameId==='fortunewheel',all=summary.awards||[],count=staged?Math.min(all.length,resultScene.awardsShown||0):all.length,unrevealed=all.slice(count);if(staged){for(const p of summary.players){const hidden=unrevealed.filter(a=>a.recipientIds?.includes(p.id)).reduce((n,a)=>n+(a.bonusPence||0),0);p.cash-=hidden;if(p.breakdown)p.breakdown.awards-=hidden;}summary.awards=all.slice(0,count);}return {...summary,luckyDiscoveries:results.findLast(r=>r.gameId===match.gameId&&(r.matchId||r.id)===match.id)?.luckyDiscoveries||[],awardsTotal:all.length,awardsShown:count,shown:resultScene.opened,replayAvailable:!!matchConfig&&matchRosterKey===rosterKey()};
   }
   function snapshot(m){
     adventure.tick();sheep.tick();fortuneWheel.tick();syncParticipation(m);const p=roster(),match=engine.view(m,[...members.values()].some(x=>x.role==='tv'&&x.online)),winner=winnerState(match);

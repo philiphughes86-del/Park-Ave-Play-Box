@@ -606,7 +606,7 @@ function hostSetupRemote(g){
     const nextCaption=$('main').querySelector('.survey-presenter');if(previousCaption&&nextCaption&&previousCaption.textContent===nextCaption.textContent)nextCaption.replaceWith(previousCaption);
     surveyScreenLayout();
 
-    if(m.gameId==='stupidity'){const key=m.id+':'+m.serial;if(key!==cosKey){cosKey=key;cosSelected=[];cosStarCard=null;cosDeckState={};}mountCosDeck($('main'),cosDeckState);cosPaint();}
+    if(m.gameId==='stupidity'){const key=m.id+':'+m.serial;if(key!==cosKey){cosKey=key;cosSelected=[];cosStarCard=null;cosDeckState={};}cosDeckState.preferenceKey=state?.self?.profileId||'device';mountCosDeck($('main'),cosDeckState);cosPaint();}
     if(offline)$('main').querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
     for(const d of drafts){const el=$(d.id);if(el){el.value=d.value;if(d.focused){el.focus({preventScroll:true});try{el.setSelectionRange(d.start,d.end);}catch{}}}}
     if(reviewDraft){const d=$('main').querySelector('.sheep-live details');if(d)d.open=!!reviewDraft.open;if($('lanSheepOwner')&&reviewDraft.owner)$('lanSheepOwner').value=reviewDraft.owner;for(const row of reviewDraft.rows){const el=[...$('main').querySelectorAll('[data-sheep-review-mode],[data-sheep-review-answer]')].find(e=>row.mode?e.dataset.sheepReviewMode===row.mode:e.dataset.sheepReviewAnswer===row.id);if(el)el.value=row.value;}}
