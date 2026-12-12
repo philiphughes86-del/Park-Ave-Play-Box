@@ -4,7 +4,7 @@
   "title": "Avalie's Adventure",
   "version": "4.10",
   "lines": [
-{"id":"mystery-box-discovery","slot":1,"scene":"reveal-mysteryBox","kind":"fixed","text":"You found a free Mystery Box! Open it in the lobby."},
+{"id":"mystery-box-discovery","slot":1,"scene":"reveal-mysteryBox","kind":"fixed","text":"You found a free Mystery Box! Time to open it!"},
 {"id":"v49-party-popper-classic","slot":1,"scene":"reveal-prankConfetti-classic","kind":"fixed","text":"Party Popper! Your Bloobie will be the confetti at the awards ceremony. This card can only be used once!"},
 {"id":"v49-party-popper-capybara","slot":1,"scene":"reveal-prankConfetti-capybara","kind":"fixed","text":"Party Popper! Your Bloobie will be the confetti at the awards ceremony. This card can only be used once!"},
 {"id":"v49-party-popper-demon","slot":1,"scene":"reveal-prankConfetti-demon","kind":"fixed","text":"Party Popper! Your Bloobie will be the confetti at the awards ceremony. This card can only be used once!"},

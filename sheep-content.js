@@ -2,9 +2,10 @@
 // Private production questions are read only on the server, for gameplay and local voice preparation.
 const fs=require('node:fs'),E=require('./sheep-engine');
 function loadPrivateSheep(filename){
- if(!filename||!fs.existsSync(filename))return null;
+ if(!filename)return null;
+ const extra=require('node:path').join(require('node:path').dirname(filename),'sheep-extra-packs.json'),files=[filename,...(require('node:path').basename(filename)==='sheep-private-packs.json'?[extra]:[])].filter(f=>fs.existsSync(f));if(!files.length)return null;
  const bad=()=>{throw Object.assign(Error('The private Sheep pack is invalid. Check the installed file before playing.'),{status:400});};
- let data;try{data=JSON.parse(fs.readFileSync(filename,'utf8'));}catch{bad();}
+ let data;try{const inputs=files.map(f=>JSON.parse(fs.readFileSync(f,'utf8')));if(inputs.some(d=>d.version!==1||!Array.isArray(d.packs)||!d.packs.length))bad();data={version:1,packs:inputs.flatMap(d=>d.packs)};}catch{bad();}
  if(data.version!==1||!Array.isArray(data.packs)||!data.packs.length)bad();
  const seenIds=new Set(),seenPrompts=new Set(),packIds=new Set(),all=[];
  for(const p of data.packs){
