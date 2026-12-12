@@ -15,7 +15,13 @@ function start(roster,config={}){if(m)fail('Match active');const ps=roster.filte
 const settings={answerSeconds,voice:config.voice!==false,music:config.music!==false,sound:config.sound!==false,subtitles:config.subtitles!==false,animations:config.animations!==false,keepAwake:true,host:'system'};
 const privateDraw=preparePrivateSheep(privatePackFile,privateUsageFile);const questions=privateDraw?privateDraw.questions:E.schedule(demoQuestions(),shuffle);const matchEngine=E.create(ps,questions);if(privateDraw)privateDraw.commit();const family=!!privateDraw&&!ps.some(p=>p.bot);m={id:randomBytes(12).toString('hex'),engine:matchEngine,contentMode:family?'full':'demo',recordMode:family?'family':'test',packLabel:privateDraw?.label||'Demo',settings,phase:'loading',serial:1,deadline:0,until:now()+(fast?1:settings.voice?12000:1800),loadingStarted:now(),cueSeq:0,cues:[],caption:'',after:null,paused:false,remaining:0,challenges:new Set(),reviewed:new Set(),revealed:0,recorded:false,reviewNote:'',lineCounts:Object.create(null)};
 if(settings.voice)try{prepareNames(ps.map(x=>({slot:1,text:x.name})));}catch{}queueQuestion(0,26);onChange()}
-function intro(){cancelNames();scene('intro',fixed('welcome'),roundIntro,'intro')}
+const introRules=[
+ 'Answer privately on your phone. Think like the flock: the single largest matching group earns £50 each. Tied largest groups earn nothing.',
+ 'Exactly one unique valid answer takes the Sheep. Several unique answers leave it where it is. The Sheep cannot earn cash in a normal round.',
+ 'Missing or invalid answers cost £25 and take priority for becoming the Sheep. You can challenge a ruling after the reveal.',
+ 'Rounds three and seven are Split the Flock. Even the Sheep can earn cash in these special rounds. Finish ten rounds without the Sheep to qualify for the podium.'
+];
+function intro(){cancelNames();const explain=i=>i>=introRules.length?roundIntro():scene('intro',introRules[i],()=>explain(i+1));scene('intro',fixed('welcome'),()=>fast?roundIntro():explain(0),'intro')}
 function roundIntro(){m.challenges.clear();m.reviewed.clear();m.reviewNote='';m.revealed=0;scene('roundIntro',varied(q().type==='choice'?'special':g().round===9?'final':'round'),()=>scene('question',q().prompt,open,'roundIntro'))}
 function open(){m.phase='answer';m.serial++;m.caption='';m.cues=[];m.until=0;m.deadline=now()+m.settings.answerSeconds*1000;const a=q().answers;for(const x of g().players.filter(x=>x.bot)){const i=Math.random()<.65?Math.floor(Math.random()*Math.min(2,a.length)):Math.floor(Math.random()*a.length);m.engine.submit(x.id,a[i].label);queueAnswer(x.id)}queueQuestion(g().round+1,12);onChange();if(g().players.every(x=>Object.hasOwn(g().answers,x.id)))lock()}
 function lock(){const line=fixed('holding'),chosen=chooseVoice(line,{slot:1,fallback:['locked','locked-2','locked-3']});scene('locked',chosen?.bank?chosen.text:line,revealNext,null,null,{chosen:chosen?.bank?chosen:null})}
