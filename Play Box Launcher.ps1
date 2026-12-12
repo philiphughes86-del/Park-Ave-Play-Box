@@ -59,6 +59,8 @@ $script:pollTimer=$null
 try{
   $reader=[Xml.XmlReader]::Create((Join-Path $script:appRoot 'launcher.xaml'))
   try{$script:window=[Windows.Markup.XamlReader]::Load($reader)}finally{$reader.Dispose()}
+  $script:windowPreferences=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) ('ParkAvePlayBox\launcher-'+$mutexKey+'.json')
+  if(-not $SelfTest){try{if(Test-Path -LiteralPath $script:windowPreferences){$size=Get-Content -Raw -LiteralPath $script:windowPreferences | ConvertFrom-Json;$area=[Windows.SystemParameters]::WorkArea;if($size.Width -ge $script:window.MinWidth -and $size.Height -ge $script:window.MinHeight){$script:window.Width=[Math]::Min([double]$size.Width,[Math]::Max($script:window.MinWidth,$area.Width));$script:window.Height=[Math]::Min([double]$size.Height,[Math]::Max($script:window.MinHeight,$area.Height))};if($size.Maximized){$script:window.WindowState='Maximized'}}}catch{}}
   $script:ui=@{}
   foreach($name in @('ModePill','ServerValue','ServerDetail','DeviceValue','DeviceDetail','DevicesButton','AddressValue','CopyAddress','NextAddress','AddressCount','JoinQR','QrLabel','StartButton','RestartButton','StopButton','EndAllButton','ActivityDetail','LobbyButton','StudioButton','SamplesButton','DataButton','NightRadio','DevRadio','ModeDetail','LogsButton','UpdateButton','Notice','BuildDetail','InventoryList','InventoryRefresh','InventoryHint','GamesTab','SystemsTab','ServerTab','InventorySummary','UpdateDot','UpdateStatus','UpdateLast','UpdateNext','UpdateProgress','CheckNowButton','VerificationSummary','VerificationButton')){
     $control=$script:window.FindName($name);if(-not $control){throw "Launcher control missing: $name"};$script:ui[$name]=$control
@@ -611,6 +613,7 @@ try{
   $script:ui.DevRadio.Add_Checked({Set-OperatingMode 'Development'})
   $script:window.Add_Closing({
     param($sender,$e)
+    if(-not $SelfTest){try{[void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($script:windowPreferences));$bounds=$script:window.RestoreBounds;$w=if($bounds.Width -gt 0){$bounds.Width}else{$script:window.Width};$h=if($bounds.Height -gt 0){$bounds.Height}else{$script:window.Height};@{Width=$w;Height=$h;Maximized=($script:window.WindowState -eq 'Maximized')} | ConvertTo-Json -Compress | Set-Content -LiteralPath $script:windowPreferences -Encoding UTF8}catch{}}
     if($script:serverProcess -and -not $script:serverProcess.HasExited){
       $e.Cancel=$true
       if($script:stopping){return}
