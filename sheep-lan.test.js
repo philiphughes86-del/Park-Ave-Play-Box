@@ -89,3 +89,19 @@ test('Sheep voice catalogue follows active content, includes prompts and fixed c
 });
 
  test('Sheep reveal order rotates each round and pens reward equal revealed leaders without leaking future answers',()=>{const {renderPens,revealOrder}=require('./sheep-shared'),players=['a','b','c','d'].map(id=>({id,name:id,cash:0})),state={players,round:0,answers:{a:'Apple',b:'Banana',c:'Cherry',d:'Date'},sheep:null,attempts:{}};const render=n=>renderPens(state,{revealed:n,avatar:()=>'<i></i>'});for(let r=0;r<5;r++){state.round=r;assert.deepEqual(revealOrder(state).map(p=>p.id),players.slice(r%4).concat(players.slice(0,r%4)).map(p=>p.id));}state.round=1;let html=render(1);assert(html.includes('Banana'));assert(!html.includes('Cherry'));assert(!html.includes('Apple'));assert(html.includes('data-pen-kind="waiting" data-pen-count="3"'));assert.equal((render(2).match(/sheep-pen-premium /g)||[]).length,2);assert.equal((render(4).match(/sheep-pen-premium /g)||[]).length,4);state.answers.c='Banana';html=render(4);assert.equal((html.match(/sheep-pen-premium /g)||[]).length,1);assert(html.indexOf('Banana')<html.indexOf('Date'));assert(!html.includes('WINNING FLOCK'));});
+
+test('farm art follows row capacity, including compact tied and leading groups',()=>{
+ const {renderPens}=require('./sheep-shared');
+ const players=Array.from({length:8},(_,i)=>({id:String(i),name:'Player '+i,cash:0}));
+ const s={players,round:0,answers:Object.fromEntries(players.map(p=>[p.id,'Answer '+p.id])),attempts:{}};
+ const render=n=>renderPens(s,{revealed:n,avatar:()=>'<i></i>'});
+ const sizes=['large','medium','small','compact'];
+ for(let n=1;n<=8;n++){const html=render(n),top=Math.max(1,Math.floor(n/2)),bottom=n-top;
+  const rows=html.split(/class="sheep-pen-row sheep-pen-(?:top|bottom)"/).slice(1);
+  for(const [i,count] of [top,bottom].entries())assert.deepEqual([...rows[i].matchAll(/data-pen-size="([^"]+)"/g)].map(m=>m[1]),Array(count).fill(sizes[count-1]));
+  assert.equal((html.match(/-premium\.png/g)||[]).length,n);assert(!html.includes('WINNING FLOCK'));
+ }
+ s.answers['1']=s.answers['0'];let html=render(8);assert.equal((html.match(/-premium\.png/g)||[]).length,1);assert.equal((html.match(/-standard\.png/g)||[]).length,6);assert(html.includes('sheep-hay'));
+ s.answers['3']=s.answers['2'];html=render(8);assert.equal((html.match(/-premium\.png/g)||[]).length,2);
+ s.answers['7']='';html=render(8);assert.match(html,/sheep-pen-missed[^>]+-standard\.png/);
+});
