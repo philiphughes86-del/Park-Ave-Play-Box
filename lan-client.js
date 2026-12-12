@@ -124,7 +124,7 @@
       if(stage&&m.settings.animations){stage.classList.add('pav-ambient-stage');if(getComputedStyle(stage).position==='static')stage.style.position='relative';const layer=document.createElement('div');layer.className=m.gameId==='fortunes'?'survey-bokeh':'pav-ambient';layer.setAttribute('aria-hidden','true');if(m.gameId==='fortunes'){let seed=0;for(const ch of m.id)seed=(Math.imul(seed,31)+ch.charCodeAt(0))>>>0;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;},elapsed=Date.now()/1000;for(let i=0;i<32;i++){const dot=document.createElement('i'),size=4+rand()*25,y=3+rand()*94,duration=28+rand()*40,offset=rand()*duration;dot.style.cssText='--y:'+y+'%;--size:'+size+'px;--duration:'+duration+'s;--delay:-'+((elapsed+offset)%duration)+'s;--alpha:'+(0.08+rand()*.19)+';--blur:'+(1+rand()*5)+'px;--drift:'+(-35+rand()*70)+'px';layer.append(dot);}}stage.prepend(layer);}
       const status=$('main').querySelector('.survey-tv-status,.cos-tv-status');if(stage&&status&&m.gameId==='fortunes')stage.append(status);
       if(stage&&m.gameId==='fortunes'){const b=document.createElement('button');b.className='chip pav-tv-fullscreen';b.setAttribute('aria-label','Toggle full screen');b.innerHTML=fullScreenIcon();b.onclick=togglePhoneFullscreen;stage.append(b);syncPhoneFullscreen();}
-      if(status&&m.waitingForHost&&!offline&&!(m.gameId==='sheep'&&stage?.classList.contains('sheep-tv-integrated'))){const label=document.createElement('span');label.className='pav-host-wait';label.textContent='Waiting for Host';status.prepend(label);}
+      if(status&&m.waitingForHost&&!offline&&!(m.gameId==='sheep'&&$('main').querySelector('.sheep-tv-integrated'))){const label=document.createElement('span');label.className='pav-host-wait';label.textContent='Waiting for Host';status.prepend(label);}
     }else{
       if(m.action&&!offline&&!['fortunes','stupidity'].includes(m.gameId)){const label=document.createElement('div');label.className='pav-action-alert';label.textContent=m.action;label.setAttribute('role','status');$('main').prepend(label);}
       // Vibration stays enabled and configurable from the party menu, not the playing surface.
@@ -532,29 +532,33 @@ function hostSetupRemote(g){
   function sheepBefore(m,previous){
     const root=$('main'),old={players:new Map(),pens:new Map()};
     for(const el of root.querySelectorAll('.sheep-farm [data-sheep-player]')){const blob=el.querySelector('.sheep-pen-blob'),r=blob?.getBoundingClientRect();if(r?.width&&r.height)old.players.set(el.dataset.sheepPlayer,r);}
-    for(const pen of root.querySelectorAll('.sheep-farm [data-pen-key]'))old.pens.set(pen.dataset.penKey,{rect:pen.getBoundingClientRect(),sign:pen.querySelector('.sheep-pen-sign')?.getBoundingClientRect()});
+    for(const pen of root.querySelectorAll('.sheep-farm [data-pen-key]'))old.pens.set(pen.dataset.penKey,{rect:pen.getBoundingClientRect(),gate:pen.closest('.sheep-pen-bottom')?'north':'south',sign:pen.querySelector('.sheep-pen-sign')?.getBoundingClientRect()});
     if(sheepWalk?.walker&&sheepWalk.index!=null){const blob=sheepWalk.walker.querySelector('.sheep-pen-blob');if(blob)old.players.set(String(sheepWalk.index),blob.getBoundingClientRect());}
     stopSheepWalk();
     if(m.gameId!=='sheep'||!m.mainScreen||m.paused||!m.settings.animations||window.matchMedia('(prefers-reduced-motion: reduce)').matches||previous?.id!==m.id||previous?.round!==m.round||previous?.serial===m.serial)return null;
     return old;
   }
-  function sheepRelayout(old,root,arriving){
+  function sheepRelayout(old,root,arriving,m){
+    const farm=root.querySelector('.sheep-tv-integrated>.sheep-farm'),cottage=!!farm&&document.body.dataset.pavTvCanvas==='yes',building=cottage&&m.phase==='roundtable'&&m.buildMs>0,layoutMs=building?650:420,scale=cottage?farm.getBoundingClientRect().width/Math.max(1,farm.offsetWidth):1;
+    let changed=false;
     for(const pen of root.querySelectorAll('.sheep-farm [data-pen-key]')){
       const before=old.pens.get(pen.dataset.penKey),r=pen.getBoundingClientRect(),sign=pen.querySelector('.sheep-pen-sign');
-      if(!before){pen.dataset.sheepLayout='new';if(sign)sheepAnimate(sign,[{opacity:0},{opacity:1}],{duration:420,easing:'ease-out'});continue;}
+      if(!before){changed=true;pen.dataset.sheepLayout='new';if(sign)sheepAnimate(sign,[{opacity:0},{opacity:1}],{duration:420,easing:'ease-out'});continue;}
       const x=before.rect.left-r.left,y=before.rect.top-r.top,sx=before.rect.width/Math.max(1,r.width),sy=before.rect.height/Math.max(1,r.height);
-      if(Math.abs(x)+Math.abs(y)>1||Math.abs(sx-1)+Math.abs(sy-1)>.02){pen.style.setProperty('--sheep-layout-x',x+'px');pen.style.setProperty('--sheep-layout-y',y+'px');pen.style.setProperty('--sheep-layout-sx',sx);pen.style.setProperty('--sheep-layout-sy',sy);pen.dataset.sheepLayout='move';
-        if(sign&&before.sign){const [ox,oy]=sheepCentre(before.sign),[nx,ny]=sheepCentre(sign.getBoundingClientRect());sheepAnimate(sign,[{translate:(ox-nx)+'px '+(oy-ny)+'px'},{translate:'0px 0px'}],{duration:420,easing:'cubic-bezier(.22,.7,.25,1)'});}
+      if(Math.abs(x)+Math.abs(y)>1||Math.abs(sx-1)+Math.abs(sy-1)>.02){changed=true;pen.style.setProperty('--sheep-layout-x',x+'px');pen.style.setProperty('--sheep-layout-y',y+'px');pen.style.setProperty('--sheep-layout-sx',sx);pen.style.setProperty('--sheep-layout-sy',sy);pen.dataset.sheepLayout='move';
+        if(sign&&before.sign){const [ox,oy]=sheepCentre(before.sign),[nx,ny]=sheepCentre(sign.getBoundingClientRect());sheepAnimate(sign,[{translate:((ox-nx)/scale)+'px '+((oy-ny)/scale)+'px'},{translate:'0px 0px'}],{duration:layoutMs,easing:'cubic-bezier(.22,.7,.25,1)'});}
       }
     }
     for(const el of root.querySelectorAll('.sheep-farm [data-sheep-player]')){
       if(el===arriving)continue;const before=old.players.get(el.dataset.sheepPlayer),blob=el.querySelector('.sheep-pen-blob'),slot=el.closest('.sheep-graze-slot');if(!before||!blob||!slot)continue;
-      const [ox,oy]=sheepCentre(before),[nx,ny]=sheepCentre(blob.getBoundingClientRect());if(Math.abs(ox-nx)+Math.abs(oy-ny)>2)sheepAnimate(slot,[{translate:(ox-nx)+'px '+(oy-ny)+'px'},{translate:'0px 0px'}],{duration:420,easing:'cubic-bezier(.22,.7,.25,1)'});
+      const [ox,oy]=sheepCentre(before),[nx,ny]=sheepCentre(blob.getBoundingClientRect());if(Math.abs(ox-nx)+Math.abs(oy-ny)>2)sheepAnimate(slot,[{translate:((ox-nx)/scale)+'px '+((oy-ny)/scale)+'px'},{translate:'0px 0px'}],{duration:layoutMs,easing:'cubic-bezier(.22,.7,.25,1)'});
     }
+    if(cottage&&changed&&window.sheepCottageTransition){const duration=building?m.buildMs:layoutMs,clock=sheepAnimate(farm,[{opacity:1},{opacity:1}],{duration});window.sheepCottageTransition(farm,old.pens,clock,duration,building);}
+    return building?m.buildMs:0;
   }
   function sheepAfter(old,m){
     if(!old||!['sheepWalk','roundtable','result','ready'].includes(m.phase))return;const root=$('main'),pending=m.phase==='sheepWalk',arrival=m.phase==='roundtable',target=pending?root.querySelector('.sheep-holding-field [data-sheep-player="'+m.walk.playerIndex+'"]'):arrival?root.querySelector('.sheep-pen-arrival'):null;
-    if(!pending)sheepRelayout(old,root,target);
+    const constructionMs=pending?0:sheepRelayout(old,root,target,m);
     const index=target?.dataset.sheepPlayer,gate=root.querySelector('.sheep-gate'),path=root.querySelector('.sheep-farm-path'),targetBlob=target?.querySelector('.sheep-pen-blob');if(!targetBlob||!gate||!path)return;
     const from=old.players.get(index)||targetBlob.getBoundingClientRect();if(!from.width||(!pending&&!old.players.has(index)))return;
     target.classList.add('sheep-walking-in');const end=targetBlob.getBoundingClientRect(),walker=target.cloneNode(true);walker.className='sheep-travelling-member';walker.removeAttribute('data-sheep-player');walker.setAttribute('aria-hidden','true');
@@ -570,7 +574,7 @@ function hostSetupRemote(g){
       const [entranceX,entranceY]=sheepCentre(marker.getBoundingClientRect()),r=pen.getBoundingClientRect(),insideY=entranceY+(pen.closest('.sheep-pen-bottom')?1:-1)*Math.min(r.height*.18,size*.65);
       // Stay on the dirt path while the new pen finishes its 420ms transition;
       // cross the exact gate axis before turning toward the grazing location.
-      frames=[point(fx,fy,0),point(entranceX,pathY,.40),point(entranceX,pathY,.43),point(entranceX,entranceY,.63),point(entranceX,insideY,.78),point(...sheepCentre(end),1)];duration=1100;
+      duration=1100+constructionMs;const wait=constructionMs?constructionMs/duration:.43,approach=constructionMs?Math.min(.30,wait*.65):.40;frames=[point(fx,fy,0),point(entranceX,pathY,approach),point(entranceX,pathY,wait),point(entranceX,entranceY,wait+(1-wait)*.35),point(entranceX,insideY,wait+(1-wait)*.63),point(...sheepCentre(end),1)];
     }
     const animation=walker.animate(frames,{duration,easing:'linear',fill:'forwards'}),finish=()=>{walker.remove();target.style.opacity='';target.classList.remove('sheep-walking-in');};const walk={walker,index,animation,cancel(){animation.cancel();finish();}};sheepWalk=walk;animation.onfinish=()=>{if(!pending){finish();if(sheepWalk===walk)sheepWalk=null;}};
   }

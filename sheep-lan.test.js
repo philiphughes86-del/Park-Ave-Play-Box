@@ -147,3 +147,13 @@ test('single-round demo ends at final results without private content or Glory e
  for(let i=0;i<3;i++)cmd(i?{id:'p'+i,role:'player'}:host,'sheepSubmit',q.answers[0].label);
  until('sheepWalk');let html=game.view(tv,true).html;assert.match(html,/sheep-farm-stage/);assert.match(html,/<p class="sheep-caption" aria-live="polite"><\/p>/);assert.match(html,/sheep-result-slot sheep-slot-empty/);until('roundtable');html=game.view(tv,true).html;assert.match(html,/<p class="sheep-caption" aria-live="polite">[^<]+<\/p>/);until('ready');html=game.view(tv,true).html;assert.match(html,/<p class="sheep-caption" aria-live="polite"><\/p>/);assert.match(html,/sheep-current-answer sheep-slot-empty/);assert.match(game.view(host,true).html,/Final results/);cmd(host,'sheepAdvance');until('done');assert.equal(game.testState().engine.round,0);assert.equal(results.length,1);assert.equal(results[0].recordMode,'test');assert.equal(results[0].gloryEligible,false);cmd(host,'return');assert(!game.active());
 });
+
+test('cottage pen colours, ground and staged vector construction preserve geometry',()=>{
+ const {renderPens,cottageFence,cottageGround}=require('./sheep-shared'),players=['a','b','c'].map(id=>({id,name:id,cash:0})),state={players,round:0,answers:{a:'Bus',b:'Bus',c:'Car'},sheep:'a'};
+ const result={awards:{a:0,b:5000,c:0},penalties:{a:0,b:0,c:0}};
+ const html=renderPens(state,{revealed:3,result,avatar:()=>'<i></i>'});assert.match(html,/sheep-pen-winning sheep-pen-sheep/);assert(!renderPens(state,{revealed:0,avatar:()=>'<i></i>'}).includes('sheep-pen-sheep'));
+ const oak=cottageFence(500,240,'north'),gold=cottageFence(500,240,'north','gold'),pink=cottageFence(500,240,'north','pink'),both=cottageFence(500,240,'north','both');
+ for(const svg of [oak,gold,pink,both])assert.match(svg,/viewBox="0 0 500 240"/);assert(gold.includes('#d9aa38'));assert(pink.includes('#d46d9a'));assert(both.includes('#d9aa38')&&both.includes('#f19cbe'));
+ assert(!cottageFence(500,240,'north','oak',0).includes('<ellipse cy="-7"'));assert(cottageFence(500,240,'north','oak',.4).includes('<ellipse cy="-7"'));assert(!cottageFence(500,240,'north','oak',.4).includes('stroke-width="18"'));assert(oak.includes('stroke-width="18"'));
+ const ground=cottageGround(1600,900,{x:40,y:140,w:380,h:620},{x:450,y:420,w:1100,h:64},[{x:450,y:140,w:1100,h:280,gate:'south',build:1}]);assert(ground.includes('clipPath id="track"')&&!ground.includes('NaN'));
+});
