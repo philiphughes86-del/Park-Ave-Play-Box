@@ -7,7 +7,7 @@ const definitions=[
  ['avatars','Bloobies & cosmetics','2.3.3',['avatars']],
  ['voice','Voice Studio & engine','1.0.13',['voice-studio.js','voice-bank.js','voice-engine.js','voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],
  ['saves','Session & game saves','1.0.0',['game-save.js','server.js']],
- ['fortunes','Survey Says!','1.5.10',['survey-engine.js','survey-content.js','index.html','dialogue/fortunes.js','assets/presenters']],
+ ['fortunes','Survey Says!','1.5.11',['survey-engine.js','survey-content.js','index.html','dialogue/fortunes.js','assets/presenters']],
  ['stupidity','Cards of Stupidity','2.4.3',['cards-engine.js','cards-browser.js','dialogue/stupidity.js']],
  ['sheep',"Don't Be A Sheep",'1.1.27',['sheep-engine.js','sheep-lan.js','sheep-content.js','sheep-browser.js','sheep-questions.js','sheep-shared.js','dialogue/sheep.js','assets/sheep']],
  ['fortunewheel','Fortune Wheel (prototype)','0.1.1',['fortune-wheel-lan.js','dialogue/fortunewheel.js','lan-client.js','index.html']],

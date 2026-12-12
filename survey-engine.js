@@ -204,7 +204,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
           check(lineup.every(p=>p.team===0||p.team===1)&&lineup.some(p=>p.team===0)&&lineup.some(p=>p.team===1),'Choose two non-empty teams.');
         }else lineup=shuffle(ps).map((p,i)=>({...p,team:i%2}));
         matchId=newId();cues=[];cueSeq=0;saved=false;
-        let previousBank=bank;try{if(privateQuestions)bank=privateQuestions.main;beginMatch(d,lineup,host);if(privateQuestions)game.selectedFinaleQuestions=privateQuestions.finale.slice();else if(!fast){const order=shuffle(finaleBank.slice());const signature=order.slice(0,5).map(q=>q.q).join('\\n');if(signature===lastDemoFinaleOrder&&order.length>1)order.push(order.shift());lastDemoFinaleOrder=order.slice(0,5).map(q=>q.q).join('\\n');game.selectedFinaleQuestions=order.slice(0,5);}game.contentMode=privateQuestions?'full':'demo';game.luckyMatchId=matchId;}finally{bank=previousBank;}beginLoading();changed();
+        let previousBank=bank;try{if(privateQuestions)bank=privateQuestions.main;beginMatch(d,lineup,host);if(privateQuestions)game.selectedFinaleQuestions=privateQuestions.finale.slice();else if(!fastPreparation){const order=shuffle(finaleBank.slice());const signature=order.slice(0,5).map(q=>q.q).join('\\n');if(signature===lastDemoFinaleOrder&&order.length>1)order.push(order.shift());lastDemoFinaleOrder=order.slice(0,5).map(q=>q.q).join('\\n');game.selectedFinaleQuestions=order.slice(0,5);}game.contentMode=privateQuestions?'full':'demo';game.luckyMatchId=matchId;}finally{bank=previousBank;}beginLoading();changed();
       }
       function command(m,data){
         check(game&&data.matchId===matchId,'This match has changed.');
