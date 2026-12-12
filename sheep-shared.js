@@ -387,7 +387,10 @@ body[data-pav-tv-canvas=yes] #main>.sheep-tv-integrated>.sheep-commentary-host i
    Only the unusually dense six-player half pen / four-player third pen
    needs the smaller shared size; no two characters graze through each other. */
 body[data-pav-tv-canvas=yes] #main>.sheep-tv-integrated>.sheep-farm:has(.sheep-pen[data-pen-size="medium"][data-pen-count="6"],.sheep-pen[data-pen-size="small"][data-pen-count="4"]){--sheep-fixed-avatar:70px}
-body[data-pav-tv-canvas=yes] #main>.sheep-tv-integrated>.sheep-farm>.sheep-holding-field>.sheep-holding-members{inset:15% 9% 5%}
+body[data-pav-tv-canvas=yes] #main>.sheep-tv-integrated>.sheep-farm>.sheep-holding-field>.sheep-holding-members{inset:15% 6% 5%}
+/* Seven or eight waiting players need three rows, not four: the 88px
+   avatar plus its name badge must fit in each cell before grazing begins. */
+body[data-pav-tv-canvas=yes] #main>.sheep-tv-integrated>.sheep-farm>.sheep-holding-field:is([data-pen-count="7"],[data-pen-count="8"])>.sheep-holding-members{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
 body[data-pav-tv-canvas=yes] #main>.sheep-tv-integrated>.sheep-farm .sheep-pen[data-pen-size]>.sheep-pen-members{display:grid!important;position:absolute;grid-template-columns:repeat(var(--tv-graze-cols,1),minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:3px}
 body[data-pav-tv-canvas=yes] #main>.sheep-tv-integrated>.sheep-farm .sheep-pen-members .sheep-graze-slot{position:relative;inset:auto;width:100%;height:100%;max-width:none;pointer-events:none;container-type:size}
 body[data-pav-tv-canvas=yes] #main>.sheep-tv-integrated>.sheep-farm .sheep-graze-slot>.sheep-pen-member{max-width:100%;animation-name:sheepFreeGraze;animation-timing-function:ease-in-out}

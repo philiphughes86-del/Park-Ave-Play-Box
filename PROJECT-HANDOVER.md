@@ -315,3 +315,6 @@ Prior CI 49005376573 passed. Phil clarified demo is a fixed full match of public
 
 ## 12 December — Sheep TV avatar fit 1.1.19
 Prior CI 49007375265 failed the shared browser test because it still set the removed Survey pacing/voice checkboxes. Update that test to select Auto with Host Control and disable sound using current settings. Sheep TV: increase common avatar size from 64 to 88 canvas pixels (70 only for dense six-in-half or four-in-third layouts), use separate bounded animated grazing lanes inside each pen rather than overlapping full-pen slots, expand holding area. Preserve colours, Sheep artwork, gate animation, scoring and rules/save schema. Add animated eight-player density regressions; real TV and CI verification pending.
+
+## 12 December — Sheep full holding-field fit 1.1.20
+CI 49008101303: all existing browser tests including Survey setup passed; new animated density test failed with eight waiting players because the two-column/four-row holding grid cannot contain the enlarged 88px avatar and name. Use a TV-only three-column/three-row grid at seven/eight waiting players and widen the usable holding-field interior slightly, preserving common avatar scale. Keep the failing bounds test intact, add seven and six waiting-player cases plus geometry diagnostics. No engine, rules or save-schema changes. New CI and physical verification pending.
