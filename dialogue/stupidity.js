@@ -3,7 +3,7 @@
 module.exports={
   "id": "stupidity",
   "title": "Cards of Stupidity",
-  "version": "2.3",
+  "version": "2.4",
   "lines": [
     {
       "id": "missing-answer-1",

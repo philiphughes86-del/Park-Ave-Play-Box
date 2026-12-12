@@ -127,6 +127,12 @@ try{
     try{
       [Net.ServicePointManager]::SecurityProtocol=[Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
       $headers=@{'User-Agent'='Park-Ave-Play-Box-Launcher';Accept='application/vnd.github+json'}
+      # Optional read-only token encrypted for the current Windows user with DPAPI.
+      $tokenFile=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'ParkAvePlayBox\github-token.dpapi'
+      if(Test-Path -LiteralPath $tokenFile){
+        try{$secret=(Get-Content -LiteralPath $tokenFile -Raw).Trim()|ConvertTo-SecureString;$credential=[System.Management.Automation.PSCredential]::new('github',$secret);$headers.Authorization='Bearer '+$credential.GetNetworkCredential().Password;$secret.Dispose();$credential=$null}
+        catch{return @{status='error';sha='';detail='Cannot read the locally encrypted GitHub token. Recreate it for this Windows user.'}}
+      }
       $api='https://api.github.com/repos/philiphughes86-del/Park-Ave-Play-Box'
       $branch=Invoke-RestMethod -Uri "$api/branches/multiplayer-lan" -Headers $headers -TimeoutSec 6
       $sha=[string]$branch.commit.sha
@@ -154,6 +160,8 @@ try{
         $end=if($run.status -eq 'completed'){[DateTimeOffset]::Parse([string]$run.updated_at)}else{[DateTimeOffset]::UtcNow}
         $lines+="Elapsed at last check: $([Math]::Max(0,[int](($end-$start).TotalSeconds))) seconds"
       }catch{}
+      # A successful workflow is already authoritative. Save diagnostic calls for pending/failed builds.
+      if($status -eq 'available'){$result.report=$lines -join "`r`n";return $result}
       # Diagnostic API failures must not change the verified-install gate.
       try{
         $jobData=Invoke-RestMethod -Uri "$api/actions/runs/$($run.id)/jobs?per_page=100&filter=latest" -Headers $headers -TimeoutSec 6
@@ -192,6 +200,7 @@ try{
       $response=$_.Exception.Response
       $code=0
       if($response){try{$code=[int]$response.StatusCode}catch{}}
+      if($code -eq 401){return @{status='error';sha='';detail='GitHub authentication rejected. Replace or remove the locally encrypted token.'}}
       if($code -in @(403,429)){
         $until=[DateTime]::UtcNow.AddMinutes(5)
         try{
@@ -235,7 +244,7 @@ try{
     $interval=Get-UpdateInterval
     $paused=$script:busy -or $script:stopping -or $script:updateSha -or $script:closing
     if($script:updateCheckState -eq 'checking'){$script:ui.UpdateNext.Text='Next check: after result';$script:ui.UpdateProgress.Value=0}
-    elseif($now -ge $script:githubCooldownUntil -and ($script:updateCheckState -ne 'pending' -or -not $script:verificationReport)){$script:ui.UpdateNext.Text='Automatic checks off';$script:ui.UpdateProgress.Value=0}
+    elseif($script:updateCheckState -ne 'limited' -and $now -ge $script:githubCooldownUntil -and ($script:updateCheckState -ne 'pending' -or -not $script:verificationReport)){$script:ui.UpdateNext.Text='Automatic checks off';$script:ui.UpdateProgress.Value=0}
     elseif($paused){$script:ui.UpdateNext.Text='Manual checks temporarily paused';$script:ui.UpdateProgress.Value=0}
     else{
       $left=0
@@ -313,7 +322,7 @@ try{
       if(-not $result){$result=@{status='error';detail='No response from update check'}}
       Complete-UpdateCheck $result
     }
-    $watching=$script:updateCheckState -eq 'pending' -and [bool]$script:verificationReport
+    $watching=($script:updateCheckState -eq 'limited') -or ($script:updateCheckState -eq 'pending' -and [bool]$script:verificationReport)
     if((-not $script:manualUpdateRequested -and -not $watching) -or $script:busy -or $script:stopping -or $script:updateSha -or $script:closing -or [DateTime]::UtcNow -lt $script:nextProbe -or [DateTime]::UtcNow -lt $script:githubCooldownUntil){Render-UpdateCheck;return}
     $script:manualUpdateRequested=$false
     try{
@@ -676,7 +685,7 @@ try{
     if($script:ui.UpdateStatus.Text -ne 'Awaiting verification' -or $script:ui.UpdateNext.Text -ne 'Automatic checks off' -or ($script:nextProbe-$script:lastProbe).TotalSeconds -ne 180){throw 'Pending result or countdown failed'}
     $retryAt=[DateTime]::UtcNow.AddMinutes(10)
     Complete-UpdateCheck @{status='limited';retryUtc=$retryAt;detail='HTTP 403'}
-    if($script:ui.UpdateStatus.Text -ne 'GitHub cooldown' -or $script:ui.CheckNowButton.IsEnabled -or $script:nextProbe -ne $retryAt){throw 'Rate limit cooldown failed'}
+    if($script:ui.UpdateStatus.Text -ne 'GitHub cooldown' -or $script:ui.CheckNowButton.IsEnabled -or $script:nextProbe -ne $retryAt -or $script:ui.UpdateNext.Text -notlike 'Next check in:*'){throw 'Rate limit cooldown failed'}
     Complete-UpdateCheck @{status='pending';sha=('a'*40);summary='3/8 reported steps complete';report='Pending job'}
     if($script:ui.UpdateNext.Text -notlike 'Next check in:*' -or -not $script:ui.VerificationButton.IsEnabled -or $script:ui.VerificationSummary.Text -ne '3/8 reported steps complete'){throw 'Pending verification progress failed'}
     Complete-UpdateCheck @{status='failed';sha=('a'*40);summary='Failed: browser tests';report='ERR_ASSERTION';url='https://github.com/philiphughes86-del/Park-Ave-Play-Box/actions/runs/123'}
