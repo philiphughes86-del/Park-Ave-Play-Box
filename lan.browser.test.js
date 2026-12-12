@@ -499,3 +499,16 @@ test('duplicate base colours keep independent player identities, wardrobe and re
  assert.equal(await bot.locator('.papb-bot-pattern').count(),1);
  room.action(h.token,{type:'bloobieReact',value:'jump'});await page.waitForFunction(id=>document.querySelector('.stage-player svg[data-bloobie-player="'+id+'"]')?.dataset.bloobieReact==='jump',h.state.self.id);assert.equal(await two.getAttribute('data-bloobie-react'),null);assert.equal(await bot.getAttribute('data-bloobie-react'),null);
 });
+
+test('Sheep farm bounds stay fixed while subtitle and reveal rows change',async t=>{
+ const fs=require('node:fs'),path=require('node:path'),{createSheepLan}=require('./sheep-lan'),browser=await chromium.launch({headless:true});t.after(()=>browser.close());
+ const page=await browser.newPage({viewport:{width:1600,height:900}});await page.setContent('<html><body data-pav-tv-canvas="yes" style="margin:0"><main id="main"></main></body></html>');
+ await page.evaluate(()=>{window.gameGuides={};});await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,'sheep-shared.js'),'utf8')});
+ let now=0;const game=createSheepLan({now:()=>now,fast:true}),ps=Array.from({length:3},(_,i)=>({id:'p'+i,name:'P'+i,avatar:'colour:red',contestant:true,online:true})),tv={id:'tv',role:'tv'};
+ game.start(ps,{pack:'demo',voice:false,animations:true});
+ const until=phase=>{for(let i=0;i<100&&game.testState().phase!==phase;i++){now+=10000;game.tick();}assert.equal(game.testState().phase,phase);};
+ until('answer');for(let i=0;i<3;i++){const actor={id:'p'+i,role:i===0?'host':'player'},v=game.view(actor,true);game.command(actor,{matchId:v.id,serial:v.serial,type:'sheepSubmit',value:game.testState().engine.questions[0].answers[0].label},true);}
+ const boxes=async()=>{await page.evaluate(html=>{document.querySelector('#main').innerHTML=html;Object.assign(document.querySelector('.sheep-live').style,{width:'1600px',padding:'36px',fontSize:'25px'});},game.view(tv,true).html);const farm=page.locator('.sheep-farm'),caption=page.locator('.sheep-caption');return {farm:await farm.boundingBox(),caption:await caption.boundingBox()};};
+ until('sheepWalk');const before=await boxes();assert.equal(await page.locator('.sheep-caption').textContent(),'');until('roundtable');const narrated=await boxes();assert.notEqual(await page.locator('.sheep-caption').textContent(),'');
+ until('ready');const result=await boxes();assert.equal(await page.locator('.sheep-caption').textContent(),'');assert.ok(before.farm.height>300);for(const x of [narrated,result])for(const key of ['x','y','width','height']){assert.ok(Math.abs(before.farm[key]-x.farm[key])<1,JSON.stringify({before,x,key}));assert.ok(Math.abs(before.caption[key]-x.caption[key])<1,JSON.stringify({before,x,key}));}game.stop();
+});

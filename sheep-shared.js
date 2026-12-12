@@ -238,6 +238,17 @@ body:has(.pav-shared-pause) .sheep-farm .sheep-pen[data-sheep-layout]::before{an
 .sheep-has-art .sheep-farm .sheep-holding-members{top:19%}
 .sheep-farm .sheep-pen-top .sheep-pen[data-pen-size]>.sheep-pen-members{top:35%}
 .sheep-farm .sheep-pen-bottom .sheep-pen[data-pen-size]>.sheep-pen-members{bottom:35%}
+
+/* Reserve the commentary area even during silence, so the farm never changes
+   dimensions halfway through a walk. On the TV canvas all ancillary rows have
+   a fixed budget; the farm gets the remaining height in every reveal phase. */
+.sheep-live.sheep-farm-stage>.sheep-caption{box-sizing:border-box;flex:0 0 auto;min-height:calc(2.4em + 16px);height:calc(2.4em + 16px);line-height:1.2;display:flex;align-items:center;justify-content:center;overflow:auto;overflow-wrap:anywhere}
+.sheep-live.sheep-farm-stage>.sheep-slot-empty{visibility:hidden}
+body[data-pav-tv-canvas=yes] #main>.sheep-live.sheep-farm-stage{height:900px!important;min-height:900px!important;max-height:900px;justify-content:flex-start;box-sizing:border-box;gap:12px}
+body[data-pav-tv-canvas=yes] #main>.sheep-live.sheep-farm-stage>.sheep-current-answer{box-sizing:border-box;flex:0 0 2.3em;height:2.3em;min-height:0;line-height:1.15;overflow:hidden;overflow-wrap:anywhere}
+body[data-pav-tv-canvas=yes] #main>.sheep-live.sheep-farm-stage>.sheep-result-slot{box-sizing:border-box;flex:0 0 2em;height:2em;min-height:0;line-height:1.15;display:flex;align-items:center;overflow:hidden}
+body[data-pav-tv-canvas=yes] #main>.sheep-live.sheep-farm-stage>.sheep-caption{flex:0 0 76px;height:76px;min-height:76px;font-size:25px;line-height:1.2}
+body[data-pav-tv-canvas=yes] #main>.sheep-live.sheep-farm-stage>.sheep-farm{flex:1 1 0;min-height:0}
 `;document.head.appendChild(css);
 // Prefer a complete V2 size (both styles and entrances) atomically. A missing
 // replacement keeps the entire size on the old artwork/fallback, not a mix.
