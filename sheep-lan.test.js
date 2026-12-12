@@ -8,10 +8,10 @@ for(let count=3;count<=8;count++){
  const until=phase=>{for(let i=0;i<100&&game.testState().phase!==phase;i++){now+=100000;game.tick()}assert.equal(game.testState().phase,phase)};
  game.start(ps,{voice:false,pack:'demo-full'});assert.equal(game.view(tv,true).phase,'loading');assert.throws(()=>cmd(player,'sheepAdvance'));until('answer');
  for(let round=0;round<10;round++){
- const st=game.testState(),q=st.engine.questions[round],a=q.answers[0].label;assert.equal(q.type==='choice',[2,6].includes(round));assert.equal(st.engine.round,round);if(q.type==='choice'){const html=game.view(tv,true).html;assert.equal((html.match(/data-pen-kind="answer" data-pen-count="0"/g)||[]).length,q.answers.length);}
- assert.throws(()=>cmd(tv,'sheepSubmit',a));cmd(host,'sheepSubmit',a);assert(!game.view(player,true).html.includes('✓ Answer locked'));assert.throws(()=>cmd(host,'sheepSubmit',a));
+ const st=game.testState(),q=st.engine.questions[round],a=q.answers[0].label;assert.equal(q.type==='choice',[2,6].includes(round));assert.equal(st.engine.round,round);{const html=game.view(tv,true).html;assert.equal((html.match(/data-pen-kind="intro"/g)||[]).length,count);assert.match(html,/sheep-person-answer waiting/);}
+ assert.throws(()=>cmd(tv,'sheepSubmit',a));cmd(host,'sheepSubmit',a);assert.match(game.view(tv,true).html,/sheep-person-answer locked/);assert(!game.view(player,true).html.includes('✓ Answer locked'));assert.throws(()=>cmd(host,'sheepSubmit',a));
  for(let j=1;j<count;j++)cmd({id:'p'+j,role:'player'},'sheepSubmit',j===count-1?q.answers[1].label:a);
- until('ready');assert.equal(game.testState().engine.sheep,'p'+(count-1));
+ if(q.type==='choice'){assert.equal(game.testState().phase,'locked');assert.equal((game.view(tv,true).html.match(/data-pen-kind="answer" data-pen-count="0"/g)||[]).length,q.answers.length);}until('ready');assert.equal(game.testState().engine.sheep,'p'+(count-1));
  if(round===0){cmd(player,'sheepChallenge');assert.throws(()=>cmd(host,'sheepAdvance'));assert.throws(()=>cmd(player,'sheepReview',{uphold:true}));cmd(host,'sheepReview',{uphold:true});until('ready')}
  cmd(host,'sheepAdvance');if(round!==9){assert.equal(game.view(tv,true).phase,'roundIntro');assert.equal((game.view(tv,true).html.match(/data-pen-kind="intro"/g)||[]).length,count);until('answer');}
  }
