@@ -7,11 +7,11 @@ const definitions=[
  ['avatars','Bloobies & cosmetics','2.3.3',['avatars']],
  ['voice','Voice Studio & engine','1.0.13',['voice-studio.js','voice-bank.js','voice-engine.js','voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],
  ['saves','Session & game saves','1.0.0',['game-save.js','server.js']],
- ['fortunes','Survey Says!','1.5.8',['survey-engine.js','survey-content.js','index.html','dialogue/fortunes.js','assets/presenters']],
+ ['fortunes','Survey Says!','1.5.9',['survey-engine.js','survey-content.js','index.html','dialogue/fortunes.js','assets/presenters']],
  ['stupidity','Cards of Stupidity','2.4.2',['cards-engine.js','cards-browser.js','dialogue/stupidity.js']],
- ['sheep',"Don't Be A Sheep",'1.1.25',['sheep-engine.js','sheep-lan.js','sheep-browser.js','sheep-questions.js','sheep-shared.js','dialogue/sheep.js','assets/sheep']],
+ ['sheep',"Don't Be A Sheep",'1.1.26',['sheep-engine.js','sheep-lan.js','sheep-content.js','sheep-browser.js','sheep-questions.js','sheep-shared.js','dialogue/sheep.js','assets/sheep']],
  ['fortunewheel','Fortune Wheel (prototype)','0.1.1',['fortune-wheel-lan.js','dialogue/fortunewheel.js','lan-client.js','index.html']],
- ['avalie',"Avalie's Adventure",'6.6.44',['adventure-preview.html','adventure-engine.js','adventure-lan.js','adventure-guide.js','lan-client.js','index.html','dialogue/avalie.js','assets/adventure','assets/adventure-guide.css']]
+ ['avalie',"Avalie's Adventure",'6.6.45',['adventure-preview.html','adventure-engine.js','adventure-lan.js','adventure-guide.js','lan-client.js','index.html','dialogue/avalie.js','assets/adventure','assets/adventure-guide.css']]
 ];
 const required={
  launcher:['Play Box Launcher.ps1','launcher.xaml','Update Play Box.ps1','launcher-inventory.js'],

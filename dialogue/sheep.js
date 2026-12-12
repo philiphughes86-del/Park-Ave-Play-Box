@@ -2,10 +2,14 @@
 (function(root){const m={
   "id": "sheep",
   "title": "Don't Be a Sheep!",
-  "version": "3.2",
+  "version": "3.3",
   "presenter": "Rich",
   "role": "Game Surveyor",
   "lines": [
+    {"id":"goldenFleece","slot":1,"scene":"result","kind":"fixed","text":"Golden Fleece! A member of the winning flock has found a free Mystery Box! Time to open it!"},
+    {"id":"goldenFleecePrefix","slot":1,"scene":"result","kind":"fixed","text":"Golden Fleece!"},
+    {"id":"goldenFleeceSuffix","slot":1,"scene":"result","kind":"fixed","text":"has found a free Mystery Box! Time to open it!"},
+    {"id":"splitHolding","slot":1,"scene":"reveal","kind":"fixed","text":"Let's see where the flock goes!"},
     {
       "id": "welcome",
       "slot": 1,
