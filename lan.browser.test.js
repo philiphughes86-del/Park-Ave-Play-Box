@@ -152,7 +152,10 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   await tv.locator('.pav-setup-value').filter({hasText:'45 seconds'}).waitFor();
   await host.getByRole('button',{name:'Format',exact:true}).click();
   await host.locator('#lan-finale').uncheck();
-  await host.evaluate(()=>{for(const id of ['lan-pacing','lan-sound','lan-voice'])document.getElementById(id).checked=false;});
+  await host.getByRole('button',{name:'Players',exact:true}).click();
+  await host.locator('#lanPresenter').selectOption('control');
+  await host.getByRole('button',{name:'Presentation',exact:true}).click();
+  await host.locator('#lan-sound').uncheck();
   await host.getByRole('button',{name:'Back to setup',exact:true}).click();
   await tv.locator('.pav-setup-screen .pav-setup-menu').waitFor();
   assert.equal(await host.locator('#main>.pav-settings-phone').count(),0);
@@ -531,6 +534,16 @@ test('approved dark Sheep TV farm uses shared vector timber and connected gates 
  for(const n of [1,2,3,4,5,6,7,8]){
  await page.evaluate(n=>{const players=Array.from({length:8},(_,i)=>({id:String(i),name:'P'+i,cash:0})),state={players,round:0,answers:Object.fromEntries(players.map(p=>[p.id,'Answer '+p.id]))};document.querySelector('#main').innerHTML='<section class="sheep-live sheep-farm-stage sheep-tv-integrated" style="width:1600px"><h1>Example question</h1>'+sheepRenderPens(state,{revealed:n,animate:false,avatar:()=>'<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="purple"/></svg>'})+'<p class="sheep-caption">Commentary</p></section>';window.sheepPaintCottage();},n);
  const info=await page.evaluate(()=>{const farm=document.querySelector('.sheep-farm'),path=document.querySelector('.sheep-farm-path').getBoundingClientRect(),h=document.querySelector('.sheep-holding-field');return {background:getComputedStyle(farm).backgroundImage,holding:getComputedStyle(h,'::before').backgroundImage,pens:[...farm.querySelectorAll('.sheep-pen')].map(el=>{const r=el.getBoundingClientRect(),g=el.querySelector('.sheep-gate-point').getBoundingClientRect(),e=el.querySelector('.sheep-entrance').getBoundingClientRect(),north=!!el.closest('.sheep-pen-bottom');return {height:r.height,center:Math.abs(g.left-r.left-r.width/2),overlap:north?path.bottom-e.top:e.bottom-path.top,gateWidth:e.width,art:getComputedStyle(el,'::before').backgroundImage,avatar:el.querySelector('.sheep-pen-blob svg').getBoundingClientRect().width};})};});
- assert.ok(info.background.includes('data:image/svg+xml')&&info.holding.includes('data:image/svg+xml'));const ground=await page.locator('.sheep-farm').evaluate(el=>getComputedStyle(el,'::before').backgroundImage);assert.ok(ground.includes('data:image/svg+xml')&&decodeURIComponent(ground).includes('clipPath id="track"'));assert.equal(info.pens.length,n);assert.ok(info.pens.every(p=>p.art.includes('data:image/svg+xml')&&p.center<2&&p.overlap>=2&&p.gateWidth===74&&p.avatar===64),JSON.stringify(info.pens.map(({art,...p})=>p)));assert.ok(Math.max(...info.pens.map(p=>p.height))-Math.min(...info.pens.map(p=>p.height))<1);
+ assert.ok(info.background.includes('data:image/svg+xml')&&info.holding.includes('data:image/svg+xml'));const ground=await page.locator('.sheep-farm').evaluate(el=>getComputedStyle(el,'::before').backgroundImage);assert.ok(ground.includes('data:image/svg+xml')&&decodeURIComponent(ground).includes('clipPath id="track"'));assert.equal(info.pens.length,n);assert.ok(info.pens.every(p=>p.art.includes('data:image/svg+xml')&&p.center<2&&p.overlap>=2&&p.gateWidth===74&&p.avatar===88),JSON.stringify(info.pens.map(({art,...p})=>p)));assert.ok(Math.max(...info.pens.map(p=>p.height))-Math.min(...info.pens.map(p=>p.height))<1);
+ }
+});
+
+
+test('Sheep TV avatars stay large and separate during animated grazing at eight-player densities',async t=>{
+ const fs=require('node:fs'),path=require('node:path'),browser=await chromium.launch({headless:true});t.after(()=>browser.close());
+ const page=await browser.newPage({viewport:{width:1600,height:900}});await page.setContent('<html><body data-pav-tv-canvas="yes" style="margin:0"><main id="main"></main></body></html>');await page.evaluate(()=>{window.gameGuides={};});await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,'sheep-shared.js'),'utf8')});
+ for(const [answers,revealed,size] of [[['A','B','A','B','A','B','C','D'],8,88],[['A','B','C','A','A','A','A','A'],8,70],[['A','B','C','D','E','A','A','A'],8,70],[Array(8).fill('A'),8,88],[Array(8).fill('A'),0,88]]){
+ await page.evaluate(({answers,revealed})=>{const players=answers.map((_,i)=>({id:String(i),name:'Player '+i,cash:0})),state={players,round:0,answers:Object.fromEntries(players.map((p,i)=>[p.id,answers[i]]))};document.querySelector('#main').innerHTML='<section class="sheep-live sheep-farm-stage sheep-tv-integrated" style="width:1600px"><h1>Example question</h1>'+sheepRenderPens(state,{revealed,animate:true,scoreStage:'none',avatar:()=>'<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40"/></svg>'})+'<p class="sheep-caption">Commentary</p></section>';window.sheepPaintCottage();},{answers,revealed});
+ for(const ms of [0,2100,4300,6700]){const metrics=await page.evaluate(ms=>{for(const member of document.querySelectorAll('.sheep-pen-member'))for(const a of member.getAnimations()){a.pause();a.currentTime=ms;}return [...document.querySelectorAll('.sheep-graze-slot')].map(slot=>{const a=slot.getBoundingClientRect(),member=slot.querySelector('.sheep-pen-member').getBoundingClientRect(),b=slot.querySelector('.sheep-pen-blob svg').getBoundingClientRect();return {size:b.width,inside:member.left>=a.left-1&&member.right<=a.right+1&&member.top>=a.top-1&&member.bottom<=a.bottom+1};});},ms);assert.equal(metrics.length,8);assert.ok(metrics.every(m=>Math.abs(m.size-size)<.1&&m.inside),JSON.stringify({answers,revealed,ms,metrics}));}
  }
 });
