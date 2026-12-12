@@ -3,7 +3,7 @@
 module.exports={
   "id": "stupidity",
   "title": "Cards of Stupidity",
-  "version": "2.2",
+  "version": "2.3",
   "lines": [
     {
       "id": "missing-answer-1",
@@ -407,35 +407,35 @@ module.exports={
     {
       "id": "round-win",
       "slot": 1,
-      "text": "We have a winner. One hundred pounds.",
+      "text": "We have a winner. Fifty pounds.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "round-win-alt",
       "slot": 1,
-      "text": "That's the winning answer. A hundred imaginary quid. What a way to make a living.",
+      "text": "That's the winning answer. Fifty imaginary quid. What a way to make a living.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "round-win-2",
       "slot": 1,
-      "text": "The votes are in. A hundred pounds to the winner.",
+      "text": "The votes are in. Fifty pounds to the winner.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "round-win-3",
       "slot": 1,
-      "text": "A hundred quid for that. The world's gone mad.",
+      "text": "Fifty quid for that. The world's gone mad.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "tie",
       "slot": 1,
-      "text": "It's a tie. The winners share the hundred-pound prize.",
+      "text": "It's a tie. The winners share the fifty-pound prize.",
       "scene": "result",
       "kind": "fixed"
     },
@@ -456,14 +456,14 @@ module.exports={
     {
       "id": "sweep",
       "slot": 1,
-      "text": "A clean sweep. Every other player voted for that answer. One hundred and fifty pounds.",
+      "text": "A clean sweep. Every other player voted for that answer. Seventy-five pounds.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "sweep-alt",
       "slot": 1,
-      "text": "Unanimous, apart from the author. That's a fifty-pound bonus.",
+      "text": "Unanimous, apart from the author. That's a twenty-five-pound bonus.",
       "scene": "result",
       "kind": "fixed"
     },
@@ -498,21 +498,21 @@ module.exports={
     {
       "id": "sweep-star",
       "slot": 1,
-      "text": "A clean sweep and a star. Three hundred pounds. That's as good as it gets.",
+      "text": "A clean sweep and a star. One hundred and fifty pounds. That's as good as it gets.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "sweep-star-alt",
       "slot": 1,
-      "text": "Every other vote and a successful star. Three hundred imaginary pounds in one round.",
+      "text": "Every other vote and a successful star. One hundred and fifty imaginary pounds in one round.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "sweep-star-2",
       "slot": 1,
-      "text": "Three hundred quid for that. Fucking hell. A clean sweep and a successful star.",
+      "text": "A hundred and fifty quid for that. Fucking hell. A clean sweep and a successful star.",
       "scene": "result",
       "kind": "fixed"
     },
@@ -778,28 +778,28 @@ module.exports={
     {
       "id": "star-sole",
       "slot": 1,
-      "text": "A winning star. Two hundred pounds. Bloody good timing.",
+      "text": "A winning star. One hundred pounds. Bloody good timing.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "star-sole-alt",
       "slot": 1,
-      "text": "A hundred quid doubled. Two hundred pounds for that little masterpiece.",
+      "text": "Fifty quid doubled. One hundred pounds for that little masterpiece.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "star-sole-2",
       "slot": 1,
-      "text": "Two hundred pounds. Someone had the balls to use a star.",
+      "text": "One hundred pounds. Someone had the balls to use a star.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "tie-star-many",
       "slot": 1,
-      "text": "Joint winners. The hundred-pound base prize is shared, and any winning stars double their own shares.",
+      "text": "Joint winners. The fifty-pound base prize is shared, and any winning stars double their own shares.",
       "scene": "result",
       "kind": "fixed"
     },
