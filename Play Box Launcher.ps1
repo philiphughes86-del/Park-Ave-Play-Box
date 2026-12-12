@@ -114,7 +114,7 @@ try{
     $script:ui.UpdateButton.Content=if($revision){'Update ready'}else{'Updates'}
     $script:ui.UpdateButton.Background=Brush $(if($revision){'#21764D'}else{'#26364F'})
     $script:ui.UpdateButton.BorderBrush=Brush $(if($revision){'#57C88C'}else{'#3C506E'})
-    $script:ui.UpdateButton.ToolTip=if($revision){@("Update Ready — $($script:updateTitle)","$($script:updateNotes)","Build revision: $revision","Verified; click to install when safe.") -join "`r`n"}else{'Check and install verified LAN updates'}
+    $script:ui.UpdateButton.ToolTip=if($revision){@("Update Ready $([char]0x2014) $($script:updateTitle)","$($script:updateNotes)","Build revision: $revision","Verified; click to install when safe.") -join "`r`n"}else{'Check and install verified LAN updates'}
   }
   $script:githubCooldownUntil=[DateTime]::MinValue
   function Get-UpdateInterval{
@@ -218,7 +218,7 @@ try{
     switch($script:updateCheckState){
       'checking' {$label='Checking GitHub...'}
       'current' {$label='Up to date';$colour='#81E1B0'}
-      'available' {$label=if($script:updateTitle){"Update Ready — $($script:updateTitle)"}else{'Update available'};$colour='#81E1B0'}
+      'available' {$label=if($script:updateTitle){"Update Ready $([char]0x2014) $($script:updateTitle)"}else{'Update available'};$colour='#81E1B0'}
       'pending' {$label='Awaiting verification';$colour='#F4C779'}
       'failed' {$label='Build failed verification';$colour='#FF9292'}
       'limited' {$label='GitHub cooldown';$colour='#F4C779'}
@@ -682,7 +682,7 @@ try{
     Complete-UpdateCheck @{status='failed';sha=('a'*40);summary='Failed: browser tests';report='ERR_ASSERTION';url='https://github.com/philiphughes86-del/Park-Ave-Play-Box/actions/runs/123'}
     if($script:ui.UpdateStatus.Text -ne 'Build failed verification' -or $script:availableSha -or -not $script:ui.VerificationButton.IsEnabled -or $script:ui.VerificationSummary.Text -ne 'Failed: browser tests' -or $script:verificationReport -ne 'ERR_ASSERTION'){throw 'Failed build report or install gate failed'}
     Complete-UpdateCheck @{status='available';sha=('a'*40);title='Sheep Farm Background';notes='Sheep v1.1.2; new farm artwork'}
-    if($script:ui.UpdateStatus.Text -ne 'Update Ready — Sheep Farm Background' -or $script:ui.UpdateButton.Content -ne 'Update ready' -or $script:ui.UpdateStatus.ToolTip -notlike '*Sheep v1.1.2*' -or $script:ui.UpdateButton.ToolTip -notlike ('*'+('a'*40)+'*')){throw 'Available result or release notes failed'}
+    if($script:ui.UpdateStatus.Text -ne ("Update Ready $([char]0x2014) Sheep Farm Background") -or $script:ui.UpdateButton.Content -ne 'Update ready' -or $script:ui.UpdateStatus.ToolTip -notlike '*Sheep v1.1.2*' -or $script:ui.UpdateButton.ToolTip -notlike ('*'+('a'*40)+'*')){throw 'Available result or release notes failed'}
     $script:ui.NightRadio.IsChecked=$true
     if((Get-UpdateInterval) -ne 300 -or ($script:nextProbe-$script:lastProbe).TotalSeconds -ne 300){throw 'Games Night interval invalid'}
     $script:ui.CheckNowButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
