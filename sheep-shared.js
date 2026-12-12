@@ -253,7 +253,7 @@ body[data-pav-tv-canvas=yes] #main>.sheep-live.sheep-farm-stage>.sheep-farm{flex
 /* Transparent V3 overlays: every row uses the same total artwork width
    budget, even with extra gaps, so all sizes retain one rail/post scale. */
 .sheep-farm :is(.sheep-unified-large [data-pen-size="large"],.sheep-unified-medium [data-pen-size="medium"],.sheep-unified-small [data-pen-size="small"],.sheep-unified-compact [data-pen-size="compact"]){width:min(100%,calc((100cqw - 18px) / var(--pens)),calc(100cqh * var(--pen-ratio)))}
-.sheep-farm :is(.sheep-unified-large [data-pen-size="large"],.sheep-unified-medium [data-pen-size="medium"],.sheep-unified-small [data-pen-size="small"],.sheep-unified-compact [data-pen-size="compact"]) .sheep-entrance{display:block!important;position:absolute;left:50%;bottom:calc(-14cqh);top:auto;width:calc(100% / var(--pen-ratio) * .25);height:calc(14cqh + 24%);transform:translateX(-50%);background:var(--sheep-path-texture,linear-gradient(#ba8c50,#b98c51)) center/100% 100% no-repeat;mask-image:linear-gradient(to right,transparent 0%,#000 18%,#000 82%,transparent 100%),linear-gradient(to bottom,transparent 0%,#000 26%,#000 68%,transparent 100%);mask-composite:intersect;opacity:1;z-index:0;pointer-events:none}
+.sheep-farm :is(.sheep-unified-large [data-pen-size="large"],.sheep-unified-medium [data-pen-size="medium"],.sheep-unified-small [data-pen-size="small"],.sheep-unified-compact [data-pen-size="compact"]) .sheep-entrance{display:block!important;position:absolute;left:50%;bottom:calc(-14cqh);top:auto;width:calc(100% / var(--pen-ratio) * .25);height:calc(14cqh + 24%);transform:translateX(-50%);background:var(--sheep-path-texture,linear-gradient(#ba8c50,#b98c51)) center/100% 100% no-repeat;mask-image:linear-gradient(to right,transparent 0%,#000 18%,#000 82%,transparent 100%),linear-gradient(to bottom,transparent 0%,#000 35%,#000 80%,transparent 100%);mask-composite:intersect;opacity:1;z-index:0;pointer-events:none}
 .sheep-pen-bottom :is(.sheep-unified-large [data-pen-size="large"],.sheep-unified-medium [data-pen-size="medium"],.sheep-unified-small [data-pen-size="small"],.sheep-unified-compact [data-pen-size="compact"]) .sheep-entrance{top:calc(-14cqh);bottom:auto;transform:translateX(-50%)}
 /* Flowers sit just inside the far rail, never in the walking corridor.
    No alternate fence geometry, furniture or pre-result golden glow. */
@@ -268,6 +268,22 @@ body[data-pav-tv-canvas=yes] #main>.sheep-live.sheep-farm-stage>.sheep-farm{flex
 .sheep-meadow-static :is(.sheep-unified-large [data-pen-size="large"],.sheep-unified-medium [data-pen-size="medium"],.sheep-unified-small [data-pen-size="small"],.sheep-unified-compact [data-pen-size="compact"]) .sheep-entrance{animation:none}
 body:has(.pav-shared-pause) .sheep-farm :is(.sheep-unified-large [data-pen-size="large"],.sheep-unified-medium [data-pen-size="medium"],.sheep-unified-small [data-pen-size="small"],.sheep-unified-compact [data-pen-size="compact"]) .sheep-entrance{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.sheep-farm :is(.sheep-unified-large [data-pen-size="large"],.sheep-unified-medium [data-pen-size="medium"],.sheep-unified-small [data-pen-size="small"],.sheep-unified-compact [data-pen-size="compact"]) .sheep-entrance{animation:none!important}}
+
+/* Full farm TV view. The question and commentary occupy the grass margins,
+   instead of competing with the farm for space. Host/phone layout is untouched. */
+body[data-pav-tv-canvas=yes] #main>.sheep-live.sheep-tv-integrated{padding:10px!important;gap:0;isolation:isolate}
+body[data-pav-tv-canvas=yes] #main>.sheep-tv-integrated>.eyebrow,body[data-pav-tv-canvas=yes] #main>.sheep-tv-integrated>.sheep-special:not(.sheep-result-slot){display:none}
+body[data-pav-tv-canvas=yes] #main>.sheep-tv-integrated>.sheep-farm{width:100%;height:100%;flex:1 1 0;min-height:0;border-radius:18px}
+body[data-pav-tv-canvas=yes] #main>.sheep-tv-integrated>h1,body[data-pav-tv-canvas=yes] #main>.sheep-tv-integrated>.sheep-caption,body[data-pav-tv-canvas=yes] #main>.sheep-tv-integrated>.sheep-current-answer{position:absolute;left:33%;right:3.5%;width:auto;margin:0;box-sizing:border-box;text-align:center;display:flex;align-items:center;justify-content:center;z-index:5;overflow:hidden;line-height:1.12;overflow-wrap:anywhere;color:#fff9e8;background:#193c28df;border-radius:10px;padding:5px 14px}
+body[data-pav-tv-canvas=yes] #main>.sheep-tv-integrated>h1{top:3.5%;height:7.5%;font-size:33px;text-shadow:0 2px 2px #152b1f}
+body[data-pav-tv-canvas=yes] #main>.sheep-tv-integrated>.sheep-caption,body[data-pav-tv-canvas=yes] #main>.sheep-tv-integrated>.sheep-current-answer{bottom:3%;height:8%;min-height:0;font-size:27px}
+body[data-pav-tv-canvas=yes] #main>.sheep-tv-integrated>.sheep-current-answer{display:none;background:transparent;pointer-events:none}
+body[data-pav-tv-canvas=yes] #main>.sheep-tv-integrated:has(>.sheep-caption:empty)>.sheep-current-answer:not(.sheep-slot-empty){display:flex}
+body[data-pav-tv-canvas=yes] #main>.sheep-tv-integrated[data-sheep-phase="ready"]>.sheep-caption:empty::before{content:"Waiting for host";color:#e8f0da}
+body[data-pav-tv-canvas=yes] #main>.sheep-tv-integrated>.sheep-result-slot{position:absolute;left:4%;right:72%;bottom:13%;height:auto;min-height:48px;max-height:100px;margin:0;padding:8px;justify-content:center;text-align:center;z-index:5;font-size:23px;line-height:1.15;overflow:hidden;background:#4a3426e8;color:#fff1cc}
+body[data-pav-tv-canvas=yes] #main>.sheep-tv-integrated>.sheep-farm>.sheep-paddocks{top:12%;bottom:12%;grid-template-rows:minmax(0,1fr) 10.7% minmax(0,1fr);gap:0}
+body[data-pav-tv-canvas=yes] #main>.sheep-tv-integrated>.sheep-farm>.sheep-holding-field{min-height:0}
+html:not(.sheep-has-art) body[data-pav-tv-canvas=yes] #main>.sheep-tv-integrated>.sheep-farm>.sheep-paddocks{margin:12% 0}
 `;document.head.appendChild(css);
 // Prefer a complete V2 size (both styles and entrances) atomically. A missing
 // replacement keeps the entire size on the old artwork/fallback, not a mix.
