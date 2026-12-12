@@ -176,7 +176,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
       if(m.role!=='host')fail('Only the party host can control the results.',403);
       const view=engine.view(m,[...members.values()].some(x=>x.role==='tv'&&x.online)),summary=summaryFor(view,results);
       if(!summary||value?.matchId!==view.id)fail('The results have changed.',409);
-      if(value.action==='show'){resultScene={id:view.id,at:now(),opened:true};touch();return snapshot(m);}
+      if(value.action==='show'){if(resultScene?.id===view.id)resultScene.opened=true;else resultScene={id:view.id,at:now(),opened:true};touch();return snapshot(m);}
       if(value.action==='award'){if(!['stupidity','sheep','fortunewheel'].includes(view.gameId)||!resultScene?.opened)fail('Awards unavailable.',409);resultScene.awardsShown=Math.min(summary.awards?.length||0,(resultScene.awardsShown||0)+1);touch();return snapshot(m);}
       if(!['replay','settings','lobby'].includes(value.action))fail('Invalid results action.',400);
       if(value.action==='replay'&&(!matchConfig||matchRosterKey!==rosterKey()))fail('The contestants have changed. Choose New Settings instead.',409);

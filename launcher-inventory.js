@@ -9,7 +9,7 @@ const definitions=[
  ['saves','Session & game saves','1.0.0',['game-save.js','server.js']],
  ['fortunes','Survey Says!','1.5.5',['survey-engine.js','survey-content.js','index.html','dialogue/fortunes.js','assets/presenters']],
  ['stupidity','Cards of Stupidity','2.4.1',['cards-engine.js','cards-browser.js','dialogue/stupidity.js']],
- ['sheep',"Don't Be A Sheep",'1.0.2',['sheep-engine.js','sheep-lan.js','sheep-browser.js','sheep-questions.js','sheep-shared.js','dialogue/sheep.js']],
+ ['sheep',"Don't Be A Sheep",'1.0.3',['sheep-engine.js','sheep-lan.js','sheep-browser.js','sheep-questions.js','sheep-shared.js','dialogue/sheep.js']],
  ['fortunewheel','Fortune Wheel (prototype)','0.1.1',['fortune-wheel-lan.js','dialogue/fortunewheel.js','lan-client.js','index.html']],
  ['avalie',"Avalie's Adventure",'6.6.40',['adventure-preview.html','adventure-engine.js','adventure-lan.js','adventure-guide.js','lan-client.js','index.html','dialogue/avalie.js','assets/adventure','assets/adventure-guide.css']]
 ];
