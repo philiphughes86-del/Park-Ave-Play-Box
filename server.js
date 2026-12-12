@@ -133,7 +133,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
     if(resultScene?.id!==match.id)resultScene={id:match.id,at:now(),opened:false};
     const delay=['fortunes','avalie','fortunewheel'].includes(match.gameId)?0:6500;
     if(!resultScene.opened&&now()-resultScene.at>=delay){resultScene.opened=true;touch();}
-    return {...summary,shown:resultScene.opened,replayAvailable:!!matchConfig&&matchRosterKey===rosterKey()};
+    const staged=['stupidity','sheep','fortunewheel'].includes(match.gameId),all=summary.awards||[],count=staged?Math.min(all.length,resultScene.awardsShown||0):all.length,unrevealed=all.slice(count);if(staged){for(const p of summary.players){const hidden=unrevealed.filter(a=>a.recipientIds?.includes(p.id)).reduce((n,a)=>n+(a.bonusPence||0),0);p.cash-=hidden;if(p.breakdown)p.breakdown.awards-=hidden;}summary.awards=all.slice(0,count);}return {...summary,awardsTotal:all.length,awardsShown:count,shown:resultScene.opened,replayAvailable:!!matchConfig&&matchRosterKey===rosterKey()};
   }
   function snapshot(m){
     adventure.tick();sheep.tick();fortuneWheel.tick();const p=roster(),match=engine.view(m,[...members.values()].some(x=>x.role==='tv'&&x.online)),winner=winnerState(match);
@@ -177,6 +177,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
       const view=engine.view(m,[...members.values()].some(x=>x.role==='tv'&&x.online)),summary=summaryFor(view,results);
       if(!summary||value?.matchId!==view.id)fail('The results have changed.',409);
       if(value.action==='show'){resultScene={id:view.id,at:now(),opened:true};touch();return snapshot(m);}
+      if(value.action==='award'){if(!['stupidity','sheep','fortunewheel'].includes(view.gameId)||!resultScene?.opened)fail('Awards unavailable.',409);resultScene.awardsShown=Math.min(summary.awards?.length||0,(resultScene.awardsShown||0)+1);touch();return snapshot(m);}
       if(!['replay','settings','lobby'].includes(value.action))fail('Invalid results action.',400);
       if(value.action==='replay'&&(!matchConfig||matchRosterKey!==rosterKey()))fail('The contestants have changed. Choose New Settings instead.',409);
       if(value.action==='replay'&&voiceBank?.batchActive())fail('Finish or stop the Voice Builder batch first.',409);
