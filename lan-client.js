@@ -368,7 +368,7 @@
     if(!compact)for(const key of keys){const button=document.createElement('button');button.type='button';button.className='chip';button.textContent=key;button.dataset.group=key;button.onclick=()=>showGroup(key);tabs.append(button);}
     tabs.hidden=compact;dialog.append(tabs,list);
     if(state.selectedGame==='stupidity'){const note=document.createElement('p');note.className='small pav-touch-note';note.textContent='18+ only · very strong language and dark humour. Bot matches use test statistics.';dialog.append(note);}
-    const reset=document.createElement('button');reset.type='button';reset.className='chip pav-touch-reset';reset.textContent='Reset defaults';reset.onclick=resetSetupDefaults;dialog.append(reset);
+    const reset=document.createElement('button');reset.type='button';reset.className='chip pav-touch-reset';reset.textContent='Reset defaults';reset.onclick=resetSetupDefaults;dialog.append(reset);const done=document.createElement('button');done.type='button';done.className='btn pav-touch-done';done.textContent='Done · Back to setup';done.onclick=()=>closeModal();dialog.append(done);
     mountPhoneSettings(catalog[selectedGame]);$('main').querySelector('.pav-settings-phone').classList.add('pav-touch-settings');showGroup(setupGroup,false);syncPhoneFullscreen();
   }
   function prepareSettings(useDefaults=false){
@@ -386,7 +386,7 @@
   $('dialog').addEventListener('change',schedulePreview);
   closeModal=function(){
     if(!setupEditing){rawCloseModal();return;}
-    captureSettings();setupEditing=false;unmountPhoneSettings();rawCloseModal();
+    clearTimeout(setupPreviewTimer);captureSettings();setupEditing=false;unmountPhoneSettings();rawCloseModal();
     if(!setupLaunching&&!offline&&role==='host'&&state?.setup){renderPartyLobby();publishSettings('menu');}
   };
   async function launchConfigured(config){
@@ -522,7 +522,16 @@ function hostSetupRemote(g){
     $('nav').innerHTML='';$('previewbar').innerHTML='';const g=catalog[selectedGame],own=state.roster[selfIndex()]||{...profile,id:state.self.id};$('main').innerHTML=role==='tv'?sharedWinnerStage(summary,g):['fortunes','avalie','stupidity','sheep','fortunewheel'].includes(summary.gameId)?surveyResultsPhone(summary,g,own,role==='host',surveyResultView):sharedWinnerPhone(summary,g,own,role==='host');if(role!=='tv'&&own.contestant&&surveyResultView!=='lobby')$('main').insertAdjacentHTML('beforeend',phoneReactionStrip());surveyScreenLayout();syncPhoneFullscreen();
   }
   function offerFinalResults(){if(role!=='host'||!state?.winner||state.winner.shown)return;const root=$('main');for(const b of root.querySelectorAll('button[onclick]')){if(/^(lanReturn\(\)|lanSheepCommand\('return'\)|lanDiceCommand\('diceReturn'\)|lanAdventureCommand\('adventureReturn'\))$/.test(b.getAttribute('onclick'))){b.textContent='View final results →';b.setAttribute('onclick',"winnerAction('show')");}}}
+  let sheepWalk=null;
+  function stopSheepWalk(){if(sheepWalk){sheepWalk.cancel();sheepWalk=null;}}
+  function sheepBefore(m,previous){stopSheepWalk();if(m.gameId!=='sheep'||!m.mainScreen||m.phase!=='roundtable'||m.paused||!m.settings.animations||window.matchMedia('(prefers-reduced-motion: reduce)').matches||previous?.id!==m.id||previous.serial===m.serial)return null;const old=new Map();$('main').querySelectorAll('.sheep-holding-field [data-sheep-player]').forEach(el=>{const b=el.querySelector('.sheep-pen-blob');if(b)old.set(el.dataset.sheepPlayer,b.getBoundingClientRect());});return old;}
+  function sheepAfter(old){if(!old?.size)return;const root=$('main'),target=root.querySelector('.sheep-pen-arrival'),blob=target?.querySelector('.sheep-pen-blob'),gate=root.querySelector('.sheep-gate'),path=root.querySelector('.sheep-farm-path'),from=old.get(target?.dataset.sheepPlayer);if(!blob||!gate||!path||!from||!from.width)return;const end=blob.getBoundingClientRect(),g=gate.getBoundingClientRect(),p=path.getBoundingClientRect(),sign=target.closest('.sheep-pen')?.querySelector('.sheep-pen-sign'),newPen=target.closest('.sheep-pen')?.dataset.penCount==='1',answer=root.querySelector('.sheep-current-answer');
+    const walker=blob.cloneNode(true);Object.assign(walker.style,{position:'fixed',left:from.left+'px',top:from.top+'px',width:from.width+'px',height:from.height+'px',fontSize:from.width+'px',margin:'0',zIndex:'100',pointerEvents:'none',transformOrigin:'center center'});walker.setAttribute('aria-hidden','true');document.body.append(walker);blob.style.visibility='hidden';if(newPen&&sign)sign.style.visibility='hidden';if(answer)answer.style.visibility='hidden';
+    const point=(x,y,offset,scale=1)=>({transform:'translate('+(x-from.left-from.width/2)+'px,'+(y-from.top-from.height/2)+'px) scale('+scale+')',offset});const centre=r=>[r.left+r.width/2,r.top+r.height/2];const [ex,ey]=centre(end),[gx,gy]=centre(g),py=p.top+p.height/2;
+    const a=walker.animate([point(...centre(from),0),point(gx,gy,.30),point(gx+14,py,.43),point(ex,py,.74),point(ex,ey,1,end.width/from.width)],{duration:1300,easing:'linear',fill:'forwards'});let timer=setTimeout(()=>{if(sign)sign.style.visibility='';if(answer)answer.style.visibility='';},390);
+    const finish=()=>{clearTimeout(timer);walker.remove();blob.style.visibility='';if(sign)sign.style.visibility='';if(answer)answer.style.visibility='';};a.onfinish=()=>{finish();sheepWalk=null};sheepWalk={cancel(){a.cancel();finish();}};}
   function drawMatch(m,previous){
+    const sheepPositions=sheepBefore(m,previous);
     const colours=m.gameId==='fortunes'?m.teamColours:null;for(let i=0;i<2;i++)$('main').style.setProperty('--survey-team-'+i,teamColourHex(colours?.[i]||(i?'yellow':'purple')));
     const reviewDraft=m.gameId==='sheep'&&previous?.id===m.id&&previous?.serial===m.serial?{open:$('main').querySelector('.sheep-live details')?.open,owner:$('lanSheepOwner')?.value,rows:[...$('main').querySelectorAll('[data-sheep-review-mode],[data-sheep-review-answer]')].map(e=>({mode:e.dataset.sheepReviewMode,id:e.dataset.sheepReviewAnswer,value:e.value}))}:null;
     const previousScores=Object.fromEntries([...$('main').querySelectorAll('.railscore[data-team]')].map(el=>[el.dataset.team,el.textContent]));
@@ -546,7 +555,7 @@ function hostSetupRemote(g){
     if(offline)$('main').querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
     for(const d of drafts){const el=$(d.id);if(el){el.value=d.value;if(d.focused){el.focus({preventScroll:true});try{el.setSelectionRange(d.start,d.end);}catch{}}}}
     if(reviewDraft){const d=$('main').querySelector('.sheep-live details');if(d)d.open=!!reviewDraft.open;if($('lanSheepOwner')&&reviewDraft.owner)$('lanSheepOwner').value=reviewDraft.owner;for(const row of reviewDraft.rows){const el=[...$('main').querySelectorAll('[data-sheep-review-mode],[data-sheep-review-answer]')].find(e=>row.mode?e.dataset.sheepReviewMode===row.mode:e.dataset.sheepReviewAnswer===row.id);if(el)el.value=row.value;}}
-    paintGuessPending();refreshClock();
+    paintGuessPending();refreshClock();sheepAfter(sheepPositions);
   }
   const holdingMessages=['Shuffling the deck…','Turning off filters…','Lowering the tone…','Removing basic decency…','Preparing terrible choices…','Warming up the host…','Ignoring better judgement…','Loading utter bollocks…','Hiding the evidence…','Pretending this is respectable…','Adding unnecessary filth…','Finalising tonight’s nonsense…'];
   const surveyHoldingMessages=["Warming up the buzzers…","Polishing the survey board…","Counting the imaginary money…","Checking Jerry's cue cards…","Giving Janine the last word…","Untangling the studio cables…","Dusting off the top answers…","Testing the big red X…","Hiding tonight's bonus money…","Asking the audience to settle down…","Practising our dramatic pauses…","Getting ready for Survey Says!"];
@@ -780,6 +789,7 @@ let tvActivation=null;
     if(oldStatus&&status)patch(oldStatus,status);
   }
   renderPartyLobby=function(){
+    stopSheepWalk();
     if(!state){unmountPhoneSettings();renderJoin();return;}
     if(role==='host'&&setupEditing){surveyScreenLayout();return;}
     const previousLobbyId=$('main').querySelector(':scope > .party-stage')?.dataset.pavLobbyGame,previousWorld=$('main').querySelector('.pav-av-world-stage')?.dataset.avWorld;
