@@ -16,3 +16,6 @@ Static completeness, unique prompts, correct blank counts: checked during constr
 
 ## Controlled initial-deal comparison
 24 seeded ten-round plans (eight per pack), six contestants each, compared with ordinary shuffled drawing. 1,440 player/question opportunities per method. Two or more broad grammar options: 1,440/1,440 in both. At least one preferred match: 1,321/1,440 random, 1,440/1,440 smart. At least two preferred matches/combinations: 1,116/1,440 random (77.5%), 1,380/1,440 smart (95.8%). Initial-deal measurement only, not evidence of live laughter or actual subsequent card choices. Six simulated 20-round matches also passed existing four-colour hand, legal submit/vote/trade and round distribution checks. Personal template uniqueness, opt-out, solo/pair distribution, subject rotation, checkpoint and unrevealed-view privacy checks passed in controlled JS. Full CI pending.
+
+## 2.5.2 follow-up
+Blue merged into white without content loss, retaining single-word grammatical classification. 4/2/2 hand. Updated counts: {"general":{"white":683,"red":207,"green":168},"christmas":{"white":673,"red":207,"green":112}}. Repeat cooldown prioritises fresh cards/questions across three previous matches, with fallback as pools exhaust. Existing 2.5.1 simulation numbers are historical four-colour results, not a measured three-colour outcome.
