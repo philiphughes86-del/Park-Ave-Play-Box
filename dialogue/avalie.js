@@ -2,8 +2,13 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "4.8",
+  "version": "4.9",
   "lines": [
+{"id":"v49-party-popper-classic","slot":1,"scene":"reveal-prankConfetti-classic","kind":"fixed","text":"Party Popper! Your Bloobie will be the confetti at the awards ceremony. This card can only be used once!"},
+{"id":"v49-party-popper-capybara","slot":1,"scene":"reveal-prankConfetti-capybara","kind":"fixed","text":"Party Popper! Your Bloobie will be the confetti at the awards ceremony. This card can only be used once!"},
+{"id":"v49-party-popper-demon","slot":1,"scene":"reveal-prankConfetti-demon","kind":"fixed","text":"Party Popper! Your Bloobie will be the confetti at the awards ceremony. This card can only be used once!"},
+{"id":"v49-party-popper-duck","slot":1,"scene":"reveal-prankConfetti-duck","kind":"fixed","text":"Party Popper! Your Bloobie will be the confetti at the awards ceremony. This card can only be used once!"},
+{"id":"v49-party-popper-unicorn","slot":1,"scene":"reveal-prankConfetti-unicorn","kind":"fixed","text":"Party Popper! Your Bloobie will be the confetti at the awards ceremony. This card can only be used once!"},
 {"id":"v48-right-way-up","slot":1,"scene":"reveal-rightWayUp","kind":"fixed","text":"Right Way Up! You are back to normal."},
 {"id":"v48-sunshine-treat","slot":1,"scene":"sunshine-treat","kind":"fixed","text":"Thirty degrees! The Sunshine Meter is full. The treat is yours!"},
 {"id":"v48-treat-transfer","slot":1,"scene":"treat-transfer","kind":"fixed","text":"The treat has changed hands!"},
