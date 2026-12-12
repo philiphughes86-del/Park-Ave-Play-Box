@@ -223,6 +223,21 @@ body:has(.pav-shared-pause) .sheep-pen-winning::after{animation-play-state:pause
 @keyframes sheepPenFade{from{opacity:0}to{opacity:1}}
 body:has(.pav-shared-pause) .sheep-farm .sheep-pen[data-sheep-layout]::before{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.sheep-farm .sheep-pen[data-sheep-layout]::before{animation:none!important}}
+
+/* Answer labels are worn patches of soil inside the paddock, not signboards.
+   The irregular shape belongs to the background only, so text never clips. */
+.sheep-farm .sheep-pen[data-pen-size]>.sheep-pen-sign,.sheep-farm .sheep-holding-field>.sheep-pen-sign,.sheep-has-art .sheep-farm .sheep-holding-field>.sheep-pen-sign{position:absolute;left:50%;top:20%;bottom:auto;transform:translate(-50%,-50%);translate:none;isolation:isolate;background:none;border:0;border-radius:0;box-shadow:none;padding:7px 16px;gap:6px;color:#fffdf3;text-shadow:0 1px 2px #322319;font-weight:700;line-height:1.12;max-width:86%}
+.sheep-farm .sheep-pen-sign::before{content:"";position:absolute;inset:-2px -4px;z-index:-1;pointer-events:none;background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22160%22%20height%3D%2280%22%20viewBox%3D%220%200%20160%2080%22%3E%3Cfilter%20id%3D%22soil%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.16%20.21%22%20numOctaves%3D%223%22%20seed%3D%2217%22%2F%3E%3CfeColorMatrix%20type%3D%22saturate%22%20values%3D%220%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22160%22%20height%3D%2280%22%20filter%3D%22url(%23soil)%22%20opacity%3D%22.38%22%2F%3E%3C%2Fsvg%3E") center/115px 65px,radial-gradient(ellipse at 47% 43%,#826044 0%,#755338 51%,#5a3d29 78%,#49311e 100%);background-blend-mode:soft-light,normal;clip-path:polygon(0% 47%,3% 36%,2% 29%,7% 22%,6% 16%,13% 17%,15% 8%,23% 10%,28% 4%,34% 8%,42% 3%,50% 7%,58% 2%,64% 8%,72% 4%,78% 11%,85% 9%,87% 16%,94% 19%,93% 27%,98% 33%,97% 42%,100% 51%,97% 61%,98% 68%,93% 75%,94% 81%,87% 84%,84% 92%,76% 90%,70% 97%,63% 93%,55% 98%,48% 94%,41% 99%,35% 94%,28% 97%,22% 91%,15% 94%,12% 84%,6% 83%,7% 74%,2% 67%,4% 59%)}
+.sheep-farm .sheep-pen-bottom .sheep-pen[data-pen-size]>.sheep-pen-sign{top:auto;bottom:20%;transform:translate(-50%,50%)}
+.sheep-farm .sheep-holding-field>.sheep-pen-sign,.sheep-has-art .sheep-farm .sheep-holding-field>.sheep-pen-sign{top:11%;max-width:88%;white-space:normal}
+.sheep-farm .sheep-pen-sign .sheep-pen-count{background:#47301f99;border:0;border-radius:4px;color:#fffdf3;min-width:1.25em;height:1.25em;font-weight:750}
+.sheep-farm .sheep-pen[data-pen-size="compact"]>.sheep-pen-sign{padding:5px 10px;gap:4px;max-width:86%}
+.sheep-farm .sheep-pen-missed[data-pen-size]>.sheep-pen-sign{border:0}
+.sheep-farm .sheep-pen-sign>span:first-child{overflow-wrap:normal;word-break:normal;hyphens:auto;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+/* Leave the soil label strip free of roaming characters. */
+.sheep-has-art .sheep-farm .sheep-holding-members{top:19%}
+.sheep-farm .sheep-pen-top .sheep-pen[data-pen-size]>.sheep-pen-members{top:35%}
+.sheep-farm .sheep-pen-bottom .sheep-pen[data-pen-size]>.sheep-pen-members{bottom:35%}
 `;document.head.appendChild(css);
 // Prefer a complete V2 size (both styles and entrances) atomically. A missing
 // replacement keeps the entire size on the old artwork/fallback, not a mix.
