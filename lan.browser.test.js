@@ -436,7 +436,7 @@ test('Adventure world selector is shared, logo assets load, and swipe moves both
  const page=await browser.newPage({viewport:{width:390,height:844}}),tv=await browser.newPage({viewport:{width:1280,height:720}});
  for(const [p,token] of [[page,h.token],[tv,d.token]]){await p.addInitScript(token=>sessionStorage.setItem('pav-lan-session',token),token);await p.goto(base);}
  await page.getByRole('button',{name:'Setup Game →'}).click();await page.locator('.pav-host-touch').waitFor();await page.getByRole('button',{name:'Settings',exact:true}).click();await page.locator('.pav-touch-settings-list').waitFor();
- assert.equal(await page.locator('.pav-touch-setting:visible').count(),7);assert.equal(await page.locator('#avTreasureShow').isChecked(),true);assert.equal(await page.locator('.pav-stick').count(),0);
+ assert.equal(await page.locator('.pav-touch-setting:visible').count(),8);assert.equal(await page.locator('#avTreasureShow').isChecked(),true);assert.equal(await page.locator('#avUseBloobies').isChecked(),false);assert.equal(await page.locator('.pav-stick').count(),0);
  await page.locator('#avExact').check();await page.locator('#avExact').uncheck();
  await page.locator('#avEndMode').selectOption('last');await tv.locator('.pav-setup-value').filter({hasText:'End when one player remains'}).waitFor();await page.locator('#avEndMode').selectOption('first');
  await page.locator('#avRainbows').uncheck();await page.locator('#avPranks').uncheck();

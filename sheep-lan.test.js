@@ -22,8 +22,8 @@ test('deadline, missing answer penalty, host corrections and replay',()=>{
  let now=0;const ps=Array.from({length:3},(_,i)=>({id:'p'+i,name:'P'+i,avatar:'colour:red',contestant:true,online:true}));const host={id:'p0',role:'host'},tv={id:'tv',role:'tv'};const game=createSheepLan({now:()=>now,fast:true});game.start(ps,{voice:false,answerSeconds:10});
  const until=phase=>{for(let i=0;i<100&&game.testState().phase!==phase;i++){now+=100000;game.tick()}assert.equal(game.testState().phase,phase)};
  const cmd=(actor,type,value)=>{const v=game.view(actor,true);game.command(actor,{matchId:v.id,serial:v.serial,type,value},true)};
- until('answer');const q=game.testState().engine.questions[0],a=q.answers[0].label;cmd(host,'sheepSubmit',a);cmd({id:'p1',role:'player'},'sheepSubmit',a);now=game.testState().deadline;assert.throws(()=>cmd({id:'p2',role:'player'},'sheepSubmit',a));until('ready');assert.equal(game.testState().engine.sheep,'p2');assert.equal(game.testState().engine.players[2].cash,-5000);
- cmd(host,'sheepReview',{corrections:{p2:a},sheep:null});until('ready');assert.equal(game.testState().engine.players[2].cash,10000);assert.equal(game.testState().engine.sheep,null);cmd(host,'sheepAbort');game.start(ps,{voice:false});assert.equal(game.testState().engine.sheep,null);game.stop();
+ until('answer');const q=game.testState().engine.questions[0],a=q.answers[0].label;cmd(host,'sheepSubmit',a);cmd({id:'p1',role:'player'},'sheepSubmit',a);now=game.testState().deadline;assert.throws(()=>cmd({id:'p2',role:'player'},'sheepSubmit',a));until('ready');assert.equal(game.testState().engine.sheep,'p2');assert.equal(game.testState().engine.players[2].cash,-2500);
+ cmd(host,'sheepReview',{corrections:{p2:a},sheep:null});until('ready');assert.equal(game.testState().engine.players[2].cash,5000);assert.equal(game.testState().engine.sheep,null);cmd(host,'sheepAbort');game.start(ps,{voice:false});assert.equal(game.testState().engine.sheep,null);game.stop();
 });
 
 test('Sheep pens reveal only disclosed answers and regroup after host review',()=>{
@@ -32,8 +32,8 @@ test('Sheep pens reveal only disclosed answers and regroup after host review',()
  const s={players:ps,answers:{a:'Apple',b:'SecretPear',c:'Apple'},sheep:null,attempts:{}};
  const early=html(s,1);assert(early.includes('Apple'));assert(!early.includes('SecretPear'));assert(early.includes('data-pen-kind="waiting" data-pen-count="3"'));
  const full=html(s,4);assert(full.includes('SecretPear'));assert.equal((full.match(/data-pen-kind="answer"/g)||[]).length,2);assert(full.includes('data-pen-kind="answer" data-pen-count="2"'));assert(full.includes('data-pen-kind="missed" data-pen-count="1"'));
- s.answers.b='Apple';s.sheep='d';const result={awards:{a:10000,b:10000,c:10000,d:0},penalties:{a:0,b:0,c:0,d:5000}};
- const final=html(s,4,result);assert.equal((final.match(/data-pen-kind="answer"/g)||[]).length,1);assert(final.includes('data-pen-count="3"'));assert(final.includes('WINNING FLOCK'));assert(final.includes('-5000'));assert(!final.includes('SecretPear'));
+ s.answers.b='Apple';s.sheep='d';const result={awards:{a:5000,b:5000,c:5000,d:0},penalties:{a:0,b:0,c:0,d:2500}};
+ const final=html(s,4,result);assert.equal((final.match(/data-pen-kind="answer"/g)||[]).length,1);assert(final.includes('data-pen-count="3"'));assert(final.includes('WINNING FLOCK'));assert(final.includes('-2500'));assert(!final.includes('SecretPear'));
 });
 test('private packs reserve questions, rotate across starts, keep specials in rounds 3 and 7',()=>{
  const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{preparePrivateSheep}=require('./sheep-content');
