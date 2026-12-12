@@ -120,3 +120,5 @@ test('eight players progress from question one through question two with no audi
  until('sheepWalk');cmd(host,'sheepPause');tick();assert(game.view(tv,true).paused);cmd(host,'sheepPause');until('ready');assert.equal(game.view(tv,true).waitingForHost,true);assert.match(game.view(host,true).html,/class="btn sheep-next-round"/);cmd(host,'sheepAdvance');until('answer');}
  assert.equal(game.testState().engine.round,2);game.stop();
 });
+
+test('pen layout keys remain stable when group rank and size change; each has one gate marker',()=>{const {renderPens}=require('./sheep-shared'),players=['a','b','c','d'].map(id=>({id,name:id,cash:0})),state={players,round:0,answers:{a:'Apple',b:'Pear',c:'Pear',d:'Apple'},attempts:{}};const render=n=>renderPens(state,{revealed:n,avatar:()=>'<i></i>'});const first=render(1),next=render(3);assert.match(first,/data-pen-key="answer:Apple"/);assert.match(next,/data-pen-key="answer:Apple"/);assert.match(next,/data-pen-key="answer:Pear"/);assert.equal((next.match(/class="sheep-gate-point"/g)||[]).length,2);assert(!first.includes('Pear'));});
