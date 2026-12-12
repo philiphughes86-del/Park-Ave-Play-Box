@@ -2,9 +2,9 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const definitions=[
  ['launcher','Control Centre','13',['Play Box Launcher.ps1','launcher.xaml','Update Play Box.ps1','launcher-inventory.js']],
- ['server','LAN server','1.0.41',['server.js','lan-client.js','lan-qr.js','launcher-server.js','glory.js','player-identity.js','winner-results.js','device-manager.html']],
- ['lobby','Lobby & interface','0.25.32',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
- ['avatars','Bloobies & cosmetics','2.0.2',['avatars']],
+ ['server','LAN server','1.0.42',['server.js','lan-client.js','lan-qr.js','launcher-server.js','glory.js','player-identity.js','winner-results.js','device-manager.html']],
+ ['lobby','Lobby & interface','0.25.33',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
+ ['avatars','Bloobies & cosmetics','2.1.0',['avatars']],
  ['voice','Voice Studio & engine','1.0.11',['voice-studio.js','voice-bank.js','voice-engine.js','voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],
  ['saves','Session & game saves','1.0.0',['game-save.js','server.js']],
  ['fortunes','Survey Says!','1.5.4',['survey-engine.js','survey-content.js','index.html','dialogue/fortunes.js','assets/presenters']],
