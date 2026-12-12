@@ -7,7 +7,7 @@ const path=require('node:path');
 const {randomBytes}=require('node:crypto');
 const dialogue=require('./dialogue/fortunes');
 const source=fs.readFileSync(path.join(__dirname,'index.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1].replace(/render\(\);\s*$/,'');
-function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=()=>{},prepareMatchVoice=()=>{},chooseVoice=()=>null,voiceAssignment=()=>({explicit:false}),prepareNames=null,nameProgress=()=>null,cancelNames=()=>{},autoStart=!fast}={}){
+function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=()=>{},prepareMatchVoice=()=>{},chooseVoice=()=>null,voiceAssignment=()=>({explicit:false}),prepareNames=null,nameProgress=()=>null,cancelNames=()=>{},autoStart=!fast,luckyAvailable=()=>false,luckyGrant=()=>false}={}){
   const elements=new Map(), noop=()=>{};
   const node=()=>({innerHTML:'',textContent:'',value:'',hidden:false,dataset:{},classList:{toggle:noop,remove:noop,add:noop},addEventListener:noop,querySelectorAll:()=>[]});
   const document={getElementById:id=>{if(!elements.has(id))elements.set(id,node());return elements.get(id);},querySelectorAll:()=>[],addEventListener:noop,body:node(),visibilityState:'visible'};
@@ -23,7 +23,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
   context.PAPBAdventure=require('./adventure-engine');
   vm.runInContext(fs.readFileSync(path.join(__dirname,'adventure-guide.js'),'utf8'),context,{filename:'adventure-guide.js'});
   vm.runInContext(source,context,{filename:'survey-original.js'});
-  context.surveyScript=dialogue;context.prepareNames=prepareNames;context.nameProgress=nameProgress;context.cancelNames=cancelNames;context.fastPreparation=fast;context.autoStartSurvey=autoStart;
+  context.surveyLuckyAvailable=(match,id)=>luckyAvailable('fortunes',match,id);context.surveyLuckyGrant=(match,id)=>luckyGrant('fortunes',match,id);context.surveyScript=dialogue;context.prepareNames=prepareNames;context.nameProgress=nameProgress;context.cancelNames=cancelNames;context.fastPreparation=fast;context.autoStartSurvey=autoStart;
   context.suspendTimers=suspendTimers;context.resumeTimers=resumeTimers;context.resetTimers=resetTimers;context.changed=onChange;context.result=onResult;context.prepareVoice=prepareVoice;context.prepareMatchVoice=prepareMatchVoice;context.chooseVoice=chooseVoice;context.voiceAssignment=voiceAssignment;context.newId=()=>randomBytes(12).toString('hex');
   const engine=vm.runInContext(`
     (() => {
@@ -203,7 +203,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
           check(lineup.every(p=>p.team===0||p.team===1)&&lineup.some(p=>p.team===0)&&lineup.some(p=>p.team===1),'Choose two non-empty teams.');
         }else lineup=shuffle(ps).map((p,i)=>({...p,team:i%2}));
         matchId=newId();cues=[];cueSeq=0;saved=false;
-        let previousBank=bank;try{if(privateQuestions)bank=privateQuestions.main;beginMatch(d,lineup,host);if(privateQuestions)game.selectedFinaleQuestions=privateQuestions.finale.slice();game.contentMode=privateQuestions?'full':'demo';}finally{bank=previousBank;}beginLoading();changed();
+        let previousBank=bank;try{if(privateQuestions)bank=privateQuestions.main;beginMatch(d,lineup,host);if(privateQuestions)game.selectedFinaleQuestions=privateQuestions.finale.slice();game.contentMode=privateQuestions?'full':'demo';game.luckyMatchId=matchId;}finally{bank=previousBank;}beginLoading();changed();
       }
       function command(m,data){
         check(game&&data.matchId===matchId,'This match has changed.');
