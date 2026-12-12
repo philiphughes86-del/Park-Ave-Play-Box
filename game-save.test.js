@@ -60,7 +60,7 @@ test('Cards three-colour games preserve 4/2/2 hands and legal mixed blanks',()=>
 });
 test('Cards rejects old two-colour saves rather than corrupting hands',()=>{
  const game=createCardsEngine({schedule:()=>null,cancel:()=>{}});
- try{game.start(roster,{adultConfirmed:true,voice:false});const record=copy(saves.capture('stupidity',game));assert.equal(record.rules,5);assert.equal(record.save,2);game.stop();record.rules=1;record.save=1;assert.equal(saves.restore(record,{stupidity:game}),false);assert.equal(game.active(),false);}finally{game.stop();}
+ try{game.start(roster,{adultConfirmed:true,voice:false});const record=copy(saves.capture('stupidity',game));assert.equal(record.rules,6);assert.equal(record.save,2);game.stop();record.rules=1;record.save=1;assert.equal(saves.restore(record,{stupidity:game}),false);assert.equal(game.active(),false);}finally{game.stop();}
 });
 test('Survey stable round checkpoint retains hidden questions and teams, score and active buzzer',()=>{
  const a=createEngine({fast:true}),b=createEngine({fast:true});try{
