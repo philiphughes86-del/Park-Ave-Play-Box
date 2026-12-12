@@ -160,6 +160,30 @@ body:has(.pav-shared-pause) .sheep-graze-slot .sheep-pen-member{animation-play-s
 .sheep-farm :is(.sheep-v2-large [data-pen-size="large"],.sheep-v2-medium [data-pen-size="medium"],.sheep-v2-small [data-pen-size="small"],.sheep-v2-compact [data-pen-size="compact"])[data-pen-size="medium"].sheep-pen-premium .sheep-pen-members{left:23%;right:23%}
 .sheep-farm :is(.sheep-v2-large [data-pen-size="large"],.sheep-v2-medium [data-pen-size="medium"],.sheep-v2-small [data-pen-size="small"],.sheep-v2-compact [data-pen-size="compact"])[data-pen-size="small"].sheep-pen-premium .sheep-pen-members,.sheep-farm :is(.sheep-v2-large [data-pen-size="large"],.sheep-v2-medium [data-pen-size="medium"],.sheep-v2-small [data-pen-size="small"],.sheep-v2-compact [data-pen-size="compact"])[data-pen-size="compact"].sheep-pen-premium .sheep-pen-members{inset:38% 12% 19%}
 .sheep-pen-bottom :is(.sheep-v2-large [data-pen-size="large"],.sheep-v2-medium [data-pen-size="medium"],.sheep-v2-small [data-pen-size="small"],.sheep-v2-compact [data-pen-size="compact"])[data-pen-size="small"].sheep-pen-premium .sheep-pen-members,.sheep-pen-bottom :is(.sheep-v2-large [data-pen-size="large"],.sheep-v2-medium [data-pen-size="medium"],.sheep-v2-small [data-pen-size="small"],.sheep-v2-compact [data-pen-size="compact"])[data-pen-size="compact"].sheep-pen-premium .sheep-pen-members{inset:38% 12% 25%}
+
+/* Grazing cells must have real dimensions even when their children are absolute. */
+.sheep-farm .sheep-graze-slot{width:100%;height:100%;min-width:0;min-height:0;container-type:size}
+.sheep-farm .sheep-graze-slot .sheep-pen-member{width:min(100%,max(56px,76cqw));max-width:100%;overflow:visible;visibility:visible}
+.sheep-farm .sheep-graze-slot .sheep-pen-blob{display:block;flex:none;width:clamp(24px,min(34cqh,58cqw),76px);height:clamp(24px,min(34cqh,58cqw),76px);font-size:clamp(24px,min(34cqh,58cqw),76px);overflow:visible}
+.sheep-farm .sheep-graze-slot .sheep-pen-blob svg{display:block;width:100%;height:100%;max-width:none;overflow:visible}
+.sheep-farm .sheep-graze-slot .sheep-pen-name{display:block;width:100%;font-size:clamp(11px,min(13cqh,19cqw),23px);line-height:1.12;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff}
+.sheep-farm .sheep-graze-slot .sheep-pen-member small{font-size:clamp(10px,min(10cqh,17cqw),18px)}
+.sheep-farm .sheep-pen-members{flex:none;width:auto;height:auto;min-height:0;grid-auto-rows:minmax(0,1fr)}
+.sheep-farm .sheep-pen-members,.sheep-farm .sheep-holding-members{grid-template-columns:repeat(var(--graze-cols,1),minmax(0,1fr));grid-template-rows:repeat(var(--graze-rows,1),minmax(0,1fr))}
+.sheep-farm .sheep-pen-members .sheep-graze-slot{align-self:stretch;justify-self:stretch}
+.sheep-travelling-member{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1;color:white;text-shadow:0 1px 3px #143321,0 1px 3px #143321;pointer-events:none;visibility:visible!important;overflow:visible!important}
+.sheep-travelling-member .sheep-pen-blob svg{display:block;width:100%;height:100%;max-width:none}
+.sheep-farm .sheep-pen-facilities{display:none!important}
+.sheep-farm .sheep-pen-premium .sheep-pen-members{padding-right:0}
+.sheep-has-art .sheep-farm .sheep-paddocks{top:8.5%;bottom:8.5%;grid-template-rows:minmax(0,1fr) 9.5% minmax(0,1fr);gap:0}
+.sheep-has-art .sheep-farm .sheep-farm-path{align-self:stretch}
+.sheep-farm .sheep-pen-winning .sheep-pen-ribbon{z-index:4;background:#564519da;color:#fff3b0;border:1px solid #f8dc87;border-radius:5px;padding:3px 8px;bottom:9%;white-space:nowrap}
+.sheep-farm .sheep-pen-bottom .sheep-pen-winning .sheep-pen-ribbon{bottom:auto;top:9%}
+.sheep-farm .sheep-pen-winning::after{content:"";display:block!important;position:absolute;inset:6% 3%;width:auto;height:auto;transform:none;background:linear-gradient(112deg,transparent 20%,#fff6ae66 46%,#fffbd6a0 50%,transparent 76%);background-size:250% 100%;border:0;border-radius:12px;box-shadow:inset 0 0 16px #ffe78c77,0 0 14px #ffdb7099;pointer-events:none;z-index:0;animation:sheepWinnerShimmer 3.2s ease-in-out infinite}
+@keyframes sheepWinnerShimmer{0%,100%{background-position:110% 0;opacity:.45}50%{background-position:-40% 0;opacity:.9}}
+.sheep-meadow-static .sheep-pen-winning::after,.noanimations .sheep-pen-winning::after{animation:none;background-position:50% 0;opacity:.45}
+body:has(.pav-shared-pause) .sheep-pen-winning::after{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.sheep-farm .sheep-pen-winning::after{animation:none}}
 `;document.head.appendChild(css);
 // Prefer a complete V2 size (both styles and entrances) atomically. A missing
 // replacement keeps the entire size on the old artwork/fallback, not a mix.

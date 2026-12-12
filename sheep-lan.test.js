@@ -105,3 +105,9 @@ test('farm art follows row capacity, including compact tied and leading groups',
  s.answers['3']=s.answers['2'];html=render(8);assert.equal((html.match(/-premium\.png/g)||[]).length,2);
  s.answers['7']='';html=render(8);assert.match(html,/sheep-pen-missed[^>]+-standard\.png/);
 });
+
+test('Sheep suspense walk delays disclosure on every screen and remains pausable',()=>{
+ let t=0;const ps=Array.from({length:3},(_,i)=>({id:'p'+i,name:'P'+i,avatar:'colour:red',online:true,contestant:true})),host={id:'p0',role:'host'},tv={id:'tv',role:'tv'},phone={id:'p1',role:'player'},game=createSheepLan({now:()=>t,fast:true});
+ game.start(ps,{voice:false,animations:true});const cmd=(a,type,value)=>{const v=game.view(a,true);game.command(a,{matchId:v.id,serial:v.serial,type,value},true);};const step=()=>{t+=100000;game.tick()};const until=phase=>{for(let i=0;i<50&&game.testState().phase!==phase;i++)step();assert.equal(game.testState().phase,phase);};until('answer');const q=game.testState().engine.questions[0],a=q.answers[0].label,b=q.answers[1].label;
+ cmd(host,'sheepSubmit',a);cmd(phone,'sheepSubmit',a);cmd({id:'p2',role:'player'},'sheepSubmit',b);until('sheepWalk');assert.equal(game.view(tv,true).walk.playerIndex,0);assert.ok(!game.view(tv,true).html.includes(' says… '));assert.ok(!game.view(phone,true).html.includes(' says… '));cmd(tv,'sheepAck');assert.equal(game.view(tv,true).phase,'sheepWalk');cmd(host,'sheepPause');step();assert.equal(game.view(tv,true).phase,'sheepWalk');cmd(host,'sheepPause');step();assert.equal(game.view(tv,true).phase,'roundtable');assert.ok(game.view(tv,true).html.includes('P0 says… '+a));assert.ok(game.view(phone,true).html.includes('P0 says… <strong>'+a));until('ready');game.stop();
+});
