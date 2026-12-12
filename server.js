@@ -345,11 +345,11 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         let b;try{b=JSON.parse(raw);}catch{fail('Invalid JSON.');}
         if(route.endsWith('/dismiss-flag')){if(!audioFlags.some(x=>x.id===b.id))fail('Flag not found.',404);audioFlags=audioFlags.filter(x=>x.id!==b.id);saveFlags();return json(200,{ok:true});}
         if(route.endsWith('/regenerate-flag')){const report=audioFlags.find(x=>x.id===b.id);if(!report)fail('Flag not found.',404);if(report.contentKind)fail('Content reports are not audio recordings.',409);if(report.composite&&!report.parts?.length)fail('Older composite report: locate the individual lines in the pack builder.',409);await bank.regenerateFlag(report);audioFlags=audioFlags.filter(x=>x.id!==report.id);saveFlags();return json(200,{ok:true});}
-        if(route.endsWith('/stop-bank'))return json(200,{batch:bank.stop()});
-        if(route.endsWith('/build-bank'))return json(200,bank.build(b.game,{only:b.id||null,force:b.force===true,scope:b.scope==='essential'?'essential':'all'}));
+        if(route.endsWith('/stop-bank')){const batch=bank.stop();diagnostics?.voice('stop-bank',batch?.game);return json(200,{batch});}
+        if(route.endsWith('/build-bank')){const result=bank.build(b.game,{only:b.id||null,force:b.force===true,scope:b.scope==='essential'?'essential':'all'});diagnostics?.voice('build-bank',b.game);return json(200,result);}
         if(bank.active())fail('Finish or stop voice bank generation first.',409);
         if(route.endsWith('/dictionary')||route.endsWith('/override')){if(voice.progress?.().active)fail('Finish voice generation first.',409);if(route.endsWith('/dictionary'))return json(200,{rules:room.studio.editRule(b),voices:room.studio.catalog()});return json(200,bank.override(b.game,b.id,b.spoken));}
-        if(route.endsWith('/save-to-game'))return json(200,bank.publish(b.game));
+        if(route.endsWith('/save-to-game')){const result=bank.publish(b.game);diagnostics?.voice('save-to-game',b.game);return json(200,result);}
         if(route.endsWith('/rename')){const result=room.studio.rename(b);room.voicesChanged();return json(200,result);}
         if(route.endsWith('/assign-game')){const result=room.studio.saveDraft(b);room.voicesChanged();return json(200,result);}
         if(route.endsWith('/remove')){
@@ -410,7 +410,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
             text=line.text.replace(/\{\{voice1\}\}/g,name);
             wave=bank.read('avalie',1,assignment.primary,text);
           }
-          const clip={id:m.id+':adventure:'+lineId+':'+Date.now(),match:m.id,game:'avalie',text,slot:1,voice:assignment.primary,at:Date.now(),status:wave?'played':'missing'};heardClips.push(clip);diagnostics?.voice(body.status);if(heardClips.length>100)heardClips.shift();if(!wave)fail('Prepared adventure audio unavailable.',404);
+          const clip={id:m.id+':adventure:'+lineId+':'+Date.now(),match:m.id,game:'avalie',text,slot:1,voice:assignment.primary,at:Date.now(),status:wave?'played':'missing'};heardClips.push(clip);diagnostics?.voice(clip.status,clip.game);if(heardClips.length>100)heardClips.shift();if(!wave)fail('Prepared adventure audio unavailable.',404);
           res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':wave.length,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Adventure-Text':encodeURIComponent(text)});return res.end(wave);
         }
         if(req.method==='GET'&&route==='/api/voice-flags'){const st=room.state(token);if(st.self.role==='tv'||!st.match)fail('Active player only.',403);return json(200,{clips:heardClips.filter(x=>x.match===st.match.id).slice(-8).reverse().map(({id,text,slot,voice,at,status})=>({id,text,slot,voice,at,status:status||'played'}))});}
