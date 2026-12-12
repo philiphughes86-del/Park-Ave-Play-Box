@@ -2,7 +2,7 @@
 (function(root){const m={
   "id": "sheep",
   "title": "Don't Be a Sheep!",
-  "version": "3.1",
+  "version": "3.2",
   "presenter": "Rich",
   "role": "Game Surveyor",
   "lines": [
@@ -79,7 +79,7 @@
     {
       "id": "special",
       "slot": 1,
-      "text": "Split the Flock. A temporary suspension of the Sheep's financial restrictions. Even the Sheep may earn a hundred pounds in the winning group.",
+      "text": "Split the Flock. A temporary suspension of the Sheep's financial restrictions. Even the Sheep may earn fifty pounds in the winning group.",
       "scene": "special",
       "kind": "fixed"
     },
@@ -254,21 +254,21 @@
     {
       "id": "winner",
       "slot": 1,
-      "text": "Each eligible member of the winning group receives one hundred pounds. Financial rewards for intellectual conformity.",
+      "text": "Each eligible member of the winning group receives fifty pounds. Financial rewards for intellectual conformity.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "winner-2",
       "slot": 1,
-      "text": "One hundred pounds for each eligible winner. A modest subsidy for thinking alike.",
+      "text": "Fifty pounds for each eligible winner. A modest subsidy for thinking alike.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "winner-3",
       "slot": 1,
-      "text": "A hundred pounds each for the eligible winners. The treasury endorses your predictability.",
+      "text": "Fifty pounds each for the eligible winners. The treasury endorses your predictability.",
       "scene": "result",
       "kind": "fixed"
     },

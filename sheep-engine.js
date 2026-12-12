@@ -10,9 +10,9 @@
   const missed=ids.filter(id=>typeof answers[id]!=='string'||!answers[id]);
   // Missing/invalid answers take priority over unique valid answers. Keep one Sheep.
   const sheep=missed.length?(missed.includes(previous)?previous:missed[Math.floor(rng()*missed.length)]):singles.length===1?singles[0].players[0]:previous;
-  const penalties=Object.fromEntries(ids.map(id=>[id,missed.includes(id)?5000:0]));
+  const penalties=Object.fromEntries(ids.map(id=>[id,missed.includes(id)?2500:0]));
   const winners=rows[0]?.players.length>=2&&rows[0].players.length>(rows[1]?.players.length||0)?rows[0].players:[];
-  return {groups:rows,sheep,previous,special,missed,penalties,awards:Object.fromEntries(ids.map(id=>[id,winners.includes(id)&&(special||id!==sheep)?10000:0]))};
+  return {groups:rows,sheep,previous,special,missed,penalties,awards:Object.fromEntries(ids.map(id=>[id,winners.includes(id)&&(special||id!==sheep)?5000:0]))};
  }
  function podium(players,sheep){
   const sorted=players.filter(p=>p.id!==sheep).slice().sort((a,b)=>b.cash-a.cash);
@@ -55,7 +55,7 @@
    if(sheep!=='auto'){
     r.sheep=sheep;
     const winning=r.groups[0]?.players.length>=2&&r.groups[0].players.length>(r.groups[1]?.players.length||0)?r.groups[0].players:[];
-    r.awards=Object.fromEntries(ids.map(id=>[id,winning.includes(id)&&(r.special||id!==sheep)?10000:0]));
+    r.awards=Object.fromEntries(ids.map(id=>[id,winning.includes(id)&&(r.special||id!==sheep)?5000:0]));
    }
    state.answers=answers;
    score(r);state.reviews.push({round:state.round+1,corrections:{...corrections},previousRuling:old.sheep,sheep:r.sheep});
