@@ -21,7 +21,7 @@ test('Sheep private answer, remaining timer and scored result survive checkpoint
 });
 test('Cards checkpoint retains private deck and hands, votes and timer',()=>{
  let now=1000;const opts={now:()=>now,fast:false,schedule:()=>null,cancel:()=>{}},a=createCardsEngine(opts),b=createCardsEngine(opts);
- a.start(roster,{adultConfirmed:true,voice:false});const old=copy(a.testState()),save=copy(saves.capture('stupidity',a));assert.ok(save);a.stop();now+=90000;assert.equal(saves.restore(save,{stupidity:b}),true);const after=b.testState();assert.deepEqual(after.questionPlan,old.questionPlan);assert.deepEqual(after.questionPlanStats,old.questionPlanStats);assert.deepEqual(after.questionTypeCounts,old.questionTypeCounts);assert.deepEqual(after.deck,old.deck);assert.deepEqual(after.itemDeck,old.itemDeck);assert.deepEqual(after.itemDiscard,old.itemDiscard);assert.deepEqual(after.wordDeck,old.wordDeck);assert.deepEqual(after.wordDiscard,old.wordDiscard);assert.deepEqual(after.players,old.players);assert.deepEqual(after.submissions,old.submissions);assert.deepEqual(after.votes,old.votes);assert.equal(after.deadline-now,save.data.deadline);b.stop();
+ a.start(roster,{adultConfirmed:true,voice:false});const old=copy(a.testState()),save=copy(saves.capture('stupidity',a));assert.ok(save);a.stop();now+=90000;assert.equal(saves.restore(save,{stupidity:b}),true);const after=b.testState();assert.deepEqual(after.questionPlan,old.questionPlan);assert.deepEqual(after.questionPlanStats,old.questionPlanStats);assert.deepEqual(after.questionTypeCounts,old.questionTypeCounts);assert.deepEqual(after.deck,old.deck);assert.deepEqual(after.itemDeck,old.itemDeck);assert.deepEqual(after.itemDiscard,old.itemDiscard);assert.deepEqual(after.wordDeck,old.wordDeck);assert.deepEqual(after.wordDiscard,old.wordDiscard);assert.deepEqual(after.personalQuestions,old.personalQuestions);assert.deepEqual(after.personalUsed,old.personalUsed);assert.deepEqual(after.players,old.players);assert.deepEqual(after.submissions,old.submissions);assert.deepEqual(after.votes,old.votes);assert.equal(after.deadline-now,save.data.deadline);b.stop();
 });
 test('Cards four-colour games preserve 2/2/2/2 hands and legal mixed blanks',()=>{
  const seenTypes=new Set();
@@ -34,7 +34,7 @@ test('Cards four-colour games preserve 2/2/2/2 hands and legal mixed blanks',()=
    const questions=new Set();let previous;
    while(!g.done){
     assert.equal(g.phase,'draw');assert.ok(!questions.has(g.question));questions.add(g.question);
-    assert.notEqual(g.lastQuestionType,previous);previous=g.lastQuestionType;assert.ok(g.slotTypes.length===2?g.lastQuestionType==='double':['answer','item','character','any','slogan'].includes(g.lastQuestionType));assert.equal(Object.values(g.questionTypeCounts).reduce((n,v)=>n+v,0),g.round);assert.equal(g.questionPlan.length,20-g.round);
+    assert.notEqual(g.lastQuestionType,previous);previous=g.lastQuestionType;assert.ok(g.slotTypes.length===2?g.lastQuestionType==='double':['answer','item','character','any','slogan','personal'].includes(g.lastQuestionType));assert.equal(Object.values(g.questionTypeCounts).reduce((n,v)=>n+v,0),g.round);assert.equal(g.questionPlan.length,20-g.round);
     assert.ok(g.slotTypes.length===1||g.slotTypes[0]!==g.slotTypes[1]||g.slotTypes[0]==='any');
     seenTypes.add(g.slotTypes.join('+'));assert.ok(g.slotTypes.every(x=>x==='any'));tick();
     for(const actor of actors){
@@ -60,7 +60,7 @@ test('Cards four-colour games preserve 2/2/2/2 hands and legal mixed blanks',()=
 });
 test('Cards rejects old two-colour saves rather than corrupting hands',()=>{
  const game=createCardsEngine({schedule:()=>null,cancel:()=>{}});
- try{game.start(roster,{adultConfirmed:true,voice:false});const record=copy(saves.capture('stupidity',game));assert.equal(record.rules,10);assert.equal(record.save,3);game.stop();record.rules=1;record.save=1;assert.equal(saves.restore(record,{stupidity:game}),false);assert.equal(game.active(),false);}finally{game.stop();}
+ try{game.start(roster,{adultConfirmed:true,voice:false});const record=copy(saves.capture('stupidity',game));assert.equal(record.rules,11);assert.equal(record.save,4);game.stop();record.rules=1;record.save=1;assert.equal(saves.restore(record,{stupidity:game}),false);assert.equal(game.active(),false);}finally{game.stop();}
 });
 test('Survey stable round checkpoint retains hidden questions and teams, score and active buzzer',()=>{
  const a=createEngine({fast:true}),b=createEngine({fast:true});try{
