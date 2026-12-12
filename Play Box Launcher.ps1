@@ -606,7 +606,17 @@ try{
   $script:ui.StudioButton.Add_Click({Start-Process "$script:baseUrl/admin/voices"})
   $script:ui.SamplesButton.Add_Click({$p=Join-Path $script:appRoot 'Voice Samples';if($env:PAV_VOICE_SAMPLES){$p=$env:PAV_VOICE_SAMPLES;if(-not [IO.Path]::IsPathRooted($p)){$p=Join-Path $script:appRoot $p}};Open-Folder $p})
   $script:ui.DataButton.Add_Click({Open-Folder $script:appRoot})
-  $script:ui.LogsButton.Add_Click({Open-Folder $script:logDirectory})
+  $script:ui.LogsButton.Add_Click({
+    $choice=[Windows.MessageBox]::Show("Export recent anonymised session diagnostics as a ZIP? Choose No to open the local logs folder (including raw console logs).",'Session logs',[Windows.MessageBoxButton]::YesNoCancel,[Windows.MessageBoxImage]::Question)
+    if($choice -eq [Windows.MessageBoxResult]::No){Open-Folder $script:logDirectory;return}
+    if($choice -ne [Windows.MessageBoxResult]::Yes){return}
+    try{
+      $files=@(Get-ChildItem -LiteralPath $script:logDirectory -Filter 'session-*.jsonl' -File | Select-Object -ExpandProperty FullName)
+      if(-not $files.Count){Show-Notice 'No session diagnostic logs yet.';return}
+      $save=[Microsoft.Win32.SaveFileDialog]::new();$save.Filter='ZIP archive (*.zip)|*.zip';$save.FileName='PlayBox-diagnostics-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.zip';$save.AddExtension=$true;$save.DefaultExt='.zip'
+      if($save.ShowDialog() -eq $true){Compress-Archive -LiteralPath $files -DestinationPath $save.FileName -Force;Show-Notice 'Session diagnostics exported. Share the ZIP only when you choose.'}
+    }catch{Show-Notice ('Log export failed: '+$_.Exception.Message)}
+  })
   $script:ui.CopyAddress.Add_Click({if($script:joinUrls.Count){try{[Windows.Clipboard]::SetText([string]$script:joinUrls[$script:joinIndex]);Show-Notice 'LAN address copied.'}catch{Show-Notice $_.Exception.Message}}})
   $script:ui.NextAddress.Add_Click({if($script:joinUrls.Count -gt 1){$script:joinIndex=($script:joinIndex+1)%$script:joinUrls.Count;Render-Join}})
   $script:ui.NightRadio.Add_Checked({Set-OperatingMode 'Games Night'})
@@ -690,7 +700,7 @@ try{
     $script:pollTimer.Add_Tick({try{Refresh-Status;if($script:closing -and -not $script:serverProcess){$script:window.Close()}}catch{Show-Notice $_.Exception.Message}})
     $script:updateTimer=[Windows.Threading.DispatcherTimer]::new();$script:updateTimer.Interval=[TimeSpan]::FromSeconds(1)
     $script:updateTimer.Add_Tick({try{Refresh-UpdateIndicator}catch{Show-Notice $_.Exception.Message}})
-    $script:window.Add_ContentRendered({$script:pollTimer.Start();$script:updateTimer.Start();Refresh-Status;if(-not $NoAutoStart -and -not $script:serverState){Start-Server};Refresh-UpdateIndicator})
+    $script:window.Add_ContentRendered({$script:pollTimer.Start();$script:updateTimer.Start();Refresh-Status;if(-not $NoAutoStart -and -not $script:serverState){Start-Server};Request-UpdateCheck})
     [void]$script:window.ShowDialog()
   }
 }finally{
