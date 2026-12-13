@@ -11,7 +11,8 @@
 {"id":"v49-party-popper-duck","slot":1,"scene":"reveal-prankConfetti-duck","kind":"fixed","text":"Party Popper! Your Bloobie will be the confetti at the awards ceremony. This card can only be used once!"},
 {"id":"v49-party-popper-unicorn","slot":1,"scene":"reveal-prankConfetti-unicorn","kind":"fixed","text":"Party Popper! Your Bloobie will be the confetti at the awards ceremony. This card can only be used once!"},
 {"id":"v48-right-way-up","slot":1,"scene":"reveal-rightWayUp","kind":"fixed","text":"Right Way Up! You are back to normal."},
-{"id":"v48-sunshine-treat","slot":1,"scene":"sunshine-treat","kind":"fixed","text":"Thirty degrees! The Sunshine Meter is full. The treat is yours!"},
+{"id":"v50-sunshine-treat","slot":1,"scene":"sunshine-treat","kind":"fixed","text":"Thirty degrees! Time to cool down. Grab the watermelon!"},
+{"id":"v50-sunshine-steal","slot":1,"scene":"sunshine-steal","kind":"fixed","text":"Thirty degrees! Time to cool down. Grab the watermelon from another player!"},
 {"id":"v48-treat-transfer","slot":1,"scene":"treat-transfer","kind":"fixed","text":"The treat has changed hands!"},
 {"id":"v48-demon-treat","slot":1,"scene":"demon-magic-treat","kind":"fixed","text":"And the treat goes to you!"},
     {
