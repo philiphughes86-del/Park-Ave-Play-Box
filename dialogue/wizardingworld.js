@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "1.2",
+  "version": "1.3",
   "lines": [
     {
       "id": "welcome",
@@ -416,6 +416,27 @@ module.exports={
       "scene": "reveal",
       "kind": "fixed",
       "text": "Off along the corridors! Mind the moving staircases."
+    },
+    {
+      "id": "bean",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "A mystery bean! Will it be sweet or rather unpleasant?"
+    },
+    {
+      "id": "bean-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Ah, the enchanted beans. One never quite knows what to expect."
+    },
+    {
+      "id": "bean-v2",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "A little surprise in the corridors!"
     }
   ]
 };
