@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "1.1",
+  "version": "1.2",
   "lines": [
     {
       "id": "welcome",
@@ -395,6 +395,27 @@ module.exports={
       "scene": "milestone",
       "kind": "fixed",
       "text": "Excellent work. Mark that challenge off the list."
+    },
+    {
+      "id": "corridors",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "These wizards are on their way through the castle. Let us see where their journeys take them."
+    },
+    {
+      "id": "corridors-v1",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "A little exercise between lessons never hurt a wizard."
+    },
+    {
+      "id": "corridors-v2",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Off along the corridors! Mind the moving staircases."
     }
   ]
 };
