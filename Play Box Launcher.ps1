@@ -74,7 +74,10 @@ try{
   foreach($name in @('ModePill','ServerValue','ServerDetail','DeviceValue','DeviceDetail','DevicesButton','AddressValue','CopyAddress','NextAddress','AddressCount','JoinQR','QrLabel','StartButton','RestartButton','StopButton','EndAllButton','ActivityDetail','LobbyButton','StudioButton','SamplesButton','DataButton','NightRadio','DevRadio','ModeDetail','LogsButton','UpdateButton','Notice','BuildDetail','InventoryList','InventoryRefresh','InventoryHint','GamesTab','SystemsTab','ServerTab','InventorySummary','UpdateDot','UpdateStatus','UpdateLast','UpdateNext','UpdateProgress','CheckNowButton','VerificationSummary','VerificationButton','GitHubAuth','GitHubQuota','AutoInstall','RemoteUpdates')){
     $control=$script:window.FindName($name);if(-not $control){throw "Launcher control missing: $name"};$script:ui[$name]=$control
   }
-  if(-not $SelfTest){try{if(Test-Path -LiteralPath $script:windowPreferences){$prefs=Get-Content -Raw -LiteralPath $script:windowPreferences|ConvertFrom-Json;$script:remoteAllowed=($prefs.RemoteUpdates -eq $true);$script:ui.RemoteUpdates.IsChecked=$script:remoteAllowed;$script:autoArmed=($prefs.AutoInstall -eq $true);$script:ui.AutoInstall.IsChecked=$script:autoArmed}}catch{}}
+  function Read-LauncherUpdatePreferences{
+    try{if(Test-Path -LiteralPath $script:windowPreferences){$prefs=Get-Content -Raw -LiteralPath $script:windowPreferences|ConvertFrom-Json;$script:remoteAllowed=($prefs.RemoteUpdates -eq $true);$script:ui.RemoteUpdates.IsChecked=$script:remoteAllowed;$script:autoArmed=($prefs.AutoInstall -eq $true);$script:ui.AutoInstall.IsChecked=$script:autoArmed}}catch{}
+  }
+  if(-not $SelfTest){Read-LauncherUpdatePreferences}
   function Read-BrandImage([string]$filename){
     $p=Join-Path $script:appRoot ('Logo\'+$filename)
     if(-not (Test-Path -LiteralPath $p -PathType Leaf)){return $null}
@@ -669,8 +672,8 @@ try{
   function Open-Folder([string]$directory){
     try{[void](New-Item -ItemType Directory -Path $directory -Force);Start-Process explorer.exe -ArgumentList ('"'+$directory+'"')}catch{Show-Notice $_.Exception.Message}
   }
-  function Save-LauncherPreferences{
-    if($SelfTest){return}
+  function Save-LauncherPreferences([switch]$Test){
+    if($SelfTest -and -not $Test){return}
     try{[void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($script:windowPreferences));$bounds=$script:window.RestoreBounds;$w=if($bounds.Width -gt 0){$bounds.Width}else{$script:window.Width};$h=if($bounds.Height -gt 0){$bounds.Height}else{$script:window.Height};@{Width=$w;Height=$h;Maximized=($script:window.WindowState -eq 'Maximized');RemoteUpdates=$script:remoteAllowed;AutoInstall=$script:autoArmed} | ConvertTo-Json -Compress | Set-Content -LiteralPath ($script:windowPreferences+'.tmp') -Encoding UTF8;Move-Item -LiteralPath ($script:windowPreferences+'.tmp') -Destination $script:windowPreferences -Force}catch{Show-Notice "Could not save launcher preferences: $($_.Exception.Message)"}
   }
   $script:ui.AutoInstall.Add_Checked({$script:autoArmed=$true;Save-LauncherPreferences;$script:autoRetryAt=[DateTime]::MinValue;Request-UpdateCheck;Render-UpdateCheck})
@@ -771,6 +774,32 @@ try{
     Complete-UpdateCheck @{status='current';sha=('a'*40);quota=@{auth='Authenticated';limit='5000';remaining='4998';reset=''}}
     if($script:ui.GitHubAuth.Text -ne 'GitHub: Authenticated' -or $script:ui.GitHubQuota.Text -notlike '*4998 / 5000*'){throw 'GitHub authentication or quota indicator failed'}
     if($script:ui.UpdateStatus.Text -ne 'Up to date' -or ($script:nextProbe-$script:lastProbe).TotalSeconds -ne 300 -or $script:ui.UpdateButton.Content -ne 'Updates'){throw 'Current build indicator failed'}
+    # Exercise the same save/read paths without touching real user preferences.
+    $originalPreferences=$script:windowPreferences
+    $script:windowPreferences=Join-Path ([IO.Path]::GetTempPath()) ('pav-prefs-test-'+[Guid]::NewGuid().ToString('N')+'.json')
+    try{
+      $script:ui.AutoInstall.IsChecked=$true
+      Save-LauncherPreferences -Test
+      $script:ui.AutoInstall.IsChecked=$false
+      Read-LauncherUpdatePreferences
+      if(-not $script:autoArmed -or -not $script:ui.AutoInstall.IsChecked){throw 'Auto install preference did not survive reload'}
+      $script:ui.AutoInstall.IsChecked=$false
+      Save-LauncherPreferences -Test
+      $script:ui.AutoInstall.IsChecked=$true
+      Read-LauncherUpdatePreferences
+      if($script:autoArmed -or $script:ui.AutoInstall.IsChecked){throw 'Auto install opt-out did not survive reload'}
+    }finally{Remove-Item -LiteralPath $script:windowPreferences -Force -ErrorAction SilentlyContinue;Remove-Item -LiteralPath ($script:windowPreferences+'.tmp') -Force -ErrorAction SilentlyContinue;$script:windowPreferences=$originalPreferences}
+    $realState=$script:serverState
+    try{
+      $script:serverState=$realState.PSObject.Copy()
+      $script:serverState.matchActive=$true
+      $script:ui.NightRadio.IsChecked=$true
+      Update-Controls
+      if(-not $script:ui.UpdateButton.IsEnabled -or $script:ui.StopButton.IsEnabled){throw 'Confirmed updates must be available during games without enabling ordinary stop'}
+      $script:serverState.generating=$true
+      Update-Controls
+      if($script:ui.UpdateButton.IsEnabled){throw 'Voice generation must still block updates'}
+    }finally{$script:serverState=$realState;$script:ui.DevRadio.IsChecked=$true;Update-Controls}
     $oldPid=$script:serverProcess.Id
     if(-not (Stop-Server $true)){throw 'Restart refused'}
     Await-State {(Is-OwnServer) -and $script:serverProcess.Id -ne $oldPid}
