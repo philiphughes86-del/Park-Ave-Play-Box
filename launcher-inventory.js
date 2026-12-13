@@ -2,15 +2,15 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const definitions=[
  ['launcher','Control Centre','20',['Play Box Launcher.ps1','launcher.xaml','Update Play Box.ps1','launcher-inventory.js']],
- ['server','LAN server','1.0.85',['server.js','lan-client.js','lan-qr.js','launcher-server.js','session-diagnostics.js','glory.js','player-identity.js','winner-results.js','device-manager.html']],
- ['lobby','Lobby & interface','0.25.86',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
+ ['server','LAN server','1.0.86',['server.js','lan-client.js','lan-qr.js','launcher-server.js','session-diagnostics.js','glory.js','player-identity.js','winner-results.js','device-manager.html']],
+ ['lobby','Lobby & interface','0.25.87',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
  ['avatars','Bloobies & cosmetics','2.3.4',['avatars']],
  ['voice','Voice Studio & engine','1.0.15',['voice-studio.js','voice-bank.js','voice-engine.js','voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],
  ['saves','Session & game saves','1.0.14',['game-save.js','server.js']],
  ['fortunes','Survey Says!','1.5.11',['survey-engine.js','survey-content.js','index.html','dialogue/fortunes.js','assets/presenters']],
  ['stupidity','Cards of Stupidity','2.5.3',['cards-engine.js','cards-browser.js','dialogue/stupidity.js']],
  ['sheep',"Don't Be A Sheep",'1.1.27',['sheep-engine.js','sheep-lan.js','sheep-content.js','sheep-browser.js','sheep-questions.js','sheep-shared.js','dialogue/sheep.js','assets/sheep']],
- ['wizardingworld','Wizarding World (development preview)','0.6.11',['wizarding-world-prototype.html','wizarding-engine.js','wizarding-lan.js','wizarding-lan-ui.js','dialogue/wizardingworld.js','assets/wizarding/rooms','assets/music/Wizard_main.mp3']],
+ ['wizardingworld','Wizarding World (development preview)','0.6.12',['wizarding-world-prototype.html','wizarding-engine.js','wizarding-lan.js','wizarding-lan-ui.js','dialogue/wizardingworld.js','assets/wizarding','assets/music/Wizard_main.mp3']],
  ['fortunewheel','Fortune Wheel (prototype)','0.1.1',['fortune-wheel-lan.js','dialogue/fortunewheel.js','lan-client.js','index.html']],
  ['avalie',"Avalie's Adventure",'6.6.52',['adventure-preview.html','adventure-engine.js','adventure-lan.js','adventure-guide.js','lan-client.js','index.html','dialogue/avalie.js','assets/adventure','assets/adventure-guide.css']]
 ];
