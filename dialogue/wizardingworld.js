@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "1.6",
+  "version": "1.7",
   "lines": [
     {
       "id": "welcome",
@@ -93,7 +93,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "A little Floo magic can take you a very long way."
+      "text": "The Emberway Network can take you a very long way."
     },
     {
       "id": "welcome-v1",
@@ -373,7 +373,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "A Headmaster challenge has been claimed. Excellent initiative!"
+      "text": "One of my errands has been completed. Excellent initiative!"
     },
     {
       "id": "quest-v2",
@@ -877,7 +877,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Welcome to the Enchanted Garden. Compare the flower, leaves and pot to the clues."
+      "text": "Welcome to the Enchanted Garden. Study the bloom, the number of leaves and their shape. Listen carefully to my clues."
     },
     {
       "id": "trial1-v2",
@@ -969,6 +969,111 @@ module.exports={
       "scene": "milestone",
       "kind": "fixed",
       "text": "The routes are revealed. Now for a little magical examination."
+    },
+    {
+      "id": "shift-room-0",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Embercrest Common Room."
+    },
+    {
+      "id": "shift-room-1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Goldbriar Common Room."
+    },
+    {
+      "id": "shift-room-2",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Thornscale Common Room."
+    },
+    {
+      "id": "shift-room-3",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Moonmere Common Room."
+    },
+    {
+      "id": "shift-room-4",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Charms classroom."
+    },
+    {
+      "id": "shift-room-5",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Defence classroom."
+    },
+    {
+      "id": "shift-room-6",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Dark Arts classroom."
+    },
+    {
+      "id": "shift-room-7",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Transfiguration classroom."
+    },
+    {
+      "id": "shift-room-8",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Divination classroom."
+    },
+    {
+      "id": "shift-room-9",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Enchantments classroom."
+    },
+    {
+      "id": "shift-room-10",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "The Hut."
+    },
+    {
+      "id": "shift-room-11",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Ministry of Magic."
+    },
+    {
+      "id": "shift-list",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "The following rooms have changed places."
+    },
+    {
+      "id": "shift-chaos-list",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Castle Chaos! These rooms have exchanged places."
+    },
+    {
+      "id": "shift-steady",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "The castle holds steady. Too many rooms are occupied."
     }
   ]
 };
