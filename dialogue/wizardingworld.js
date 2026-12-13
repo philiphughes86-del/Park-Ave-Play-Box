@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "1.3",
+  "version": "1.4",
   "lines": [
     {
       "id": "welcome",
@@ -212,7 +212,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "The Key Hut has delivered. Make good use of that key."
+      "text": "The Hut has delivered. Make good use of that key."
     },
     {
       "id": "learned-v1",
