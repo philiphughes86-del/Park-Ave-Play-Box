@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "1.5",
+  "version": "1.6",
   "lines": [
     {
       "id": "welcome",
@@ -439,14 +439,14 @@ module.exports={
       "text": "A little surprise in the corridors!"
     },
     {
-      "id": "bean-v1",
+      "id": "bean-v4",
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
       "text": "A bean! I do hope it isn't the flavour of my old slippers."
     },
     {
-      "id": "bean-v2",
+      "id": "bean-v5",
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
@@ -486,6 +486,489 @@ module.exports={
       "scene": "milestone",
       "kind": "fixed",
       "text": "Pay attention to the golden highlights. Those rooms have changed places."
+    },
+    {
+      "id": "opening-welcome",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Welcome to Wizarding World! I am Professor Mumble, and this is your first lesson in practical magic."
+    },
+    {
+      "id": "opening-welcome-v1",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "A very warm welcome to Wizarding World. Professor Mumble at your service. Mind the moving walls."
+    },
+    {
+      "id": "opening-welcome-v2",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Greetings, students! I am Professor Mumble, your guide to Wizarding World. Welcome to the castle."
+    },
+    {
+      "id": "opening-welcome-v3",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Ah, a new class! Professor Mumble here. Welcome to Wizarding World, where nothing stays quite where you left it."
+    },
+    {
+      "id": "opening-purpose",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Four enchanted ingredients are hidden in our common rooms. Collect all four and bring them back to me in the Great Hall."
+    },
+    {
+      "id": "opening-purpose-v1",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Your challenge is to gather a feather, a mushroom, a scale and a moonstone, then return to the Great Hall before everyone else."
+    },
+    {
+      "id": "opening-purpose-v2",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "The castle is full of curious things, but I need four particular ingredients. Find them, and hurry back to me."
+    },
+    {
+      "id": "opening-purpose-v3",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "A little adventure awaits. Four ingredients, four common rooms, and one triumphant return to the Great Hall."
+    },
+    {
+      "id": "opening-instructions",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Each round, choose to move with your wand or cast a learned spell. Learn spells in classrooms, take your Key Tokens to the Hut, and unlock other houses."
+    },
+    {
+      "id": "opening-instructions-v1",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Swish your wand to move, or spend your turn casting a spell. The classrooms teach magic, and the Hut exchanges Key Tokens for house keys."
+    },
+    {
+      "id": "opening-instructions-v2",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Move or cast, students, not both. Your lessons will earn you tokens, and those tokens will open new common rooms."
+    },
+    {
+      "id": "opening-instructions-v3",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Follow your personal castle map. Learn spells, earn Key Tokens, and exchange them at the Hut for the keys you need."
+    },
+    {
+      "id": "opening-sorting",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Before we begin, it is time to welcome this year's students into their houses."
+    },
+    {
+      "id": "opening-sorting-v1",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Now, the moment you have been waiting for. Let us meet our four houses."
+    },
+    {
+      "id": "opening-sorting-v2",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Your house is your home in the castle. Let us see where everyone belongs."
+    },
+    {
+      "id": "opening-sorting-v3",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "First things first. A proper welcome to our newest house members."
+    },
+    {
+      "id": "opening-errands",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Along your journey, I have three little errands for you. There is a reward for the first wizard to complete each one."
+    },
+    {
+      "id": "opening-errands-v1",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "I have a few extra jobs for you, if you are feeling particularly adventurous. Here are today's three errands."
+    },
+    {
+      "id": "opening-errands-v2",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Do keep an eye on my errands. Three little opportunities to earn extra coins await."
+    },
+    {
+      "id": "opening-errands-v3",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Before you rush off, I have set three extra challenges for you. First come, first rewarded."
+    },
+    {
+      "id": "opening-sendoff",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Head to your own common room first and find your first ingredient. Learn spells, earn keys, and bring all four ingredients back to me here in the Great Hall. Good luck!"
+    },
+    {
+      "id": "opening-sendoff-v1",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Your common room is open. Start there, find your first ingredient, and make your way around the castle. I shall be waiting right here."
+    },
+    {
+      "id": "opening-sendoff-v2",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Begin with your own house trial. Then learn magic and collect keys to reach the other ingredients. Return to me when you have all four."
+    },
+    {
+      "id": "opening-sendoff-v3",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "To your common rooms, students! Keep your wits about you, learn some magic, and bring me all four ingredients. Off you go!"
+    },
+    {
+      "id": "house-0",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Welcome to Embercrest! Your house guards the Phoenix Feather."
+    },
+    {
+      "id": "house-0-v1",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Make yourselves at home in Embercrest! The Phoenix Feather awaits."
+    },
+    {
+      "id": "house-0-v2",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Congratulations, Embercrest students! Find your Phoenix Feather and make your house proud."
+    },
+    {
+      "id": "house-1",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Welcome to Goldbriar! Your house guards the Enchanted Mushroom."
+    },
+    {
+      "id": "house-1-v1",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Make yourselves at home in Goldbriar! The Enchanted Mushroom awaits."
+    },
+    {
+      "id": "house-1-v2",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Congratulations, Goldbriar students! Find your Enchanted Mushroom and make your house proud."
+    },
+    {
+      "id": "house-2",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Welcome to Thornscale! Your house guards the Serpent Scale."
+    },
+    {
+      "id": "house-2-v1",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Make yourselves at home in Thornscale! The Serpent Scale awaits."
+    },
+    {
+      "id": "house-2-v2",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Congratulations, Thornscale students! Find your Serpent Scale and make your house proud."
+    },
+    {
+      "id": "house-3",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Welcome to Moonmere! Your house guards the Moonstone."
+    },
+    {
+      "id": "house-3-v1",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Make yourselves at home in Moonmere! The Moonstone awaits."
+    },
+    {
+      "id": "house-3-v2",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Congratulations, Moonmere students! Find your Moonstone and make your house proud."
+    },
+    {
+      "id": "errand-4-50",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Be the first to visit Charms classroom for 50 pounds."
+    },
+    {
+      "id": "errand-4-75",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Be the first to visit Charms classroom for 75 pounds."
+    },
+    {
+      "id": "errand-5-50",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Be the first to visit Defence classroom for 50 pounds."
+    },
+    {
+      "id": "errand-5-75",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Be the first to visit Defence classroom for 75 pounds."
+    },
+    {
+      "id": "errand-6-50",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Be the first to visit Dark Arts classroom for 50 pounds."
+    },
+    {
+      "id": "errand-6-75",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Be the first to visit Dark Arts classroom for 75 pounds."
+    },
+    {
+      "id": "errand-7-50",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Be the first to visit Transfiguration classroom for 50 pounds."
+    },
+    {
+      "id": "errand-7-75",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Be the first to visit Transfiguration classroom for 75 pounds."
+    },
+    {
+      "id": "errand-8-50",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Be the first to visit Divination classroom for 50 pounds."
+    },
+    {
+      "id": "errand-8-75",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Be the first to visit Divination classroom for 75 pounds."
+    },
+    {
+      "id": "errand-9-50",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Be the first to visit Enchantments classroom for 50 pounds."
+    },
+    {
+      "id": "errand-9-75",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Be the first to visit Enchantments classroom for 75 pounds."
+    },
+    {
+      "id": "errand-10-50",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Be the first to visit the Hut for 50 pounds."
+    },
+    {
+      "id": "errand-10-75",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Be the first to visit the Hut for 75 pounds."
+    },
+    {
+      "id": "errand-11-50",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Be the first to visit the Ministry of Magic for 50 pounds."
+    },
+    {
+      "id": "errand-11-75",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Be the first to visit the Ministry of Magic for 75 pounds."
+    },
+    {
+      "id": "errand-ingredient-100",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Be the first to collect an ingredient for one hundred pounds."
+    },
+    {
+      "id": "trial0-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Welcome to the Chamber of Flames. Choose two different runes in the correct order."
+    },
+    {
+      "id": "trial0-v2",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Study the flames carefully. Their order is the key."
+    },
+    {
+      "id": "trial1-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Welcome to the Enchanted Garden. Compare the flower, leaves and pot to the clues."
+    },
+    {
+      "id": "trial1-v2",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "One plant matches every clue. Choose carefully, young wizard."
+    },
+    {
+      "id": "trial2-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "The Serpent's Path awaits. Find three safe steps across the chamber."
+    },
+    {
+      "id": "trial2-v2",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Choose left, centre or right. Remember any safe steps you discover."
+    },
+    {
+      "id": "trial3-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Welcome to the Runestone Trial. Watch the runes and remember their order."
+    },
+    {
+      "id": "trial3-v2",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Study the runestones carefully. Can you repeat their sequence?"
+    },
+    {
+      "id": "shiftDetail-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "The golden rooms have moved. Check their new positions before you set off."
+    },
+    {
+      "id": "shiftDetail-v2",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Look at the glowing doors. The castle has changed your route."
+    },
+    {
+      "id": "bean-v8",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "A curious bean indeed. At least it wasn't my cooking."
+    },
+    {
+      "id": "bean-v9",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "A little snack, a little suspense. What flavour will it be?"
+    },
+    {
+      "id": "cast-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "A spell in action! Let us see what your magic can do."
+    },
+    {
+      "id": "cast-v2",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Splendid wand work. A little magic goes a long way."
+    },
+    {
+      "id": "waitingTrial-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Our students have arrived. Let us see how they fare in their trials."
+    },
+    {
+      "id": "waitingTrial-v2",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "The routes are revealed. Now for a little magical examination."
     }
   ]
 };
