@@ -30,7 +30,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   const members = new Map();
   let remoteUpdateEnabled=false,remoteUpdateRequest=null,remoteUpdateStatus='Not checked';
   function updateQueue(){if(remoteUpdateRequest&&now()-remoteUpdateRequest.at>3600000)remoteUpdateRequest=null;return remoteUpdateRequest;}
-  function updateAccess(enabled,status){const next=enabled===true,detail=String(status||'').slice(0,160);if(remoteUpdateEnabled!==next||remoteUpdateStatus!==detail){remoteUpdateEnabled=next;remoteUpdateStatus=detail;if(!next)remoteUpdateRequest=null;touch();}}
+  function updateAccess(enabled,status,clearId){const next=enabled===true,detail=String(status||'').slice(0,160),clear=!!remoteUpdateRequest&&(!next||remoteUpdateRequest.id===clearId);if(remoteUpdateEnabled!==next||remoteUpdateStatus!==detail||clear){remoteUpdateEnabled=next;remoteUpdateStatus=detail;if(clear)remoteUpdateRequest=null;touch();}}
   function updateInfo(){return {enabled:remoteUpdateEnabled,request:updateQueue(),status:remoteUpdateStatus};}
   let revision=0, selectedGame=null, hostPlays=true, bots=0, guidePage=null, setup=null, guideEpoch=0, matchHadBots=null, matchConfig=null, matchRosterKey=null, resultScene=null,pauseRequest=null;
   const ready=new Set();let gloryCache=null,gloryCount=-1;
@@ -315,7 +315,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
       if(['/admin/server/status','/admin/server/stop','/admin/server/inventory','/admin/server/update-control'].includes(route)){
         if(!localAdmin(req))fail('Server control is available only on the desktop via localhost.',403);
         const generating=bank.active()||!!voice.progress?.().active;
-        if(route.endsWith('/update-control')&&req.method==='POST'){if(!launcherToken||req.headers.authorization!=='Bearer '+launcherToken)fail('Owning launcher only.',403);if(maintenance||shuttingDown)fail('Server is stopping.',409);const enabled=req.headers['x-pav-remote-updates'];if(!['0','1'].includes(enabled))fail('Invalid update setting.',400);let status='';try{status=decodeURIComponent(String(req.headers['x-pav-update-status']||'').slice(0,640))}catch{}room.updateAccess(enabled==='1',status);return json(200,room.updateInfo());}
+        if(route.endsWith('/update-control')&&req.method==='POST'){if(!launcherToken||req.headers.authorization!=='Bearer '+launcherToken)fail('Owning launcher only.',403);if(maintenance||shuttingDown)fail('Server is stopping.',409);const enabled=req.headers['x-pav-remote-updates'];if(!['0','1'].includes(enabled))fail('Invalid update setting.',400);let status='';try{status=decodeURIComponent(String(req.headers['x-pav-update-status']||'').slice(0,640))}catch{}room.updateAccess(enabled==='1',status,req.headers['x-pav-clear-request']);return json(200,room.updateInfo());}
         if(route.endsWith('/inventory')&&req.method==='GET'){
           const playable=bank.games().filter(g=>g.id!=='dicebluff'&&Object.hasOwn(saves.versions,g.id));
           return json(200,{components:require('./launcher-inventory').inventory(),games:playable.map(g=>({id:g.id,title:g.title,version:saves.versions[g.id].release,rules:saves.versions[g.id].rules,save:saves.versions[g.id].save,voice:bank.inventory(g.id)}))});
@@ -327,7 +327,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         if(route.endsWith('/stop')&&req.method==='POST'){
           if(maintenance)fail('Update is already underway.',409);
           if(!launcherToken||req.headers.authorization!=='Bearer '+launcherToken)fail('Only the launcher that started this server can stop it.',403);
-          if(req.headers['x-pav-remote-request']&&(!room.updateInfo().enabled||room.updateInfo().request?.id!==req.headers['x-pav-remote-request']))fail('Remote update request was cancelled or expired.',409);
+          if(req.headers['x-pav-remote-request']&&(!room.updateInfo().enabled||room.updateInfo().request?.id!==req.headers['x-pav-remote-request']||req.headers['x-pav-update']!=='1'||req.headers['x-pav-idle-update']!=='1'))fail('Remote update request was cancelled or expired.',409);
           if(generating||room.isPlaying()&&(req.headers['x-pav-update']!=='1'||req.headers['x-pav-idle-update']==='1'))fail('Finish the game and voice generation before stopping the server.',409);
           if(req.headers['x-pav-update']==='1'){
             room.saveHandover();maintenance=true;

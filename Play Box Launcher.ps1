@@ -55,8 +55,6 @@ $script:autoRetryAt=[DateTime]::MinValue
 $script:remoteRequestId=''
 $script:remoteInstallId=''
 $script:remoteAllowed=$false
-$script:remoteStatusSent=''
-$script:remoteEnabledSent=$null
 $script:operatingMode='Games Night'
 $script:logDirectory=Join-Path $script:appRoot 'launcher-logs'
 $script:stdoutPath=Join-Path $script:logDirectory 'server.log'
@@ -771,7 +769,7 @@ try{
   $mutex.ReleaseMutex();$mutex.Dispose()
 }
 ){$quota[$pair[0]]=$val}}}catch{}}
-    function Get-GitHubJson([string]$uri){$response=Invoke-WebRequest -UseBasicParsing -Uri $uri -Headers $headers -TimeoutSec 6;Read-Quota $response;$quota.auth=if($headers.Authorization){'Authenticated'}else{'Unauthenticated'};return ($response.Content|ConvertFrom-Json)}
+    function Get-GitHubJson([string]$uri){$response=Invoke-WebRequest -UseBasicParsing -Uri $uri -Headers $headers -TimeoutSec 6;Read-Quota $response;$quota.auth=if($headers.Authorization){if($quota.limit -eq '60'){'Token sent; check allowance'}else{'Authenticated'}}else{'Unauthenticated'};return ($response.Content|ConvertFrom-Json)}
     function With-Quota($data){$data.quota=$quota;return $data}
     try{
       [Net.ServicePointManager]::SecurityProtocol=[Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
