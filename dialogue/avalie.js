@@ -2,7 +2,7 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "4.11",
+  "version": "4.12",
   "lines": [
 {"id":"mystery-box-discovery","slot":1,"scene":"reveal-mysteryBox","kind":"fixed","text":"You found a free Mystery Box! Time to open it!"},
 {"id":"v49-party-popper-classic","slot":1,"scene":"reveal-prankConfetti-classic","kind":"fixed","text":"Party Popper! Your Bloobie will be the confetti at the awards ceremony. This card can only be used once!"},
@@ -104,7 +104,7 @@
       "slot": 1,
       "scene": "reveal-prankTreat-demon",
       "kind": "fixed",
-      "text": "Popcorn Bandit! Steal the board popcorn, or travel to its tile if unclaimed."
+      "text": "Popcorn Bandit! Steal the board popcorn, or claim it if unclaimed. No movement required."
     },
     {
       "id": "v35-demon-prankClothes",
@@ -1238,7 +1238,7 @@
       "slot": 1,
       "scene": "reveal-prankTreat-other",
       "kind": "fixed",
-      "text": "Treat Bandit! Steal someone’s treat, or head straight to the treat tile if nobody has claimed it."
+      "text": "Treat Bandit! Steal someone’s treat, or claim it if nobody has claimed it. No movement required."
     },
     {
       "id": "plain-starter-1",
@@ -2736,7 +2736,7 @@
       "slot": 1,
       "scene": "reveal-prankTreat-classic",
       "kind": "fixed",
-      "text": "Chocolate Bandit! Steal the board chocolate, or travel to its tile if unclaimed."
+      "text": "Chocolate Bandit! Steal the board chocolate, or claim it if unclaimed. No movement required."
     },
     {
       "id": "v36-bootsBlock-classic",
@@ -2911,7 +2911,7 @@
       "slot": 1,
       "scene": "reveal-prankTreat-capybara",
       "kind": "fixed",
-      "text": "Watermelon Bandit! Steal the board watermelon, or travel to its tile if unclaimed."
+      "text": "Watermelon Bandit! Steal the board watermelon, or claim it if unclaimed. No movement required."
     },
     {
       "id": "v36-bootsBlock-capybara",
@@ -3016,7 +3016,7 @@
       "slot": 1,
       "scene": "reveal-prankTreat-duck",
       "kind": "fixed",
-      "text": "Gummy Bear Bandit! Steal the board gummy bears, or travel to its tile if unclaimed."
+      "text": "Gummy Bear Bandit! Steal the board gummy bears, or claim it if unclaimed. No movement required."
     },
     {
       "id": "v36-bootsBlock-duck",
@@ -3121,7 +3121,7 @@
       "slot": 1,
       "scene": "reveal-prankTreat-unicorn",
       "kind": "fixed",
-      "text": "Chum Bandit! Steal the board kelp French fries, or travel to its tile if unclaimed."
+      "text": "Chum Bandit! Steal the board kelp French fries, or claim it if unclaimed. No movement required."
     },
     {
       "id": "v36-bootsBlock-unicorn",
