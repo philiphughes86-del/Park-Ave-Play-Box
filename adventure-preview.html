@@ -1527,6 +1527,7 @@ function sunshineThermometer(value){
  const fill=el('rect',{'data-sunshine-fill':'',x:cx-7,y:bottom-h,width:14,height:h+15,rx:7,fill:t>=30?'#ffb143':'#ec9636'});
  return el('g',{id:'avSunshineThermometer','data-temperature':t,role:'img','aria-label':'Sunshine temperature '+t+' of 30 degrees Celsius'},r(980,148,68,588,'#30241cf5',{rx:20,stroke:'#f4c67e','stroke-width':2})+text(176,'SUN',14,'#ffdb8a')+text(199,'30°C',18)+tube+marks+fill+circ(cx,bottom+14,18,'#ec9636',{stroke:'#fff0cc','stroke-width':2})+r(cx-7,bottom-3,14,20,'#ec9636',{rx:3})+text(718,t+'°C',24));
 }
+if(!lanFrame)window.PAPBAdventurePreviewGauge=sunshineThermometer;
 function hudState(){
  const left=538,right=1534,y=71,sorted=view.players.map(p=>({p,n:positions[p.id]??p.pos})).sort((a,b)=>b.n-a.n||((view.podium.indexOf(a.p.id)+1||99)-(view.podium.indexOf(b.p.id)+1||99))||a.p.id.localeCompare(b.p.id));
  const segment=(right-left)/N,trackPlayer=revealed?player(activeId):null,trackPos=trackPlayer?(positions[trackPlayer.id]??trackPlayer.pos):0;let a=roundHeader(visibleRoundInfo||view,duck);for(let i=0;i<N;i++)a+=r(left+i*segment+1,y-8,Math.max(1,segment-2),16,i===N-1?'url(#avTrack)':i<trackPos?phoneColour(trackPlayer):'#ffffff',{rx:2,opacity:i===N-1||i<trackPos?1:.13});
