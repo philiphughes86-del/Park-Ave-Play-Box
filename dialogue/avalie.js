@@ -3418,6 +3418,27 @@
       "text": "That movement goes straight to the player who cast Identity Crisis!"
     },
     {
+      "id": "v51-whirlpool-group-warning",
+      "slot": 1,
+      "scene": "whirlpool-group-warning",
+      "kind": "fixed",
+      "text": "Uh oh! Here comes a whirlpool. Every duck on the leading and trailing tiles is about to swap places."
+    },
+    {
+      "id": "v51-whirlpool-all-tied",
+      "slot": 1,
+      "scene": "whirlpool-all-tied",
+      "kind": "fixed",
+      "text": "Oh, duckies! You're all on the same tile. Everyone is caught, but nobody changes places!"
+    },
+    {
+      "id": "v51-whirlpool-group-no-bonus",
+      "slot": 1,
+      "scene": "whirlpool-group-no-bonus",
+      "kind": "fixed",
+      "text": "Everyone was caught in the whirlpool this time, so there is no bonus money."
+    },
+    {
       "id": "v46-whirlpool-warning",
       "slot": 1,
       "scene": "whirlpool-warning",
