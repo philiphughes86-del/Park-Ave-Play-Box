@@ -11,7 +11,7 @@ const definitions=[
  ['stupidity','Cards of Stupidity','2.5.3',['cards-engine.js','cards-browser.js','dialogue/stupidity.js']],
  ['sheep',"Don't Be A Sheep",'1.1.27',['sheep-engine.js','sheep-lan.js','sheep-content.js','sheep-browser.js','sheep-questions.js','sheep-shared.js','dialogue/sheep.js','assets/sheep']],
  ['fortunewheel','Fortune Wheel (prototype)','0.1.1',['fortune-wheel-lan.js','dialogue/fortunewheel.js','lan-client.js','index.html']],
- ['avalie',"Avalie's Adventure",'6.6.48',['adventure-preview.html','adventure-engine.js','adventure-lan.js','adventure-guide.js','lan-client.js','index.html','dialogue/avalie.js','assets/adventure','assets/adventure-guide.css']]
+ ['avalie',"Avalie's Adventure",'6.6.49',['adventure-preview.html','adventure-engine.js','adventure-lan.js','adventure-guide.js','lan-client.js','index.html','dialogue/avalie.js','assets/adventure','assets/adventure-guide.css']]
 ];
 const required={
  launcher:['Play Box Launcher.ps1','launcher.xaml','Update Play Box.ps1','launcher-inventory.js'],
