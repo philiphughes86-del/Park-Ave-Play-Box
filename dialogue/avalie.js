@@ -3418,6 +3418,13 @@
       "text": "That movement goes straight to the player who cast Identity Crisis!"
     },
     {
+      "id": "v52-treat-contest",
+      "slot": 1,
+      "scene": "treat-contest",
+      "kind": "fixed",
+      "text": "Oh, adventurers! There is only one treat. A little tug of war to settle this, I think!"
+    },
+    {
       "id": "v51-whirlpool-group-warning",
       "slot": 1,
       "scene": "whirlpool-group-warning",
