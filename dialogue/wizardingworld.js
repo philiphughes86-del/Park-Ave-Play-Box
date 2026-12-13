@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "2.1",
+  "version": "2.2",
   "lines": [
     {
       "id": "welcome",
@@ -380,14 +380,14 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Well spotted! That is a global quest completed."
+      "text": "Well spotted! Another of my errands has been completed."
     },
     {
       "id": "quest-v3",
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Another little triumph on the journey. A quest has been claimed!"
+      "text": "Another little triumph on the journey. One more errand off my list!"
     },
     {
       "id": "quest-v4",
@@ -1130,6 +1130,48 @@ module.exports={
       "scene": "opening",
       "kind": "fixed",
       "text": "Fifty pounds to the first wizard to travel through the Emberway Network. Mind the sparks!"
+    },
+    {
+      "id": "trial0-retry",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Another attempt at the Chamber of Flames. Use what the flames revealed last time."
+    },
+    {
+      "id": "trial1-retry",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Back to the Enchanted Garden. Read each clue and try another plant."
+    },
+    {
+      "id": "trial2-retry",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Another crossing of the Serpent's Path. Remember the stones you have already tested."
+    },
+    {
+      "id": "trial3-retry",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Another chance at the Runestone Trial. Watch the sequence carefully."
+    },
+    {
+      "id": "trial4",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "The final potion awaits. Put those ingredients in the correct order."
+    },
+    {
+      "id": "trial4-retry",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Another try at the final potion. Take care with the order of your ingredients."
     }
   ]
 };
