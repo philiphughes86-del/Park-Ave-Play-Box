@@ -66,10 +66,10 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   // Private one-shot handover. Never served by the static file routes.
   const saveEngines={fortunes:survey,stupidity:cards,sheep,avalie:adventure,fortunewheel:fortuneWheel};
   let handover=null,restoreNotice=null;
-  function saveHandover(){
+  function saveHandover(returnLobby=false){
     if(!sessionFile)fail('Session handover is not configured.',409);
-    let matchSave=null;const hadMatch=engine.active();if(hadMatch){try{matchSave=saves.capture(selectedGame,current());}catch(e){console.error('Checkpoint unavailable:',e.message);}}
-    const data={schema:1,created:Date.now(),revision,selectedGame,hostPlays,bots,guidePage,votes,matchHadBots,matchConfig,matchRosterKey,resultScene,members:[...members],surveyMode,cardsMode,hadMatch,matchSave};
+    let matchSave=null;const hadMatch=engine.active();if(hadMatch&&!returnLobby){try{matchSave=saves.capture(selectedGame,current());}catch(e){console.error('Checkpoint unavailable:',e.message);}}
+    const data={schema:1,created:Date.now(),revision,selectedGame,hostPlays,bots,guidePage,votes,matchHadBots,matchConfig,matchRosterKey,resultScene,members:[...members],surveyMode,cardsMode,hadMatch,matchSave,returnLobby:!!returnLobby};
     fs.writeFileSync(sessionFile+'.tmp',JSON.stringify(data),{mode:0o600});fs.renameSync(sessionFile+'.tmp',sessionFile);if(hadMatch)engine.stop();
   }
   function restoreHandover(){
@@ -84,7 +84,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
       selectedGame=games.includes(d.selectedGame)?d.selectedGame:null;hostPlays=d.hostPlays!==false;bots=Math.max(0,Math.min(7,Number(d.bots)||0));guidePage=Number.isInteger(d.guidePage)?d.guidePage:null;matchHadBots=typeof d.matchHadBots==='boolean'?d.matchHadBots:null;matchConfig=d.matchConfig&&typeof d.matchConfig==='object'?d.matchConfig:null;matchRosterKey=typeof d.matchRosterKey==='string'?d.matchRosterKey:null;resultScene=d.resultScene||null;
       for(const [id,v] of Object.entries(d.votes||{}))if(games.includes(id))votes[id]=v;
       surveyMode=d.surveyMode||surveyMode;cardsMode=d.cardsMode||cardsMode;revision=d.revision+1;handover=d.created;restoreNotice='Update complete. Welcome back!';
-      if(d.hadMatch){if(d.matchSave?.id===selectedGame&&saves.restore(d.matchSave,saveEngines)){restoreNotice='Update complete. Your game has resumed.';}else{engine.stop();guidePage=null;restoreNotice='Update complete. This game could not safely resume. Everyone is back in the lobby.';if(d.matchSave)try{fs.writeFileSync(sessionFile+'.incompatible',JSON.stringify(d.matchSave),{mode:0o600});}catch{}}}
+      if(d.returnLobby){engine.stop();guidePage=null;resultScene=null;matchHadBots=null;matchConfig=null;matchRosterKey=null;restoreNotice='Update complete. Everyone is back in the lobby.';}else if(d.hadMatch){if(d.matchSave?.id===selectedGame&&saves.restore(d.matchSave,saveEngines)){restoreNotice='Update complete. Your game has resumed.';}else{engine.stop();guidePage=null;restoreNotice='Update complete. This game could not safely resume. Everyone is back in the lobby.';if(d.matchSave)try{fs.writeFileSync(sessionFile+'.incompatible',JSON.stringify(d.matchSave),{mode:0o600});}catch{}}}
       fs.unlinkSync(sessionFile);
     }catch(e){members.clear();console.error('Session handover restore failed:',e.message);try{fs.renameSync(sessionFile,sessionFile+'.rejected')}catch{}}
   }
@@ -334,7 +334,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
           if(req.headers['x-pav-remote-request']&&(!room.updateInfo().enabled||room.updateInfo().request?.id!==req.headers['x-pav-remote-request']||req.headers['x-pav-update']!=='1'||req.headers['x-pav-idle-update']!=='1'))fail('Remote update request was cancelled or expired.',409);
           if(generating||room.isPlaying()&&(req.headers['x-pav-update']!=='1'||req.headers['x-pav-idle-update']==='1'))fail('Finish the game and voice generation before stopping the server.',409);
           if(req.headers['x-pav-update']==='1'){
-            room.saveHandover();maintenance=true;
+            room.saveHandover(req.headers['x-pav-return-lobby']==='1'&&req.headers['x-pav-idle-update']!=='1');maintenance=true;
             // Allow several state polls to see maintenance before closing the listener.
             res.setHeader('Connection','close');const timer=setTimeout(()=>{shuttingDown=true;server.close();server.closeAllConnections?.();},1200);timer.unref?.();
             return json(200,{stopping:true,maintenance:true});
@@ -497,7 +497,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         res.writeHead(200,{'Content-Type':isFont?'font/woff2':'text/css; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(file));
       }
       if(/^\/assets\/sfx\/adventure\/(crystal-rub-loop|crystal-reveal|tile-step|tile-special|rainbow-card|prank-target|golden-reveal|demon-soul|demon-reel-loop|demon-reel-stop)\.mp3$/.test(route)){const file=path.join(__dirname,route.slice(1));if(!fs.existsSync(file)||!fs.statSync(file).isFile())return json(404,{error:'Optional adventure sound not installed.'});res.writeHead(200,{'Content-Type':'audio/mpeg','Content-Length':fs.statSync(file).size,'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return fs.createReadStream(file).pipe(res);}
-      if(['/assets/music/sheep-gameplay','/assets/music/survey-says-gameplay','/assets/music/survey-says-finale','/assets/music/survey-says-theme','/assets/music/playbox-lobby','/assets/music/gameshow-intro','/assets/music/adventure-capybara','/assets/music/adventure-classic','/assets/music/adventure-demon','/assets/music/adventure-duck','/assets/music/adventure-unicorn'].includes(route)){
+      if(['/assets/music/sheep-gameplay','/assets/music/survey-says-gameplay','/assets/music/survey-says-finale','/assets/music/survey-says-theme','/assets/music/playbox-lobby','/assets/music/gameshow-intro','/assets/music/adventure-capybara','/assets/music/adventure-classic','/assets/music/adventure-demon','/assets/music/adventure-duck','/assets/music/adventure-unicorn','/assets/music/Wizard_main'].includes(route)){
         const folder=path.join(__dirname,'assets','music'),types={ogg:'audio/ogg',mp3:'audio/mpeg',wav:'audio/wav'};
         for(const ext of Object.keys(types)){const file=path.join(folder,path.posix.basename(route)+'.'+ext);if(fs.existsSync(file)&&fs.statSync(file).isFile()){const stat=fs.statSync(file);res.writeHead(200,{'Content-Type':types[ext],'Content-Length':stat.size,'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return fs.createReadStream(file).pipe(res);}}
         return json(404,{error:'Optional Play Box music not installed.'});
