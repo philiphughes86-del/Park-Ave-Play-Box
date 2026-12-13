@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "1.4",
+  "version": "1.5",
   "lines": [
     {
       "id": "welcome",
@@ -437,6 +437,55 @@ module.exports={
       "scene": "milestone",
       "kind": "fixed",
       "text": "A little surprise in the corridors!"
+    },
+    {
+      "id": "bean-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "A bean! I do hope it isn't the flavour of my old slippers."
+    },
+    {
+      "id": "bean-v2",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "A little snack between lessons. What could possibly go wrong?"
+    },
+    {
+      "id": "bean-v3",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Let us investigate this curious confection."
+    },
+    {
+      "id": "learned-v4",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "A spell mastered! Remember to collect your Key Token and visit the Hut."
+    },
+    {
+      "id": "floo-v3",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Choose your fireplace carefully. Your journey ends there for this turn."
+    },
+    {
+      "id": "corridors-v3",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Off you go, students. Try not to get lost."
+    },
+    {
+      "id": "shift-v4",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Pay attention to the golden highlights. Those rooms have changed places."
     }
   ]
 };
