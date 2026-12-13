@@ -583,3 +583,5 @@ Live 0.6.16 12889c4 passed candidate and live checks. Intro house announcements 
 
 ## Wizarding 0.6.18 candidate — trial difficulty and real stepping stones
 0.6.17 exact 510871b passed candidate 49161031114 and live 49161357050. Medium default, easy/medium/hard dimensions 3×3/3×4/4×5 Serpent, 2/3/4 flames, 4/8/12 plants, 3/4/5 memory runes. Server validates each stone and retains discovered safe/unsafe steps; rules23/save18. UI and tests follow on candidate; not release approved.
+
+0.6.18 implementation: dedicated TV trial stage (retains roster and commentary), phone stepping stones, immediate safe/unsafe markings, visible crossing result, full dimensions for flames/garden/runes, memory window and per-position feedback. Silver pot trait on Hard. Removed room-title swipes. Four voice lines changed (regenerate). Added engine/adapter/browser regressions; physical layout not yet verified. Final potion remains unchanged in difficulty.

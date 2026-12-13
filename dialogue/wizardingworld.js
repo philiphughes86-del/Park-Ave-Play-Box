@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "1.7",
+  "version": "1.8",
   "lines": [
     {
       "id": "welcome",
@@ -863,7 +863,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Welcome to the Chamber of Flames. Choose two different runes in the correct order."
+      "text": "Welcome to the Chamber of Flames. Choose different runes in the correct order."
     },
     {
       "id": "trial0-v2",
@@ -877,7 +877,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Welcome to the Enchanted Garden. Study the bloom, the number of leaves and their shape. Listen carefully to my clues."
+      "text": "Welcome to the Enchanted Garden. Study the plants and listen carefully to my clues."
     },
     {
       "id": "trial1-v2",
@@ -891,14 +891,14 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "The Serpent's Path awaits. Find three safe steps across the chamber."
+      "text": "The Serpent's Path awaits. Cross the chamber one stone at a time."
     },
     {
       "id": "trial2-v2",
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Choose left, centre or right. Remember any safe steps you discover."
+      "text": "Choose a stone in the next column. A wrong step ends the trial, but your discoveries are remembered."
     },
     {
       "id": "trial3-v1",
