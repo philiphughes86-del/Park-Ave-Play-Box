@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "2.2",
+  "version": "2.3",
   "lines": [
     {
       "id": "welcome",
@@ -1172,6 +1172,426 @@ module.exports={
       "scene": "milestone",
       "kind": "fixed",
       "text": "Another try at the final potion. Take care with the order of your ingredients."
+    },
+    {
+      "id": "garden-clue-easy-0",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Find a golden bloom with slender leaves."
+    },
+    {
+      "id": "garden-clue-easy-1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Find a golden bloom with broad leaves."
+    },
+    {
+      "id": "garden-clue-easy-4",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Find a violet bloom with slender leaves."
+    },
+    {
+      "id": "garden-clue-easy-5",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Find a violet bloom with broad leaves."
+    },
+    {
+      "id": "garden-clue-medium-0",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I am looking for a plant for herbology. Three leaves would be one too many. Its bloom borrows its colour from the sun. Its leaves are of a slender nature."
+    },
+    {
+      "id": "garden-clue-medium-1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I am looking for a plant for herbology. Three leaves would be one too many. Its bloom borrows its colour from the sun. Its leaves are wide enough to catch the rain."
+    },
+    {
+      "id": "garden-clue-medium-2",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I am looking for a plant for herbology. Two leaves would not be quite enough. Its bloom borrows its colour from the sun. Its leaves are of a slender nature."
+    },
+    {
+      "id": "garden-clue-medium-3",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I am looking for a plant for herbology. Two leaves would not be quite enough. Its bloom borrows its colour from the sun. Its leaves are wide enough to catch the rain."
+    },
+    {
+      "id": "garden-clue-medium-4",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I am looking for a plant for herbology. Three leaves would be one too many. Its bloom borrows its colour from twilight. Its leaves are of a slender nature."
+    },
+    {
+      "id": "garden-clue-medium-5",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I am looking for a plant for herbology. Three leaves would be one too many. Its bloom borrows its colour from twilight. Its leaves are wide enough to catch the rain."
+    },
+    {
+      "id": "garden-clue-medium-6",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I am looking for a plant for herbology. Two leaves would not be quite enough. Its bloom borrows its colour from twilight. Its leaves are of a slender nature."
+    },
+    {
+      "id": "garden-clue-medium-7",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I am looking for a plant for herbology. Two leaves would not be quite enough. Its bloom borrows its colour from twilight. Its leaves are wide enough to catch the rain."
+    },
+    {
+      "id": "garden-clue-hard-0",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I am looking for a plant for herbology. Three leaves would be one too many. Its bloom borrows its colour from the sun. Its leaves are of a slender nature. Its pot is the colour of baked earth."
+    },
+    {
+      "id": "garden-clue-hard-1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I am looking for a plant for herbology. Three leaves would be one too many. Its bloom borrows its colour from the sun. Its leaves are wide enough to catch the rain. Its pot is the colour of baked earth."
+    },
+    {
+      "id": "garden-clue-hard-2",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I am looking for a plant for herbology. Two leaves would not be quite enough. Its bloom borrows its colour from the sun. Its leaves are of a slender nature. Its pot is the colour of baked earth."
+    },
+    {
+      "id": "garden-clue-hard-3",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I am looking for a plant for herbology. Two leaves would not be quite enough. Its bloom borrows its colour from the sun. Its leaves are wide enough to catch the rain. Its pot is the colour of baked earth."
+    },
+    {
+      "id": "garden-clue-hard-4",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I am looking for a plant for herbology. Three leaves would be one too many. Its bloom borrows its colour from twilight. Its leaves are of a slender nature. Its pot is the colour of baked earth."
+    },
+    {
+      "id": "garden-clue-hard-5",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I am looking for a plant for herbology. Three leaves would be one too many. Its bloom borrows its colour from twilight. Its leaves are wide enough to catch the rain. Its pot is the colour of baked earth."
+    },
+    {
+      "id": "garden-clue-hard-6",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I am looking for a plant for herbology. Two leaves would not be quite enough. Its bloom borrows its colour from twilight. Its leaves are of a slender nature. Its pot is the colour of baked earth."
+    },
+    {
+      "id": "garden-clue-hard-7",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I am looking for a plant for herbology. Two leaves would not be quite enough. Its bloom borrows its colour from twilight. Its leaves are wide enough to catch the rain. Its pot is the colour of baked earth."
+    },
+    {
+      "id": "garden-clue-hard-8",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I am looking for a plant for herbology. Three leaves would be one too many. Its bloom borrows its colour from the sun. Its leaves are of a slender nature. Its pot has a rim like silver."
+    },
+    {
+      "id": "garden-clue-hard-9",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I am looking for a plant for herbology. Three leaves would be one too many. Its bloom borrows its colour from the sun. Its leaves are wide enough to catch the rain. Its pot has a rim like silver."
+    },
+    {
+      "id": "garden-clue-hard-10",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I am looking for a plant for herbology. Two leaves would not be quite enough. Its bloom borrows its colour from the sun. Its leaves are of a slender nature. Its pot has a rim like silver."
+    },
+    {
+      "id": "garden-clue-hard-11",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I am looking for a plant for herbology. Two leaves would not be quite enough. Its bloom borrows its colour from the sun. Its leaves are wide enough to catch the rain. Its pot has a rim like silver."
+    },
+    {
+      "id": "bean-flavour-butterscotch",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Butterscotch!"
+    },
+    {
+      "id": "bean-flavour-honeycomb",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Honeycomb!"
+    },
+    {
+      "id": "bean-flavour-lemon-sherbet",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Lemon sherbet!"
+    },
+    {
+      "id": "bean-flavour-toffee-apple",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Toffee apple!"
+    },
+    {
+      "id": "bean-flavour-golden-syrup",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Golden syrup!"
+    },
+    {
+      "id": "bean-flavour-rotten-egg",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Rotten egg!"
+    },
+    {
+      "id": "bean-flavour-gravy",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Gravy!"
+    },
+    {
+      "id": "bean-flavour-toothpaste",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Toothpaste!"
+    },
+    {
+      "id": "bean-flavour-brussels-sprout",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Brussels sprout!"
+    },
+    {
+      "id": "bean-flavour-sleepy-lavender",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Sleepy lavender!"
+    },
+    {
+      "id": "bean-flavour-cold-porridge",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Cold porridge!"
+    },
+    {
+      "id": "bean-flavour-sluggish-slug",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Sluggish slug!"
+    },
+    {
+      "id": "bean-flavour-fizzing-cherry",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Fizzing cherry!"
+    },
+    {
+      "id": "bean-flavour-ginger-snap",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Ginger snap!"
+    },
+    {
+      "id": "bean-flavour-electric-lime",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Electric lime!"
+    },
+    {
+      "id": "bean-flavour-silver-mint",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Silver mint!"
+    },
+    {
+      "id": "bean-flavour-dragon-fruit",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Dragon fruit!"
+    },
+    {
+      "id": "bean-flavour-peppermint-shield",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Peppermint shield!"
+    },
+    {
+      "id": "bean-flavour-vanilla",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Vanilla!"
+    },
+    {
+      "id": "bean-flavour-candyfloss",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Candyfloss!"
+    },
+    {
+      "id": "bean-flavour-birthday-cake",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Birthday cake!"
+    },
+    {
+      "id": "bean-flavour-bubblegum",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Bubblegum!"
+    },
+    {
+      "id": "bean-flavour-baked-beans",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Baked beans!"
+    },
+    {
+      "id": "bean-flavour-chocolate-mint",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Chocolate mint!"
+    },
+    {
+      "id": "bean-flavour-unknown-flavour",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "An unknown flavour!"
+    },
+    {
+      "id": "bean-outcome-gain",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Sweet! Active spell cooldowns reduced by two rounds."
+    },
+    {
+      "id": "bean-outcome-lose",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Sour! Active spell cooldowns increased by one round."
+    },
+    {
+      "id": "bean-outcome-slow",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "A sluggish bean! Two fewer movement spaces on your next roll."
+    },
+    {
+      "id": "bean-outcome-boost",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Fizzing magic! Three extra movement spaces on your next roll."
+    },
+    {
+      "id": "bean-outcome-ward",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "A protective bean! A shield against your next nasty bean."
+    },
+    {
+      "id": "bean-outcome-nothing",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "An ordinary bean. Nothing happens."
+    },
+    {
+      "id": "bean-outcome-blocked",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Protego blocked the nasty bean! Your shield is spent."
+    },
+    {
+      "id": "bean-outcome-boost-fallback",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Your wand is already enchanted. Spell cooldowns reduced by two rounds instead."
+    },
+    {
+      "id": "bean-outcome-mystery-awarded",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "A Mystery Box has been added to your wardrobe!"
+    },
+    {
+      "id": "bean-outcome-mystery-practice",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Mystery Box discovered! Practice game, no permanent reward."
+    },
+    {
+      "id": "bean-outcome-mystery-unavailable",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Mystery Box discovered! No additional wardrobe box available."
     }
   ]
 };
