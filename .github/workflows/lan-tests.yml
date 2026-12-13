@@ -1,7 +1,7 @@
 name: LAN networking checks
 on:
   push:
-    branches: [multiplayer-lan]
+    branches: [multiplayer-lan, 'multiplayer-lan-candidate/**']
   pull_request:
   workflow_dispatch:
     inputs:
@@ -17,13 +17,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check sheep-engine.js && node --check sheep-lan.js && node --check sheep-browser.js && node --check sheep-shared.js
-      - run: node dev-tools/sheep-test.cjs && node tests/sheep-audit.cjs && node --test sheep-lan.test.js
-      - run: node --check server.js
-      - run: node --check lan-client.js
-      - run: node --check voice-engine.js
-      - run: node --test lan.test.js experience.test.js voice-studio.test.js launcher.test.js adventure-lan.test.js game-save.test.js dice-bluff-lan.test.js
-      - run: node --check survey-engine.js
+      # Run all fast and shared integration checks even when one fails.
+      # Browser coverage must still run to expose independent regressions in
+      # the same CI attempt. The final gate propagates any preflight failure.
+      - name: LAN preflight (syntax, engine, launcher and Voice Studio)
+        id: preflight
+        continue-on-error: true
+        run: node dev-tools/lan-preflight.cjs
       - run: npm install --no-save --no-package-lock playwright@1.55.0
       # All LAN browser tests use Chromium's default headless shell.
       # The Ubuntu runner already supplies most native libraries. Avoid slow
@@ -50,7 +50,11 @@ jobs:
             npx playwright install-deps chromium
             smoke
           fi
-      - run: node --test lan.browser.test.js
+      - name: LAN browser regression
+        run: node --test lan.browser.test.js
+      - name: Enforce preflight result
+        if: ${{ always() && steps.preflight.outcome != 'success' }}
+        run: exit 1
       - name: Capture Adventure previews (optional)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.capture_previews }}
         continue-on-error: true
