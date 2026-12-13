@@ -24,7 +24,8 @@ const boxes=require('./avatars/cosmetics').mystery;
 const saves=require('./game-save');
 const avatars = ['🦊','🐼','🦁','🐸','🐱','🐵','🐨','🐙','🐶','🐧','🦉','🐯','🐻','🐰','🦄','🐲','🐝','🐹','🦝','🦦','🦖','🐥','🐮','🐷'];
 const emotes = new Set(['👏','😂','❤️','🔥','🙌','😮','🎉','👍','👎','😡','jump','wave','dance','cheer','laugh','shock','bow','spin']);
-const games = ['fortunes','avalie','sheep','fortunewheel','journey','bomb','undercover','above','bingo','traitors','lyrics','marble','bluff','ranking','draw','lost','escape','auction','press','one','chase','pointless','quiz','couples','reaction','musicbingo','stupidity'];
+const developmentGame=require('./glory').developmentGame;
+const games = ['fortunes','avalie','sheep','fortunewheel','wizardingworld','journey','bomb','undercover','above','bingo','traitors','lyrics','marble','bluff','ranking','draw','lost','escape','auction','press','one','chase','pointless','quiz','couples','reaction','musicbingo','stupidity'];
 function fail(message,status=400){throw Object.assign(new Error(message),{status});}
 function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=null, packUsageFile=null, sessionFile=null, diagnostics=null, studio=createStudio()}={}){
   const members = new Map();
@@ -40,7 +41,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   const votes={}, reactions={}, boxOpenings={};
   const touch=()=>revision++;
   let results=[];
-  if(historyFile)try{results=JSON.parse(fs.readFileSync(historyFile,'utf8'));if(!Array.isArray(results))results=[];}catch(e){if(e.code!=='ENOENT')console.error('History load failed',e.message);}
+  if(historyFile)try{results=JSON.parse(fs.readFileSync(historyFile,'utf8'));if(!Array.isArray(results))results=[];else results=results.filter(r=>!developmentGame(r.gameId));}catch(e){if(e.code!=='ENOENT')console.error('History load failed',e.message);}
   const identities=createIdentity(historyFile?historyFile+'.profiles.json':null,results);
   // Actual card/wheel draws grant a persistent per-profile match receipt.
   function luckyProfile(game,id,playerId){if(!id||matchHadBots!==false||selectedGame!==game||!['avalie','fortunes','sheep'].includes(game))return null;const m=[...members.values()].find(p=>p.id===playerId&&p.role!=='tv'&&p.profileId);if(!m)return null;const profile=identities.canonical(m.profileId),old=boxes.normalise(identities.get(profile)?.bloobie),key=game+':'+id;if(old.luckyClaims.includes(key)||old.gifts>=boxes.items.length-old.owned.length)return null;return {profile,old,key};}
@@ -50,7 +51,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   function collectLuckyDiscoveries(r){const id=r.matchId||r.id,key=r.gameId+':'+id;return (r.players||[]).filter(p=>p.profileId&&!p.bot&&boxes.normalise(identities.get(p.profileId)?.bloobie).luckyClaims.includes(key)).map(p=>({id:p.id,name:p.name}));}
   const cardsUsageFile=historyFile?historyFile+'.cards-pack-usage.json':null;
   const cardsUsage=createCardsUsage({key:s=>createHash('sha256').update(String(s).normalize('NFC').trim().toLowerCase()).digest('hex'),read:()=>cardsUsageFile?JSON.parse(fs.readFileSync(cardsUsageFile,'utf8')):[],write:rows=>{if(cardsUsageFile){fs.writeFileSync(cardsUsageFile+'.tmp',JSON.stringify(rows));fs.renameSync(cardsUsageFile+'.tmp',cardsUsageFile);}}});
-  let voiceBank=null;const options={fast,onChange:touch,luckyAvailable,luckyGrant,prepareVoice:(text,slot,priority)=>voiceBank?.prepare('fortunes',text,slot,priority),prepareMatchVoice:lines=>voiceBank?.prepareMatch('fortunes',lines),chooseVoice:(text,opts)=>voiceBank?.choose('fortunes',text,opts),voiceAssignment:()=>studio.assignment('fortunes'),onResult:r=>{if((r.matchId||r.id)&&results.some(x=>x.gameId===r.gameId&&(x.matchId||x.id)===(r.matchId||r.id)))return;r.gloryEligible=matchHadBots===false&&r.gloryEligible!==false;for(const p of r.players||[]){const member=[...members.values()].find(m=>m.id===p.id);if(member?.profileId)p.profileId=member.profileId;const colour=p.baseColour||p.avatar;if(avatarColours.palette.includes(colour))p.baseColour=colour;}for(const p of r.winningPlayers||[]){const member=[...members.values()].find(m=>m.id===p.id);if(member?.profileId)p.profileId=member.profileId;}r.luckyDiscoveries=collectLuckyDiscoveries(r);results.push(r);diagnostics?.result(r);if(historyFile)try{fs.writeFileSync(historyFile+'.tmp',JSON.stringify(results,null,2));fs.renameSync(historyFile+'.tmp',historyFile);}catch(e){console.error('History save failed',e.message);}touch();}};
+  let voiceBank=null;const options={fast,onChange:touch,luckyAvailable,luckyGrant,prepareVoice:(text,slot,priority)=>voiceBank?.prepare('fortunes',text,slot,priority),prepareMatchVoice:lines=>voiceBank?.prepareMatch('fortunes',lines),chooseVoice:(text,opts)=>voiceBank?.choose('fortunes',text,opts),voiceAssignment:()=>studio.assignment('fortunes'),onResult:r=>{if(developmentGame(r.gameId))return;if((r.matchId||r.id)&&results.some(x=>x.gameId===r.gameId&&(x.matchId||x.id)===(r.matchId||r.id)))return;r.gloryEligible=matchHadBots===false&&r.gloryEligible!==false;for(const p of r.players||[]){const member=[...members.values()].find(m=>m.id===p.id);if(member?.profileId)p.profileId=member.profileId;const colour=p.baseColour||p.avatar;if(avatarColours.palette.includes(colour))p.baseColour=colour;}for(const p of r.winningPlayers||[]){const member=[...members.values()].find(m=>m.id===p.id);if(member?.profileId)p.profileId=member.profileId;}r.luckyDiscoveries=collectLuckyDiscoveries(r);results.push(r);diagnostics?.result(r);if(historyFile)try{fs.writeFileSync(historyFile+'.tmp',JSON.stringify(results,null,2));fs.renameSync(historyFile+'.tmp',historyFile);}catch(e){console.error('History save failed',e.message);}touch();}};
   const survey=createEngine({...options,prepareNames:lines=>voiceBank?.prepareMatch('fortunes',lines),nameProgress:()=>{const p=voiceBank?.preparation();return p?.game==='fortunes'?p:null;},cancelNames:()=>voiceBank?.cancelPreparation('fortunes')}), cards=createCardsEngine({...options,usage:cardsUsage,script:cardsDialogue,onCardActivity:x=>diagnostics?.cardActivity?.(x),prepareNames:names=>voiceBank?.prepareMatch('stupidity',names),prepareContent:(text,priority)=>voiceBank?.prepareCards(text,priority),nameProgress:()=>{const p=voiceBank?.preparation();return p?.game==='stupidity'?p:null;},cancelNames:()=>voiceBank?.cancelPreparation('stupidity'),choosePrepared:texts=>voiceBank?.chooseSequence('stupidity',texts),presenterName:()=>{const a=studio.assignment('stupidity');return (a.explicit&&studio.catalog().find(p=>p.id===a.primary)?.name)||'Jack';}}), surveyDeck=createSurveyDeck(privatePacks,packUsageFile);let surveyMode=results.findLast(r=>r.gameId==='fortunes')?.contentMode||'demo',cardsMode=results.findLast(r=>r.gameId==='stupidity')?.recordMode||'family';
   const cardRecordMode=r=>r.recordMode==='family'?'family':'test';
   const activeCardsMode=()=>bots>0?'test':cardsMode;
@@ -206,6 +207,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
       return snapshot(m);
     }
     if(type==='matchStart'){
+      if(selectedGame==='wizardingworld')fail('Wizarding World is a local development preview. Open it from the lobby.',409);
       if(voiceBank?.batchActive())fail('Finish or stop the Voice Builder batch before starting a game.',409);
       if(m.role!=='host')fail('Only the party host can start.',403);
       if(!['fortunes','stupidity','avalie','sheep','fortunewheel'].includes(selectedGame))fail('Choose a playable game first.');
@@ -519,6 +521,10 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         const file=path.join(__dirname,'assets','adventure',path.basename(route));
         if(!fs.existsSync(file))return json(404,{error:'Adventure artwork not installed.'});
         res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(file));
+      }
+      if(route==='/wizarding-world-prototype.html'){
+        const file=path.join(__dirname,'wizarding-world-prototype.html');if(!fs.existsSync(file))return json(404,{error:'Wizarding World development preview not installed.'});
+        res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'"});return res.end(fs.readFileSync(file));
       }
       if(['/adventure-preview.html','/adventure-engine.js','/adventure-guide.js','/dialogue/avalie.js','/assets/adventure-guide.css'].includes(route)||/^\/assets\/adventure\/worlds\/(classic|demon|capybara|unicorn|duck|pineapple-sponge)\.(webp|svg)$/.test(route)||/^\/assets\/adventure\/crystal\/(orb|stand)\.webp$/.test(route)||/^\/assets\/adventure\/logos\/(classic|demon|capybara|unicorn|duck)\.svg$/.test(route)){
         const file=path.join(__dirname,route.slice(1));if(!fs.existsSync(file))return json(404,{error:'Adventure asset not installed.'});
