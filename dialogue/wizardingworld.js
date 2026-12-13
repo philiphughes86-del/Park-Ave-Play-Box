@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "1.8",
+  "version": "1.9",
   "lines": [
     {
       "id": "welcome",
@@ -660,84 +660,84 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Welcome to Embercrest! Your house guards the Phoenix Feather."
+      "text": "Welcome to Embercrest, a house of courage and friendship. Its students stand beside one another, even when the Chamber of Flames grows fierce. Your house guards the Phoenix Feather."
     },
     {
       "id": "house-0-v1",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Make yourselves at home in Embercrest! The Phoenix Feather awaits."
+      "text": "Make yourselves at home in Embercrest, where brave hearts and loyal friends are treasured above all. The Phoenix Feather awaits your courage."
     },
     {
       "id": "house-0-v2",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Congratulations, Embercrest students! Find your Phoenix Feather and make your house proud."
+      "text": "Embercrest welcomes you! Its founders believed true courage meant helping others face their fears. Claim the Phoenix Feather and make your house proud."
     },
     {
       "id": "house-1",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Welcome to Goldbriar! Your house guards the Enchanted Mushroom."
+      "text": "Welcome to Goldbriar, a house of patience, kindness and care for living things. Generations of its herbalists have tended the Enchanted Garden. Your house guards the Enchanted Mushroom."
     },
     {
       "id": "house-1-v1",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Make yourselves at home in Goldbriar! The Enchanted Mushroom awaits."
+      "text": "Make yourselves at home in Goldbriar, where a little patience and a generous heart can work wonders. The Enchanted Mushroom awaits in your garden."
     },
     {
       "id": "house-1-v2",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Congratulations, Goldbriar students! Find your Enchanted Mushroom and make your house proud."
+      "text": "Goldbriar welcomes you! Its founders learned that the greatest magic often grows from the smallest seed. Find the Enchanted Mushroom and honour their wisdom."
     },
     {
       "id": "house-2",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Welcome to Thornscale! Your house guards the Serpent Scale."
+      "text": "Welcome to Thornscale, a house of resourcefulness, ambition and clever thinking. Its students find paths others overlook. Your house guards the Serpent Scale."
     },
     {
       "id": "house-2-v1",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Make yourselves at home in Thornscale! The Serpent Scale awaits."
+      "text": "Make yourselves at home in Thornscale, where determination and ingenuity open even the most stubborn doors. The Serpent Scale awaits."
     },
     {
       "id": "house-2-v2",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Congratulations, Thornscale students! Find your Serpent Scale and make your house proud."
+      "text": "Thornscale welcomes you! Its founders trusted sharp minds and steady resolve to guide them through danger. Find the Serpent Scale and prove your resourcefulness."
     },
     {
       "id": "house-3",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Welcome to Moonmere! Your house guards the Moonstone."
+      "text": "Welcome to Moonmere, a house of wisdom, curiosity and imagination. Its students find wonder in mysteries others pass by. Your house guards the Moonstone."
     },
     {
       "id": "house-3-v1",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Make yourselves at home in Moonmere! The Moonstone awaits."
+      "text": "Make yourselves at home in Moonmere, where careful minds and curious hearts shine brightest beneath the stars. The Moonstone awaits."
     },
     {
       "id": "house-3-v2",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Congratulations, Moonmere students! Find your Moonstone and make your house proud."
+      "text": "Moonmere welcomes you! Its founders believed every mystery held a lesson for those willing to look twice. Find the Moonstone and follow your curiosity."
     },
     {
       "id": "errand-4-50",
