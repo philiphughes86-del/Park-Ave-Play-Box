@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "2.0",
+  "version": "2.1",
   "lines": [
     {
       "id": "welcome",
@@ -1123,6 +1123,13 @@ module.exports={
       "scene": "opening",
       "kind": "fixed",
       "text": "Seventy-five pounds to the first wizard to learn Wand Mastery! Off to your lessons, students."
+    },
+    {
+      "id": "errand-emberway-50",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Fifty pounds to the first wizard to travel through the Emberway Network. Mind the sparks!"
     }
   ]
 };
