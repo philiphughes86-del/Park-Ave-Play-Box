@@ -6,11 +6,11 @@ const definitions=[
  ['lobby','Lobby & interface','0.25.76',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
  ['avatars','Bloobies & cosmetics','2.3.4',['avatars']],
  ['voice','Voice Studio & engine','1.0.13',['voice-studio.js','voice-bank.js','voice-engine.js','voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],
- ['saves','Session & game saves','1.0.6',['game-save.js','server.js']],
+ ['saves','Session & game saves','1.0.7',['game-save.js','server.js']],
  ['fortunes','Survey Says!','1.5.11',['survey-engine.js','survey-content.js','index.html','dialogue/fortunes.js','assets/presenters']],
  ['stupidity','Cards of Stupidity','2.5.3',['cards-engine.js','cards-browser.js','dialogue/stupidity.js']],
  ['sheep',"Don't Be A Sheep",'1.1.27',['sheep-engine.js','sheep-lan.js','sheep-content.js','sheep-browser.js','sheep-questions.js','sheep-shared.js','dialogue/sheep.js','assets/sheep']],
- ['wizardingworld','Wizarding World (development preview)','0.5.0',['wizarding-world-prototype.html','wizarding-engine.js','wizarding-lan.js','wizarding-lan-ui.js','assets/music/Wizard_main.mp3']],
+ ['wizardingworld','Wizarding World (development preview)','0.5.1',['wizarding-world-prototype.html','wizarding-engine.js','wizarding-lan.js','wizarding-lan-ui.js','assets/music/Wizard_main.mp3']],
  ['fortunewheel','Fortune Wheel (prototype)','0.1.1',['fortune-wheel-lan.js','dialogue/fortunewheel.js','lan-client.js','index.html']],
  ['avalie',"Avalie's Adventure",'6.6.51',['adventure-preview.html','adventure-engine.js','adventure-lan.js','adventure-guide.js','lan-client.js','index.html','dialogue/avalie.js','assets/adventure','assets/adventure-guide.css']]
 ];
