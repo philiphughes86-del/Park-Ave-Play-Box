@@ -4,13 +4,13 @@ const colours=catalogue.filter(x=>x.slot==='colour').map(x=>({id:x.id,colour:x.c
 function createWizardingLan({now=Date.now,fast=false,onChange=()=>{},rng=Math.random}={}){
  let match=null;
  const fail=(message,status=409)=>{throw Object.assign(Error(message),{status})};
- const change=()=>{match.serial++;match.next=now()+(fast?0:match.g.phase==='move'?450:750);if(match.g.shiftCount!==match.lastShift){match.lastShift=match.g.shiftCount;match.lockUntil=fast?0:now()+2100;match.next=Math.max(match.next,match.lockUntil);}onChange()};
+ const change=()=>{const g=match.g,p=E.active(g),room=E.at(g,p)?.room??-1,turnChanged=match.lastTurn!==g.turn,roomChanged=match.lastRoom!==room,eventChanged=g.event?.seq!==match.lastEvent,travelChanged=g.travel?.seq!==match.lastTravel;let dwell=900;if(turnChanged||roomChanged)dwell=1500;if(eventChanged&&['roll','learned','cast','trialSuccess','trialFail'].includes(g.event?.type))dwell=Math.max(dwell,1800);if(travelChanged)dwell=Math.max(dwell,650,(g.travel?.steps.length||0)*320);match.lastTurn=g.turn;match.lastRoom=room;match.lastEvent=g.event?.seq;match.lastTravel=g.travel?.seq;match.serial++;match.next=now()+(fast?0:dwell);if(g.shiftCount!==match.lastShift){match.lastShift=g.shiftCount;match.lockUntil=fast?0:now()+2500;match.next=Math.max(match.next,match.lockUntil);}onChange()};
  const me=m=>match.g.players.find(p=>p.memberId===m.id);
  const allReady=()=>match.g.players.every(p=>p.ready);
  const colourFor=id=>colours.find(c=>c.id===id)?.colour||'#b17be5';
  function start(roster,config={}){if(match)fail('A wizarding match is already running.');const players=roster.filter(p=>p.contestant&&p.online);if(players.length<2||players.length>8)fail('Choose 2–8 connected contestants (including bots).',400);
  const g=E.create(players.map((p,i)=>{const scarf=avatar.colourId(p.avatar);return {memberId:p.id,name:p.name,avatar:p.avatar,house:i%4,colour:colourFor(scarf),scarf,bot:!!p.bot,ready:!!p.bot}}),rng,{shiftEvery:config.shiftEvery});
- match={id:randomBytes(12).toString('hex'),g,serial:1,customising:true,paused:false,next:now(),lockUntil:0,lastShift:0};onChange();}
+ match={id:randomBytes(12).toString('hex'),g,serial:1,customising:true,paused:false,next:now(),lockUntil:0,lastShift:0,lastTurn:g.turn,lastRoom:E.at(g,E.active(g))?.room??-1,lastEvent:g.event?.seq,lastTravel:g.travel?.seq};onChange();}
  function tick(){if(!match||match.paused||match.customising)return;if(match.lockUntil){if(now()<match.lockUntil)return;match.lockUntil=0;match.serial++;onChange();}if(now()<match.next)return;const g=match.g,p=E.active(g);if(!p.bot||g.phase==='won')return;
  if(g.phase==='roll'){E.roll(g);const r=p.items.length===4?E.path(g,p,n=>n.type==='potion'):null;if(r&&r.length>0&&r.length<=6&&g.left!==r.length&&p.spells.includes('focus'))E.cast(g,p.spells.indexOf('focus'),r.length);else if(p.items.length<4&&p.spells.includes('swift'))E.cast(g,p.spells.indexOf('swift'));}
  else if(['puzzle','learn','result'].includes(g.phase))E.botTurn(g);
@@ -35,7 +35,7 @@ function createWizardingLan({now=Date.now,fast=false,onChange=()=>{},rng=Math.ra
  if(c.serial!==match.serial||p!==E.active(g)||p?.bot||g.phase==='won')fail('It is not your current turn.',403);
  const value=c.value;let ok=false;
  switch(c.type){case 'wizardRoll':ok=E.roll(g);break;case 'wizardMove':ok=E.move(g,value);break;case 'wizardMoveTo':ok=typeof value==='string'&&E.moveTo(g,value);break;case 'wizardLearn':ok=E.learn(g,value?.trace,value?.replace);break;case 'wizardSkipLearn':ok=E.skipLearn(g);break;case 'wizardResult':ok=g.phase==='result'&&E.end(g);break;case 'wizardEnd':ok=['roll','move'].includes(g.phase)&&E.end(g);break;case 'wizardTrial':ok=E.openPuzzle(g);break;case 'wizardAnswer':ok=!!E.submit(g,value);break;case 'wizardCast':ok=Number.isInteger(value?.slot)&&E.cast(g,value.slot,value.target);break;default:fail('Unknown wizarding action.',400);}
- if(!ok)fail('That magical action is not available.',400);if(c.type==='wizardMoveTo'&&!fast)match.lockUntil=now()+Math.max(420,(g.travel.steps.length)*210);change();}
+ if(!ok)fail('That magical action is not available.',400);if(c.type==='wizardMoveTo'&&!fast)match.lockUntil=now()+Math.max(650,(g.travel.steps.length)*320);change();}
  function stop(){match=null}
  // Development matches deliberately return to the lobby after a server restart, never save family results.
  return {start,view,tick,command,stop,active:()=>!!match,testState:()=>match?.g||null};
