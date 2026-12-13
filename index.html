@@ -932,7 +932,7 @@ body[data-pav-tv-canvas=yes] header,body[data-pav-tv-canvas=yes] #nav{display:no
 body[data-pav-tv-canvas=yes] #main>.party-stage,body[data-pav-tv-canvas=yes] #main>.show,body[data-pav-tv-canvas=yes] #main>.cos-tv-stage,body[data-pav-tv-canvas=yes] #main>.sheep-live,body[data-pav-tv-canvas=yes] #main>.db-live{
  position:absolute;top:50%;left:50%;width:1600px!important;max-width:none!important;min-height:900px!important;height:auto;aspect-ratio:auto;box-sizing:border-box;margin:0!important;padding:36px!important;border:0!important;border-radius:0!important;box-shadow:none!important;transform:translate(-50%,-50%) scale(var(--pav-tv-scale,.45))!important;transform-origin:center;overflow:visible;
 }
-body[data-pav-tv-canvas=yes] #main>.party-stage:not(.shared-guide){justify-content:space-between;overflow:hidden}
+body[data-pav-tv-canvas=yes] #main>.party-stage:not(.shared-guide){justify-content:space-between;overflow:hidden;width:var(--pav-lobby-width,1600px)!important;min-height:var(--pav-lobby-height,900px)!important}
 body[data-pav-tv-canvas=yes] #main>.party-stage:not(.shared-guide)>.stage-art{overflow:hidden;contain:paint}
 body[data-pav-tv-canvas=yes] #main>.party-stage:not(.shared-guide) .stage-title>.surveylogo{max-height:300px;object-fit:contain}
 body[data-pav-tv-canvas=yes] #main>.party-stage:not(.shared-guide) .pav-lobby-brand .pav-brand-image{height:80px;width:117px;object-fit:contain}
@@ -1954,10 +1954,11 @@ if(viewMode==='tv')$('main').innerHTML=board;else if(viewMode==='player')$('main
 /* Fit one design canvas; never let short scenes shrink the outer frame.
    Tall scenes retain a safety fallback rather than clipping controls or answers. */
 function fitSharedTVStage(stage){
- const w=window.innerWidth,h=window.innerHeight,sw=1600;
+ const w=window.innerWidth,h=window.innerHeight;
  // A lobby's absolutely positioned art must not determine layout size. Its
  // in-flow content naturally expands the auto-height stage if it needs room.
  const lobby=stage.matches('.party-stage:not(.shared-guide)');
+ const referenceScale=Math.min(w/1600,h/900);if(lobby){stage.style.setProperty('--pav-lobby-width',Math.max(1600,w/referenceScale)+'px');stage.style.setProperty('--pav-lobby-height',Math.max(900,h/referenceScale)+'px');}const sw=lobby?stage.offsetWidth||1600:1600;
  const fixed=stage.matches('.stage-show');const sh=fixed?900:Math.max(900,stage.offsetHeight||900,lobby?0:stage.scrollHeight||0);
  const scale=Math.min(w/sw,h/sh),value=String(scale),rounded=scale.toFixed(3);
  if(stage.style.getPropertyValue('--pav-tv-scale')!==value)stage.style.setProperty('--pav-tv-scale',value);
@@ -1998,7 +1999,7 @@ if(typeof MutationObserver!=='undefined'&&typeof window.requestAnimationFrame===
  let fitQueued=false;const refit=()=>{if(fitQueued)return;fitQueued=true;window.requestAnimationFrame(()=>{fitQueued=false;surveyPageTick();surveyScreenLayout()})};
  new MutationObserver(refit).observe($('main'),{childList:true,subtree:true});
  // Apply the new viewport immediately; the queued frame also catches late reflow.
- window.addEventListener('resize',()=>{surveyScreenLayout();refit()});window.setInterval(()=>{surveyPageTick();surveyScreenLayout()},1000);refit();
+ window.addEventListener('resize',()=>{surveyScreenLayout();refit()});document.addEventListener('fullscreenchange',()=>{surveyScreenLayout();refit()});window.setInterval(()=>{surveyPageTick();surveyScreenLayout()},1000);refit();
 }
 
 if(typeof document.createElement==='function'){const browserBeginMatch=beginMatch;beginMatch=function(...args){browserBeginMatch(...args);const g=game;if(!g)return;g.phase='loading';g.serial++;g.deadline=0;render();autoTimer=setTimeout(()=>{if(game!==g||g.phase!=='loading')return;g.phase='intro';g.serial++;beginShow();},5000);};}
