@@ -32,7 +32,6 @@ function createWizardingLan({now=Date.now,fast=false,onChange=()=>{},rng=Math.ra
  if(match.customising){if(c.type==='wizardReady'){if(!p||p.bot||!c.value||!Number.isInteger(c.value.house)||c.value.house<0||c.value.house>3||!colours.some(x=>x.id===c.value.scarf))fail('Choose a house and scarf.',400);p.house=c.value.house;p.scarf=c.value.scarf;p.colour=colourFor(p.scarf);p.ready=true;change();return;}
  if(c.type==='wizardBegin'&&host&&allReady()){match.customising=false;change();return;}fail('Wait for all wizards to confirm.');}
  if(c.serial!==match.serial||p!==E.active(g)||p?.bot||g.phase==='won')fail('It is not your current turn.',403);
- if(now()<match.next&&!fast)fail('Wait for the board animation.');
  const value=c.value;let ok=false;
  switch(c.type){case 'wizardRoll':ok=E.roll(g);break;case 'wizardMove':ok=E.move(g,value);break;case 'wizardEnd':ok=g.phase==='move'&&E.end(g);break;case 'wizardTrial':ok=E.openPuzzle(g);break;case 'wizardAnswer':ok=!!E.submit(g,value);break;case 'wizardCast':ok=Number.isInteger(value?.slot)&&E.cast(g,value.slot,value.target);break;default:fail('Unknown wizarding action.',400);}
  if(!ok)fail('That magical action is not available.',400);change();}
