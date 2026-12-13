@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "1.9",
+  "version": "2.0",
   "lines": [
     {
       "id": "welcome",
@@ -1074,6 +1074,55 @@ module.exports={
       "scene": "milestone",
       "kind": "fixed",
       "text": "The castle holds steady. Too many rooms are occupied."
+    },
+    {
+      "id": "errand-bean-50",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Fifty pounds to the first wizard to eat a Mystery Bean! Do be careful what you wish for."
+    },
+    {
+      "id": "errand-spell-insight-75",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Seventy-five pounds to the first wizard to learn Charming Insight! Off to your lessons, students."
+    },
+    {
+      "id": "errand-spell-ward-75",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Seventy-five pounds to the first wizard to learn Protego! Off to your lessons, students."
+    },
+    {
+      "id": "errand-spell-chaos-75",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Seventy-five pounds to the first wizard to learn Castle Chaos! Off to your lessons, students."
+    },
+    {
+      "id": "errand-spell-passage-75",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Seventy-five pounds to the first wizard to learn Secret Passage! Off to your lessons, students."
+    },
+    {
+      "id": "errand-spell-focus-75",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Seventy-five pounds to the first wizard to learn Precise Cast! Off to your lessons, students."
+    },
+    {
+      "id": "errand-spell-mastery-75",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Seventy-five pounds to the first wizard to learn Wand Mastery! Off to your lessons, students."
     }
   ]
 };
