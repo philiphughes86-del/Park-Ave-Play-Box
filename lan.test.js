@@ -429,3 +429,20 @@ test('Wizarding doorway retains remaining movement and single tokens are reserve
 test('Wizarding seeded bot matches complete the four-ingredient journey for 2–8 players',()=>{const E=require('./wizarding-engine');for(let s=1;s<=12;s++){let seed=s;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296),g=E.create(Array.from({length:2+s%7},(_,i)=>({name:'P'+i,house:i%4})),rng);let i=0;while(g.phase!=='won'&&i++<10000)E.botTurn(g);assert.equal(g.phase,'won','seed '+s);const winner=g.players[g.winner];assert.equal(winner.items.length,4);assert.equal(winner.spells.length,3);assert.equal(winner.loc,'c:9,8');}});
 
 test('Wizarding Floo points rotate opposite one another and spend power only on a legal turn',()=>{const E=require('./wizarding-engine'),g=E.create([{name:'A',house:0},{name:'B',house:1}],()=>.42),p=E.active(g);assert.equal(p.magic,2);assert.equal(E.floo(g),false);const initial=Object.values(g.nodes).filter(n=>n.floo);assert.equal((initial[0].spoke+4)%8,initial[1].spoke);p.loc=initial[0].id;assert.equal(E.floo(g),false);p.magic=3;assert.ok(E.floo(g));assert.equal(p.magic,0);assert.equal(p.loc,initial[1].id);assert.equal(g.turn,1);assert.equal(E.active(g).magic,2);E.shift(g);const after=Object.values(g.nodes).filter(n=>n.floo);assert.equal((after[0].spoke+4)%8,after[1].spoke);assert.notEqual(after[0].id,initial[0].id);});
+
+test('Confirmed launcher update interrupts a match and restores players to lobby without awarding results',async t=>{
+ const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-manual-update-')),sessionFile=path.join(dir,'handover.json');
+ const room=createRoom(Date.now,{fast:true,sessionFile}),h=room.join({role:'host',name:'Update host'}),tv=room.join({role:'tv',name:'Update TV'});
+ room.action(h.token,{type:'game',value:'wizardingworld'});room.action(h.token,{type:'bots',value:1});room.action(h.token,{type:'matchStart',value:{music:false}});
+ assert.equal(room.state(tv.token).match.settings.music,false);let generating=false;
+ const server=createServer(room,{launcherToken:'owner',voice:{available:false,progress:()=>({active:generating}),close(){}}});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(async()=>{server.closeAllConnections();await new Promise(resolve=>server.close(()=>resolve()));room.close();fs.rmSync(dir,{recursive:true,force:true});});
+ const base='http://127.0.0.1:'+server.address().port,stop=headers=>fetch(base+'/admin/server/stop',{method:'POST',headers});
+ assert.equal((await stop({'X-PAV-Update':'1','X-PAV-Return-Lobby':'1'})).status,403);
+ assert.equal((await stop({Authorization:'Bearer owner'})).status,409);
+ assert.equal((await stop({Authorization:'Bearer owner','X-PAV-Update':'1','X-PAV-Idle-Update':'1','X-PAV-Return-Lobby':'1'})).status,409);
+ generating=true;assert.equal((await stop({Authorization:'Bearer owner','X-PAV-Update':'1','X-PAV-Return-Lobby':'1'})).status,409);generating=false;
+ const result=await stop({Authorization:'Bearer owner','X-PAV-Update':'1','X-PAV-Return-Lobby':'1'});assert.equal(result.status,200);assert.equal((await result.json()).maintenance,true);
+ const d=JSON.parse(fs.readFileSync(sessionFile,'utf8'));assert.equal(d.returnLobby,true);assert.equal(d.matchSave,null);
+ const restored=createRoom(Date.now,{fast:true,sessionFile});try{const host=restored.state(h.token),display=restored.state(tv.token);assert.equal(host.match,null);assert.equal(display.match,null);assert.equal(host.self.id,h.state.self.id);assert.equal(display.self.id,tv.state.self.id);assert.equal(host.selectedGame,'wizardingworld');assert.match(host.restoreNotice,/back in the lobby/);assert.equal(host.results.length,0);}finally{restored.close();}
+});
