@@ -1725,6 +1725,76 @@ module.exports={
       "scene": "milestone",
       "kind": "fixed",
       "text": "Bog slime!"
+    },
+    {
+      "id": "guide-token-later",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Another Key Token! Our groundskeeper is ready when you are."
+    },
+    {
+      "id": "guide-token-later-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Off to the Hut with that token, then on to your next ingredient."
+    },
+    {
+      "id": "guide-key-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "A new door is waiting for you. Follow your map and use that key."
+    },
+    {
+      "id": "guide-key-v2",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Excellent. Find the common room that matches your key, and see what trial awaits."
+    },
+    {
+      "id": "filler",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Remember, young wizards, the castle rewards a little curiosity. Keep your eyes on those corridors."
+    },
+    {
+      "id": "filler-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "My goodness, these halls have not been this lively in years. Carry on!"
+    },
+    {
+      "id": "filler-v2",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "A lesson learned can save a long walk. Use your magic wisely."
+    },
+    {
+      "id": "filler-v3",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "The route you took last time might not be the route you take next time. Keep an eye on your maps."
+    },
+    {
+      "id": "filler-v4",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Take care with those Mystery Beans. Even I cannot always tell what is inside."
+    },
+    {
+      "id": "filler-v5",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "There is more than one way to reach an ingredient. A clever route can make all the difference."
     }
   ]
 };
