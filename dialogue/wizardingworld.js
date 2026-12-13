@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "2.3",
+  "version": "2.4",
   "lines": [
     {
       "id": "welcome",
@@ -30,7 +30,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "All our students have left the Great Hall, and their journey begins."
+      "text": "All our students have left the Dining Hall, and their journey begins."
     },
     {
       "id": "key",
@@ -79,7 +79,7 @@ module.exports={
       "slot": 1,
       "scene": "finale",
       "kind": "fixed",
-      "text": "Four ingredients and a triumphant return to the Great Hall! We have our winning wizard."
+      "text": "Four ingredients and a triumphant return to the Dining Hall! We have our winning wizard."
     },
     {
       "id": "passage",
@@ -191,7 +191,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "The Great Hall is emptying. The corridors are about to get rather busy."
+      "text": "The Dining Hall is emptying. The corridors are about to get rather busy."
     },
     {
       "id": "key-v1",
@@ -520,14 +520,14 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Four enchanted ingredients are hidden in our common rooms. Collect all four and bring them back to me in the Great Hall."
+      "text": "Four enchanted ingredients are hidden in our common rooms. Collect all four and bring them back to me in the Dining Hall."
     },
     {
       "id": "opening-purpose-v1",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Your challenge is to gather a feather, a mushroom, a scale and a moonstone, then return to the Great Hall before everyone else."
+      "text": "Your challenge is to gather a feather, a mushroom, a scale and a moonstone, then return to the Dining Hall before everyone else."
     },
     {
       "id": "opening-purpose-v2",
@@ -541,35 +541,35 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "A little adventure awaits. Four ingredients, four common rooms, and one triumphant return to the Great Hall."
+      "text": "A little adventure awaits. Four ingredients, four common rooms, and one triumphant return to the Dining Hall."
     },
     {
       "id": "opening-instructions",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Each round, choose to move with your wand or cast a learned spell. Learn spells in classrooms, take your Key Tokens to the Hut, and unlock other houses."
+      "text": "Swish your wand to move. Learn magical abilities in the classrooms and they will help you automatically. Only Castle Chaos needs a deliberate cast. Take Key Tokens to the Hut to unlock more common rooms."
     },
     {
       "id": "opening-instructions-v1",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Swish your wand to move, or spend your turn casting a spell. The classrooms teach magic, and the Hut exchanges Key Tokens for house keys."
+      "text": "Swish your wand to move. Learn magical abilities in the classrooms and they will help you automatically. Only Castle Chaos needs a deliberate cast. Take Key Tokens to the Hut to unlock more common rooms."
     },
     {
       "id": "opening-instructions-v2",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Move or cast, students, not both. Your lessons will earn you tokens, and those tokens will open new common rooms."
+      "text": "Swish your wand to move. Learn magical abilities in the classrooms and they will help you automatically. Only Castle Chaos needs a deliberate cast. Take Key Tokens to the Hut to unlock more common rooms."
     },
     {
       "id": "opening-instructions-v3",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Follow your personal castle map. Learn spells, earn Key Tokens, and exchange them at the Hut for the keys you need."
+      "text": "Swish your wand to move. Learn magical abilities in the classrooms and they will help you automatically. Only Castle Chaos needs a deliberate cast. Take Key Tokens to the Hut to unlock more common rooms."
     },
     {
       "id": "opening-sorting",
@@ -632,28 +632,28 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Head to your own common room first and find your first ingredient. Learn spells, earn keys, and bring all four ingredients back to me here in the Great Hall. Good luck!"
+      "text": "Head to your own common room first. Learn magic and collect keys to reach all four ingredients. Bring them back to me, where I shall be waiting in the Dining Hall. Good luck!"
     },
     {
       "id": "opening-sendoff-v1",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Your common room is open. Start there, find your first ingredient, and make your way around the castle. I shall be waiting right here."
+      "text": "Head to your own common room first. Learn magic and collect keys to reach all four ingredients. Bring them back to me, where I shall be waiting in the Dining Hall. Good luck!"
     },
     {
       "id": "opening-sendoff-v2",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Begin with your own house trial. Then learn magic and collect keys to reach the other ingredients. Return to me when you have all four."
+      "text": "Head to your own common room first. Learn magic and collect keys to reach all four ingredients. Bring them back to me, where I shall be waiting in the Dining Hall. Good luck!"
     },
     {
       "id": "opening-sendoff-v3",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "To your common rooms, students! Keep your wits about you, learn some magic, and bring me all four ingredients. Off you go!"
+      "text": "Head to your own common room first. Learn magic and collect keys to reach all four ingredients. Bring them back to me, where I shall be waiting in the Dining Hall. Good luck!"
     },
     {
       "id": "house-0",
@@ -842,14 +842,14 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Be the first to visit the Ministry of Magic for 50 pounds."
+      "text": "Be the first to visit the Magic Council for 50 pounds."
     },
     {
       "id": "errand-11-75",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Be the first to visit the Ministry of Magic for 75 pounds."
+      "text": "Be the first to visit the Magic Council for 75 pounds."
     },
     {
       "id": "errand-ingredient-100",
@@ -1052,7 +1052,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Ministry of Magic."
+      "text": "Magic Council."
     },
     {
       "id": "shift-list",
@@ -1563,7 +1563,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Protego blocked the nasty bean! Your shield is spent."
+      "text": "Protego blocked that nasty bean!"
     },
     {
       "id": "bean-outcome-boost-fallback",
@@ -1592,6 +1592,139 @@ module.exports={
       "scene": "milestone",
       "kind": "fixed",
       "text": "Mystery Box discovered! No additional wardrobe box available."
+    },
+    {
+      "id": "guide-first",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "That's your first ingredient! Head to a classroom to learn a magical ability and earn a Key Token."
+    },
+    {
+      "id": "guide-first-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "One ingredient secured. Now visit a teacher to learn magic and earn your first Key Token."
+    },
+    {
+      "id": "guide-token",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "You've earned a Key Token. Head to the Hut, where Harold our groundskeeper will give you a key to another common room."
+    },
+    {
+      "id": "guide-key",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Your key is ready. Visit the matching common room and attempt its ingredient trial."
+    },
+    {
+      "id": "guide-return",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "All four ingredients collected! Hurry back to me in the Dining Hall."
+    },
+    {
+      "id": "progress-intro",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Time for a little situation update, students. Let's see how everyone is getting on."
+    },
+    {
+      "id": "progress-count-0",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "No ingredients yet. Keep exploring!"
+    },
+    {
+      "id": "progress-count-1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "One ingredient collected."
+    },
+    {
+      "id": "progress-count-2",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Two ingredients collected. Halfway there!"
+    },
+    {
+      "id": "progress-count-3",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Three ingredients collected. Almost there!"
+    },
+    {
+      "id": "progress-count-4",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "All four ingredients. Race back to the Dining Hall!"
+    },
+    {
+      "id": "bean-outcome-surge",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "A surge of magic! Five extra movement spaces on your next roll."
+    },
+    {
+      "id": "bean-outcome-freeze",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "A freezing bean! Four fewer spaces on your next roll."
+    },
+    {
+      "id": "bean-flavour-rocket-raspberry",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Rocket raspberry!"
+    },
+    {
+      "id": "bean-flavour-dragon-pepper",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Dragon pepper!"
+    },
+    {
+      "id": "bean-flavour-thunderberry",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Thunderberry!"
+    },
+    {
+      "id": "bean-flavour-frostbite-fudge",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Frostbite fudge!"
+    },
+    {
+      "id": "bean-flavour-soggy-sock",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Soggy sock!"
+    },
+    {
+      "id": "bean-flavour-bog-slime",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Bog slime!"
     }
   ]
 };
