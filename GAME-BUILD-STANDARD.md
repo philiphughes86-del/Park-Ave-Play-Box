@@ -1,4 +1,4 @@
-# Park Ave Play Box — Game Build Standard v2.1
+# Park Ave Play Box — Game Build Standard v2.2
 
 **Purpose:** Every game has its own identity and mechanics, but feels like a natural part of one family games night. This is the mandatory design, implementation and sign-off checklist for new games and the retrospective review standard for existing games. Use UK English and family-friendly content.
 
@@ -117,7 +117,7 @@ Choose a suitable full-content size based on expected consumption and replay fre
 
 - [ ] Register the game in its category/library and lobby; display its logo, slogan, colour and available settings.
 - [ ] Support per-game lobby voting and avatar/emote interactions; retain existing party membership and preferences when switching games; clear match-specific state appropriately.
-- [ ] Crown system: previous winner(s) of the selected game, including shared/team winners if appropriate. Show only for eligible players present in the lobby; switch with selected game. Define any extra game-specific markers (e.g. Sheep) and when they clear. No prior-match gameplay advantage unless explicitly designed.
+- [ ] Trophy and streak system: previous eligible winner(s) of the selected game, including shared/team winners if appropriate. Place the trophy at floor level to the character's left, with the consecutive-win count in its base; reserve the right for game-specific treats or markers. Glory includes longest streak. Show only for eligible players present in the lobby; switch with selected game. Define any extra game-specific markers (e.g. Sheep) and when they clear. No prior-match gameplay advantage unless explicitly designed.
 - [ ] Statistics: games played, wins/ties/losses, game-specific meaningful performance metrics, fictional cash/prizes where applicable; lobby displays appropriate game stats (e.g. games played, top player, random stat). Use stable player and game IDs, avoid duplicate records.
 - [ ] Results update the shared profiles/leaderboards, with clear attribution and consistent team splitting. Development/test/abandoned matches cannot contaminate real stats.
 - [ ] Return to lobby and replay work without stale timers, speech, state or inappropriate crowns/markers.
@@ -217,3 +217,6 @@ Optional local files in assets/music: playbox-lobby (TV Show Intro, STAROSTIN, P
 
 ### Speech normalisation (Voice Studio 1.0.3)
 Keep canonical display text and cue IDs unchanged. Draft speech simplifies repeated punctuation, ellipses and explicitly listed exaggerated spellings; normal grammar and arbitrary names remain intact. Apply pronunciation dictionary to normalised speech, with per-presenter precedence and exact per-clip overrides taking priority. Published packs without the normalisation marker retain legacy speech keys until their owner generates missing/changed clips and explicitly saves the game. Unchanged spoken text reuses the same WAV cache. Use explicit engine pacing for dramatic pauses rather than relying on ellipses; no automatic splitting or timing changes to approved dialogue in this pass.
+
+### 13 December — agreed presentation refinements
+Mandatory progression controls belong on the host's main phone screen; routine pause/abandon/admin tools stay in the party menu. Automatic results and award sequences follow a short final-round dwell; show award title/recipient only after the relevant introduction, with bounded narration fallback and no mandatory host advance unless explicitly designed. Refresh illustrated guides to current approved rules before enabling optional Show How to Play at match start: a shared post-loading overlay, host next/skip-all controls, no active response timer until closed. Keep an accessible lobby guide. Trophy standard replaces crowns. A user can approve gameplay and physical appearance while exact build/regression and deployment checks remain pending.

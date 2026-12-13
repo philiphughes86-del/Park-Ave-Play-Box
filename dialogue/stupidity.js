@@ -3,7 +3,7 @@
 module.exports={
   "id": "stupidity",
   "title": "Cards of Stupidity",
-  "version": "2.6",
+  "version": "2.7",
   "lines": [
     {
       "id": "missing-answer-1",
@@ -680,21 +680,21 @@ module.exports={
     {
       "id": "champion",
       "slot": 1,
-      "text": "We have our champion. The richest player takes the crown.",
+      "text": "We have our champion. The richest player takes the trophy.",
       "scene": "close",
       "kind": "fixed"
     },
     {
       "id": "champion-alt",
       "slot": 1,
-      "text": "There's your winner. A crown, a load of pretend money, and a thoroughly questionable sense of humour.",
+      "text": "There's your winner. A trophy, a load of pretend money, and a thoroughly questionable sense of humour.",
       "scene": "close",
       "kind": "fixed"
     },
     {
       "id": "joint-champions",
       "slot": 1,
-      "text": "Joint champions. The crown is shared.",
+      "text": "Joint champions. Trophies all round.",
       "scene": "close",
       "kind": "fixed"
     },
@@ -992,7 +992,8 @@ module.exports={
         "round-win"
       ],
       "notes": "Only the standalone name is eligible for synthesis during loading. Use outcome-specific generic dialogue when unavailable; never concatenate arbitrary generated templates."
-    }
+    },
+    {"id":"award-generic","slot":1,"text":"And now, another award for tonight's questionable achievements.","scene":"close","kind":"fixed"}
   ],
   "runtime": {
     "mode": "prepared-only",
