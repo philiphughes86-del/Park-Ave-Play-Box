@@ -126,7 +126,8 @@ try{
   }
   $script:githubCooldownUntil=[DateTime]::MinValue
   function Get-UpdateInterval{
-    if($script:operatingMode -eq 'Development'){return 180}
+    # Verification is short-lived: check promptly, otherwise discover new commits every five minutes.
+    if($script:updateCheckState -eq 'pending'){return 30}
     return 300
   }
   $script:queryUpdate={
@@ -196,7 +197,7 @@ try{
             $state=if($step.conclusion){$step.conclusion}else{$step.status}
             $lines+="  [$state] $($step.name)"
           }
-          if($job.conclusion -eq 'failure' -and $job.check_run_url -match '^https://api\.github\.com/repos/philiphughes86-del/Park-Ave-Play-Box/check-runs/\d+$'){
+          if($status -eq 'failed' -and $job.conclusion -eq 'failure' -and $job.check_run_url -match '^https://api\.github\.com/repos/philiphughes86-del/Park-Ave-Play-Box/check-runs/\d+$'){
             try{
               $annotations=Get-GitHubJson "$($job.check_run_url)/annotations?per_page=10"
               foreach($annotation in @($annotations|Where-Object {$_.annotation_level -eq 'failure'})){
@@ -263,7 +264,6 @@ try{
     $interval=Get-UpdateInterval
     $paused=$script:busy -or $script:stopping -or $script:updateSha -or $script:closing
     if($script:updateCheckState -eq 'checking'){$script:ui.UpdateNext.Text='Next check: after result';$script:ui.UpdateProgress.Value=0}
-    elseif(-not $script:autoArmed -and -not $script:remoteRequestId -and $script:updateCheckState -ne 'limited' -and $now -ge $script:githubCooldownUntil -and ($script:updateCheckState -ne 'pending' -or -not $script:verificationReport)){$script:ui.UpdateNext.Text='Automatic checks off';$script:ui.UpdateProgress.Value=0}
     elseif($paused){$script:ui.UpdateNext.Text='Manual checks temporarily paused';$script:ui.UpdateProgress.Value=0}
     else{
       $left=0
@@ -343,8 +343,8 @@ try{
       Complete-UpdateCheck $result
     }
     if(Try-AutoInstall){return}
-    $watching=$script:autoArmed -or [bool]$script:remoteRequestId -or ($script:updateCheckState -eq 'limited') -or ($script:updateCheckState -eq 'pending' -and [bool]$script:verificationReport)
-    if((-not $script:manualUpdateRequested -and -not $watching) -or $script:busy -or $script:stopping -or $script:updateSha -or $script:closing -or [DateTime]::UtcNow -lt $script:nextProbe -or [DateTime]::UtcNow -lt $script:githubCooldownUntil){Render-UpdateCheck;return}
+    # Discovery polling is always on; AutoInstall only authorises installing the next verified update.
+    if($script:busy -or $script:stopping -or $script:updateSha -or $script:closing -or [DateTime]::UtcNow -lt $script:nextProbe -or [DateTime]::UtcNow -lt $script:githubCooldownUntil){Render-UpdateCheck;return}
     $script:manualUpdateRequested=$false
     try{
       $script:updateCheckState='checking'
@@ -364,7 +364,7 @@ try{
     if(-not $data){$script:ui.InventorySummary.Text='Awaiting local status';return}
     $rows=@(foreach($c in $data.components){
       $g=$data.games|Where-Object {$_.id -eq $c.id}|Select-Object -First 1
-      $group=if($c.id -in @('launcher','server')){'server'}elseif($g -or $c.id -in @('fortunes','stupidity','sheep','avalie','dicebluff')){'games'}else{'systems'}
+      $group=if($c.id -in @('launcher','server')){'server'}elseif($g -or $c.id -in @('fortunes','stupidity','sheep','avalie','dicebluff','fortunewheel','wizardingworld')){'games'}else{'systems'}
       if($group -ne $script:inventoryTab){continue}
       $short=if($c.revision){$c.revision.Substring(0,8)}else{'Unknown'}
       $version=if($g){[string]$g.version}elseif($c.version){[string]$c.version}else{'Unknown'}
@@ -380,11 +380,12 @@ try{
         elseif($s.generating){$status='Generating'}
         elseif($s.chatterboxInstalled -or $s.voiceInstalled){$status='Installed'}
         else{$health='#F4C779';$status='Playback only'}
-      }elseif($g){if($s){$status='Available'}else{$status='Offline';$health='#F4C779'}}
+      }elseif($g){if($s){$status=if($c.id -in @('wizardingworld','fortunewheel')){'Development preview'}else{'Available'};if($c.id -in @('wizardingworld','fortunewheel')){$health='#F4C779'}}else{$status='Offline';$health='#F4C779'}}
       elseif($group -eq 'games'){$health='#F4C779';$status='Not registered'}
       if($g){
         $v=$g.voice
-        if(-not $v.scriptAvailable){$voice='No script';$voiceColour='#F4C779'}
+        if($c.id -eq 'wizardingworld'){$voice='Not yet implemented';$voiceColour='#9DAEC9'}
+        elseif(-not $v.scriptAvailable){$voice='No script';$voiceColour='#F4C779'}
         elseif($v.published){$voice="Published ($($v.ready)/$($v.total))";$voiceColour='#81E1B0'}
         elseif(-not $v.assigned){$voice='Choose presenter';$voiceColour='#F4C779'}
         elseif($v.total -gt 0 -and $v.ready -eq $v.total){$voice="Ready to publish ($($v.ready)/$($v.total))";$voiceColour='#F4C779'}
@@ -734,38 +735,38 @@ try{
     if($script:updateTestClicks -ne 1){throw 'Updates button click did not reach update handler'}
     Set-UpdateIndicator ('a'*40);if($script:ui.UpdateButton.Content -ne 'Update ready' -or $script:ui.UpdateButton.Background.Color.ToString() -ne '#FF21764D'){throw 'Update ready indicator failed'}
     Set-UpdateIndicator '';if($script:ui.UpdateButton.Content -ne 'Updates'){throw 'Update indicator did not clear'}
-    Refresh-Inventory -Force;if($script:ui.InventoryList.Items.Count -ne 5 -or $script:ui.InventoryList.Columns[4].Visibility -ne 'Visible'){throw 'Game inventory missing rows'}
+    Refresh-Inventory -Force;if($script:ui.InventoryList.Items.Count -ne 6 -or $script:ui.InventoryList.Columns[4].Visibility -ne 'Visible'){throw 'Game inventory missing rows'}
     $script:ui.SystemsTab.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
     if($script:ui.InventoryList.Items.Count -ne 4 -or $script:ui.InventoryList.Columns[4].Visibility -ne 'Collapsed'){throw 'Systems inventory filter failed'}
     $script:ui.ServerTab.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
     if($script:ui.InventoryList.Items.Count -ne 2 -or @($script:ui.InventoryList.ItemsSource|Where-Object {$_.Status -eq 'Running'}).Count -ne 2){throw 'Server inventory health failed'}
     $script:ui.GamesTab.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
-    if($script:ui.InventoryList.Items.Count -ne 5){throw 'Game inventory filter failed'}
+    if($script:ui.InventoryList.Items.Count -ne 6){throw 'Game inventory filter failed'}
     $script:lastProbe=[DateTime]::MinValue;$script:nextProbe=[DateTime]::MinValue
     Render-UpdateCheck
-    if($script:ui.UpdateNext.Text -ne 'Automatic checks off'){throw 'Initial countdown sentinel failed'}
+    if($script:ui.UpdateNext.Text -ne 'Next check: due now'){throw 'Initial countdown sentinel failed'}
     $script:ui.DevRadio.IsChecked=$true
     if($script:operatingMode -ne 'Development' -or -not $script:ui.RestartButton.IsEnabled){throw 'Development mode failed'}
-    if((Get-UpdateInterval) -ne 180){throw 'Development update interval invalid'}
+    if((Get-UpdateInterval) -ne 300){throw 'Normal development update interval invalid'}
     Complete-UpdateCheck @{status='pending';sha=('a'*40)}
-    if($script:ui.UpdateStatus.Text -ne 'Awaiting verification' -or $script:ui.UpdateNext.Text -ne 'Automatic checks off' -or ($script:nextProbe-$script:lastProbe).TotalSeconds -ne 180){throw 'Pending result or countdown failed'}
+    if($script:ui.UpdateStatus.Text -ne 'Awaiting verification' -or $script:ui.UpdateNext.Text -notlike 'Next check in:*' -or ($script:nextProbe-$script:lastProbe).TotalSeconds -ne 30){throw 'Pending result or countdown failed'}
     $retryAt=[DateTime]::UtcNow.AddMinutes(10)
     Complete-UpdateCheck @{status='limited';retryUtc=$retryAt;detail='HTTP 403'}
     if($script:ui.UpdateStatus.Text -ne 'GitHub cooldown' -or $script:ui.CheckNowButton.IsEnabled -or $script:nextProbe -ne $retryAt -or $script:ui.UpdateNext.Text -notlike 'Next check in:*'){throw 'Rate limit cooldown failed'}
     Complete-UpdateCheck @{status='pending';sha=('a'*40);summary='3/8 reported steps complete';report='Pending job'}
-    if($script:ui.UpdateNext.Text -notlike 'Next check in:*' -or -not $script:ui.VerificationButton.IsEnabled -or $script:ui.VerificationSummary.Text -ne '3/8 reported steps complete'){throw 'Pending verification progress failed'}
+    if($script:ui.UpdateNext.Text -notlike 'Next check in:*' -or ($script:nextProbe-$script:lastProbe).TotalSeconds -ne 30 -or -not $script:ui.VerificationButton.IsEnabled -or $script:ui.VerificationSummary.Text -ne '3/8 reported steps complete'){throw 'Pending verification progress failed'}
     Complete-UpdateCheck @{status='failed';sha=('a'*40);summary='Failed: browser tests';report='ERR_ASSERTION';url='https://github.com/philiphughes86-del/Park-Ave-Play-Box/actions/runs/123'}
-    if($script:ui.UpdateStatus.Text -ne 'Build failed verification' -or $script:availableSha -or -not $script:ui.VerificationButton.IsEnabled -or $script:ui.VerificationSummary.Text -ne 'Failed: browser tests' -or $script:verificationReport -ne 'ERR_ASSERTION'){throw 'Failed build report or install gate failed'}
+    if($script:ui.UpdateStatus.Text -ne 'Build failed verification' -or ($script:nextProbe-$script:lastProbe).TotalSeconds -ne 300 -or $script:availableSha -or -not $script:ui.VerificationButton.IsEnabled -or $script:ui.VerificationSummary.Text -ne 'Failed: browser tests' -or $script:verificationReport -ne 'ERR_ASSERTION'){throw 'Failed build report or install gate failed'}
     Complete-UpdateCheck @{status='available';sha=('a'*40);title='Sheep Farm Background';notes='Sheep v1.1.2; new farm artwork'}
     if($script:ui.UpdateStatus.Text -ne ("Update Ready $([char]0x2014) Sheep Farm Background") -or $script:ui.UpdateButton.Content -ne 'Update ready' -or $script:ui.UpdateStatus.ToolTip -notlike '*Sheep v1.1.2*' -or $script:ui.UpdateButton.ToolTip -notlike ('*'+('a'*40)+'*')){throw 'Available result or release notes failed'}
     $script:ui.NightRadio.IsChecked=$true
     if((Get-UpdateInterval) -ne 300 -or ($script:nextProbe-$script:lastProbe).TotalSeconds -ne 300){throw 'Games Night interval invalid'}
     $script:ui.CheckNowButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
-    if($script:checkNowTestClicks -ne 1 -or $script:ui.UpdateNext.Text -ne 'Automatic checks off'){throw 'Check now handler failed'}
+    if($script:checkNowTestClicks -ne 1 -or $script:ui.UpdateNext.Text -ne 'Next check: due now'){throw 'Check now handler failed'}
     $script:ui.DevRadio.IsChecked=$true
     Complete-UpdateCheck @{status='current';sha=('a'*40);quota=@{auth='Authenticated';limit='5000';remaining='4998';reset=''}}
     if($script:ui.GitHubAuth.Text -ne 'GitHub: Authenticated' -or $script:ui.GitHubQuota.Text -notlike '*4998 / 5000*'){throw 'GitHub authentication or quota indicator failed'}
-    if($script:ui.UpdateStatus.Text -ne 'Up to date' -or $script:ui.UpdateButton.Content -ne 'Updates'){throw 'Current build indicator failed'}
+    if($script:ui.UpdateStatus.Text -ne 'Up to date' -or ($script:nextProbe-$script:lastProbe).TotalSeconds -ne 300 -or $script:ui.UpdateButton.Content -ne 'Updates'){throw 'Current build indicator failed'}
     $oldPid=$script:serverProcess.Id
     if(-not (Stop-Server $true)){throw 'Restart refused'}
     Await-State {(Is-OwnServer) -and $script:serverProcess.Id -ne $oldPid}
