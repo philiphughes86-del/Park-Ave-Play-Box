@@ -1504,7 +1504,7 @@ module.exports={
       "slot": 1,
       "scene": "play",
       "kind": "fixed",
-      "text": "You've won the Fortune Finale!",
+      "text": "You've won the Fortune Finale, well done!",
       "group": "bonus-win"
     },
     {
@@ -2048,7 +2048,7 @@ module.exports={
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "Spin, choose a consonant, or buy a vowel and solve.",
+      "text": "Spin, find consonants or buy vowels, then solve to bank your round points plus five hundred.",
       "group": "round-classic"
     },
     {
@@ -2056,7 +2056,7 @@ module.exports={
       "slot": 2,
       "scene": "round",
       "kind": "fixed",
-      "text": "Solve to bank your round points plus five hundred.",
+      "text": "Spin for points, buy vowels if you need them, and solve for your round bank plus five hundred!",
       "group": "round-classic"
     },
     {
@@ -2064,7 +2064,7 @@ module.exports={
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "Letters appear automatically. First to buzz gets a chance to solve.",
+      "text": "Letters appear automatically. Each side gets one chance to buzz and solve for seven hundred and fifty points.",
       "group": "round-quick"
     },
     {
@@ -2072,7 +2072,7 @@ module.exports={
       "slot": 2,
       "scene": "round",
       "kind": "fixed",
-      "text": "One attempt per side, pet! Seven hundred and fifty points if you crack it.",
+      "text": "One attempt per side, pet! Buzz as the letters appear. Seven hundred and fifty points if you crack it.",
       "group": "round-quick"
     },
     {
@@ -2080,7 +2080,7 @@ module.exports={
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "You may bank your round points and pass, or keep risking the wheel.",
+      "text": "You may bank your round points and pass, or keep risking the wheel. Solve for the puzzle bonus.",
       "group": "round-bank"
     },
     {
@@ -2088,7 +2088,7 @@ module.exports={
       "slot": 2,
       "scene": "round",
       "kind": "fixed",
-      "text": "Bank it if you're nervous. Solve if you want the puzzle bonus.",
+      "text": "Bank and pass if you're nervous, or spin again. Solve the puzzle to add five hundred.",
       "group": "round-bank"
     },
     {
@@ -2096,7 +2096,7 @@ module.exports={
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "The number wedges are doubled, but there's another bankrupt wedge.",
+      "text": "Number wedges are doubled, but there's another bankrupt wedge. Solve to bank your round points.",
       "group": "round-double"
     },
     {
@@ -2104,7 +2104,7 @@ module.exports={
       "slot": 2,
       "scene": "round",
       "kind": "fixed",
-      "text": "Double the opportunity, double the nerves!",
+      "text": "Double the points, extra bankrupt risk! Solve to keep those points, pet.",
       "group": "round-double"
     },
     {
@@ -2112,7 +2112,7 @@ module.exports={
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "Correct consonants collect the special tags you land on.",
+      "text": "Correct consonants collect special tags you land on. Solve to bank your points.",
       "group": "round-mystery"
     },
     {
@@ -2120,7 +2120,7 @@ module.exports={
       "slot": 2,
       "scene": "round",
       "kind": "fixed",
-      "text": "Keep an eye out for Free Spins, tickets, bonuses and the gamble!",
+      "text": "Keep an eye out for special tags! Find a matching consonant to claim one.",
       "group": "round-mystery"
     },
     {
@@ -2128,7 +2128,7 @@ module.exports={
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "Each action gives you at most twelve seconds.",
+      "text": "Each action gives you at most twelve seconds. Spin, choose a letter or solve quickly.",
       "group": "round-rush"
     },
     {
@@ -2136,7 +2136,7 @@ module.exports={
       "slot": 2,
       "scene": "round",
       "kind": "fixed",
-      "text": "Howay, no time for a cup of tea in this round!",
+      "text": "Howay, twelve seconds per action at most! No time for a cup of tea!",
       "group": "round-rush"
     },
     {
@@ -2144,7 +2144,7 @@ module.exports={
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "We start with a broad clue. The precise category comes later.",
+      "text": "We start with a broad clue. Reveal letters to unlock the precise category, then solve.",
       "group": "round-blind"
     },
     {
@@ -2152,7 +2152,7 @@ module.exports={
       "slot": 2,
       "scene": "round",
       "kind": "fixed",
-      "text": "Reveal more letters to unlock that category.",
+      "text": "Start with a broad clue, pet. More letters will unlock the proper category.",
       "group": "round-blind"
     },
     {
@@ -2160,7 +2160,7 @@ module.exports={
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "The point wedges are bigger, vowels cost four hundred and there's extra bankrupt risk.",
+      "text": "The number wedges are bigger, vowels cost four hundred and there's extra bankrupt risk.",
       "group": "round-stakes"
     },
     {
@@ -2168,7 +2168,7 @@ module.exports={
       "slot": 2,
       "scene": "round",
       "kind": "fixed",
-      "text": "Big points, big decisions. Keep that round bank safe if you can!",
+      "text": "Big points, big decisions! Vowels cost four hundred, and there's another bankrupt wedge.",
       "group": "round-stakes"
     },
     {

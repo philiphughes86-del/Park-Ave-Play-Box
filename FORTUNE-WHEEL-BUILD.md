@@ -20,3 +20,5 @@ Follow-up: explicitly allowlist local PNG and music routes (otherwise LAN server
 
 ## 0.5.0 candidate — Ann and Deb expanded performance
 Manifest 0.5: 313 authored (156 Ann / 157 Deb), 318 including five lobby lines before deduplication. Role-based names independent of imported reference labels. Context-specific rotating reactions, round explanations, alternating award titles and cash reveals, prepared PCM16 joint announcements (same-format dual clips mixed once, single-host/subtitle fallback), no puzzle spoilers. Automatic awards with server-side staged reveal; fast fixtures complete immediately. Speech lock delays player action eligibility until prepared cue duration (bounded). Private content/scoring unchanged. Voice samples and generation local; actual quality, audio timing, TV fit and exact CI outstanding. Fresh match rules6/save5.
+
+Follow-up: narration gate emits revision on unlock, clock hidden while narration is active, preserve full round explanations in both voices, alternate starting reaction speaker, end ceremony waits for last clip, finish early clears pause. New narration-gate regression. Exact candidate checks required.

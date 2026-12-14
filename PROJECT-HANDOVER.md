@@ -653,3 +653,5 @@ Fortune Wheel 0.2.0 b954d44 passed test and Windows jobs 49249680628 and promote
 Fortune Wheel 0.3.0 exact 3168fcf passed both jobs 49257993764, promoted. 0.4.0 candidate adds private Family/Kids packs, selectable Demo, rotation, category clues, and removes standalone solo mode. Production file is separately delivered locally, never in Git. Keep development restriction. See FORTUNE-WHEEL-BUILD.md. Fresh match rules5/save4.
 
 Fortune Wheel 0.4.0 exact 41587e1 passed candidate and live. 0.5.0 candidate: expanded Ann/Deb 313 fixed lines, staged automatic awards, joint prepared speech, role names, no private content changes. Exact candidate CI required. See FORTUNE-WHEEL-BUILD.md.
+
+0.5.0 follow-up: fix narration unlock notification and final ceremony dwell, full rule explanations in both voices. 318 script checklist entries with both assigned slots (159 each), existing cached clips reused by exact text/profile. Actual synthesis and mix quality require local audition.
