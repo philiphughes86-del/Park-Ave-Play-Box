@@ -657,3 +657,5 @@ Fortune Wheel 0.4.0 exact 41587e1 passed candidate and live. 0.5.0 candidate: ex
 0.5.0 follow-up: fix narration unlock notification and final ceremony dwell, full rule explanations in both voices. 318 script checklist entries with both assigned slots (159 each), existing cached clips reused by exact text/profile. Actual synthesis and mix quality require local audition.
 
 Fortune Wheel 0.5.0 fc588f7 passed both candidate jobs 49277565977 and promoted. 0.6.0 candidate responds to physical test: short title only, faster round reveal timing, full-width bottom dock on TV and player, both lobby presenters, current clip speaker role fixed in 0.5.0. Local artwork missing Ann / baked checkerboard still requires local asset check. Exact CI and physical tests outstanding. See FORTUNE-WHEEL-BUILD.md.
+
+0.6.0 first candidate 7ff0597: Windows and engine checks passed, 36/37 browser tests passed; new TV test used player session key instead of TV session key, causing lobby locator timeout. Corrected fixture only; exact new candidate checks required before promotion. Phil confirmed transparent logo and corrected Ann.png/Deb.png locally.
