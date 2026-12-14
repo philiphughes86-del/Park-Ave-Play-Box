@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "3.5",
+  "version": "3.6",
   "lines": [
 {
   "id": "opening-feature-rewards",
@@ -2095,7 +2095,7 @@ module.exports={
       "slot": 1,
       "scene": "trial",
       "kind": "fixed",
-      "text": "Rotate the stone tiles to make a route for the serpent. Your positions will be saved if time runs out."
+      "text": "Join every pipe together. The start opens to the left and the exit to the right. Your positions will be saved if time runs out."
     },
     {
       "id": "modern-trial-3",
