@@ -752,3 +752,7 @@ Shared TV-only display settings persist locally: Auto (starts Low, downshifts on
 
 ## 14 December — Wizarding 0.6.47 alliance reconciliation
 Recovered whole-house errand alliances from wizarding-0.6.34-alliances into the reorganised LAN paths. Team errands award 100 each; independent first ingredient collections award 50 to collector and 25 to teammates. Individual house perks, modern trials, potion finale, random start, single grouped errands narration and quality scaling retained. Manifest 3.0, rules36/save29; start a fresh game. Tests maintained for team scoring, opening, checkpoints and TV trackers. Magic Card/Mystery Tile recovery remains a separate outstanding pass. Exact CI and physical checks required.
+
+
+### 0.6.47 CI repair
+Run 49387432447: Windows launcher passed; preflight failed outdated house-challenge narration assertion, browser failed unscoped crest count and visible tracker row count. Assert new team wording and 25-point teammate bonus; scope player crest count to HUD and independently verify each team tracker has its correct team index, four ingredient indicators and corresponding crests. No game logic changes. Exact replacement CI required. Magic Card/Mystery Tile reconciliation still outstanding.
