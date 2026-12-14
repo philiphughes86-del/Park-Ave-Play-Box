@@ -119,6 +119,51 @@
   const vibrationButton=()=>'<button class="chip" data-vibration onclick="lanVibration()" '+(typeof navigator.vibrate!=='function'?'disabled':'')+'>'+vibrationLabel()+'</button>';
 
 
+
+  // Display-local quality policy: never change the OS resolution or phone inputs.
+  const qualitySizes={low:[1920,1080],medium:[2560,1440],high:[3840,2160]};
+  let qualityChoice='auto',showFps=true,autoTier='low',qualitySamples=0,qualityBad=0,qualityGood=0,fps=0,longestFrame=0,qualityFrame=0,qualityLast=0,qualityStart=0,qualityMax=0,qualityCount=0,qualityPanel=null,lastQualityReport=0;
+  try{const q=localStorage.getItem('pav-tv-quality');if(['auto','low','medium','high'].includes(q))qualityChoice=q;showFps=localStorage.getItem('pav-tv-fps')!=='off';}catch{}
+  const displayTier=()=>{const pixels=Math.max(innerWidth,innerHeight)*Math.min(3,devicePixelRatio||1);return pixels>2700?'high':pixels>2000?'medium':'low';};
+  const effectiveTier=()=>qualityChoice==='auto'?autoTier:qualityChoice;
+  window.PAPBDisplayQuality=()=>({mode:qualityChoice,tier:effectiveTier(),width:qualitySizes[effectiveTier()][0],height:qualitySizes[effectiveTier()][1],fps});
+  function syncDisplayQuality(repaint=false){
+    if(role!=='tv'||!state){qualityPanel?.remove();qualityPanel=null;delete document.body.dataset.pavQuality;cancelAnimationFrame(qualityFrame);qualityFrame=0;qualityLast=qualityStart=qualityCount=qualityMax=0;return;}
+    const q=window.PAPBDisplayQuality();document.body.dataset.pavQuality=q.tier;
+    if(!qualityPanel){qualityPanel=document.createElement('aside');qualityPanel.className='pav-quality-monitor';qualityPanel.innerHTML='<button type="button" class="pav-quality-label" aria-label="Display quality and FPS"></button><div class="pav-quality-settings" hidden><label>TV graphics <select aria-label="TV graphics quality"><option value="auto">Auto</option><option value="low">Low · 1080p</option><option value="medium">Medium · 1440p</option><option value="high">High · 4K</option></select></label><label><input type="checkbox" aria-label="Show FPS"> Show FPS</label><small>Graphics resolution target; text and controls stay sharp.</small></div>';
+      qualityPanel.querySelector('button').onclick=()=>{const p=qualityPanel.querySelector('.pav-quality-settings');p.hidden=!p.hidden;};
+      qualityPanel.querySelector('select').onchange=e=>window.PAPBSetDisplayQuality(e.target.value);
+      qualityPanel.querySelector('input').onchange=e=>{showFps=e.target.checked;try{localStorage.setItem('pav-tv-fps',showFps?'on':'off');}catch{}syncDisplayQuality();};
+      document.body.append(qualityPanel);
+    }
+    qualityPanel.querySelector('select').value=qualityChoice;qualityPanel.querySelector('input').checked=showFps;
+    qualityPanel.querySelector('button').textContent=(qualityChoice==='auto'?'Auto · ':'')+q.height+'p'+(showFps?' · '+(fps||'–')+' FPS':'');
+    if(repaint){window.PAPBWizardUI?.refreshGraphics?.();window.dispatchEvent(new CustomEvent('pav-render-quality',{detail:q}));}
+    if(!qualityFrame&&!document.hidden)qualityFrame=requestAnimationFrame(qualityTick);
+  }
+  window.PAPBSetDisplayQuality=mode=>{if(!['auto','low','medium','high'].includes(mode))return false;qualityChoice=mode;autoTier='low';qualityBad=qualityGood=0;try{localStorage.setItem('pav-tv-quality',mode);}catch{}syncDisplayQuality(true);return true;};
+  function qualityTick(ts){
+    qualityFrame=0;if(document.hidden||role!=='tv'||!state)return;
+    if(!qualityStart){qualityStart=qualityLast=ts;}else{qualityCount++;qualityMax=Math.max(qualityMax,ts-qualityLast);qualityLast=ts;}
+    if(ts-qualityStart>=2000){
+      fps=Math.round(1000*qualityCount/(ts-qualityStart));longestFrame=Math.round(qualityMax);qualityStart=ts;qualityCount=qualityMax=0;qualitySamples++;
+      const prev=autoTier,tiers=['low','medium','high'],cap=tiers.indexOf(displayTier());
+      if(qualityChoice==='auto'&&state.match&&!state.match.paused){
+        qualityBad=fps<28?qualityBad+1:0;
+        // Prefer stable frame pacing. Never upscale during a heavy castle scene.
+        qualityGood=fps>=55&&longestFrame<65&&state.match.gameId!=='wizardingworld'?qualityGood+1:0;
+        if(qualityBad>=2&&autoTier!=='low'){autoTier=tiers[tiers.indexOf(autoTier)-1];qualityBad=qualityGood=0;}
+        else if(qualityGood>=15&&tiers.indexOf(autoTier)<cap){autoTier=tiers[tiers.indexOf(autoTier)+1];qualityBad=qualityGood=0;}
+      }
+      syncDisplayQuality(prev!==autoTier);
+      if(token&&Date.now()-lastQualityReport>=10000){lastQualityReport=Date.now();const q=window.PAPBDisplayQuality();request('display-health',{fps,maxFrameMs:longestFrame,width:Math.round(innerWidth*(devicePixelRatio||1)),height:Math.round(innerHeight*(devicePixelRatio||1)),quality:q.tier,jsHeapMB:Number.isFinite(performance.memory?.usedJSHeapSize)?Math.round(performance.memory.usedJSHeapSize/1048576):null}).catch(()=>{});}
+    }
+    if(!qualityFrame)qualityFrame=requestAnimationFrame(qualityTick);
+  }
+  document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(qualityFrame);qualityFrame=0;qualityStart=qualityLast=qualityCount=qualityMax=0;if(!document.hidden)syncDisplayQuality();});
+  const qualityStyle=document.createElement('style');qualityStyle.textContent='.pav-quality-monitor{position:fixed;top:4px;right:6px;z-index:2147481000;font:600 12px/1.25 system-ui,sans-serif;color:#fff;user-select:none;text-align:right}.pav-quality-label{border:1px solid #ffffff35;border-radius:5px;background:#141722bf;color:#fff;font:inherit;padding:4px 7px;cursor:pointer}.pav-quality-settings{background:#171a28f5;border:1px solid #ffffff38;border-radius:8px;padding:12px;margin-top:4px;min-width:220px;max-width:280px;text-align:left}.pav-quality-settings[hidden]{display:none}.pav-quality-settings label{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:5px 0}.pav-quality-settings select{background:#24283b;color:white;padding:5px;border-radius:4px}.pav-quality-settings small{display:block;color:#c3c9db;margin-top:8px}body[data-pav-quality=low] .pav-atmosphere *,body[data-pav-quality=low] .survey-bokeh i,body[data-pav-quality=medium] .pav-atmosphere *{animation:none!important;will-change:auto!important}body[data-pav-quality=low] .pav-atmosphere i,body[data-pav-quality=low] .survey-bokeh i,body[data-pav-quality=low] .ww-stage-embers{display:none!important}body[data-pav-quality=low] .pav-atmosphere-light,body[data-pav-quality=low] .pav-atmosphere-secondary,body[data-pav-quality=medium] .pav-atmosphere-light,body[data-pav-quality=medium] .pav-atmosphere-secondary{inset:0!important;mask-image:none!important;filter:none!important}';
+  document.head.append(qualityStyle);
+
   // Each device/profile chooses its own keyboard layout; actual match input
   // remains in the existing forms and is submitted through their handlers.
   const keyboardKey=()=> 'pav-keyboard-layout:'+ (playerProfileKey||'device');
@@ -241,7 +286,7 @@
     if(!state&&next.restoreNotice)notify(next.restoreNotice);
     state=next;noteMysteryReveal(next);globalThis.pavWardrobe=next.self.wardrobe;globalThis.pavReactionLoadout=next.self.wardrobe?.look.reactions||null;if(role==='host'&&next.pauseRequest&&next.pauseRequest.at!==previousState?.pauseRequest?.at)notify(next.pauseRequest.name+' requests a pause. Open Party management.');if(next.match?.gameId!=='avalie'||next.match?.settings?.board!=='demon'||next.match?.paused||!next.match?.settings?.sound||priorMatch?.gate?.seq!==next.match?.gate?.seq)stopDemonAudio();joined=true;role=next.self.role;syncAdventureOrientation(next.match);window.pavLobbyAudible=role==='tv'||role==='host'&&next.screenCount===0;lobbyView=role;viewMode=role==='tv'?'tv':'player';
     if(role==='tv'&&!previousState){unlockAudio();if(!devScreen&&document.documentElement.requestFullscreen&&!document.fullscreenElement)try{document.documentElement.requestFullscreen().catch(()=>{});}catch{}}
-    paintTVActivation();
+    paintTVActivation();syncDisplayQuality();
     if(next.match)phonePage='lobby';else document.querySelector('.pav-game-menu')?.remove();
     if(priorRole&&priorRole!==role)phonePage='lobby';
     if(next.match&&lobbyAudioKey){lobbyAudioKey='';cancelLobbyAudio();}
