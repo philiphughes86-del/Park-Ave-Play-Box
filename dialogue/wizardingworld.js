@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "2.9",
+  "version": "3.0",
   "lines": [
     {
       "id": "welcome",
@@ -604,28 +604,28 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "I have some individual errands and some house challenges for you. Work together and earn House Points for every member of your house."
+      "text": "I have some individual errands and team challenges for you. Work together to earn House Points for your team."
     },
     {
       "id": "opening-errands-v1",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "I have some individual errands and some house challenges for you. Work together and earn House Points for every member of your house."
+      "text": "I have some individual errands and team challenges for you. Work together to earn House Points for your team."
     },
     {
       "id": "opening-errands-v2",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "I have some individual errands and some house challenges for you. Work together and earn House Points for every member of your house."
+      "text": "I have some individual errands and team challenges for you. Work together to earn House Points for your team."
     },
     {
       "id": "opening-errands-v3",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "I have some individual errands and some house challenges for you. Work together and earn House Points for every member of your house."
+      "text": "I have some individual errands and team challenges for you. Work together to earn House Points for your team."
     },
     {
       "id": "opening-sendoff",
@@ -1871,35 +1871,35 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "First house to visit the Hut. One hundred House Points for every member of that house."
+      "text": "First team to visit the Hut. One hundred House Points for every member of that team."
     },
     {
       "id": "team-classroom",
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "First house to visit a classroom. One hundred House Points for every member of that house."
+      "text": "First team to visit a classroom. One hundred House Points for every member of that team."
     },
     {
       "id": "team-emberway",
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "First house to use Emberway. One hundred House Points for every member of that house."
+      "text": "First team to use Emberway. One hundred House Points for every member of that team."
     },
     {
       "id": "team-bean",
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "First house to find a Mystery Bean. One hundred House Points for every member of that house."
+      "text": "First team to find a Mystery Bean. One hundred House Points for every member of that team."
     },
     {
       "id": "team-ingredient-opening",
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "The first wizard to collect each different ingredient earns fifty House Points for every member of their house."
+      "text": "For each ingredient, the first wizard in their team to collect it earns fifty House Points. Every other teammate earns twenty-five. Each team has its own four chances, regardless of what other teams collect."
     },
     {
       "id": "points-50",
@@ -1934,7 +1934,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "One hundred House Points for every member of your house!"
+      "text": "One hundred House Points for every member of your team!"
     },
     {
       "id": "points-house-0",
@@ -2208,6 +2208,20 @@ module.exports={
       "scene": "trial",
       "kind": "fixed",
       "text": "twisted."
+    },
+    {
+      "id": "alliance-together",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "These houses shall work together on Professor Mumble's team errands. Your original house and magical abilities remain unchanged."
+    },
+    {
+      "id": "points-ingredient-team",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Fifty House Points for the first collector, and twenty-five for every other teammate!"
     }
   ]
 };
