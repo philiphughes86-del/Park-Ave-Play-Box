@@ -6,7 +6,7 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const args=process.argv.slice(2);
 if(args.some(a=>a!=='--browser'))throw Error('Usage: node dev-tools/lan-preflight.cjs [--browser]');
-const syntax=['server.js','lan-client.js','voice-engine.js','voice-studio.js','voice-bank.js','launcher-inventory.js','game-save.js','survey-engine.js','sheep-engine.js','sheep-lan.js','sheep-browser.js','sheep-shared.js','wizarding-engine.js','wizarding-lan.js','wizarding-lan-ui.js','dialogue/wizardingworld.js','lan.browser.test.js'];
+const syntax=['server.js','lan-client.js','voice-engine.js','voice-studio.js','voice-bank.js','launcher-inventory.js','game-save.js','survey-engine.js','sheep-engine.js','sheep-lan.js','sheep-browser.js','sheep-shared.js','wizarding-engine.js','wizarding-trials.js','wizarding-lan.js','wizarding-lan-ui.js','dialogue/wizardingworld.js','lan.browser.test.js'];
 const suites=[
  ['dev-tools/sheep-test.cjs'],
  ['tests/sheep-audit.cjs'],
