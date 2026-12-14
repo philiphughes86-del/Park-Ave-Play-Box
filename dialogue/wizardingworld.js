@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "3.2",
+  "version": "3.3",
   "lines": [
     {
       "id": "welcome",
@@ -2418,6 +2418,55 @@ module.exports={
       "scene": "opening",
       "kind": "fixed",
       "text": "Take your Key Token to the Hut. Exchange it for a house key, then follow that key to the next ingredient. Repeat until you have all four."
+    },
+    {
+      "id": "opening-map-feather",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "In Embercrest Common Room, seek the Phoenix Feather."
+    },
+    {
+      "id": "opening-map-mushroom",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Goldbriar guards the Enchanted Mushroom."
+    },
+    {
+      "id": "opening-map-scale",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "In Thornscale, you must collect the Serpent Scale."
+    },
+    {
+      "id": "opening-map-moonstone",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "And in Moonmere, your prize is the Moonstone."
+    },
+    {
+      "id": "opening-map-finale",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Bring all four back to me in the Dining Hall and complete your final potion trial."
+    },
+    {
+      "id": "opening-map-classrooms",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Swish your wand to move. Learn permanent magical abilities in the classrooms to earn Key Tokens."
+    },
+    {
+      "id": "opening-map-hut",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Take a Key Token to the Hut to exchange it for a key to another common room."
     }
   ]
 };
