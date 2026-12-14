@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "3.1",
+  "version": "3.2",
   "lines": [
     {
       "id": "welcome",
@@ -520,28 +520,28 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Four enchanted ingredients are hidden in our common rooms. Collect all four and bring them back to me in the Dining Hall."
+      "text": "Four enchanted ingredients await: the Phoenix Feather, Enchanted Mushroom, Serpent Scale and Moonstone. Collect all four, return to the Dining Hall and complete your final potion trial."
     },
     {
       "id": "opening-purpose-v1",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Your challenge is to gather a feather, a mushroom, a scale and a moonstone, then return to the Dining Hall before everyone else."
+      "text": "Four enchanted ingredients await: the Phoenix Feather, Enchanted Mushroom, Serpent Scale and Moonstone. Collect all four, return to the Dining Hall and complete your final potion trial."
     },
     {
       "id": "opening-purpose-v2",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "The castle is full of curious things, but I need four particular ingredients. Find them, and hurry back to me."
+      "text": "Four enchanted ingredients await: the Phoenix Feather, Enchanted Mushroom, Serpent Scale and Moonstone. Collect all four, return to the Dining Hall and complete your final potion trial."
     },
     {
       "id": "opening-purpose-v3",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "A little adventure awaits. Four ingredients, four common rooms, and one triumphant return to the Dining Hall."
+      "text": "Four enchanted ingredients await: the Phoenix Feather, Enchanted Mushroom, Serpent Scale and Moonstone. Collect all four, return to the Dining Hall and complete your final potion trial."
     },
     {
       "id": "opening-instructions",
@@ -604,28 +604,28 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "I have some individual errands and team challenges for you. Work together to earn House Points for your team."
+      "text": "I have some individual errands and team challenges for you. Check the teams on screen, and work together to earn House Points for your team."
     },
     {
       "id": "opening-errands-v1",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "I have some individual errands and team challenges for you. Work together to earn House Points for your team."
+      "text": "I have some individual errands and team challenges for you. Check the teams on screen, and work together to earn House Points for your team."
     },
     {
       "id": "opening-errands-v2",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "I have some individual errands and team challenges for you. Work together to earn House Points for your team."
+      "text": "I have some individual errands and team challenges for you. Check the teams on screen, and work together to earn House Points for your team."
     },
     {
       "id": "opening-errands-v3",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "I have some individual errands and team challenges for you. Work together to earn House Points for your team."
+      "text": "I have some individual errands and team challenges for you. Check the teams on screen, and work together to earn House Points for your team."
     },
     {
       "id": "opening-sendoff",
@@ -2397,6 +2397,27 @@ module.exports={
       "scene": "reveal",
       "kind": "fixed",
       "text": "Trial Charm! One immediate retry of a failed ingredient trial, recharging after four personal turns."
+    },
+    {
+      "id": "opening-objective-1",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "First, go to your own common room and complete its ingredient trial to collect your house ingredient."
+    },
+    {
+      "id": "opening-objective-2",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Next, visit a classroom. Trace the spell pattern to learn a permanent spell and earn a Key Token."
+    },
+    {
+      "id": "opening-objective-3",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Take your Key Token to the Hut. Exchange it for a house key, then follow that key to the next ingredient. Repeat until you have all four."
     }
   ]
 };
