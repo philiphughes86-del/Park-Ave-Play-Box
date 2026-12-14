@@ -639,3 +639,7 @@ Retain test-only family records and admin release status while removing Wizardin
 
 ## Wizarding 0.6.28 candidate — Money Beans and controller console
 0.6.27 exact 0ea0dd7 passed both jobs 49183792774 and promoted to multiplayer-lan. New Money Beans replace four of five percentage points of ordinary outcomes: Golden caramel £50 (2.5%), Gilded honeycomb £100 (1%), Jackpot gold dust £250 (0.5%), ordinary 1%, mystery box remains 5%; other probabilities unchanged. 34 flavours. Server-awarded stats.beanCash retained in checkpoints and public replay snapshot; added to practice cash on TV, phone and finale. Fixed voice manifest 2.5, six additional lines (262 authored/268 bank). Phone console reworked with shared top bar untouched, score, ingredient icons and equipped reactions throughout gameplay, compact identity/turn/objective, prominent wand, three passive ability slots even while waiting, three-way navigation, compact landscape layout. Global wardrobe reaction validation unchanged. Fresh match required rules29/save24. No permanent Glory payout, other creative beans or additional house balancing. Physical phone/TV test required; candidate CI required before promotion.
+
+
+## Fortune Wheel 0.2.0 candidate
+Agreed 10 Fortune Points = £1 demo conversion, random distinct rounds, banking, special tags and bonus picks. See FORTUNE-WHEEL-BUILD.md. Candidate separate from outstanding Wizarding 0.6.29; no Glory or physical validation. Preserve live Wizarding 0.6.28. Exact CI gate before promotion.
