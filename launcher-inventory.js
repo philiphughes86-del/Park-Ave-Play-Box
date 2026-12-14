@@ -11,7 +11,7 @@ const definitions=[
  ['stupidity','Cards of Stupidity','2.5.3',['cards-engine.js','cards-browser.js','dialogue/stupidity.js']],
  ['sheep',"Don't Be A Sheep",'1.1.27',['sheep-engine.js','sheep-lan.js','sheep-content.js','sheep-browser.js','sheep-questions.js','sheep-shared.js','dialogue/sheep.js','assets/sheep']],
  ['wizardingworld','Wizarding World','0.6.28',['wizarding-world-prototype.html','wizarding-engine.js','wizarding-lan.js','wizarding-lan-ui.js','dialogue/wizardingworld.js','assets/wizarding','assets/music/Wizard_main.mp3']],
- ['fortunewheel','Fortune Wheel (prototype)','0.5.0',['fortune-wheel-lan.js','fortune-wheel-content.js','dialogue/fortunewheel.js','lan-client.js','index.html','assets/wheel','assets/music/fortune-wheel.mp3']],
+ ['fortunewheel','Fortune Wheel (prototype)','0.6.0',['fortune-wheel-lan.js','fortune-wheel-content.js','dialogue/fortunewheel.js','lan-client.js','index.html','assets/wheel','assets/music/fortune-wheel.mp3']],
  ['avalie',"Avalie's Adventure",'6.6.53',['adventure-preview.html','adventure-engine.js','adventure-lan.js','adventure-guide.js','lan-client.js','index.html','dialogue/avalie.js','assets/adventure','assets/adventure-guide.css']]
 ];
 const required={

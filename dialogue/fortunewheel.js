@@ -2,14 +2,14 @@
 module.exports={
   "id": "fortunewheel",
   "title": "Fortune Wheel",
-  "version": "0.5",
+  "version": "0.6",
   "lines": [
     {
       "id": "welcome",
       "slot": 1,
       "scene": "intro",
       "kind": "fixed",
-      "text": "I'm Ann, and welcome to Fortune Wheel!"
+      "text": "I'm Ann. Welcome to Fortune Wheel!"
     },
     {
       "id": "intro-classic",
@@ -128,7 +128,7 @@ module.exports={
       "slot": 1,
       "scene": "intro",
       "kind": "fixed",
-      "text": "Then our winner plays the Fortune Finale for fifteen hundred points, or more with Golden Tickets!"
+      "text": "And our leader plays the Fortune Finale!"
     },
     {
       "id": "spin",
@@ -282,7 +282,7 @@ module.exports={
       "slot": 2,
       "scene": "intro",
       "kind": "fixed",
-      "text": "And I'm Deb! Howay, let's see what our players can do."
+      "text": "And I'm Deb. Here are tonight's rounds!"
     },
     {
       "id": "intro-classic-ann",
