@@ -639,7 +639,7 @@ test('Wizarding five-player TV cards are centred into two and three equal cards 
  // Do this synchronously at the end of this test so network polling cannot replace the fixture.
  const snapshot=room.state(tv.token).match;snapshot.wizard.opening={title:'Professor Mumble’s errands',errands:snapshot.wizard.quests.filter(q=>q.kind!=='team-ingredient'),ingredientBonus:50,text:'First to earn the House Points!',index:7,total:9};
  const intro=await page.evaluate(m=>{window.PAPBWizardUI.render(document.querySelector('#main'),m,{role:'tv'});const root=document.querySelector('.ww-opening-errand-scene'),groups=[...root.querySelectorAll('.ww-opening-errand-group')],bounds=groups.map(e=>e.getBoundingClientRect()),scene=root.getBoundingClientRect();return {counts:groups.map(e=>e.querySelectorAll('article').length),headings:groups.map(e=>e.querySelector('h2').textContent),sideBySide:bounds[0].right<=bounds[1].left&&Math.abs(bounds[0].top-bounds[1].top)<2,fits:bounds.every(b=>b.left>=scene.left&&b.right<=scene.right&&b.top>=scene.top&&b.bottom<=scene.bottom),portraitMax:getComputedStyle(root.querySelector('.ww-opening-professor')).maxHeight};},snapshot);
- assert.deepEqual(intro.counts,[3,3]);assert.deepEqual(intro.headings,['Individual Errands','Team Errands · each house member']);assert.ok(intro.sideBySide&&intro.fits,JSON.stringify(intro));assert.ok(parseFloat(intro.portraitMax)>400,JSON.stringify(intro));
+ assert.deepEqual(intro.counts,[3,3]);assert.deepEqual(intro.headings,['Individual Errands','Team Errands']);assert.ok(intro.sideBySide&&intro.fits,JSON.stringify(intro));assert.ok(parseFloat(intro.portraitMax)>400,JSON.stringify(intro));
 });
 
 
