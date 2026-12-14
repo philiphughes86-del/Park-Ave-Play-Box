@@ -383,12 +383,11 @@ try{
         elseif($s.generating){$status='Generating'}
         elseif($s.chatterboxInstalled -or $s.voiceInstalled){$status='Installed'}
         else{$health='#F4C779';$status='Playback only'}
-      }elseif($g){if($s){$status=if($c.id -in @('wizardingworld','fortunewheel')){'Development preview'}else{'Available'};if($c.id -in @('wizardingworld','fortunewheel')){$health='#F4C779'}}else{$status='Offline';$health='#F4C779'}}
+      }elseif($g){if($s){$status=if($g.development){'Development preview'}else{'Available'};if($g.development){$health='#F4C779'}}else{$status='Offline';$health='#F4C779'}}
       elseif($group -eq 'games'){$health='#F4C779';$status='Not registered'}
       if($g){
         $v=$g.voice
-        if($c.id -eq 'wizardingworld'){$voice='Not yet implemented';$voiceColour='#9DAEC9'}
-        elseif(-not $v.scriptAvailable){$voice='No script';$voiceColour='#F4C779'}
+        if(-not $v.scriptAvailable){$voice='No script';$voiceColour='#F4C779'}
         elseif($v.published){$voice="Published ($($v.ready)/$($v.total))";$voiceColour='#81E1B0'}
         elseif(-not $v.assigned){$voice='Choose presenter';$voiceColour='#F4C779'}
         elseif($v.total -gt 0 -and $v.ready -eq $v.total){$voice="Ready to publish ($($v.ready)/$($v.total))";$voiceColour='#F4C779'}
@@ -743,6 +742,10 @@ try{
     Set-UpdateIndicator ('a'*40);if($script:ui.UpdateButton.Content -ne 'Update ready' -or $script:ui.UpdateButton.Background.Color.ToString() -ne '#FF21764D'){throw 'Update ready indicator failed'}
     Set-UpdateIndicator '';if($script:ui.UpdateButton.Content -ne 'Updates'){throw 'Update indicator did not clear'}
     Refresh-Inventory -Force;if($script:ui.InventoryList.Items.Count -ne 6 -or $script:ui.InventoryList.Columns[4].Visibility -ne 'Visible'){throw 'Game inventory missing rows'}
+    $wizardRow=$script:ui.InventoryList.ItemsSource|Where-Object {$_.Name -eq 'Wizarding World'}|Select-Object -First 1
+    $wheelRow=$script:ui.InventoryList.ItemsSource|Where-Object {$_.Name -like 'Fortune Wheel*'}|Select-Object -First 1
+    if($wizardRow.Status -ne 'Available' -or $wizardRow.HealthColour -ne '#81E1B0' -or $wizardRow.Voice -in @('Not yet implemented','No script','Not applicable')){throw 'Wizarding release or voice inventory incorrect'}
+    if($wheelRow.Status -ne 'Development preview' -or $wheelRow.HealthColour -ne '#F4C779'){throw 'Fortune Wheel preview status incorrect'}
     $script:ui.SystemsTab.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
     if($script:ui.InventoryList.Items.Count -ne 4 -or $script:ui.InventoryList.Columns[4].Visibility -ne 'Collapsed'){throw 'Systems inventory filter failed'}
     $script:ui.ServerTab.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))

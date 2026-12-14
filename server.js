@@ -336,7 +336,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         if(route.endsWith('/update-control')&&req.method==='POST'){if(!launcherToken||req.headers.authorization!=='Bearer '+launcherToken)fail('Owning launcher only.',403);if(maintenance||shuttingDown)fail('Server is stopping.',409);const enabled=req.headers['x-pav-remote-updates'];if(!['0','1'].includes(enabled))fail('Invalid update setting.',400);let status='';try{status=decodeURIComponent(String(req.headers['x-pav-update-status']||'').slice(0,640))}catch{}room.updateAccess(enabled==='1',status,req.headers['x-pav-clear-request']);return json(200,room.updateInfo());}
         if(route.endsWith('/inventory')&&req.method==='GET'){
           const playable=bank.games().filter(g=>g.id!=='dicebluff'&&Object.hasOwn(saves.versions,g.id));
-          const components=require('./launcher-inventory').inventory();const games=playable.map(g=>({id:g.id,title:g.title,version:saves.versions[g.id].release,rules:saves.versions[g.id].rules,save:saves.versions[g.id].save,voice:bank.inventory(g.id)}));const wizard=games.find(g=>g.id==='wizardingworld');if(wizard)wizard.development=true;return json(200,{components,games});
+          const components=require('./launcher-inventory').inventory();const games=playable.map(g=>({id:g.id,title:g.title,version:saves.versions[g.id].release,rules:saves.versions[g.id].rules,save:saves.versions[g.id].save,voice:bank.inventory(g.id),development:developmentGame(g.id)}));return json(200,{components,games});
         }
         if(route.endsWith('/status')&&req.method==='GET'){
           const port=req.socket.localPort,lan=joinOptions(port,req.socket.localAddress,os.networkInterfaces()).map(x=>x.url),qr=lan.map(url=>({url,matrix:qrMatrix(url)}));
