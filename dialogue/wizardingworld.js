@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "2.8",
+  "version": "2.9",
   "lines": [
     {
       "id": "welcome",
@@ -2054,6 +2054,160 @@ module.exports={
       "scene": "milestone",
       "kind": "fixed",
       "text": "The Errand expert award goes to"
+    },
+    {
+      "id": "modern-trial-0",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "Guess the secret word to release the Phoenix Feather. Your clues will remain after a wrong guess."
+    },
+    {
+      "id": "modern-trial-1",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "Find the mushroom with these features."
+    },
+    {
+      "id": "modern-trial-2",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "Rotate the stone tiles to make a route for the serpent. Your positions will be saved if time runs out."
+    },
+    {
+      "id": "modern-trial-3",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "Memorise these runes, then draw them with your wand in the same order."
+    },
+    {
+      "id": "modern-trial-4",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "Use the recipe clues to choose the ingredients and brew your final potion."
+    },
+    {
+      "id": "modern-garden-part-0",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "ruby red."
+    },
+    {
+      "id": "modern-garden-part-1",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "golden yellow."
+    },
+    {
+      "id": "modern-garden-part-2",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "violet."
+    },
+    {
+      "id": "modern-garden-part-3",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "sky blue."
+    },
+    {
+      "id": "modern-garden-part-4",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "emerald green."
+    },
+    {
+      "id": "modern-garden-part-5",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "ivory white."
+    },
+    {
+      "id": "modern-garden-part-6",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "round."
+    },
+    {
+      "id": "modern-garden-part-7",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "pointed."
+    },
+    {
+      "id": "modern-garden-part-8",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "flat."
+    },
+    {
+      "id": "modern-garden-part-9",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "bell-shaped."
+    },
+    {
+      "id": "modern-garden-part-10",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "plain."
+    },
+    {
+      "id": "modern-garden-part-11",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "spotted."
+    },
+    {
+      "id": "modern-garden-part-12",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "striped."
+    },
+    {
+      "id": "modern-garden-part-13",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "ringed."
+    },
+    {
+      "id": "modern-garden-part-14",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "slender."
+    },
+    {
+      "id": "modern-garden-part-15",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "thick."
+    },
+    {
+      "id": "modern-garden-part-16",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "twisted."
     }
   ]
 };
