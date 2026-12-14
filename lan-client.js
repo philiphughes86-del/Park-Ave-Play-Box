@@ -143,7 +143,7 @@
   }
   window.PAPBSetDisplayQuality=mode=>{if(!['auto','low','medium','high'].includes(mode))return false;qualityChoice=mode;autoTier='low';qualityBad=qualityGood=0;try{localStorage.setItem('pav-tv-quality',mode);}catch{}syncDisplayQuality(true);return true;};
   // Bounded event windows use the existing RAF loop and health report.
-  const displayEventNames=new Set(['wand-prepare','wand-draw','wand-result','hall-handoff','camera-handoff','movement','room-transition','board-build','castle-shift']),displayEvents=[],displayCompleted=[];
+  const displayEventNames=new Set(['wand-prepare','wand-draw','wand-result','hall-handoff','camera-handoff','movement','room-transition','board-build','board-prewarm','castle-shift']),displayEvents=[],displayCompleted=[];
   window.PAPBDisplayEvent=(event,duration=1000)=>{
     if(role!=='tv'||document.hidden||state?.match?.gameId!=='wizardingworld'||!displayEventNames.has(event)||displayEvents.length>=24)return;
     const start=performance.now();displayEvents.push({event,start,end:start+Math.max(100,Math.min(15000,Number(duration)||1000)),match:state.match.id,round:state.match.round,quality:effectiveTier(),frames:0,maxFrameMs:0,slowFrames:0});
