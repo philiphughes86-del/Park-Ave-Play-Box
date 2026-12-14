@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "2.5",
+  "version": "2.6",
   "lines": [
     {
       "id": "welcome",
@@ -604,28 +604,28 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Along your journey, I have three little errands for you. There is a reward for the first wizard to complete each one."
+      "text": "I have some individual errands and some house challenges for you. Work together and earn House Points for every member of your house."
     },
     {
       "id": "opening-errands-v1",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "I have a few extra jobs for you, if you are feeling particularly adventurous. Here are today's three errands."
+      "text": "I have some individual errands and some house challenges for you. Work together and earn House Points for every member of your house."
     },
     {
       "id": "opening-errands-v2",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Do keep an eye on my errands. Three little opportunities to earn extra coins await."
+      "text": "I have some individual errands and some house challenges for you. Work together and earn House Points for every member of your house."
     },
     {
       "id": "opening-errands-v3",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Before you rush off, I have set three extra challenges for you. First come, first rewarded."
+      "text": "I have some individual errands and some house challenges for you. Work together and earn House Points for every member of your house."
     },
     {
       "id": "opening-sendoff",
@@ -744,119 +744,119 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Be the first to visit Charms classroom for 50 pounds."
+      "text": "Be the first to visit Charms classroom for 50 House Points."
     },
     {
       "id": "errand-4-75",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Be the first to visit Charms classroom for 75 pounds."
+      "text": "Be the first to visit Charms classroom for 75 House Points."
     },
     {
       "id": "errand-5-50",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Be the first to visit Defence classroom for 50 pounds."
+      "text": "Be the first to visit Defence classroom for 50 House Points."
     },
     {
       "id": "errand-5-75",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Be the first to visit Defence classroom for 75 pounds."
+      "text": "Be the first to visit Defence classroom for 75 House Points."
     },
     {
       "id": "errand-6-50",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Be the first to visit Dark Arts classroom for 50 pounds."
+      "text": "Be the first to visit Dark Arts classroom for 50 House Points."
     },
     {
       "id": "errand-6-75",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Be the first to visit Dark Arts classroom for 75 pounds."
+      "text": "Be the first to visit Dark Arts classroom for 75 House Points."
     },
     {
       "id": "errand-7-50",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Be the first to visit Transfiguration classroom for 50 pounds."
+      "text": "Be the first to visit Transfiguration classroom for 50 House Points."
     },
     {
       "id": "errand-7-75",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Be the first to visit Transfiguration classroom for 75 pounds."
+      "text": "Be the first to visit Transfiguration classroom for 75 House Points."
     },
     {
       "id": "errand-8-50",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Be the first to visit Divination classroom for 50 pounds."
+      "text": "Be the first to visit Divination classroom for 50 House Points."
     },
     {
       "id": "errand-8-75",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Be the first to visit Divination classroom for 75 pounds."
+      "text": "Be the first to visit Divination classroom for 75 House Points."
     },
     {
       "id": "errand-9-50",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Be the first to visit Enchantments classroom for 50 pounds."
+      "text": "Be the first to visit Enchantments classroom for 50 House Points."
     },
     {
       "id": "errand-9-75",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Be the first to visit Enchantments classroom for 75 pounds."
+      "text": "Be the first to visit Enchantments classroom for 75 House Points."
     },
     {
       "id": "errand-10-50",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Be the first to visit the Hut for 50 pounds."
+      "text": "Be the first to visit the Hut for 50 House Points."
     },
     {
       "id": "errand-10-75",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Be the first to visit the Hut for 75 pounds."
+      "text": "Be the first to visit the Hut for 75 House Points."
     },
     {
       "id": "errand-11-50",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Be the first to visit the Magic Council for 50 pounds."
+      "text": "Be the first to visit the Magic Council for 50 House Points."
     },
     {
       "id": "errand-11-75",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Be the first to visit the Magic Council for 75 pounds."
+      "text": "Be the first to visit the Magic Council for 75 House Points."
     },
     {
       "id": "errand-ingredient-100",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Be the first to collect an ingredient for one hundred pounds."
+      "text": "Be the first to collect an ingredient for one hundred House Points."
     },
     {
       "id": "trial0-v1",
@@ -1080,56 +1080,56 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Fifty pounds to the first wizard to eat a Mystery Bean! Do be careful what you wish for."
+      "text": "Fifty House Points to the first wizard to eat a Mystery Bean! Do be careful what you wish for."
     },
     {
       "id": "errand-spell-insight-75",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Seventy-five pounds to the first wizard to learn Charming Insight! Off to your lessons, students."
+      "text": "Seventy-five House Points to the first wizard to learn Charming Insight! Off to your lessons, students."
     },
     {
       "id": "errand-spell-ward-75",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Seventy-five pounds to the first wizard to learn Protego! Off to your lessons, students."
+      "text": "Seventy-five House Points to the first wizard to learn Protego! Off to your lessons, students."
     },
     {
       "id": "errand-spell-chaos-75",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Seventy-five pounds to the first wizard to learn Castle Chaos! Off to your lessons, students."
+      "text": "Seventy-five House Points to the first wizard to learn Castle Chaos! Off to your lessons, students."
     },
     {
       "id": "errand-spell-passage-75",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Seventy-five pounds to the first wizard to learn Secret Passage! Off to your lessons, students."
+      "text": "Seventy-five House Points to the first wizard to learn Secret Passage! Off to your lessons, students."
     },
     {
       "id": "errand-spell-focus-75",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Seventy-five pounds to the first wizard to learn Precise Cast! Off to your lessons, students."
+      "text": "Seventy-five House Points to the first wizard to learn Precise Cast! Off to your lessons, students."
     },
     {
       "id": "errand-spell-mastery-75",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Seventy-five pounds to the first wizard to learn Wand Mastery! Off to your lessons, students."
+      "text": "Seventy-five House Points to the first wizard to learn Wand Mastery! Off to your lessons, students."
     },
     {
       "id": "errand-emberway-50",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Fifty pounds to the first wizard to travel through the Emberway Network. Mind the sparks!"
+      "text": "Fifty House Points to the first wizard to travel through the Emberway Network. Mind the sparks!"
     },
     {
       "id": "trial0-retry",
@@ -1822,21 +1822,238 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "A golden Money Bean! Fifty pounds added to your adventure earnings."
+      "text": "A golden Money Bean! Fifty House Points awarded."
     },
     {
       "id": "bean-outcome-money-100",
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "A splendid Money Bean! One hundred pounds added to your adventure earnings."
+      "text": "A splendid Money Bean! One hundred House Points awarded."
     },
     {
       "id": "bean-outcome-money-250",
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "What extraordinary luck! A jackpot Money Bean worth two hundred and fifty pounds!"
+      "text": "What extraordinary luck! A jackpot Money Bean worth two hundred and fifty House Points!"
+    },
+    {
+      "id": "bean-rarity-common",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "A common bean!"
+    },
+    {
+      "id": "bean-rarity-uncommon",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "A uncommon bean!"
+    },
+    {
+      "id": "bean-rarity-rare",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "A rare bean!"
+    },
+    {
+      "id": "bean-rarity-legendary",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "A legendary bean!"
+    },
+    {
+      "id": "team-hut",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "First house to visit the Hut. One hundred House Points for every member of that house."
+    },
+    {
+      "id": "team-classroom",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "First house to visit a classroom. One hundred House Points for every member of that house."
+    },
+    {
+      "id": "team-emberway",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "First house to use Emberway. One hundred House Points for every member of that house."
+    },
+    {
+      "id": "team-bean",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "First house to find a Mystery Bean. One hundred House Points for every member of that house."
+    },
+    {
+      "id": "team-ingredient-opening",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "The first wizard to collect each different ingredient earns fifty House Points for every member of their house."
+    },
+    {
+      "id": "points-50",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Fifty House Points for you!"
+    },
+    {
+      "id": "points-75",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Seventy-five House Points for you!"
+    },
+    {
+      "id": "points-100",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "One hundred House Points for you!"
+    },
+    {
+      "id": "points-50-house",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Fifty House Points for every member of your house!"
+    },
+    {
+      "id": "points-100-house",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "One hundred House Points for every member of your house!"
+    },
+    {
+      "id": "points-house-0",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Embercrest House!"
+    },
+    {
+      "id": "points-house-1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Goldbriar House!"
+    },
+    {
+      "id": "points-house-2",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Thornscale House!"
+    },
+    {
+      "id": "points-house-3",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Moonmere House!"
+    },
+    {
+      "id": "finale-points",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Congratulations, wizards! Your House Points now convert to prize money. Here are our adventure awards."
+    },
+    {
+      "id": "award-bean-enthusiast",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "The Bean enthusiast award goes to"
+    },
+    {
+      "id": "award-emberway-explorer",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "The Emberway explorer award goes to"
+    },
+    {
+      "id": "award-castle-wanderer",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "The Castle wanderer award goes to"
+    },
+    {
+      "id": "award-magical-instincts",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "The Magical instincts award goes to"
+    },
+    {
+      "id": "award-golden-touch",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "The Golden touch award goes to"
+    },
+    {
+      "id": "award-lucky-find",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "The Lucky find award goes to"
+    },
+    {
+      "id": "award-shield-master",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "The Shield master award goes to"
+    },
+    {
+      "id": "award-key-keeper",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "The Key keeper award goes to"
+    },
+    {
+      "id": "award-wand-wonder",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "The Wand wonder award goes to"
+    },
+    {
+      "id": "award-perseverance",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "The Perseverance award goes to"
+    },
+    {
+      "id": "award-scholar",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "The Scholar award goes to"
+    },
+    {
+      "id": "award-errand-expert",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "The Errand expert award goes to"
     }
   ]
 };
