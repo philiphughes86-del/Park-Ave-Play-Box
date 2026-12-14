@@ -74,7 +74,7 @@ function cameraMatrix(from,to){const basis=p=>{const o=point(0,0,p),x=point(1,0,
 function movingArtwork(svg,w,p,locs,chars,who,overview,privateMap=false,final=false){
  if(final||typeof DOMMatrix==='undefined'){artwork(svg,w,p,locs,chars,who,overview,privateMap);return}
  const now=performance.now(),sceneKey=[p.scene,!!p.tilt,w.shiftCount,who,overview,privateMap].join(':'),old=svg.wwMotion;
- if(!old||old.key!==sceneKey||now-old.at>=150||!old.layer.isConnected){
+ if(!old||old.key!==sceneKey||now-old.at>=300||!old.layer.isConnected){
    artwork(svg,w,p,locs,chars,who,overview,privateMap);
    const layer=document.createElementNS('http://www.w3.org/2000/svg','g');layer.dataset.wwMotionLayer='yes';
    for(const el of [...svg.children])if(el.tagName.toLowerCase()!=='defs')layer.append(el);
