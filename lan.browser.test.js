@@ -335,10 +335,17 @@ test('connected TV and phone automatically reload and keep session after mainten
    await page.goto(base);await page.locator(device===d?'.lan-join-card':'.lobbyfoot').waitFor();
    pages.push({page,device});
  }
+ const display=pages.find(x=>x.device===d).page;
+ await display.evaluate(()=>{window.__liftSources=[];const start=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...args){if(this.loop&&this.buffer?.duration>30){const samples=this.buffer.getChannelData(0);window.__liftSources.push({duration:this.buffer.duration,nonSilent:samples.some(x=>Math.abs(x)>.01),node:this});}return start.apply(this,args);};});
+ await display.locator('body').click({position:{x:8,y:8}});await display.evaluate(()=>unlockAudio());
  const closed=new Promise(r=>server.once('close',r));
  const res=await fetch(base+'/admin/server/stop',{method:'POST',headers:{Authorization:'Bearer owner','X-PAV-Update':'1'}});assert.equal(res.status,200);
  for(const {page} of pages)await page.locator('#pav-maintenance').waitFor({timeout:10000});
  await closed;
+ await display.locator('#pav-maintenance[data-music="playing"]').waitFor();
+ assert.ok(await display.evaluate(()=>window.__liftSources.some(x=>x.duration>30&&x.nonSilent)),'Original music loop exists in browser memory while server is stopped');
+ for(const {page,device} of pages)if(device!==d){assert.equal(await page.locator('#pav-maintenance').getAttribute('data-music'),'silent');assert.equal(await page.locator('[data-maintenance-music]').count(),0);}
+ const musicToggle=display.locator('[data-maintenance-music]');await musicToggle.click();await display.locator('#pav-maintenance[data-music="muted"]').waitFor();await musicToggle.click();await display.locator('#pav-maintenance[data-music="playing"]').waitFor();
  room=createRoom(Date.now,{fast:true,sessionFile});server=createServer(room,{voice:voice(),launcherToken:'owner'});await listen(port);
  for(const {page,device} of pages){
    await page.locator('#pav-maintenance').waitFor({state:'detached',timeout:15000});
