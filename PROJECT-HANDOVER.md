@@ -668,3 +668,6 @@ Base ef87370 (0.6.28 LAN). Individual points preserved. Two rotating first-house
 0.6.29 first run 49241480189 Windows passed, preflight passed; obsolete opening separate-errand fixture and browser My position label failed. Opening fixture updated in 14f1cde; remaining browser references updated to exact Find me and direct room exit, full-map toggle checks. 14f1cde preflight already passed. Final candidate exact CI still required.
 
 Fortune Wheel 0.6.0 exact 182a40b passed both candidate jobs 49281160311 and promoted. Wizarding 0.6.29 candidate 18c8cd9 held by obsolete browser expectation of 3 quests (actual 6 rows including ingredient summary); engine and Windows checks passed. Reapplied exact Wizarding changes onto current LAN without reverting Fortune Wheel. Corrected browser count; additional board and card layout improvements follow before promotion.
+
+## Wizarding 0.6.30 integrated candidate
+Balanced 5/6/7/8 TV cards as 2+3/3+3/3+4/4+4, centred first row. Replaced historical Dining Hall ID c:9,8 with hall:centre and restored real four-way c:9,8 corridor; 216 corridor tiles, all four hall entrances retained. Rules31/save26, fresh match required. Original 0.6.29 House Points, grouped errands, rarity, family-only Glory and manifest 2.6 carried forward. New board and 5-player UI regressions. Exact CI required; physical tests pending.
