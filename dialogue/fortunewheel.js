@@ -2,7 +2,7 @@
 module.exports={
   "id": "fortunewheel",
   "title": "Fortune Wheel",
-  "version": "0.3",
+  "version": "0.4",
   "lines": [
     {
       "id": "welcome",
@@ -107,7 +107,7 @@ module.exports={
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "Blind Fortune. The category stays hidden until enough letters are revealed."
+      "text": "Blind Fortune. Start with a broad clue; the precise category appears as more letters are revealed."
     },
     {
       "id": "intro-stakes",
@@ -346,13 +346,6 @@ module.exports={
       "scene": "intro",
       "kind": "fixed",
       "text": "Red versus Teal! Share your points, help your teammates and take turns at the wheel."
-    },
-    {
-      "id": "solo-intro",
-      "slot": 2,
-      "scene": "intro",
-      "kind": "fixed",
-      "text": "Just you against the wheel today. Let's see how high you can score!"
     }
   ],
   "exchanges": [],

@@ -37,3 +37,7 @@ sheep-pack-usage.json*
 sheep-extra-packs.json
 
 lan-history.json.cards-pack-usage.json*
+
+# Household-local Fortune Wheel puzzle bank and draw history.
+fortune-wheel-private-packs.json
+fortune-wheel-pack-usage.json*

@@ -649,3 +649,5 @@ Fortune Wheel 0.2.0 first candidate f04a206 isolated simulations 200/200 complet
 Fortune Wheel 0.2.0 b954d44 passed test and Windows jobs 49249680628 and promoted. 0.3.0 candidate: local artwork, red/gold/teal palette, individual/solo/two-team formats, team shared bank/split payout, music and generated SFX. See FORTUNE-WHEEL-BUILD.md. Development only; no Glory. Wizarding unchanged.
 
 0.3.0 first candidate b110e0f 3 targeted tests passed and 140/140 simulated matches completed; follow-up enables explicit local art/music server routes, lobby/results branding and team browser regression. Candidate only until exact CI passed. No other games touched.
+
+Fortune Wheel 0.3.0 exact 3168fcf passed both jobs 49257993764, promoted. 0.4.0 candidate adds private Family/Kids packs, selectable Demo, rotation, category clues, and removes standalone solo mode. Production file is separately delivered locally, never in Git. Keep development restriction. See FORTUNE-WHEEL-BUILD.md. Fresh match rules5/save4.
