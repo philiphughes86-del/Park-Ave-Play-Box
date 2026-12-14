@@ -645,3 +645,5 @@ Retain test-only family records and admin release status while removing Wizardin
 Agreed 10 Fortune Points = £1 demo conversion, random distinct rounds, banking, special tags and bonus picks. See FORTUNE-WHEEL-BUILD.md. Candidate separate from outstanding Wizarding 0.6.29; no Glory or physical validation. Preserve live Wizarding 0.6.28. Exact CI gate before promotion.
 
 Fortune Wheel 0.2.0 first candidate f04a206 isolated simulations 200/200 complete; Windows job passed, browser pending at time of follow-up. Updated mystery gamble fixture, shared timer and alternating intros, 48 fixed dialogue clips. Exact new head requires fresh CI. No live promotion while pending.
+
+Fortune Wheel 0.2.0 b954d44 passed test and Windows jobs 49249680628 and promoted. 0.3.0 candidate: local artwork, red/gold/teal palette, individual/solo/two-team formats, team shared bank/split payout, music and generated SFX. See FORTUNE-WHEEL-BUILD.md. Development only; no Glory. Wizarding unchanged.

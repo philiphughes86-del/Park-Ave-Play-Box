@@ -2,7 +2,7 @@
 module.exports={
   "id": "fortunewheel",
   "title": "Fortune Wheel",
-  "version": "0.2",
+  "version": "0.3",
   "lines": [
     {
       "id": "welcome",
@@ -339,6 +339,20 @@ module.exports={
       "scene": "intro",
       "kind": "fixed",
       "text": "High Stakes!"
+    },
+    {
+      "id": "team-intro",
+      "slot": 2,
+      "scene": "intro",
+      "kind": "fixed",
+      "text": "Red versus Teal! Share your points, help your teammates and take turns at the wheel."
+    },
+    {
+      "id": "solo-intro",
+      "slot": 2,
+      "scene": "intro",
+      "kind": "fixed",
+      "text": "Just you against the wheel today. Let's see how high you can score!"
     }
   ],
   "exchanges": [],
