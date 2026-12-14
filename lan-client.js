@@ -148,12 +148,42 @@
       return body;
     }catch(e){if(controller.signal.aborted)throw new Error('The server did not respond. Check your phone is on the same Wi-Fi, then try again.');throw e;}finally{clearTimeout(timer);}
   }
-  let updating=false;
+  let updating=false,maintenanceSource=null,maintenanceGain=null,maintenanceBuffer=null,maintenanceMuted=false,maintenanceEpoch=0;
+  // An original lounge-jazz loop rendered into memory: no HTTP requests, timers or
+  // streaming audio are needed once the old server has stopped.
+  function liftMusicBuffer(ctx){
+    const beat=.60,bars=16,length=beat*4*bars,rate=22050,buf=ctx.createBuffer(1,Math.round(length*rate),rate),out=buf.getChannelData(0);
+    const chords=[[60,64,67,71],[57,60,64,67],[62,65,69,72],[55,59,62,65],[60,64,67,69],[53,57,60,64],[59,62,65,69],[52,56,59,62],[57,60,64,67],[62,65,69,72],[55,59,62,65],[60,64,67,71],[53,57,60,64],[54,57,60,63],[55,59,62,65],[55,59,62,65]];
+    const melody=[[76,79,81,79],[72,76,79,76],[77,76,74,69],[71,74,77,76],[76,79,84,81],[81,79,76,72],[74,77,81,77],[76,74,71,68],[72,76,81,79],[77,76,74,72],[71,74,79,77],[76,72,67,72],[69,72,76,81],[78,75,72,69],[71,74,77,79],[77,74,71,67]];
+    const hz=m=>440*Math.pow(2,(m-69)/12);
+    function note(m,at,d,amp,kind){const start=Math.round(at*rate),n=Math.min(out.length-start,Math.round(d*rate)),f=hz(m);for(let i=0;i<n;i++){const t=i/rate,p=2*Math.PI*f*t,e=Math.min(1,t/.012)*Math.min(1,(d-t)/.055)*Math.exp(-t*(kind==='bass'?2:kind==='keys'?3.3:2.7));let wave=kind==='bass'?Math.sin(p)+.13*Math.sin(2*p):kind==='keys'?Math.sin(p)+.22*Math.sin(2*p)+.07*Math.sin(3*p):Math.sin(p+.38*Math.sin(2*p)*Math.exp(-t*5))+.16*Math.sin(2*p);out[start+i]+=amp*e*wave;}}
+    let seed=17;function brush(at,d,amp){const start=Math.round(at*rate),n=Math.min(out.length-start,Math.round(d*rate));let prev=0;for(let i=0;i<n;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const x=seed/4294967296*2-1,t=i/rate;out[start+i]+=amp*(x-prev)*Math.sin(Math.PI*t/d)*Math.exp(-t*12);prev=x;}}
+    for(let b=0;b<bars;b++){const c=chords[b],m=melody[b],at=b*4*beat,root=c[0]-24,next=chords[(b+1)%bars][0]-24;[root,c[2]-24,c[1]-24,next+(next>root?-1:1)].forEach((v,j)=>note(v,at+j*beat,.49,.13,'bass'));for(const offset of [.50,1.67,3.15])for(const v of c)note(v,at+offset*beat,.35,.026,'keys');for(let j=0;j<4;j++)note(m[j],at+[.12,1.0,2.0,2.67][j]*beat,j===3?.58:.37,.085,'lead');for(let j=0;j<4;j++)brush(at+j*beat+.04,.13,j%2?.026:.012);}
+    // Avoid a click at the loop seam.
+    for(let i=0;i<Math.round(rate*.025);i++){const f=i/(rate*.025);out[i]*=f;out[out.length-1-i]*=f;}return buf;
+  }
+  function stopMaintenanceMusic(){maintenanceEpoch++;if(maintenanceSource){try{maintenanceSource.stop();maintenanceSource.disconnect();}catch{}maintenanceSource=null;}maintenanceGain?.disconnect();maintenanceGain=null;}
+  function maintenanceAudible(){return role==='tv'||role==='host'&&state?.screenCount===0;}
+  async function syncMaintenanceMusic(){
+    const layer=document.getElementById('pav-maintenance'),button=layer?.querySelector('[data-maintenance-music]');
+    if(!updating||!layer||!maintenanceAudible())return;
+    const epoch=++maintenanceEpoch;
+    if(maintenanceMuted||document.visibilityState==='hidden'){stopMaintenanceMusic();layer.dataset.music=maintenanceMuted?'muted':'paused';if(button)button.textContent=maintenanceMuted?'♪ Play lift music':'♪ Mute lift music';return;}
+    if(maintenanceSource)return;
+    try{const A=window.AudioContext||window.webkitAudioContext;if(!A)throw Error('Audio unavailable');audioCtx??=new A();
+      // A suspended context can require a user gesture; never block the update.
+      if(audioCtx.state!=='running'){void audioCtx.resume().then(()=>{if(epoch===maintenanceEpoch&&audioCtx.state==='running')void syncMaintenanceMusic();}).catch(()=>{});layer.dataset.music='blocked';if(button)button.textContent='♪ Play lift music';return;}
+      if(epoch!==maintenanceEpoch||!updating||maintenanceMuted)return;
+      maintenanceBuffer??=liftMusicBuffer(audioCtx);const src=audioCtx.createBufferSource(),gain=audioCtx.createGain();src.buffer=maintenanceBuffer;src.loop=true;gain.gain.value=.22;src.connect(gain);gain.connect(audioCtx.destination);src.start();maintenanceSource=src;maintenanceGain=gain;layer.dataset.music='playing';if(button)button.textContent='♪ Mute lift music';
+    }catch{layer.dataset.music='blocked';if(button)button.textContent='♪ Play lift music';}
+  }
+  document.addEventListener('visibilitychange',()=>{if(updating)void syncMaintenanceMusic();});
+  window.addEventListener('pagehide',stopMaintenanceMusic);
   function showMaintenance(){
-    if(updating)return;updating=true;offline=true;stopLocalVoice();window.speechSynthesis?.cancel();stopMusic();closeModal();
+    if(updating)return;updating=true;offline=true;maintenanceMuted=!lobbyMusic;lobbyAudioKey='';cancelLobbyAudio();stopLocalVoice();window.speechSynthesis?.cancel();stopDemonAudio();stopMusic();closeModal();
     const layer=document.createElement('div');layer.id='pav-maintenance';layer.setAttribute('role','status');layer.style.cssText='position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:radial-gradient(ellipse at top,#3b285e,#111426 75%);color:#fff;text-align:center;padding:24px';
     layer.innerHTML='<div style="width:min(520px,95vw)">'+(brand.logo?'<img src="/Logo/PAPB.png" alt="Park Ave Play Box" style="width:min(220px,50vw);height:auto">':'<h2>PARK AVE PLAY BOX</h2>')+'<div style="display:flex;justify-content:center;gap:10px;margin:20px 0">'+PAPBAvatar.palette.slice(0,4).map(c=>PAPBAvatar.render(c)).join('')+'</div><h1>A little upgrade is underway...</h1><p style="margin:16px 0;color:#d4c9ed">Stay connected. We will bring you back automatically.</p><p class="small">Waiting for Play Box to restart</p></div>';
-    document.body.append(layer);setStatus();
+    document.body.append(layer);if(maintenanceAudible()){const button=document.createElement('button');button.className='chip';button.dataset.maintenanceMusic='yes';button.style.cssText='margin-top:18px;font-size:12px';button.textContent='♪ Play lift music';button.onclick=()=>{maintenanceMuted=!!maintenanceSource;void syncMaintenanceMusic();};layer.firstElementChild.append(button);void syncMaintenanceMusic();}else layer.dataset.music='silent';setStatus();
   }
   function reset(){
     document.querySelector('.pav-gift-notice')?.remove();document.querySelector('.pav-shared-pause')?.remove();document.querySelector('.pav-audio-report')?.remove();window.lanCloseDual?.();phonePage='lobby';wardrobeTab='colour';boxRequest=null;boxRevealRequest=null;boxRevealStarted=0;clearTimeout(boxRevealTimer);document.querySelector('.pav-game-menu')?.remove();nameDraft=null;setupEditing=false;unmountPhoneSettings();lobbyAudioKey='';cancelLobbyAudio();stopLocalVoice();window.speechSynthesis?.cancel();generation++;token='';stash();state=null;globalThis.pavWardrobe=null;globalThis.pavReactionLoadout=null;game=null;lastMatchId='';joined=false;offline=false;lobbyEmotes={};lobbyVotes={};guideGame=null;guidePage=0;clearTimeout(reactionTimer);joinDraft={...profile};tab='join';stopMusic();render();setStatus();
@@ -190,7 +220,7 @@
   function noteMysteryReveal(next){const last=next.self.wardrobe?.last;if(!last||!boxRequest||last.request!==boxRequest.request||last.request===boxRevealRequest)return;boxRevealRequest=last.request;const opening=next.boxOpenings?.[next.self.id];boxRevealStarted=opening?.request===last.request?opening.at+clockOffset:Date.now();clearTimeout(boxRevealTimer);boxRevealTimer=setTimeout(()=>{if(phonePage==='mystery'&&!state?.match)renderPartyLobby()},Math.max(0,boxRevealStarted+2050-Date.now()));}
   window.addEventListener('message',ev=>{if(ev.origin===location.origin&&ev.source===$('adventureFrame')?.contentWindow&&ev.data?.type==='papb-bloobie-reaction')void send('bloobieReact',ev.data.kind);});
   function apply(next){
-    if(updating||(next.handover&&state&&next.handover!==state.handover)){location.reload();return;}
+    if(updating||(next.handover&&state&&next.handover!==state.handover)){stopMaintenanceMusic();location.reload();return;}
     if(state&&next.revision<state.revision)return;
     const wasOffline=offline,redraw=!state||next.revision!==state.revision||offline;
     const previousState=state,priorMatch=state?.match,priorRole=state?.self.role;
@@ -244,7 +274,7 @@
     if(current&&!busy){
       if(!state)joinStatus('Reconnecting to the party…',true);
       try{const s=await request('state',undefined,current);if(epoch===generation&&token===current)apply(s);}
-      catch(e){if(epoch===generation&&token===current){if(e.maintenance){showMaintenance();}else if(e.status===401){if(updating){location.reload();return;}reset();resumeTried=false;notify('Session expired. Recovering your player if possible.');}else if(!state){joinStatus('Could not reconnect. Check Wi-Fi and reload this page, or tap Join to retry.',false);console.warn('Initial connection failed',e);}else if(!offline&&Date.now()-lastSeen>1500){offline=true;setStatus();if(state){if(state.match?.gameId==='wizardingworld')drawWizarding(state.match);else if(state.match?.gameId==='fortunewheel')drawFortuneWheel(state.match);else if(state.match?.gameId==='dicebluff')drawDiceBluff(state.match);else if(state.match?.gameId==='avalie')drawAdventure(state.match);else if(state.match)drawMatch(state.match,state.match);else renderPartyLobby();}}}}
+      catch(e){if(epoch===generation&&token===current){if(e.maintenance){showMaintenance();}else if(e.status===401){if(updating){stopMaintenanceMusic();location.reload();return;}reset();resumeTried=false;notify('Session expired. Recovering your player if possible.');}else if(!state){joinStatus('Could not reconnect. Check Wi-Fi and reload this page, or tap Join to retry.',false);console.warn('Initial connection failed',e);}else if(!offline&&Date.now()-lastSeen>1500){offline=true;setStatus();if(state){if(state.match?.gameId==='wizardingworld')drawWizarding(state.match);else if(state.match?.gameId==='fortunewheel')drawFortuneWheel(state.match);else if(state.match?.gameId==='dicebluff')drawDiceBluff(state.match);else if(state.match?.gameId==='avalie')drawAdventure(state.match);else if(state.match)drawMatch(state.match,state.match);else renderPartyLobby();}}}}
     }
     if(!current&&!busy){await resumeAdventure();if(!token)try{const a=await request('avatar-colours',undefined,'');availableTaken=a.taken||[];paintJoinColours();}catch{}}
     setTimeout(poll,state?.match?180:500);
