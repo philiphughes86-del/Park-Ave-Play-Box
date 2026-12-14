@@ -2,8 +2,29 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "3.4",
+  "version": "3.5",
   "lines": [
+{
+  "id": "opening-feature-rewards",
+  "slot": 1,
+  "scene": "opening",
+  "kind": "fixed",
+  "text": "Land on a Mystery Tile and choose a Mystery Card or a Mystery Bean. A card can grant a lasting advantage, and a bean might bring a delightful surprise or a nasty little setback."
+},
+{
+  "id": "opening-feature-spells",
+  "slot": 1,
+  "scene": "opening",
+  "kind": "fixed",
+  "text": "Learn spells in the classrooms. Some work automatically when needed, while others need your attention. Cooldowns recharge on your own turns; check the Magic tab to see which abilities are ready."
+},
+{
+  "id": "opening-feature-network",
+  "slot": 1,
+  "scene": "opening",
+  "kind": "fixed",
+  "text": "Reach an Emberway hearth to travel to another available hearth. The network normally recharges in ten of your own turns, or six for Thornscale. Check your Network tab before planning your journey."
+},
     {
       "id": "welcome",
       "slot": 1,
