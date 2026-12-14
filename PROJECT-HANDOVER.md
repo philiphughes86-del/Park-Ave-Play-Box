@@ -651,3 +651,5 @@ Fortune Wheel 0.2.0 b954d44 passed test and Windows jobs 49249680628 and promote
 0.3.0 first candidate b110e0f 3 targeted tests passed and 140/140 simulated matches completed; follow-up enables explicit local art/music server routes, lobby/results branding and team browser regression. Candidate only until exact CI passed. No other games touched.
 
 Fortune Wheel 0.3.0 exact 3168fcf passed both jobs 49257993764, promoted. 0.4.0 candidate adds private Family/Kids packs, selectable Demo, rotation, category clues, and removes standalone solo mode. Production file is separately delivered locally, never in Git. Keep development restriction. See FORTUNE-WHEEL-BUILD.md. Fresh match rules5/save4.
+
+Fortune Wheel 0.4.0 exact 41587e1 passed candidate and live. 0.5.0 candidate: expanded Ann/Deb 313 fixed lines, staged automatic awards, joint prepared speech, role names, no private content changes. Exact candidate CI required. See FORTUNE-WHEEL-BUILD.md.
