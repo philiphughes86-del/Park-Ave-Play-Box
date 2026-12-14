@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "2.6",
+  "version": "2.7",
   "lines": [
     {
       "id": "welcome",
@@ -548,28 +548,28 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Swish your wand to move. Learn magical abilities in the classrooms. Most help you automatically. When Castle Chaos is ready, you can use it before your wand roll or keep it for later. Take Key Tokens to the Hut to unlock more common rooms."
+      "text": "Swish your wand to move. Learn magical abilities in the classrooms. Most help you automatically. When Castle Chaos is ready, you can use it before your wand roll or keep it for later. Take Key Tokens to the Hut to unlock more common rooms. On a Mystery Tile, choose a lasting Magic Card or a Mystery Bean. You can keep one card at a time."
     },
     {
       "id": "opening-instructions-v1",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Swish your wand to move. Learn magical abilities in the classrooms. Most help you automatically. When Castle Chaos is ready, you can use it before your wand roll or keep it for later. Take Key Tokens to the Hut to unlock more common rooms."
+      "text": "Swish your wand to move. Learn magical abilities in the classrooms. Most help you automatically. When Castle Chaos is ready, you can use it before your wand roll or keep it for later. Take Key Tokens to the Hut to unlock more common rooms. On a Mystery Tile, choose a lasting Magic Card or a Mystery Bean. You can keep one card at a time."
     },
     {
       "id": "opening-instructions-v2",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Swish your wand to move. Learn magical abilities in the classrooms. Most help you automatically. When Castle Chaos is ready, you can use it before your wand roll or keep it for later. Take Key Tokens to the Hut to unlock more common rooms."
+      "text": "Swish your wand to move. Learn magical abilities in the classrooms. Most help you automatically. When Castle Chaos is ready, you can use it before your wand roll or keep it for later. Take Key Tokens to the Hut to unlock more common rooms. On a Mystery Tile, choose a lasting Magic Card or a Mystery Bean. You can keep one card at a time."
     },
     {
       "id": "opening-instructions-v3",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Swish your wand to move. Learn magical abilities in the classrooms. Most help you automatically. When Castle Chaos is ready, you can use it before your wand roll or keep it for later. Take Key Tokens to the Hut to unlock more common rooms."
+      "text": "Swish your wand to move. Learn magical abilities in the classrooms. Most help you automatically. When Castle Chaos is ready, you can use it before your wand roll or keep it for later. Take Key Tokens to the Hut to unlock more common rooms. On a Mystery Tile, choose a lasting Magic Card or a Mystery Bean. You can keep one card at a time."
     },
     {
       "id": "opening-sorting",
@@ -1381,7 +1381,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Rotten egg!"
+      "text": "Rotten egg! Good heavens, I can practically smell it from here."
     },
     {
       "id": "bean-flavour-gravy",
@@ -1717,14 +1717,14 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Soggy sock!"
+      "text": "Soggy sock! Reminds me of my school days. Not particularly fond memories."
     },
     {
       "id": "bean-flavour-bog-slime",
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Bog slime!"
+      "text": "Bog slime! Well, at least it is not my cooking."
     },
     {
       "id": "guide-token-later",
@@ -2054,6 +2054,181 @@ module.exports={
       "scene": "milestone",
       "kind": "fixed",
       "text": "The Errand expert award goes to"
+    },
+    {
+      "id": "mystery-tile",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "A Mystery Tile! Will you choose a Magic Card, or risk a rather curious bean?"
+    },
+    {
+      "id": "mystery-tile-v1",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "A choice of magic or a mouthful of mystery. What will it be?"
+    },
+    {
+      "id": "card-take",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "An excellent choice. Use that enchantment wisely."
+    },
+    {
+      "id": "card-take-v1",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "A splendid addition to your magical repertoire!"
+    },
+    {
+      "id": "card-leave",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Clearly you are rather attached to your current enchantment."
+    },
+    {
+      "id": "card-leave-v1",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Not quite what you were looking for? Very well."
+    },
+    {
+      "id": "bean-flavour-coffee",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Coffee! A little energy for your travels."
+    },
+    {
+      "id": "bean-flavour-bogey",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Bogey! Oh, splendid! One of my personal favourites. Do not look at me like that."
+    },
+    {
+      "id": "bean-flavour-topsy-turvy-toffee",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Topsy-turvy toffee! Things may look a little different next turn."
+    },
+    {
+      "id": "bean-flavour-disco-raspberry",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Disco raspberry! Oh dear, I feel a dance coming on."
+    },
+    {
+      "id": "bean-flavour-lucky-lemon",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Lucky lemon! A little sunshine for your wand."
+    },
+    {
+      "id": "bean-flavour-rainbow-sherbet",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Rainbow sherbet! A spectacular burst of magic."
+    },
+    {
+      "id": "bean-outcome-coffee",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "One extra movement on your next roll."
+    },
+    {
+      "id": "bean-outcome-prank",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Your next wand turn will be upside down!"
+    },
+    {
+      "id": "bean-outcome-disco",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "A rainbow party on your next wand turn!"
+    },
+    {
+      "id": "bean-outcome-minimum",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Your next wand roll will be at least four."
+    },
+    {
+      "id": "bean-outcome-gain-fallback",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "No spells recharging? Enjoy one extra movement on your next roll instead."
+    },
+    {
+      "id": "card-swiftstep",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Swiftstep! +1 movement on every wand roll."
+    },
+    {
+      "id": "card-secondwind",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Second Wind! +2 movement on rolls of 1–4."
+    },
+    {
+      "id": "card-roomrunner",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Roomrunner! +2 movement when starting in a room."
+    },
+    {
+      "id": "card-beanward",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Bean Ward! Blocks harmful Mystery Bean effects whilst held."
+    },
+    {
+      "id": "card-spellweaver",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Spellweaver! Spell cooldowns recover an extra turn every second personal turn."
+    },
+    {
+      "id": "card-hearthkeeper",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Hearthkeeper! Emberway recovers an extra turn every personal turn."
+    },
+    {
+      "id": "card-keykeeper",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Keykeeper! Choose your available house key at the Hut."
+    },
+    {
+      "id": "card-trialcharm",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Trial Charm! One immediate retry of a failed ingredient trial, recharging after four personal turns."
     }
   ]
 };
