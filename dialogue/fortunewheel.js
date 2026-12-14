@@ -128,7 +128,7 @@ module.exports={
       "slot": 1,
       "scene": "intro",
       "kind": "fixed",
-      "text": "Then our winner gets the Fortune Finale, for a chance at even more points!"
+      "text": "Then our winner plays the Fortune Finale for fifteen hundred points, or more with Golden Tickets!"
     },
     {
       "id": "spin",
@@ -283,6 +283,62 @@ module.exports={
       "scene": "intro",
       "kind": "fixed",
       "text": "And I'm Deb. Let's see whether this lot can spell."
+    },
+    {
+      "id": "intro-classic-ann",
+      "slot": 1,
+      "scene": "intro",
+      "kind": "fixed",
+      "text": "Classic Solve!"
+    },
+    {
+      "id": "intro-quick-ann",
+      "slot": 1,
+      "scene": "intro",
+      "kind": "fixed",
+      "text": "Quick Solve!"
+    },
+    {
+      "id": "intro-bank-ann",
+      "slot": 1,
+      "scene": "intro",
+      "kind": "fixed",
+      "text": "Spin and Solve!"
+    },
+    {
+      "id": "intro-double-ann",
+      "slot": 1,
+      "scene": "intro",
+      "kind": "fixed",
+      "text": "Double Trouble!"
+    },
+    {
+      "id": "intro-mystery-ann",
+      "slot": 1,
+      "scene": "intro",
+      "kind": "fixed",
+      "text": "Mystery Wheel!"
+    },
+    {
+      "id": "intro-rush-ann",
+      "slot": 1,
+      "scene": "intro",
+      "kind": "fixed",
+      "text": "Letter Rush!"
+    },
+    {
+      "id": "intro-blind-ann",
+      "slot": 1,
+      "scene": "intro",
+      "kind": "fixed",
+      "text": "Blind Fortune!"
+    },
+    {
+      "id": "intro-stakes-ann",
+      "slot": 1,
+      "scene": "intro",
+      "kind": "fixed",
+      "text": "High Stakes!"
     }
   ],
   "exchanges": [],
