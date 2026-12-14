@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "2.7",
+  "version": "2.8",
   "lines": [
     {
       "id": "welcome",
@@ -667,7 +667,7 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Make yourselves at home in Embercrest, where brave hearts and loyal friends are treasured above all. The Phoenix Feather awaits your courage."
+      "text": "A warm welcome to Embercrest, where brave hearts and loyal friends are treasured above all. The Phoenix Feather awaits your courage."
     },
     {
       "id": "house-0-v2",
@@ -688,7 +688,7 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Make yourselves at home in Goldbriar, where a little patience and a generous heart can work wonders. The Enchanted Mushroom awaits in your garden."
+      "text": "A warm welcome to Goldbriar, where a little patience and a generous heart can work wonders. The Enchanted Mushroom awaits in your garden."
     },
     {
       "id": "house-1-v2",
@@ -709,7 +709,7 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Make yourselves at home in Thornscale, where determination and ingenuity open even the most stubborn doors. The Serpent Scale awaits."
+      "text": "A warm welcome to Thornscale, where determination and ingenuity open even the most stubborn doors. The Serpent Scale awaits."
     },
     {
       "id": "house-2-v2",
@@ -730,7 +730,7 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Make yourselves at home in Moonmere, where careful minds and curious hearts shine brightest beneath the stars. The Moonstone awaits."
+      "text": "A warm welcome to Moonmere, where careful minds and curious hearts shine brightest beneath the stars. The Moonstone awaits."
     },
     {
       "id": "house-3-v2",
