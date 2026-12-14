@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "3.3",
+  "version": "3.4",
   "lines": [
     {
       "id": "welcome",
@@ -1535,14 +1535,14 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "A sluggish bean! Two fewer movement spaces on your next roll."
+      "text": "A sluggish bean! Two fewer movement spaces on your next movement."
     },
     {
       "id": "bean-outcome-boost",
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Fizzing magic! Three extra movement spaces on your next roll."
+      "text": "Fizzing magic! Three extra movement spaces on your next movement."
     },
     {
       "id": "bean-outcome-ward",
@@ -1675,14 +1675,14 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "A surge of magic! Five extra movement spaces on your next roll."
+      "text": "A surge of magic! Five extra movement spaces on your next movement."
     },
     {
       "id": "bean-outcome-freeze",
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "A freezing bean! Four fewer spaces on your next roll."
+      "text": "A freezing bean! Four fewer spaces on your next movement."
     },
     {
       "id": "bean-flavour-rocket-raspberry",
@@ -2312,7 +2312,7 @@ module.exports={
       "slot": 1,
       "scene": "reveal",
       "kind": "fixed",
-      "text": "One extra movement on your next roll."
+      "text": "One extra movement on your next movement."
     },
     {
       "id": "bean-outcome-prank",
@@ -2333,28 +2333,28 @@ module.exports={
       "slot": 1,
       "scene": "reveal",
       "kind": "fixed",
-      "text": "Your next wand roll will be at least four."
+      "text": "Your next wand cast will be at least four."
     },
     {
       "id": "bean-outcome-gain-fallback",
       "slot": 1,
       "scene": "reveal",
       "kind": "fixed",
-      "text": "No spells recharging? Enjoy one extra movement on your next roll instead."
+      "text": "No spells recharging? Enjoy one extra movement on your next movement instead."
     },
     {
       "id": "card-swiftstep",
       "slot": 1,
       "scene": "reveal",
       "kind": "fixed",
-      "text": "Swiftstep! +1 movement on every wand roll."
+      "text": "Swiftstep! One extra movement every time you cast your wand."
     },
     {
       "id": "card-secondwind",
       "slot": 1,
       "scene": "reveal",
       "kind": "fixed",
-      "text": "Second Wind! +2 movement on rolls of 1–4."
+      "text": "Second Wind! Two extra movements when your wand gives one to four base movements."
     },
     {
       "id": "card-roomrunner",
