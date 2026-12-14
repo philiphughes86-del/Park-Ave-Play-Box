@@ -130,7 +130,7 @@
   function syncDisplayQuality(repaint=false){
     if(role!=='tv'||!state){qualityPanel?.remove();qualityPanel=null;delete document.body.dataset.pavQuality;cancelAnimationFrame(qualityFrame);qualityFrame=0;qualityLast=qualityStart=qualityCount=qualityMax=0;return;}
     const q=window.PAPBDisplayQuality();document.body.dataset.pavQuality=q.tier;
-    if(!qualityPanel){qualityPanel=document.createElement('aside');qualityPanel.className='pav-quality-monitor';qualityPanel.innerHTML='<button type="button" class="pav-quality-label" aria-label="Display quality and FPS"></button><div class="pav-quality-settings" hidden><label>TV graphics <select aria-label="TV graphics quality"><option value="auto">Auto</option><option value="low">Low · 1080p</option><option value="medium">Medium · 1440p</option><option value="high">High · 4K</option></select></label><label><input type="checkbox" aria-label="Show FPS"> Show FPS</label><small>Graphics resolution target; text and controls stay sharp.</small></div>';
+    if(!qualityPanel){qualityPanel=document.createElement('aside');qualityPanel.className='pav-quality-monitor';qualityPanel.innerHTML='<button type="button" class="pav-quality-label" aria-label="Display quality and FPS"></button><div class="pav-quality-settings" hidden><label>TV graphics <select aria-label="TV graphics quality"><option value="auto">Auto</option><option value="low">Low · 1080p</option><option value="medium">Medium · 1440p</option><option value="high">High · 4K</option></select></label><label><input type="checkbox" aria-label="Show FPS"> Show FPS</label><small>Cached effects use the selected quality. Wizarding’s live board remains native resolution; lower tiers reduce camera update frequency.</small></div>';
       qualityPanel.querySelector('button').onclick=()=>{const p=qualityPanel.querySelector('.pav-quality-settings');p.hidden=!p.hidden;};
       qualityPanel.querySelector('select').onchange=e=>window.PAPBSetDisplayQuality(e.target.value);
       qualityPanel.querySelector('input').onchange=e=>{showFps=e.target.checked;try{localStorage.setItem('pav-tv-fps',showFps?'on':'off');}catch{}syncDisplayQuality();};
@@ -143,7 +143,7 @@
   }
   window.PAPBSetDisplayQuality=mode=>{if(!['auto','low','medium','high'].includes(mode))return false;qualityChoice=mode;autoTier='low';qualityBad=qualityGood=0;try{localStorage.setItem('pav-tv-quality',mode);}catch{}syncDisplayQuality(true);return true;};
   // Bounded event windows use the existing RAF loop and health report.
-  const displayEventNames=new Set(['wand-draw','hall-handoff','camera-handoff','movement','room-transition','board-build','castle-shift']),displayEvents=[],displayCompleted=[];
+  const displayEventNames=new Set(['wand-prepare','wand-draw','hall-handoff','camera-handoff','movement','room-transition','board-build','castle-shift']),displayEvents=[],displayCompleted=[];
   window.PAPBDisplayEvent=(event,duration=1000)=>{
     if(role!=='tv'||document.hidden||state?.match?.gameId!=='wizardingworld'||!displayEventNames.has(event)||displayEvents.length>=24)return;
     const start=performance.now();displayEvents.push({event,start,end:start+Math.max(100,Math.min(15000,Number(duration)||1000)),match:state.match.id,round:state.match.round,quality:effectiveTier(),frames:0,maxFrameMs:0,slowFrames:0});
