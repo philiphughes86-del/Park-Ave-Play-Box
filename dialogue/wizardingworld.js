@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "2.6",
+  "version": "2.7",
   "lines": [
     {
       "id": "welcome",
@@ -548,28 +548,28 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Swish your wand to move. Learn magical abilities in the classrooms. Most help you automatically. When Castle Chaos is ready, you can use it before your wand roll or keep it for later. Take Key Tokens to the Hut to unlock more common rooms."
+      "text": "Swish your wand to move. Learn magical abilities in the classrooms to help you on your adventure. Take Key Tokens to the Hut to unlock more common rooms."
     },
     {
       "id": "opening-instructions-v1",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Swish your wand to move. Learn magical abilities in the classrooms. Most help you automatically. When Castle Chaos is ready, you can use it before your wand roll or keep it for later. Take Key Tokens to the Hut to unlock more common rooms."
+      "text": "Swish your wand to move. Learn magical abilities in the classrooms to help you on your adventure. Take Key Tokens to the Hut to unlock more common rooms."
     },
     {
       "id": "opening-instructions-v2",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Swish your wand to move. Learn magical abilities in the classrooms. Most help you automatically. When Castle Chaos is ready, you can use it before your wand roll or keep it for later. Take Key Tokens to the Hut to unlock more common rooms."
+      "text": "Swish your wand to move. Learn magical abilities in the classrooms to help you on your adventure. Take Key Tokens to the Hut to unlock more common rooms."
     },
     {
       "id": "opening-instructions-v3",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Swish your wand to move. Learn magical abilities in the classrooms. Most help you automatically. When Castle Chaos is ready, you can use it before your wand roll or keep it for later. Take Key Tokens to the Hut to unlock more common rooms."
+      "text": "Swish your wand to move. Learn magical abilities in the classrooms to help you on your adventure. Take Key Tokens to the Hut to unlock more common rooms."
     },
     {
       "id": "opening-sorting",
