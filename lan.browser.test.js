@@ -73,7 +73,7 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   await tv.locator('#main .party-stage[data-pav-lobby-game="fortunewheel"]').waitFor();
   await host.getByRole('button',{name:'TV library',exact:true}).click();
   await tv.locator('#main .party-stage[data-pav-lobby-game="neutral"] .pav-game-library').waitFor();
-  assert.equal(await tv.locator('#main .pav-library-tile').count(),6);
+  assert.equal(await tv.locator('#main .pav-library-tile').count(),6);const library=await tv.locator('#main .pav-library-tile').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,logo:e.querySelector('[data-game-logo]')?.dataset.gameLogo,art:!!e.querySelector('.pav-library-brand img,.pav-library-brand svg')};}));assert.ok(library.every(e=>Math.abs(e.w-library[0].w)<2&&Math.abs(e.h-library[0].h)<2&&e.art),JSON.stringify(library));assert.equal(new Set(library.map(e=>e.logo)).size,6);assert.equal(new Set(library.map(e=>Math.round(e.y))).size,3);
   await host.getByRole('button',{name:'Next game',exact:true}).click();
   await tv.locator('#main .party-stage[data-pav-lobby-game="fortunes"]').waitFor();
   await tv.waitForFunction(()=>!document.querySelector('#main>.party-stage')?.getAnimations().some(a=>a.playState==='running'));
