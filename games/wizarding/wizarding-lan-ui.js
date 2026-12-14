@@ -67,6 +67,12 @@ function materialStone(n,p,fill,stroke,highlight){const z=p.z,t=p.tilt||0,hall=n
  const offset=(y,body,x=0)=>'<g transform="translate('+x+' '+y+')">'+plane(body)+'</g>';
  if(hall)return plane('<rect x="-.5" y="-.5" width="1" height="1" fill="#312820"/><image href="/assets/wizarding/rooms/castle-wall.svg" x="-.5" y="-.5" width="1" height="1" preserveAspectRatio="none" pointer-events="none"/><rect x="-.485" y="-.485" width=".97" height=".97" fill="none" stroke="#aa9164" stroke-width=".005"/><rect x="-.467" y="-.467" width=".934" height=".934" fill="#281c15"/><image class="ww-hall-art" href="/assets/wizarding/rooms/great-hall.webp" x="-.467" y="-.467" width=".934" height=".934" preserveAspectRatio="xMidYMid slice" pointer-events="none"/>' );
 
+ // Keep true projected depth, but bake the top grain, bevel and gold edging
+ // into one small shared image. Phone route artwork retains the existing vectors.
+ if(!p.privateDetail){const tier=root.PAPBDisplayQuality?.().tier||'low',resolution=tier==='high'?128:tier==='medium'?64:32,neutral=fill==='url(#wwStone)';
+ const base=offset(depth,shape('fill="#413329" stroke="#251b15" stroke-width="1.5"'));
+ const top=shape('class="ww-face" fill="'+(neutral?'#84705a':fill)+'" stroke="#aa8753" stroke-width="1.2"')+'<image class="ww-stone-texture" href="/assets/wizarding/tiles/stone-'+resolution+'.webp" x="-.455" y="-.455" width=".91" height=".91" preserveAspectRatio="none" pointer-events="none"/>'+shape('class="ww-topface" fill="'+(neutral?'#84705a':fill)+'" fill-opacity="'+(neutral?'0':'.48')+'" stroke="none"',.89)+shape('class="ww-tile-shade" fill="#0d0b0c" stroke="none"')+shape('class="ww-live-focus" fill="none" stroke="#fff1bb" stroke-width="2.5"',.91)+(highlight?shape('fill="none" stroke="'+stroke+'" stroke-width="2.4"',.91):'');
+ return base+plane(top);}
  let art=offset(depth+5*z,shape('fill="#100d0c" opacity=".34" stroke="#120e0b" stroke-width="2"'),2*z)+offset(depth,shape('fill="url(#wwSide)" stroke="#30251d" stroke-width="1.6"'))+offset(depth*.47,shape('fill="url(#wwSide)" stroke="#a78b61" stroke-width="1.15"'))+offset(depth*.72,shape('fill="none" stroke="#bda37c" stroke-width="2.1" opacity=".8"',.96));
  let top=shape('class="ww-face" fill="url(#wwBevel)" stroke="'+stroke+'" stroke-width="'+(highlight?3:1.8)+'"')+shape('class="ww-topface" fill="'+fill+'" stroke="#68533c" stroke-width="1.1"',.87)+shape('fill="url(#wwGrain)" stroke="none"',.87)+shape('fill="none" stroke="#ead7ac" stroke-width="1.3" opacity=".75"',.82)+shape('fill="none" stroke="#5d4935" stroke-width=".8" opacity=".55"',.69);
  for(const q of square)top+='<circle cx="'+q[0]*.73+'" cy="'+q[1]*.73+'" r=".020" fill="#ead9b4" stroke="#69543b" stroke-width=".65" vector-effect="non-scaling-stroke"/>';
@@ -82,7 +88,7 @@ function sceneNodes(w,scene){if(scene===null)return w.nodes.filter(n=>n.room===u
 function target(w,overview,who,privateMap=false){const n=by(w,w.players[who]?.loc),scene=overview?null:(n?.room??null);if(overview||!n)return privateMap?{x:14,y:14,z:.75,scene:null,tilt:0,angle:0}:{x:14,y:17.5,z:.60,scene:null,tilt:0,angle:0};if(scene!==null){const local=n.local||[0,0];if(privateMap){const ns=sceneNodes(w,scene),xs=ns.map(n=>n.x),ys=ns.map(n=>n.y),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys);return {x:(a+b)/2,y:(c+d)/2,z:Math.min(4,610/(30*(b-a+2)),560/(30*(d-c+2))),scene,tilt:0}}return {x:local[0],y:local[1],z:1.02,scene,tilt:1,angle:0}}if(n.type==='hall')return {x:14,y:14,z:privateMap?.75:.68,scene:null,tilt:privateMap?0:1,angle:0};const v=hallInset(n);return {x:v.x,y:v.y,z:privateMap?1.1:.94,scene:null,tilt:privateMap?0:1,angle:0}}
 const roomArt=["red-common-room","yellow-common-room","green-common-room","blue-common-room","charms-classroom","defence-classroom","dark-arts-classroom","transfiguration-classroom","divination-classroom","enchantments-classroom","key-hut","ministry-of-magic"];
 let castleArtWarm=null;
-function preloadCastleArt(){if(castleArtWarm)return castleArtWarm;const paths=['castle-stage.webp?v=0.6.24','castle-wall.svg','great-hall.webp',...roomArt.map(r=>r+'.webp')].map(p=>'/assets/wizarding/rooms/'+p);castleArtWarm=(async()=>{for(let i=0;i<paths.length;i+=3){await Promise.allSettled(paths.slice(i,i+3).map(src=>{const image=new Image();image.src=src;return image.decode?image.decode():new Promise((ok,no)=>{if(image.complete)return ok();image.onload=ok;image.onerror=no;});}));}})();return castleArtWarm;}
+function preloadCastleArt(){if(castleArtWarm)return castleArtWarm;const paths=['castle-stage.webp?v=0.6.24','castle-wall.svg','great-hall.webp',...roomArt.map(r=>r+'.webp')].map(p=>'/assets/wizarding/rooms/'+p).concat([32,64,128].map(n=>'/assets/wizarding/tiles/stone-'+n+'.webp'));castleArtWarm=(async()=>{for(let i=0;i<paths.length;i+=3){await Promise.allSettled(paths.slice(i,i+3).map(src=>{const image=new Image();image.src=src;return image.decode?image.decode():new Promise((ok,no)=>{if(image.complete)return ok();image.onload=ok;image.onerror=no;});}));}})();return castleArtWarm;}
 // Public, miniature room occupants are decorative, not a second game state.
 // A concealed interior is represented by its room alone, never its secret path.
 const overviewRects=[[0,0,6.5,6],[6.5,0,8,6],[14.5,0,8,6],[22.5,0,6.5,6],[0,6,6,9],[23,6,6,9],[0,15,6,8],[23,15,6,8],[0,23,6.5,6],[6.5,23,8,6],[14.5,23,8,6],[22.5,23,6.5,6]];
@@ -109,7 +115,7 @@ if(privateMap&&idlePhone&&svg.wwBoardMarkup===boardMarkup&&svg.firstElementChild
 function cameraMatrix(from,to){const basis=p=>{const o=point(0,0,p),x=point(1,0,p),y=point(0,1,p);return new DOMMatrix([x[0]-o[0],x[1]-o[1],y[0]-o[0],y[1]-o[1],o[0],o[1]])};return basis(to).multiply(basis(from).inverse());}
 function movingArtwork(svg,w,p,locs,chars,who,overview,privateMap=false,final=false){
  if(final||typeof DOMMatrix==='undefined'){artwork(svg,w,p,locs,chars,who,overview,privateMap);return}
- const now=performance.now(),sceneKey=[p.scene,!!p.tilt,w.shiftCount,who,overview,privateMap].join(':'),old=svg.wwMotion,tier=root.PAPBDisplayQuality?.().tier||'low',minFrame=tier==='low'?30:tier==='medium'?20:0;if(!privateMap&&old?.key===sceneKey&&old.layer.isConnected&&now-(old.lastFrame||0)<minFrame)return;if(old)old.lastFrame=now;
+ const now=performance.now(),sceneKey=[p.scene,!!p.tilt,w.shiftCount,who,overview,privateMap,privateMap?'phone':root.PAPBDisplayQuality?.().tier||'low'].join(':'),old=svg.wwMotion,tier=root.PAPBDisplayQuality?.().tier||'low',minFrame=tier==='low'?30:tier==='medium'?20:0;if(!privateMap&&old?.key===sceneKey&&old.layer.isConnected&&now-(old.lastFrame||0)<minFrame)return;if(old)old.lastFrame=now;
  if(!old||old.key!==sceneKey||(privateMap&&now-old.at>=150)||!old.layer.isConnected){
    artwork(svg,w,p,locs,chars,who,overview,privateMap);
    const layer=document.createElementNS('http://www.w3.org/2000/svg','g');layer.dataset.wwMotionLayer='yes';
@@ -793,9 +799,9 @@ body:is([data-pav-quality=low],[data-pav-quality=medium]) .ww-tv :is(.ww-magic-p
 .ww-tv .ww-tv-wand .ww-wand-results>div{max-width:100%;min-width:35%}
 .ww-tv .ww-tv-wand .ww-wand-results strong{font-size:clamp(26px,4vw,70px)}
 /* Intro tiles use quiet stone, only the relevant magical spaces glow. */
-.ww-brief-map .ww-brief-corridor .ww-topface{fill:#797b80!important;stroke:#55585c!important}
+.ww-brief-map .ww-brief-corridor .ww-stone-texture{display:none}.ww-brief-map .ww-brief-corridor .ww-topface{fill:#797b80!important;fill-opacity:1!important;stroke:#55585c!important}
 .ww-brief-map .ww-brief-corridor .ww-face{fill:#95969b!important;stroke:#85878c!important}
-.ww-brief-map .ww-brief-feature-tile .ww-topface{fill:#e7b65e!important;stroke:#fff3bd!important;stroke-width:3!important}
+.ww-brief-map .ww-brief-feature-tile .ww-topface{fill:#e7b65e!important;fill-opacity:1!important;stroke:#fff3bd!important;stroke-width:3!important}
 .ww-brief-map .ww-brief-feature-tile{opacity:1!important}
 .ww-team-reveal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:8px;width:100%;height:100%;min-height:0}
 .ww-team-reveal>article{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;overflow:hidden;border:2px solid var(--house);border-radius:12px;background:linear-gradient(#17131a66,#17131aaa),var(--room-art) center/cover;padding:5px}
@@ -919,5 +925,5 @@ const wand=section.querySelector('.ww-wand:not(:disabled)');if(wand&&!wand.wwDra
 }
 function motionCast(e){const m=lastView,a=e.accelerationIncludingGravity||e.acceleration;if(!a||idlePhone||countdownUntil>Date.now()||!m?.actionWindow||m.phase!=='roll'||phoneTab!=='wand'||busy||m.paused||context?.opts.offline||m.wizard.personal?.id!==m.wizard.turn)return;const n=Math.hypot(a.x||0,a.y||0,a.z||0);if(n<23||Date.now()-lastShake<1600)return;lastShake=Date.now();gesturePoints=[];gestureAspect=1;context.container.querySelector('.ww-wand')?.click()}
 root.addEventListener?.('resize',()=>{if(context?.container?.querySelector('.ww-phone')&&lastView?.wizard)render(context.container,lastView,context.opts,true)});
-root.PAPBWizardUI={render,project:point,refreshGraphics:()=>{if(context?.opts.role==='tv'&&lastView?.wizard){const map=context.container.querySelector('.ww-tv-map');if(map&&!lastView.wizard.replay){delete map.wwVisualKey;render(context.container,lastView,context.opts,'tvZoom');}}},refreshKeyboard:()=>{if(context&&lastView)render(context.container,lastView,context.opts,true)}};
+root.PAPBWizardUI={render,project:point,refreshGraphics:()=>{if(context?.opts.role==='tv'&&lastView?.wizard){const map=context.container.querySelector('.ww-tv-map');if(map&&!lastView.wizard.replay){delete map.wwVisualKey;delete map.wwWarmKey;const stage=map.closest('.ww-stage');if(stage)delete stage.dataset.wwWarmScheduled;render(context.container,lastView,context.opts,'tvZoom');}}},refreshKeyboard:()=>{if(context&&lastView)render(context.container,lastView,context.opts,true)}};
 })(globalThis);
