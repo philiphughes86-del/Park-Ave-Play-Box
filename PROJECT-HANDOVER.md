@@ -647,3 +647,5 @@ Agreed 10 Fortune Points = £1 demo conversion, random distinct rounds, banking,
 Fortune Wheel 0.2.0 first candidate f04a206 isolated simulations 200/200 complete; Windows job passed, browser pending at time of follow-up. Updated mystery gamble fixture, shared timer and alternating intros, 48 fixed dialogue clips. Exact new head requires fresh CI. No live promotion while pending.
 
 Fortune Wheel 0.2.0 b954d44 passed test and Windows jobs 49249680628 and promoted. 0.3.0 candidate: local artwork, red/gold/teal palette, individual/solo/two-team formats, team shared bank/split payout, music and generated SFX. See FORTUNE-WHEEL-BUILD.md. Development only; no Glory. Wizarding unchanged.
+
+0.3.0 first candidate b110e0f 3 targeted tests passed and 140/140 simulated matches completed; follow-up enables explicit local art/music server routes, lobby/results branding and team browser regression. Candidate only until exact CI passed. No other games touched.
