@@ -277,7 +277,7 @@
       catch(e){if(epoch===generation&&token===current){if(e.maintenance){showMaintenance();}else if(e.status===401){if(updating){stopMaintenanceMusic();location.reload();return;}reset();resumeTried=false;notify('Session expired. Recovering your player if possible.');}else if(!state){joinStatus('Could not reconnect. Check Wi-Fi and reload this page, or tap Join to retry.',false);console.warn('Initial connection failed',e);}else if(!offline&&Date.now()-lastSeen>1500){offline=true;setStatus();if(state){if(state.match?.gameId==='wizardingworld')drawWizarding(state.match);else if(state.match?.gameId==='fortunewheel')drawFortuneWheel(state.match);else if(state.match?.gameId==='dicebluff')drawDiceBluff(state.match);else if(state.match?.gameId==='avalie')drawAdventure(state.match);else if(state.match)drawMatch(state.match,state.match);else renderPartyLobby();}}}}
     }
     if(!current&&!busy){await resumeAdventure();if(!token)try{const a=await request('avatar-colours',undefined,'');availableTaken=a.taken||[];paintJoinColours();}catch{}}
-    setTimeout(poll,state?.match?180:500);
+    setTimeout(poll,state?.match?.gameId==='wizardingworld'?280+(role==='tv'?0:Math.floor(Math.random()*60)):state?.match?180:500);
   }
   let adventureProgressQueue=null,adventureProgressRunning=false;
   function queueAdventureProgress(command){const q=adventureProgressQueue;if(q&&q.match===command.match&&q.type===command.type&&q.revision===command.revision&&['adventureRub','adventureScratch'].includes(command.type)){if(command.type==='adventureRub')q.progress=Math.max(q.progress,command.progress);else q.cells=[...new Set([...q.cells,...command.cells])]}else adventureProgressQueue={...command};void flushAdventureProgress()}
