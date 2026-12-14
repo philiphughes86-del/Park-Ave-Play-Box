@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "2.4",
+  "version": "2.5",
   "lines": [
     {
       "id": "welcome",
@@ -1795,6 +1795,48 @@ module.exports={
       "scene": "milestone",
       "kind": "fixed",
       "text": "There is more than one way to reach an ingredient. A clever route can make all the difference."
+    },
+    {
+      "id": "bean-flavour-golden-caramel",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Golden caramel!"
+    },
+    {
+      "id": "bean-flavour-gilded-honeycomb",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Gilded honeycomb!"
+    },
+    {
+      "id": "bean-flavour-jackpot-gold-dust",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Jackpot gold dust!"
+    },
+    {
+      "id": "bean-outcome-money-50",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "A golden Money Bean! Fifty pounds added to your adventure earnings."
+    },
+    {
+      "id": "bean-outcome-money-100",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "A splendid Money Bean! One hundred pounds added to your adventure earnings."
+    },
+    {
+      "id": "bean-outcome-money-250",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "What extraordinary luck! A jackpot Money Bean worth two hundred and fifty pounds!"
     }
   ]
 };
