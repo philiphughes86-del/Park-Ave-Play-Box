@@ -3,7 +3,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const norm=s=>String(s).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g,'');
-function loadSurveyPacks(filename=path.join(__dirname,'survey-private-packs.json')){
+function loadSurveyPacks(filename=path.join(__dirname,'../..','survey-private-packs.json')){
  if(!fs.existsSync(filename))return null;
  const data=JSON.parse(fs.readFileSync(filename,'utf8'));
  if(data.version!==1||!Array.isArray(data.packs)||!data.packs.length)throw Error('Invalid private Survey Says pack format');

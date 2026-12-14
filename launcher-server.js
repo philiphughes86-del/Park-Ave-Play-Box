@@ -13,4 +13,11 @@ process.on('uncaughtException',fatal);process.on('unhandledRejection',fatal);
 try{
  console.log('Launching Node %s in %s, port %s',process.version,__dirname,process.env.PORT||8080);
  const server=require('./server').startServer();server.on('error',fatal);
+ server.once('listening',()=>{
+   if(!fs.existsSync(path.join(__dirname,'.playbox-installed.json')) || fs.existsSync(path.join(__dirname,'.git')))return;
+   try{
+     const archived=require('./dev-tools/archive-flat-layout.cjs').archiveFlatLayout(__dirname);
+     if(archived.length)console.log('Archived %d legacy files under .playbox-updates/flat-layout-*',archived.length);
+   }catch(error){console.warn('Legacy archive incomplete:',error.message);}
+ });
 }catch(e){fatal(e);}

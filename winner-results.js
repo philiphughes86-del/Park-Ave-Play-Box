@@ -1,5 +1,5 @@
 'use strict';
-const adventure=require('./adventure-engine');
+const adventure=require('./games/adventure/adventure-engine');
 function summaryFor(m,records){
  if(!m?.done||m.ceremonyReady===false||m.gameId==='avalie'&&!m.finalResults)return null;
  let record=m.ceremonyResult||records.findLast(r=>r.gameId===m.gameId&&(r.matchId||r.id)===m.id);

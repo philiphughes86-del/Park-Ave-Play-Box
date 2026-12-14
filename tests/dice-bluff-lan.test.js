@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {createDiceBluffLan}=require('./dice-bluff-lan'),{createRoom}=require('./server'),saves=require('./game-save');
+const {createDiceBluffLan}=require('../games/dice-bluff/dice-bluff-lan'),{createRoom}=require('../server'),saves=require('../game-save');
 const roster=n=>Array.from({length:n},(_,i)=>({id:'p'+i,name:'Player '+i,avatar:'colour:blue',contestant:true,online:true,bot:false}));
 const tv={id:'tv',role:'tv'},host={id:'p0',role:'host'};
 function action(a,p,action,value={}){const m=a.view(p,true);return a.command(p,{type:'diceAction',matchId:m.id,phase:m.phase,round:m.round,serial:m.serial,value:{action,...value}})}

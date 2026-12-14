@@ -1,5 +1,5 @@
 'use strict';
-const E=require('./dice-bluff-engine'),D=require('./dialogue/dicebluff'),{randomBytes}=require('node:crypto');
+const E=require('./dice-bluff-engine'),D=require('../../dialogue/dicebluff'),{randomBytes}=require('node:crypto');
 function createDiceBluffLan({now=Date.now,onChange=()=>{},onResult=()=>{},fast=false,chooseVoice=()=>null}={}){
 let m=null;
 const fail=(s,status=409)=>{throw Object.assign(Error(s),{status})};

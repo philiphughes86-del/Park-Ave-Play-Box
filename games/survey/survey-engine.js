@@ -5,8 +5,8 @@ const vm=require('node:vm');
 const fs=require('node:fs');
 const path=require('node:path');
 const {randomBytes}=require('node:crypto');
-const dialogue=require('./dialogue/fortunes');
-const source=fs.readFileSync(path.join(__dirname,'index.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1].replace(/render\(\);\s*$/,'');
+const dialogue=require('../../dialogue/fortunes');
+const source=fs.readFileSync(path.join(__dirname,'../..','index.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1].replace(/render\(\);\s*$/,'');
 function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=()=>{},prepareMatchVoice=()=>{},chooseVoice=()=>null,voiceAssignment=()=>({explicit:false}),prepareNames=null,nameProgress=()=>null,cancelNames=()=>{},autoStart=!fast,luckyAvailable=()=>false,luckyGrant=()=>false}={}){
   const elements=new Map(), noop=()=>{};
   const node=()=>({innerHTML:'',textContent:'',value:'',hidden:false,dataset:{},classList:{toggle:noop,remove:noop,add:noop},addEventListener:noop,querySelectorAll:()=>[]});
@@ -18,10 +18,10 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
   function suspendTimers(){if(suspended)return;suspended=true;for(const t of timers.values()){clearTimeout(t.handle);t.remaining=Math.max(0,t.due-Date.now());t.handle=null;}}
   function resumeTimers(){if(!suspended)return;suspended=false;for(const [id,t] of timers)arm(id,t);}
   function resetTimers(){for(const id of timers.keys())cancel(id);suspended=false;}
-  const context=vm.createContext({document,window:{scrollTo:noop},localStorage:{getItem:()=>null,setItem:noop},setTimeout:later,clearTimeout:cancel,console,PAPBAvatar:require('./avatars/legacy-bridge')});
+  const context=vm.createContext({document,window:{scrollTo:noop},localStorage:{getItem:()=>null,setItem:noop},setTimeout:later,clearTimeout:cancel,console,PAPBAvatar:require('../../avatars/legacy-bridge')});
   // Load the shared guide dependencies before the inline hub code, as the browser does.
-  context.PAPBAdventure=require('./adventure-engine');
-  vm.runInContext(fs.readFileSync(path.join(__dirname,'adventure-guide.js'),'utf8'),context,{filename:'adventure-guide.js'});
+  context.PAPBAdventure=require('../adventure/adventure-engine');
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../..','games/adventure/adventure-guide.js'),'utf8'),context,{filename:'games/adventure/adventure-guide.js'});
   vm.runInContext(source,context,{filename:'survey-original.js'});
   context.surveyLuckyAvailable=(match,id)=>luckyAvailable('fortunes',match,id);context.surveyLuckyGrant=(match,id)=>luckyGrant('fortunes',match,id);context.surveyScript=dialogue;context.prepareNames=prepareNames;context.nameProgress=nameProgress;context.cancelNames=cancelNames;context.fastPreparation=fast;context.autoStartSurvey=autoStart;
   context.suspendTimers=suspendTimers;context.resumeTimers=resumeTimers;context.resetTimers=resetTimers;context.changed=onChange;context.result=onResult;context.prepareVoice=prepareVoice;context.prepareMatchVoice=prepareMatchVoice;context.chooseVoice=chooseVoice;context.voiceAssignment=voiceAssignment;context.newId=()=>randomBytes(12).toString('hex');

@@ -1,6 +1,29 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {createRoom,createServer}=require('./server');
+test('staged update contains game files and only serves public scripts',async t=>{
+ const {originals}=require('./dev-tools/archive-flat-layout.cjs');
+ const fs=require('node:fs'),path=require('node:path');
+ for(const file of Object.keys(originals).filter(f=>f.startsWith('games/')))
+   assert.ok(fs.statSync(path.join(__dirname,file)).isFile(),file);
+ const server=createServer(createRoom());
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ t.after(()=>{server.closeAllConnections();server.close();});
+ const url='http://127.0.0.1:'+server.address().port;
+ for(const page of ['/', '/adventure-preview.html']){
+   const response=await fetch(url+page);
+   assert.equal(response.status,200);
+   const html=await response.text();
+   assert.doesNotMatch(html,/src="[^"]*(?:cards-(?:browser|engine)|sheep-(?:browser|engine|questions))\.js/);
+   for(const [,src] of html.matchAll(/<script src="([^"]+)"/g)){
+     const asset=new URL(src,url+page);
+     assert.equal(asset.origin,url);
+     assert.equal((await fetch(asset)).status,200,src);
+   }
+ }
+ for(const file of ['games/sheep/sheep-questions.js','games/cards/cards-engine.js','games/survey/survey-content.js'])
+   assert.equal((await fetch(url+'/'+file)).status,404,file);
+});
 test('launcher status and safe stop require loopback and owning token; busy server refuses shutdown',async t=>{
  let active=true;const room=createRoom(),voice={available:false,progress:()=>({active}),close(){}};
  const server=createServer(room,{voice,launcherToken:'test-owner'});await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
@@ -38,7 +61,7 @@ test('device management is localhost-only, requires admin request header and nev
 
 test('offline typography preview assets are served only from the public allowlist',async t=>{const room=createRoom();const server=createServer(room);await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>{server.closeAllConnections();server.close()});const base='http://127.0.0.1:'+server.address().port;for(const route of ["/assets/fonts/Outfit.css","/assets/fonts/Rubik.css","/assets/fonts/PlusJakartaSans.css","/assets/fonts/NunitoSans.css","/assets/fonts/Sora.css","/assets/fonts/Montserrat.css","/assets/fonts/Fredoka.css","/assets/fonts/BarlowSemiCondensed.css"]){const response=await fetch(base+route);assert.equal(response.status,200,route);assert.match(response.headers.get('content-type'),/text\/css/);const css=await response.text();assert.match(css,/@font-face/);assert.match(css,/data:font\/ttf;base64,/);}assert.equal((await fetch(base+'/assets/fonts/unknown.css')).status,404);});
 
- test('Adventure inventory tracks gameplay HTML and its release version',()=>{const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{inventory}=require('./launcher-inventory');const root=fs.mkdtempSync(path.join(os.tmpdir(),'pav-av-revision-'));try{fs.writeFileSync(path.join(root,'adventure-preview.html'),'first');const a=inventory(root,{persist:false}).find(x=>x.id==='avalie');fs.writeFileSync(path.join(root,'adventure-preview.html'),'second');const b=inventory(root,{persist:false}).find(x=>x.id==='avalie');assert.equal(a.version,require('./game-save').versions.avalie.release);assert.notEqual(a.revision,b.revision);assert.ok(!b.missing.includes('adventure-preview.html'));}finally{fs.rmSync(root,{recursive:true,force:true})}});
+ test('Adventure inventory tracks gameplay HTML and its release version',()=>{const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{inventory}=require('./launcher-inventory');const root=fs.mkdtempSync(path.join(os.tmpdir(),'pav-av-revision-'));try{fs.mkdirSync(path.join(root,'games/adventure'),{recursive:true});fs.writeFileSync(path.join(root,'games/adventure/adventure-preview.html'),'first');const a=inventory(root,{persist:false}).find(x=>x.id==='avalie');fs.writeFileSync(path.join(root,'games/adventure/adventure-preview.html'),'second');const b=inventory(root,{persist:false}).find(x=>x.id==='avalie');assert.equal(a.version,require('./game-save').versions.avalie.release);assert.notEqual(a.revision,b.revision);assert.ok(!b.missing.includes('games/adventure/adventure-preview.html'));}finally{fs.rmSync(root,{recursive:true,force:true})}});
 
  test('Session diagnostics preserve separate sessions, cap segments and exclude private payloads',()=>{const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{createDiagnostics}=require('./session-diagnostics'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-log-'));try{let clock=1760000000000;const config={maxBytes:800,keep:4,now:()=>clock++};let d=createDiagnostics(dir,config);const st={self:{id:'private-device-credential',name:'Private Name',role:'player',profileKey:'secret-profile-key'},match:{id:'private-match-id',gameId:'sheep',phase:'submit',round:2},roster:[{online:true,name:'Secret Name'}]};d.joined(st);d.action(st,'matchCommand');d.action(st,'secret private answer');d.voice('missing','sheep');d.close();let files=fs.readdirSync(dir),rows=files.flatMap(f=>fs.readFileSync(path.join(dir,f),'utf8').trim().split('\n').map(JSON.parse));assert(rows.some(x=>x.event==='action'));assert(rows.some(x=>x.event==='session.end'));assert(!JSON.stringify(rows).includes('private-device-credential'));assert(!JSON.stringify(rows).includes('secret-profile-key'));assert(!JSON.stringify(rows).includes('secret private answer'));const prior=rows[0].session;d=createDiagnostics(dir,config);for(let i=0;i<30;i++)d.action(st,'matchCommand');d.close();files=fs.readdirSync(dir);assert(files.length<=4);assert(files.every(f=>fs.statSync(path.join(dir,f)).size<=800));rows=files.flatMap(f=>fs.readFileSync(path.join(dir,f),'utf8').trim().split('\n').map(JSON.parse));assert(rows.some(x=>x.session!==prior));}finally{fs.rmSync(dir,{recursive:true,force:true})}});
 

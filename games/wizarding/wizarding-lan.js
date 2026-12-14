@@ -1,5 +1,5 @@
 'use strict';
-const script=require('./dialogue/wizardingworld'),E=require('./wizarding-engine'),{randomBytes}=require('node:crypto'),{catalogue}=require('./avatars/cosmetics'),avatar=require('./avatars/legacy-bridge');
+const script=require('../../dialogue/wizardingworld'),E=require('./wizarding-engine'),{randomBytes}=require('node:crypto'),{catalogue}=require('../../avatars/cosmetics'),avatar=require('../../avatars/legacy-bridge');
 const colours=catalogue.filter(x=>x.slot==='colour').map(x=>({id:x.id,colour:x.colour,label:x.name||x.id.slice(7)}));
 function createWizardingLan({now=Date.now,fast=false,onChange=()=>{},rng=Math.random,chooseVoice=()=>null,chooseSequence=()=>null,prepareNames=()=>{},cancelNames=()=>{},grantBeanBox=()=>false,onResult=()=>{}}={}){
  let match=null;

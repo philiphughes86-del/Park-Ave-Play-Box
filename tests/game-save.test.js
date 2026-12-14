@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
-const {createRoom}=require('./server'),{createAdventureLan}=require('./adventure-lan'),{createSheepLan}=require('./sheep-lan'),{createCardsEngine}=require('./cards-engine'),{createEngine}=require('./survey-engine'),saves=require('./game-save');
+const {createRoom}=require('../server'),{createAdventureLan}=require('../games/adventure/adventure-lan'),{createSheepLan}=require('../games/sheep/sheep-lan'),{createCardsEngine}=require('../games/cards/cards-engine'),{createEngine}=require('../games/survey/survey-engine'),saves=require('../game-save');
 const roster=Array.from({length:4},(_,i)=>({id:'p'+i,name:'P'+i,avatar:'colour:blue',role:i?'player':'host',contestant:true,online:true,bot:false})),host={id:'p0',role:'host'},tv={id:'tv',role:'tv'};
 function copy(x){return JSON.parse(JSON.stringify(x))}
 test('Adventure checkpoint preserves turn, committed gate, board, pending effects and next valid action',()=>{

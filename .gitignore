@@ -1,4 +1,13 @@
 lan-history.json
+lan-history.json.*
+*-private-packs.json*
+*-extra-packs.json*
+*-pack-usage.json*
+Logo/
+optional/
+*.mp3
+*.wav
+*.ogg
 lan-history.json.tmp
 node_modules/
 playwright-report/

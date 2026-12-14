@@ -1,6 +1,6 @@
 'use strict';
 const A=require('./adventure-engine');
-const palette=new Set(require('./avatars/cosmetics').catalogue.filter(x=>x.slot==='colour').map(x=>x.id));
+const palette=new Set(require('../../avatars/cosmetics').catalogue.filter(x=>x.slot==='colour').map(x=>x.id));
 const {randomBytes}=require('node:crypto');
 const randomColour=()=>Array.from(palette)[Math.floor(Math.random()*palette.size)];
 function createAdventureLan({now=Date.now,fast=false,onChange=()=>{},onResult=()=>{},nameProgress=()=>null,preparePrankVoice=()=>{},luckyAvailable=()=>false,luckyGrant=()=>false}={}){

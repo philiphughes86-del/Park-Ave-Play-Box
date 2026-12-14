@@ -13,7 +13,7 @@ const ROUND_TYPES=[
 {id:'classic',name:'Classic Solve'},{id:'quick',name:'Quick Solve'},{id:'bank',name:'Spin & Solve'},{id:'double',name:'Double Trouble'},{id:'mystery',name:'Mystery Wheel'},{id:'rush',name:'Letter Rush'},{id:'blind',name:'Blind Fortune'},{id:'stakes',name:'High Stakes'}];
 const TAGS=['BOX','GAMBLE','FREE SPIN','DOUBLE UP','GOLDEN TICKET','BONUS'];
 const tagIndices=[0,2,4,6,8,11];
-const manifest=require('./dialogue/fortunewheel');
+const manifest=require('../../dialogue/fortunewheel');
 function createFortuneWheel({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},chooseVoice=()=>null,chooseJoint=()=>null}={}){
  let s=null;
  const rand=n=>Math.min(n-1,Math.max(0,Math.floor(rng()*n)));

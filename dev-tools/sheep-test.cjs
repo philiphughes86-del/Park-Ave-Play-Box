@@ -1,5 +1,5 @@
 'use strict';
-const assert=require('node:assert/strict'),E=require('../sheep-engine');
+const assert=require('node:assert/strict'),E=require('../games/sheep/sheep-engine');
 const ids=['a','b','c','d','e'];
 let r=E.resolve(ids,{a:'Red',b:'Red',c:'Red',d:'Red',e:'Blue'});assert.equal(r.sheep,'e');assert.equal(r.awards.a,5000);
 r=E.resolve(ids,{a:'Red',b:'Red',c:'Red',d:'Red',e:'Red'},'e');assert.equal(r.awards.e,0);
@@ -12,7 +12,7 @@ for(let n=3;n<=8;n++){const roster=Array.from({length:n},(_,i)=>({id:String(i)})
 r=E.resolve(ids,{a:'Red',b:'Red',c:'Red',d:'Red',e:'Red'},'e',true);assert.equal(r.sheep,'e');assert.equal(r.awards.e,5000);
 r=E.resolve(ids,{a:'Blue',b:'Red',c:'Red',d:'Red',e:'Red'},'e',true);assert.equal(r.sheep,'a');assert.equal(r.awards.e,5000);assert.equal(r.awards.a,0);
 r=E.resolve(ids,{a:'Blue',b:'Blue',c:'Red',d:'Red',e:'Yellow'},'e',true);assert(Object.values(r.awards).every(x=>!x));
-require('../sheep-questions');assert.equal(globalThis.SheepQuestions.length,200);
+require('../games/sheep/sheep-questions');assert.equal(globalThis.SheepQuestions.length,200);
 const schedule=E.schedule(globalThis.SheepQuestions,a=>a.slice());assert.deepEqual(schedule.map((q,i)=>q.type==='choice'?i+1:null).filter(Boolean),[3,7]);assert.equal(schedule.filter(q=>q.type==='open').length,8);
 const game=E.create(ids.map(id=>({id})),Array.from({length:10},(_,i)=>({...q,type:i===2?'choice':'open'})));for(let j=0;j<3;j++){for(const id of ids)game.submit(id,j===0&&id==='e'?'Blue':'Red');game.reveal();if(j===2){assert.equal(game.state.sheep,'e');assert.equal(game.state.players[4].cash,5000);}game.next();}
 r=E.resolve(ids,{a:'Red',b:'Red',c:'Red',d:'Blue'},'a');assert.equal(r.sheep,'e');assert.equal(r.penalties.e,2500);assert.equal(r.awards.a,5000);

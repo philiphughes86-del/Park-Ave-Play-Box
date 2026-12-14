@@ -1,5 +1,5 @@
 'use strict';
-const assert=require('node:assert/strict'),E=require('../sheep-engine');
+const assert=require('node:assert/strict'),E=require('../games/sheep/sheep-engine');
 let checks=0,matches=0,rounds=0;
 const ok=(v,msg)=>{assert.ok(v,msg);checks++};const eq=(a,b,msg)=>{assert.deepEqual(a,b,msg);checks++};
 let seed=20261206;const rng=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);

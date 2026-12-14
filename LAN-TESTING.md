@@ -60,7 +60,7 @@ Private questions are loaded only on the server, not served as files to clients.
 
 ## Automated tests
 
-`node --check server.js`, `node --check survey-engine.js`, `node --check lan-client.js` and `node --test lan.test.js` run without dependencies. The optional CI browser suite uses Playwright/Chromium to open separate browser contexts. See GitHub Actions for actual results. Browser automation is not a substitute for checking your home network, mobile touch interaction, timing or TV presentation/audio.
+`node --check server.js`, `node --check games/survey/survey-engine.js`, `node --check lan-client.js` and `node --test tests/lan.test.js` run without dependencies. The optional CI browser suite uses Playwright/Chromium to open separate browser contexts. See GitHub Actions for actual results. Browser automation is not a substitute for checking your home network, mobile touch interaction, timing or TV presentation/audio.
 
 ## Implementation and limitations
 
@@ -148,7 +148,7 @@ Updates checks the public GitHub LAN branch head and requires a successful LAN n
 
 An approved update may stop a managed idle lobby even with players/displays connected. The server saves a private one-shot handover with the original session tokens, roster, host, votes, selected game and bot/guide settings, emits maintenance for 1.2 seconds, then shuts down. Browsers retain tokens and poll until the replacement server answers, then reload application files and restore the lobby. Update download/copy failures reopen the existing build after rollback. Handover is excluded from Git and static routes. Development mode permits explicitly approved mid-game updates; Games Night still blocks them. Active save compatibility uses game versions and a conservative rules-source fingerprint. Unsupported narration/animation checkpoints or mismatches return everyone to the lobby, retaining sessions. This is an update handover, not automatic crash recovery. This is not persistent crash recovery.
 
-Game checkpoint smoke tests: `node --test game-save.test.js` covers committed Adventure actions, Sheep private answers and post-score review, Cards private deck/hand/timer, Survey stable round and incompatible-version fallback. These are synthetic same-version round trips, not historical migrations; retain versioned synthetic fixtures before declaring cross-version compatibility. Narrative transitions without reconstructable callbacks intentionally fall back. No continuous crash autosave or suspended-game library yet.
+Game checkpoint smoke tests: `node --test tests/game-save.test.js` covers committed Adventure actions, Sheep private answers and post-score review, Cards private deck/hand/timer, Survey stable round and incompatible-version fallback. These are synthetic same-version round trips, not historical migrations; retain versioned synthetic fixtures before declaring cross-version compatibility. Narrative transitions without reconstructable callbacks intentionally fall back. No continuous crash autosave or suspended-game library yet.
 
 ### Launcher 06 hotfix
 

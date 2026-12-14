@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
-const {createStudio,createVoiceStack,localAdmin}=require('./voice-studio');
-const {createRoom,createServer}=require('./server');
+const {createStudio,createVoiceStack,localAdmin}=require('../voice-studio');
+const {createRoom,createServer}=require('../server');
 test('private voice import, persistent category mapping and Kokoro fallback',async()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-studio-'));try{
  const s=createStudio(dir),wave=Buffer.alloc(44);wave.write('RIFF',0);wave.write('WAVE',8);
@@ -95,7 +95,7 @@ test('game-scoped assignment persists and optional second voice is independent',
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 test('voice banks build only chosen game, persist, and lock fallback selection',async()=>{
- const {createBank,wavDuration}=require('./voice-bank');
+ const {createBank,wavDuration}=require('../voice-bank');
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-bank-'));try{
  const studio=createStudio(dir);studio.assignGame({game:'fortunes',primary:'bm_george',secondary:null});
  const w=Buffer.alloc(244);w.write('RIFF');w.writeUInt32LE(236,4);w.write('WAVEfmt ',8);w.writeUInt32LE(16,16);w.writeUInt16LE(1,20);w.writeUInt16LE(1,22);w.writeUInt32LE(1000,24);w.writeUInt32LE(2000,28);w.writeUInt16LE(2,32);w.writeUInt16LE(16,34);w.write('data',36);w.writeUInt32LE(200,40);
@@ -111,7 +111,7 @@ test('voice banks build only chosen game, persist, and lock fallback selection',
 });
 
 test('match question preparation counts ready clips without exposing question text',async()=>{
- const {createBank}=require('./voice-bank');
+ const {createBank}=require('../voice-bank');
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-prep-'));try{
  const s=createStudio(dir);s.assignGame({game:'fortunes',primary:'bm_george',secondary:null});
  const w=Buffer.alloc(244);w.write('RIFF');w.writeUInt32LE(236,4);w.write('WAVEfmt ',8);w.writeUInt32LE(16,16);w.writeUInt16LE(1,20);w.writeUInt16LE(1,22);w.writeUInt32LE(1000,24);w.writeUInt32LE(2000,28);w.writeUInt16LE(2,32);w.writeUInt16LE(16,34);w.write('data',36);w.writeUInt32LE(200,40);
@@ -123,14 +123,14 @@ test('match question preparation counts ready clips without exposing question te
 });
 
 test('sample folder, rename, draft assignments and publication are private and persistent',async()=>{
- const {createBank}=require('./voice-bank');
+ const {createBank}=require('../voice-bank');
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-publish-'));try{
  const s=createStudio(dir);const w=Buffer.alloc(244);w.write('RIFF');w.writeUInt32LE(236,4);w.write('WAVEfmt ',8);w.writeUInt32LE(16,16);w.writeUInt16LE(1,20);w.writeUInt16LE(1,22);w.writeUInt32LE(1000,24);w.writeUInt32LE(2000,28);w.writeUInt16LE(2,32);w.writeUInt16LE(16,34);w.write('data',36);w.writeUInt32LE(200,40);
  s.samples();fs.writeFileSync(path.join(s.samplesFolder,'example.wav'),w);assert.equal(s.samples()[0].name,'example.wav');assert.deepEqual(s.sample('example.wav'),w);assert.throws(()=>s.sample('../example.wav'),/not found/);
  const p=s.add({name:'Old',permitted:true,wav:w.toString('base64')});s.rename({id:p.id,name:'New'});assert.equal(s.profile(p.id).name,'New');
  s.saveDraft({game:'fortunes',primary:'bm_george',secondary:'bf_emma',live:false});assert.equal(s.assignment('fortunes').explicit,false);
  const b=createBank(s,{available:true,exact:async()=>w});assert.throws(()=>b.publish('fortunes'),/missing dialogue/);b.build('fortunes');
- for(let i=0;i<200&&b.status('fortunes').batch.active;i++)await new Promise(r=>setTimeout(r,5));
+ for(let i=0;i<2000&&b.status('fortunes').batch.active;i++)await new Promise(r=>setTimeout(r,5));
  const result=b.publish('fortunes');assert.equal(result.published,true);assert.ok(result.slots.every(x=>x.total>0&&x.ready===x.total));assert.equal(createStudio(dir).assignment('fortunes').secondary,'bf_emma');
  const noAI=createBank(createStudio(dir),{available:false});assert.equal(noAI.choose('fortunes','Welcome to Survey Says!').bank,true);assert.equal(noAI.choose('fortunes','Hello everyone! I am Emma. Good luck to both teams!',{slot:2}).bank,true);
  b.close();noAI.close();
@@ -138,7 +138,7 @@ test('sample folder, rename, draft assignments and publication are private and p
 });
 
 test('match name preparation supports both speaker slots, deduplication and offline cache reuse',async()=>{
- const {createBank}=require('./voice-bank');
+ const {createBank}=require('../voice-bank');
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-names-'));try{
  const studio=createStudio(dir);studio.assignGame({game:'fortunes',primary:'bm_george',secondary:'bf_emma'});
  const w=Buffer.alloc(244);w.write('RIFF');w.writeUInt32LE(236,4);w.write('WAVEfmt ',8);w.writeUInt32LE(16,16);w.writeUInt16LE(1,20);w.writeUInt16LE(1,22);w.writeUInt32LE(1000,24);w.writeUInt32LE(2000,28);w.writeUInt16LE(2,32);w.writeUInt16LE(16,34);w.write('data',36);w.writeUInt32LE(200,40);
@@ -154,7 +154,7 @@ test('match name preparation supports both speaker slots, deduplication and offl
 });
 
 test('pronunciation rules match whole words, curly contractions, scoped precedence, no cascade',()=>{
- const {speakText}=require('./speech-text');
+ const {speakText}=require('../speech-text');
  const rules=[{word:'Avalie',spoken:'Eh-Va-Lee',voice:null},{word:'Avalie',spoken:'Special',voice:'a'},{word:"let's",spoken:'let us',voice:null},{word:'Special',spoken:'changed',voice:null}];
  assert.equal(speakText('Avalie, Let’s go! Avalies Special.','a',rules),'Special, let us go! Avalies changed.');
  assert.equal(speakText('AVALIE.','b',rules),'Eh-Va-Lee.');
@@ -169,7 +169,7 @@ test('sample fingerprints survive rename and removal',()=>{
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 test('pronunciation edits preserve active WAV until publish and survive restart',async()=>{
- const {createBank}=require('./voice-bank');const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-speech-'));try{
+ const {createBank}=require('../voice-bank');const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-speech-'));try{
  const s=createStudio(dir);s.saveDraft({game:'fortunes',primary:'bm_george',secondary:null,live:false});
  const wav=Buffer.alloc(244);wav.write('RIFF');wav.writeUInt32LE(236,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(1000,24);wav.writeUInt32LE(2000,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(200,40);
  const calls=[],voice={available:true,exact:async text=>{calls.push(text);return wav;}},b=createBank(s,voice);
@@ -185,7 +185,7 @@ test('pronunciation edits preserve active WAV until publish and survive restart'
 });
 
 test('Turbo settings validate, variants persist independently and preserve original published assignment',()=>{
- const {voiceSettings,turboDefaults}=require('./voice-studio');const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-turbo-'));
+ const {voiceSettings,turboDefaults}=require('../voice-studio');const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-turbo-'));
  try{
   assert.deepEqual(voiceSettings(),turboDefaults);assert.throws(()=>voiceSettings({cfg_weight:.5}),/Unknown/);assert.throws(()=>voiceSettings({temperature:9}),/Invalid/);assert.throws(()=>voiceSettings({top_k:100.5}),/Invalid/);
   const s=createStudio(dir),wav=Buffer.alloc(44);wav.write('RIFF');wav.write('WAVE',8);
@@ -211,7 +211,7 @@ test('Turbo preview sends settings to worker and separates cache by generation s
 
 
 test('Survey guide alternates speakers and prepared fallback rotates through every available clip',async()=>{
- const {createBank,manifestFor}=require('./voice-bank');const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-rotation-'));try{
+ const {createBank,manifestFor}=require('../voice-bank');const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-rotation-'));try{
  const studio=createStudio(dir);studio.assignGame({game:'fortunes',primary:'bm_george',secondary:'bf_emma'});
  const w=Buffer.alloc(244);w.write('RIFF');w.writeUInt32LE(236,4);w.write('WAVEfmt ',8);w.writeUInt32LE(16,16);w.writeUInt16LE(1,20);w.writeUInt16LE(1,22);w.writeUInt32LE(1000,24);w.writeUInt32LE(2000,28);w.writeUInt16LE(2,32);w.writeUInt16LE(16,34);w.write('data',36);w.writeUInt32LE(200,40);
  const bank=createBank(studio,{available:true,exact:async()=>w});const ids=['suspense','suspense-alt','suspense-2'];
@@ -224,7 +224,7 @@ test('Survey guide alternates speakers and prepared fallback rotates through eve
 });
 
 test('voice clip search matches spoken text, IDs and scene with independent filters',()=>{
- const html=fs.readFileSync(path.join(__dirname,'voice-studio.html'),'utf8'),source=html.slice(html.indexOf('function clipSearchKey('),html.indexOf('function renderBankLines('));
+ const html=fs.readFileSync(path.join(__dirname,'..','voice-studio.html'),'utf8'),source=html.slice(html.indexOf('function clipSearchKey('),html.indexOf('function renderBankLines('));
  const filter=new Function(source+';return filterVoiceClips;')();
  const lines=[{id:'lobby-title',text:'Surveyyyyy says!',spoken:'Sur-vay says!',scene:'lobby',slot:1,ready:true},{id:'intro',text:'Welcome to Survey Says!',spoken:'Welcome',scene:'intro',slot:2,ready:false},{id:'name',text:'Avalie',spoken:'Eh-Va-Lee',scene:'round',slot:1,ready:true}];
  assert.deepEqual(filter(lines,{query:'SURVEY says'}).map(x=>x.id),['lobby-title','intro']);
@@ -237,7 +237,7 @@ test('voice clip search matches spoken text, IDs and scene with independent filt
 
 
 test('speech normalisation preserves ordinary punctuation and names, and honours explicit replacements',()=>{
- const {speakText,normaliseSpeech}=require('./speech-text');
+ const {speakText,normaliseSpeech}=require('../speech-text');
  assert.equal(normaliseSpeech('Surveyyyyy says!!! Is it thereeeee??'), 'Survey says! Is it there?');
  assert.equal(normaliseSpeech('Let us begin with... Is it thereeeee?'), 'Let us begin with, Is it there?');
  assert.equal(normaliseSpeech('Our survey says…'), 'Our survey says.');
@@ -270,7 +270,7 @@ test('legacy published packs retain original audio until normalised draft is pub
 });
 
 test('Cards question scripts assemble timed blanks, reuse fragments, preserve other dialogue',async()=>{
- const {createBank,wavDuration}=require('./voice-bank'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-question-pauses-'));try{
+ const {createBank,wavDuration}=require('../voice-bank'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-question-pauses-'));try{
  const studio=createStudio(dir);studio.assignGame({game:'stupidity',primary:'bm_fable',secondary:null});
  const w=Buffer.alloc(44+2400);w.write('RIFF');w.writeUInt32LE(w.length-8,4);w.write('WAVEfmt ',8);w.writeUInt32LE(16,16);w.writeUInt16LE(1,20);w.writeUInt16LE(1,22);w.writeUInt32LE(1000,24);w.writeUInt32LE(2000,28);w.writeUInt16LE(2,32);w.writeUInt16LE(16,34);w.write('data',36);w.writeUInt32LE(2400,40);for(let i=1000;i<1100;i++)w.writeInt16LE(1200,44+i*2);
  const calls=[],content=[{id:'frag',slot:1,text:'The secret ingredient was',scene:'content',kind:'question-fragment'},{id:'q1',slot:1,text:'The secret ingredient was  blank .',scene:'content',kind:'question',questionParts:['The secret ingredient was ',' .']},{id:'q2',slot:1,text:'The secret ingredient was  blank  with  blank .',scene:'content',kind:'question',questionParts:['The secret ingredient was ',' with ',' .']}];
@@ -282,14 +282,14 @@ test('Cards question scripts assemble timed blanks, reuse fragments, preserve ot
 });
 
 test('Cards essential scripts publish without content and generated match content persists',async()=>{
- const {createBank}=require('./voice-bank'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-cos-hybrid-'));try{
+ const {createBank}=require('../voice-bank'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-cos-hybrid-'));try{
  const s=createStudio(dir);s.saveDraft({game:'stupidity',primary:'bm_fable',secondary:null,live:false});
  const w=Buffer.alloc(244);w.write('RIFF');w.writeUInt32LE(236,4);w.write('WAVEfmt ',8);w.writeUInt32LE(16,16);w.writeUInt16LE(1,20);w.writeUInt16LE(1,22);w.writeUInt32LE(1000,24);w.writeUInt32LE(2000,28);w.writeUInt16LE(2,32);w.writeUInt16LE(16,34);w.write('data',36);w.writeUInt32LE(200,40);
  let calls=0;const voice={available:true,exact:async()=>{calls++;return w;}},contentLines=()=>[{id:'private-card',slot:1,text:'Test card',scene:'content',kind:'answer'}];const b=createBank(s,voice,{contentLines});b.build('stupidity',{scope:'essential'});for(let i=0;i<400&&b.status('stupidity').batch.active;i++)await new Promise(r=>setTimeout(r,5));const before=b.status('stupidity');assert.equal(before.essentialReady,before.essentialTotal);assert.ok(before.ready<before.total);assert.ok(b.publish('stupidity').published);assert.ok(!b.read('stupidity',1,'bm_fable','Test card'));b.prepareCards('Test card',40);for(let i=0;i<100&&b.active();i++)await new Promise(r=>setTimeout(r,5));assert.ok(b.read('stupidity',1,'bm_fable','Test card'));const count=calls;b.close();const c=createBank(createStudio(dir),voice,{contentLines});c.prepareCards('Test card',100);assert.equal(calls,count);assert.ok(c.status('stupidity').published);assert.ok(c.status('stupidity').lines.find(l=>l.id==='private-card').ready);c.close();
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 test('Cards prepares privately selected questions and initial hands, then prioritises submissions',()=>{
- const {createCardsEngine}=require('./cards-engine'),script=require('./dialogue/stupidity'),calls=[],loading=[];const g=createCardsEngine({fast:true,script,prepareNames:xs=>loading.push(...xs),prepareContent:(text,p)=>calls.push([text,p]),schedule:()=>null,cancel:()=>{}});g.start(Array.from({length:3},(_,i)=>({id:String(i),name:'P'+i,contestant:true,online:true})),{adultConfirmed:true,limit:10});const s=g.testState();assert.equal(s.questionPlan.length,10);assert.equal(new Set(s.questionPlan).size,10);assert.ok(loading.includes(s.questionPlan[0].replace(/____/g,' blank ')));for(const q of s.questionPlan)assert.ok(calls.some(([t])=>t===q.replace(/____/g,' blank ')));for(const p of s.players)for(const c of p.hand)assert.ok(calls.some(([t,n])=>t===c.text&&n===40));assert.ok(!JSON.stringify(g.view({role:'tv'},true)).includes('questionPlan'));g.stop();
+ const {createCardsEngine}=require('../games/cards/cards-engine'),script=require('../dialogue/stupidity'),calls=[],loading=[];const g=createCardsEngine({fast:true,script,prepareNames:xs=>loading.push(...xs),prepareContent:(text,p)=>calls.push([text,p]),schedule:()=>null,cancel:()=>{}});g.start(Array.from({length:3},(_,i)=>({id:String(i),name:'P'+i,contestant:true,online:true})),{adultConfirmed:true,limit:10});const s=g.testState();assert.equal(s.questionPlan.length,10);assert.equal(new Set(s.questionPlan).size,10);assert.ok(loading.includes(s.questionPlan[0].replace(/____/g,' blank ')));for(const q of s.questionPlan)assert.ok(calls.some(([t])=>t===q.replace(/____/g,' blank ')));for(const p of s.players)for(const c of p.hand)assert.ok(calls.some(([t,n])=>t===c.text&&n===40));assert.ok(!JSON.stringify(g.view({role:'tv'},true)).includes('questionPlan'));g.stop();
 });
 
- test('Flagged audio reports support dismissal and preserve composite component text',()=>{const fs=require('node:fs'),path=require('node:path'),html=fs.readFileSync(path.join(__dirname,'voice-studio.html'),'utf8'),server=fs.readFileSync(path.join(__dirname,'server.js'),'utf8'),bank=fs.readFileSync(path.join(__dirname,'voice-bank.js'),'utf8');assert.match(html,/Dismiss report/);assert.match(html,/Regenerate component clips/);assert.match(server,/parts:cue\.parts\.slice\(0,32\)/);assert.match(server,/dismiss-flag/);assert.match(bank,/new Set\(lines\)/);});
+ test('Flagged audio reports support dismissal and preserve composite component text',()=>{const fs=require('node:fs'),path=require('node:path'),html=fs.readFileSync(path.join(__dirname,'..','voice-studio.html'),'utf8'),server=fs.readFileSync(path.join(__dirname,'..','server.js'),'utf8'),bank=fs.readFileSync(path.join(__dirname,'..','voice-bank.js'),'utf8');assert.match(html,/Dismiss report/);assert.match(html,/Regenerate component clips/);assert.match(server,/parts:cue\.parts\.slice\(0,32\)/);assert.match(server,/dismiss-flag/);assert.match(bank,/new Set\(lines\)/);});

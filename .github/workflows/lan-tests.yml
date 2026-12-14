@@ -51,7 +51,7 @@ jobs:
             smoke
           fi
       - name: LAN browser regression
-        run: node --test lan.browser.test.js
+        run: node --test tests/lan.browser.test.js
       - name: Enforce preflight result
         if: ${{ always() && steps.preflight.outcome != 'success' }}
         run: exit 1

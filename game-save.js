@@ -2,8 +2,22 @@
 // A conservative compatibility gate. Any changed rules/adapter source requires a new
 // explicit compatibility audit; CSS/art-only changes outside these files are safe.
 const fs=require('node:fs'),path=require('node:path'),{createHash}=require('node:crypto');
-const versions={wizardingworld:{release:'0.6.46',rules:35,save:28,files:['wizarding-engine.js','wizarding-trials.js','wizarding-lan.js']},fortunewheel:{release:'0.6.0',rules:7,save:6,files:['fortune-wheel-lan.js','fortune-wheel-content.js','dialogue/fortunewheel.js']},dicebluff:{release:'1.0.1',rules:1,save:1,files:['dice-bluff-engine.js','dice-bluff-lan.js','dialogue/dicebluff.js']},fortunes:{release:'1.5.11',rules:8,save:1,files:['survey-engine.js','index.html','dialogue/fortunes.js','survey-content.js']},stupidity:{release:'2.5.3',rules:12,save:6,files:['cards-engine.js','dialogue/stupidity.js']},sheep:{release:'1.1.27',rules:5,save:1,files:['sheep-engine.js','sheep-lan.js','sheep-content.js','dialogue/sheep.js']},avalie:{release:'6.6.54',rules:30,save:5,files:['adventure-engine.js','adventure-lan.js']}};
+const versions={wizardingworld:{release:'0.6.46',rules:35,save:28,files:['games/wizarding/wizarding-engine.js','games/wizarding/wizarding-trials.js','games/wizarding/wizarding-lan.js']},fortunewheel:{release:'0.6.0',rules:7,save:6,files:['games/fortune-wheel/fortune-wheel-lan.js','games/fortune-wheel/fortune-wheel-content.js','dialogue/fortunewheel.js']},dicebluff:{release:'1.0.1',rules:1,save:1,files:['games/dice-bluff/dice-bluff-engine.js','games/dice-bluff/dice-bluff-lan.js','dialogue/dicebluff.js']},fortunes:{release:'1.5.11',rules:8,save:1,files:['games/survey/survey-engine.js','index.html','dialogue/fortunes.js','games/survey/survey-content.js']},stupidity:{release:'2.5.3',rules:12,save:6,files:['games/cards/cards-engine.js','dialogue/stupidity.js']},sheep:{release:'1.1.27',rules:5,save:1,files:['games/sheep/sheep-engine.js','games/sheep/sheep-lan.js','games/sheep/sheep-content.js','dialogue/sheep.js']},avalie:{release:'6.6.54',rules:30,save:5,files:['games/adventure/adventure-engine.js','games/adventure/adventure-lan.js']}};
 for(const v of Object.values(versions)){const hash=createHash('sha256');for(const file of v.files){let data=fs.readFileSync(path.join(__dirname,file),'utf8').replace(/\r\n/g,'\n');if(file==='index.html')data=data.match(/<script>([\s\S]*?)<\/script>/)?.[1]||data;hash.update(file+'\0'+data+'\0');}v.fingerprint=hash.digest('hex');}
+// Only these exact, path-only revisions retain their pre-move save keys.
+// Any future source change still produces a distinct fingerprint.
+const relocated = {
+  wizardingworld: ['1b798e49b0b4dbc2f48b09da9bf3a1066740f464a42e10882c7bf50b956c1d79', 'e73f48f2545100201cb3724ba40c0d7b629dba3013d3096ea48f97b5eba9d7bf'],
+  fortunewheel: ['34c35b3497728332e7e41fe2f1771750d9d707406d959d716be8db4754716b09', '3fbe701736c088892bd4074698fbd3b5823a6e2ad53ec697742a36210cbefc61'],
+  dicebluff: ['ee1c6cf4581672b9ca68cef83ade7be58c61fb0a9b6279c11439868a2718d7d5', '0263543c4b6d5b785b815d9c236ad1b2395a4b3b86372d1f46a92024f7d8f238'],
+  fortunes: ['150f28540452761e5badcb1906edeedee38a9eb40e558a80c4e585f5bf3e9b4a', '063aea530d08db7ca733298ba77d466600e76304664735cb4e62b4509c5c4dbb'],
+  stupidity: ['be013516693fa1284b068a62ce8f1cf97beff80a455e426f5c735adf6ebb5731', '06a4b7f081c6e58b2bbe4a47d3c648e6b896d67a59c96da22d4d2a6924475716'],
+  sheep: ['122e4fd1accb367e9f0c36629c2378f66e1c07d9a8f507335e25cf93b468668b', '0efd4b41e688eff18066227a7d1c1918f72fff7ad7151c273200d79c5ca46f83'],
+  avalie: ['0ae4a526bfb82820c066a18c5f9866936f91ccef750a55bfe83ee2e77d2a31c6', '2f17bfd4ba7e40296168681f7e6c8e846b363fff70d8f49bfea4ecc25b0a2b5c'],
+};
+for (const [id, [current, previous]] of Object.entries(relocated)) {
+  if (versions[id]?.fingerprint === current) versions[id].fingerprint = previous;
+}
 function capture(id,engine){const v=versions[id];if(!v||!engine?.checkpoint)return null;const data=engine.checkpoint();return data?{id,release:v.release,rules:v.rules,save:v.save,fingerprint:v.fingerprint,data}:null;}
 function restore(record,engines){const v=versions[record?.id];if(!v||record.rules!==v.rules||record.save!==v.save||record.fingerprint!==v.fingerprint||!record.data||!engines[record.id]?.restore)return false;try{engines[record.id].restore(record.data);return true;}catch(e){engines[record.id].stop();console.error('Game restore rejected:',e.message);return false;}}
 module.exports={versions,capture,restore};

@@ -20,7 +20,7 @@ function validateFortunePacks(data){
  }
  return data.packs;
 }
-function loadFortunePacks(filename=path.join(__dirname,'fortune-wheel-private-packs.json')){if(!fs.existsSync(filename))return [];return validateFortunePacks(JSON.parse(fs.readFileSync(filename,'utf8').replace(/^\uFEFF/,'')));}
+function loadFortunePacks(filename=path.join(__dirname,'../..','fortune-wheel-private-packs.json')){if(!fs.existsSync(filename))return [];return validateFortunePacks(JSON.parse(fs.readFileSync(filename,'utf8').replace(/^\uFEFF/,'')));}
 function createFortuneDeck(packs=[],usageFile=null,rng=Math.random){
  const all=packs||[];let used={main:[],finale:[]};
  if(usageFile&&fs.existsSync(usageFile)){try{const data=JSON.parse(fs.readFileSync(usageFile,'utf8'));for(const k of ['main','finale'])if(Array.isArray(data[k]))used[k]=[...new Set(data[k].filter(x=>typeof x==='string'))];}catch{}}
