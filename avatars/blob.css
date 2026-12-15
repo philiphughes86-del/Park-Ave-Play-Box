@@ -59,3 +59,57 @@ body:has(.pav-shared-pause) .papb-blob *{animation-play-state:paused!important}b
 @keyframes papbReactHearts{0%{opacity:0;transform:translateY(6px) scale(.95)}30%{opacity:1}100%{opacity:0;transform:translateY(-13px)}}
 @keyframes papbReactMelt{0%,100%{transform:none}18%{transform:scale(1.08,.85)}46%,63%{transform:scale(1.09,.09)}82%{transform:scale(.88,1.12)}92%{transform:scale(1.04,.96)}}
 @keyframes papbMeltFace{0%,25%,80%,100%{opacity:1}45%,65%{opacity:0}}
+
+
+/* One finite, unique motion per equipped reaction, shared by Bloobies, sheep and adventure tokens. */
+.papb-blob[data-bloobie-react="jump"] .papb-body,.sheep-character[data-bloobie-react="jump"],svg[data-reaction-motion="jump"]{animation:papbEmoteJump 2.5s ease-in-out 1!important;animation-delay:var(--react-delay,0ms)!important;transform-box:fill-box;transform-origin:center bottom;}
+@keyframes papbEmoteJump{0%,100%{transform:none}12%,62%{transform:scale(1.12,.85)}30%,80%{transform:translateY(-23%) scale(.94,1.07)}}
+.papb-blob[data-bloobie-react="dance"] .papb-body,.sheep-character[data-bloobie-react="dance"],svg[data-reaction-motion="dance"]{animation:papbEmoteDance 2.5s ease-in-out 1!important;animation-delay:var(--react-delay,0ms)!important;transform-box:fill-box;transform-origin:center bottom;}
+@keyframes papbEmoteDance{0%,100%{transform:none}12%,62%{transform:translateX(-9%) rotate(-13deg)}37%,87%{transform:translateX(9%) rotate(13deg)}25%,50%,75%{transform:translateY(-6%)}}
+.papb-blob[data-bloobie-react="spin"] .papb-body,.sheep-character[data-bloobie-react="spin"],svg[data-reaction-motion="spin"]{animation:papbEmoteSpin 2.5s ease-in-out 1!important;animation-delay:var(--react-delay,0ms)!important;transform-box:fill-box;transform-origin:center center;}
+@keyframes papbEmoteSpin{0%{transform:rotate(0)}45%{transform:rotate(360deg)}55%{transform:rotate(360deg)}100%{transform:rotate(720deg)}}
+.papb-blob[data-bloobie-react="cheer"] .papb-body,.sheep-character[data-bloobie-react="cheer"],svg[data-reaction-motion="cheer"]{animation:papbEmoteCheer 2.5s ease-in-out 1!important;animation-delay:var(--react-delay,0ms)!important;transform-box:fill-box;transform-origin:center bottom;}
+@keyframes papbEmoteCheer{0%,100%{transform:none}20%,55%{transform:translateY(-13%) scale(1.1,1.1)}35%,75%{transform:scale(1.08,.91)}}
+.papb-blob[data-bloobie-react="swing"] .papb-body,.sheep-character[data-bloobie-react="swing"],svg[data-reaction-motion="swing"]{animation:papbEmoteSwing 2.5s ease-in-out 1!important;animation-delay:var(--react-delay,0ms)!important;transform-box:fill-box;transform-origin:center bottom;}
+@keyframes papbEmoteSwing{0%,100%{transform:none}25%{transform:rotate(-22deg)}75%{transform:rotate(22deg)}}
+.papb-blob[data-bloobie-react="roll-laugh"] .papb-body,.sheep-character[data-bloobie-react="roll-laugh"],svg[data-reaction-motion="roll-laugh"]{animation:papbEmoteRollLaugh 2.5s ease-in-out 1!important;animation-delay:var(--react-delay,0ms)!important;transform-box:fill-box;transform-origin:center center;}
+@keyframes papbEmoteRollLaugh{0%,100%{transform:none}20%{transform:translateX(-10%) rotate(-85deg)}48%{transform:translateX(12%) rotate(85deg)}65%{transform:translateX(-4%) rotate(-35deg)}}
+.papb-blob[data-bloobie-react="chuckle"] .papb-body,.sheep-character[data-bloobie-react="chuckle"],svg[data-reaction-motion="chuckle"]{animation:papbEmoteChuckle 2.5s ease-in-out 1!important;animation-delay:var(--react-delay,0ms)!important;transform-box:fill-box;transform-origin:center bottom;}
+@keyframes papbEmoteChuckle{0%,100%{transform:none}15%,30%,45%,60%{transform:scale(1.04,.95)}22%,37%,52%,67%{transform:translateY(-3%) scale(.99,1.03)}}
+.papb-blob[data-bloobie-react="oops"] .papb-body,.sheep-character[data-bloobie-react="oops"],svg[data-reaction-motion="oops"]{animation:papbEmoteOops 2.5s ease-in-out 1!important;animation-delay:var(--react-delay,0ms)!important;transform-box:fill-box;transform-origin:center bottom;}
+@keyframes papbEmoteOops{0%,100%{transform:none}15%{transform:translateY(-8%) scale(.89,1.12)}38%,70%{transform:rotate(9deg)}55%{transform:rotate(-6deg)}}
+.papb-blob[data-bloobie-react="gasp"] .papb-body,.sheep-character[data-bloobie-react="gasp"],svg[data-reaction-motion="gasp"]{animation:papbEmoteGasp 2.5s ease-in-out 1!important;animation-delay:var(--react-delay,0ms)!important;transform-box:fill-box;transform-origin:center bottom;}
+@keyframes papbEmoteGasp{0%,100%{transform:none}15%{transform:scale(.84,1.19)}30%,72%{transform:scale(.94,1.08)}}
+.papb-blob[data-bloobie-react="rage"] .papb-body,.sheep-character[data-bloobie-react="rage"],svg[data-reaction-motion="rage"]{animation:papbEmoteRage 2.5s ease-in-out 1!important;animation-delay:var(--react-delay,0ms)!important;transform-box:fill-box;transform-origin:center bottom;}
+@keyframes papbEmoteRage{0%,100%{transform:none}10%,30%,50%,70%{transform:translateX(-5%) scale(1.09,.96)}20%,40%,60%,80%{transform:translateX(5%) scale(1.09,.96)}}
+.papb-blob[data-bloobie-react="groan"] .papb-body,.sheep-character[data-bloobie-react="groan"],svg[data-reaction-motion="groan"]{animation:papbEmoteGroan 2.5s ease-in-out 1!important;animation-delay:var(--react-delay,0ms)!important;transform-box:fill-box;transform-origin:center bottom;}
+@keyframes papbEmoteGroan{0%,100%{transform:none}30%,70%{transform:scale(1.14,.76) translateY(5%) rotate(-5deg)}}
+.papb-blob[data-bloobie-react="love"] .papb-body,.sheep-character[data-bloobie-react="love"],svg[data-reaction-motion="love"]{animation:papbEmoteLove 2.5s ease-in-out 1!important;animation-delay:var(--react-delay,0ms)!important;transform-box:fill-box;transform-origin:center bottom;}
+@keyframes papbEmoteLove{0%,100%{transform:none}20%,65%{transform:scale(1.12,1.06)}40%,85%{transform:scale(.97,.99)}}
+.papb-blob[data-bloobie-react="cry"] .papb-body,.sheep-character[data-bloobie-react="cry"],svg[data-reaction-motion="cry"]{animation:papbEmoteCry 2.5s ease-in-out 1!important;animation-delay:var(--react-delay,0ms)!important;transform-box:fill-box;transform-origin:center bottom;}
+@keyframes papbEmoteCry{0%,100%{transform:none}20%,50%,80%{transform:scale(1.06,.87) translateX(-2%)}35%,65%{transform:scale(1.01,.94) translateX(2%)}}
+.papb-blob[data-bloobie-react="dizzy"] .papb-body,.sheep-character[data-bloobie-react="dizzy"],svg[data-reaction-motion="dizzy"]{animation:papbEmoteDizzy 2.5s ease-in-out 1!important;animation-delay:var(--react-delay,0ms)!important;transform-box:fill-box;transform-origin:center bottom;}
+@keyframes papbEmoteDizzy{0%,100%{transform:none}20%{transform:translateX(-6%) rotate(-18deg)}40%{transform:translateX(7%) rotate(21deg)}60%{transform:translateX(-3%) rotate(-12deg)}80%{transform:rotate(7deg)}}
+.papb-blob[data-bloobie-react="sleep"] .papb-body,.sheep-character[data-bloobie-react="sleep"],svg[data-reaction-motion="sleep"]{animation:papbEmoteSleep 2.5s ease-in-out 1!important;animation-delay:var(--react-delay,0ms)!important;transform-box:fill-box;transform-origin:center bottom;}
+@keyframes papbEmoteSleep{0%,100%{transform:none}30%,70%{transform:scale(1.11,.80) rotate(10deg)}}
+.papb-blob[data-bloobie-react="wave"] .papb-body,.sheep-character[data-bloobie-react="wave"],svg[data-reaction-motion="wave"]{animation:papbEmoteWave 2.5s ease-in-out 1!important;animation-delay:var(--react-delay,0ms)!important;transform-box:fill-box;transform-origin:center bottom;}
+@keyframes papbEmoteWave{0%,100%{transform:none}20%,50%,80%{transform:rotate(7deg) scale(.98,1.02)}35%,65%{transform:rotate(-3deg)}}
+.papb-blob[data-bloobie-react="bow"] .papb-body,.sheep-character[data-bloobie-react="bow"],svg[data-reaction-motion="bow"]{animation:papbEmoteBow 2.5s ease-in-out 1!important;animation-delay:var(--react-delay,0ms)!important;transform-box:fill-box;transform-origin:center bottom;}
+@keyframes papbEmoteBow{0%,100%{transform:none}30%,60%{transform:scale(.94,.62) rotate(-15deg)}}
+.papb-blob[data-bloobie-react="facepalm"] .papb-body,.sheep-character[data-bloobie-react="facepalm"],svg[data-reaction-motion="facepalm"]{animation:papbEmoteFacepalm 2.5s ease-in-out 1!important;animation-delay:var(--react-delay,0ms)!important;transform-box:fill-box;transform-origin:center bottom;}
+@keyframes papbEmoteFacepalm{0%,100%{transform:none}25%,75%{transform:rotate(-13deg) scale(1.02,.93)}}
+.papb-blob[data-bloobie-react="flex"] .papb-body,.sheep-character[data-bloobie-react="flex"],svg[data-reaction-motion="flex"]{animation:papbEmoteFlex 2.5s ease-in-out 1!important;animation-delay:var(--react-delay,0ms)!important;transform-box:fill-box;transform-origin:center bottom;}
+@keyframes papbEmoteFlex{0%,100%{transform:none}25%,70%{transform:scale(1.20,.98)}45%{transform:scale(1.10,1.07)}}
+.papb-blob[data-bloobie-react="backflip"] .papb-body,.sheep-character[data-bloobie-react="backflip"],svg[data-reaction-motion="backflip"]{animation:papbEmoteBackflip 2.5s ease-in-out 1!important;animation-delay:var(--react-delay,0ms)!important;transform-box:fill-box;transform-origin:center center;}
+@keyframes papbEmoteBackflip{0%{transform:none}15%{transform:scale(1.12,.85)}30%{transform:translateY(-24%) rotate(-90deg)}48%{transform:translateY(-32%) rotate(-180deg)}66%{transform:translateY(-16%) rotate(-270deg)}82%,100%{transform:rotate(-360deg)}}
+.papb-blob[data-bloobie-react="melt"] .papb-body,.sheep-character[data-bloobie-react="melt"],svg[data-reaction-motion="melt"]{animation:papbEmoteMelt 2.5s ease-in-out 1!important;animation-delay:var(--react-delay,0ms)!important;transform-box:fill-box;transform-origin:center bottom;}
+@keyframes papbEmoteMelt{0%,100%{transform:none}18%{transform:scale(1.08,.85)}46%,63%{transform:scale(1.09,.09)}82%{transform:scale(.88,1.12)}92%{transform:scale(1.04,.96)}}
+.papb-blob[data-bloobie-react="wave"] .papb-wave-hand,.papb-blob[data-bloobie-react="sleep"] .papb-sleep-face,.papb-blob[data-bloobie-react="sleep"] .papb-sleep-z{display:block}
+.papb-blob[data-bloobie-react="sleep"] .papb-face{display:none}
+.papb-blob[data-bloobie-react="wave"] .papb-wave-hand{transform-box:fill-box;transform-origin:left bottom;animation:papbHandWave .5s ease-in-out 5;animation-delay:var(--react-delay,0ms)}
+@keyframes papbHandWave{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(30deg)}}
+.papb-blob[data-bloobie-react="sleep"] .papb-sleep-z{animation:papbSleepZ 1.25s ease-out 2;animation-delay:var(--react-delay,0ms)}
+@keyframes papbSleepZ{0%{opacity:0;transform:translateY(4px)}30%{opacity:1}100%{opacity:0;transform:translateY(-9px)}}
+body:has(.pav-shared-pause) .papb-blob[data-bloobie-react] .papb-body,body:has(.pav-shared-pause) .sheep-character[data-bloobie-react],.av-shared-paused svg[data-reaction-motion]{animation-play-state:paused!important}
+body.noanimations .papb-blob[data-bloobie-react] .papb-body,body.noanimations .sheep-character[data-bloobie-react],body.noanimations svg[data-reaction-motion]{animation:none!important}
+@media(prefers-reduced-motion:reduce){.papb-blob[data-bloobie-react] .papb-body,.sheep-character[data-bloobie-react],svg[data-reaction-motion]{animation:none!important}}
