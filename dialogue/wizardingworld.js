@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "4.5",
+  "version": "4.6",
   "lines": [
     {
       "id": "opening-feature-rewards",
@@ -3573,6 +3573,27 @@ module.exports={
       "scene": "finale",
       "kind": "fixed",
       "text": "Not quite there yet. Check the ingredient order and the final incantation."
+    },
+    {
+      "id": "opening-classrooms",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "These are the classrooms for our students, where you will be able to learn some of these skills. Choose your magic wisely, and enjoy your adventure!"
+    },
+    {
+      "id": "opening-classrooms-v1",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Here are the castle classrooms and the magic each teacher can share with you. You may master three spells, so choose the ones that suit your journey."
+    },
+    {
+      "id": "opening-classrooms-v2",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "A little lesson before we begin! Each classroom teaches a different magical skill. Take a moment to decide which might help you on your adventure."
     }
   ]
 };
