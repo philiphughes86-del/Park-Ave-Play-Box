@@ -969,8 +969,8 @@ body:is([data-pav-quality=low],[data-pav-quality=medium]) .ww-tv :is(.ww-magic-p
 .ww-bean-shift-out{animation:wwRoomOut 1.3s ease-in-out forwards;pointer-events:none}
 .ww-bean-card .ww-bean-heart-art{height:clamp(110px,27vh,265px)}
 .ww-crystal-card{display:none;position:relative;isolation:isolate;height:clamp(125px,39vh,370px);aspect-ratio:2/3;max-width:100%;margin:4px auto 8px;overflow:hidden;border-radius:5px}
-.ww-crystal-ready .ww-crystal-card,.ww-crystal-card.ww-crystal-loaded{display:block}
-.ww-crystal-ready .ww-bean-card .ww-bean-heart-art,.ww-crystal-card.ww-crystal-loaded+.ww-bean-heart-art{display:none}
+.ww-crystal-card.ww-crystal-loaded{display:block}
+.ww-crystal-card.ww-crystal-loaded+.ww-bean-heart-art{display:none}
 .ww-crystal-base,.ww-crystal-colour,.ww-crystal-tint,.ww-crystal-pattern{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
 .ww-crystal-tint{background:var(--crystal-tint);opacity:.68;-webkit-mask-image:url('/assets/wizarding/beans/crystal-colour-mask.png');mask-image:url('/assets/wizarding/beans/crystal-colour-mask.png');-webkit-mask-size:100% 100%;mask-size:100% 100%;mask-repeat:no-repeat;-webkit-mask-repeat:no-repeat}
 .ww-crystal-pattern{opacity:.85}
