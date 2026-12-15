@@ -541,6 +541,14 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         if(!fs.existsSync(file))return json(404,{error:'Adventure artwork not installed.'});
         res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(file));
       }
+      // Read-only visual reward gallery: no room token, rewards, or game-state mutation.
+      if(route==='/wizarding-rewards'){
+        if(req.method!=='GET')fail('Unknown reward preview action.',404);
+        const E=require('./games/wizarding/wizarding-engine'),beans=[];
+        for(const group of E.beanRarities){let start=0;for(const prior of E.beanRarities){if(prior===group)break;start+=prior.rate/100;}for(const [i,o] of group.options.entries()){const g=E.create([{name:'Practice wizard',house:0},{name:'Practice partner',house:1}],()=>.42),draws=[start+group.rate/200,(i+.5)/group.options.length];g.phase='result';g.result={kind:'mysteryChoice'};g.rng=()=>draws.shift()??0;E.mysteryChoice(g,'bean');beans.push({...g.result,seq:beans.length+1,announced:true,delay:0,slug:o.flavour.toLowerCase().replace(/[^a-z0-9]+/g,'-')});}}
+        const file=path.join(__dirname,'games','wizarding','wizarding-rewards-preview.html'),page=fs.readFileSync(file,'utf8').replace('/* REWARD_DATA */',()=>JSON.stringify({cards:E.magicCards,beans}).replace(/</g,'\\u003c'));
+        res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});return res.end(page);
+      }
       if(['/admin/wizarding-trials','/admin/wizarding-trials/engine.js'].includes(route)){
         if(!localAdmin(req))fail('Trial practice is available only on the host PC via localhost.',403);
         if(req.method!=='GET')fail('Unknown trial practice action.',404);
