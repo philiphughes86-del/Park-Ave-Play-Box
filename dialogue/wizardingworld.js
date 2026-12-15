@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "4.6",
+  "version": "4.7",
   "lines": [
     {
       "id": "opening-feature-rewards",
@@ -1619,14 +1619,14 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Your first ingredient is secured! Visit a classroom to learn magic, or take your white key to the Hut."
+      "text": "Your first ingredient is secured! Learn a spell in a classroom to earn a white key."
     },
     {
       "id": "guide-first-v1",
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "One ingredient down. Your next stop could be a classroom or Harold at the Hut."
+      "text": "One ingredient down. Learn a classroom spell to earn your first white key."
     },
     {
       "id": "guide-token",
@@ -2459,14 +2459,14 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "First, visit your own common room. Complete the trial to collect your ingredient and discover an unactivated key."
+      "text": "First, visit your own common room. Complete the trial to collect your ingredient."
     },
     {
       "id": "opening-objective-2",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Visit a classroom to learn a permanent spell by tracing its pattern. You may also take your white key straight to the Hut."
+      "text": "Visit a classroom to learn a permanent spell by tracing its pattern. Each learned spell earns one white key."
     },
     {
       "id": "opening-objective-3",
@@ -2515,7 +2515,7 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Learn permanent spells in the classrooms. You may also find an unactivated key there."
+      "text": "Learn permanent spells in the classrooms. Every learned spell earns one unactivated key."
     },
     {
       "id": "opening-map-hut",
@@ -2753,7 +2753,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Visit a classroom to learn a spell, or head to the Hut to activate your white key."
+      "text": "Learn a classroom spell to earn a white key, then visit the Hut to activate it."
     },
     {
       "id": "progress-leaders",
@@ -2935,7 +2935,7 @@ module.exports={
       "slot": 1,
       "scene": "trial",
       "kind": "fixed",
-      "text": "The stone didn't catch that one. Try again."
+      "text": "The stone didn't catch that one. Try again, or choose a rune if the buttons are available."
     },
     {
       "id": "moon-progress-1",
@@ -2984,7 +2984,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Take those wand skills to a classroom, or visit Harold at the Hut."
+      "text": "Learn a spell to earn a white key, then let Harold activate it at the Hut."
     },
     {
       "id": "room-bean-found",
@@ -3043,39 +3043,11 @@ module.exports={
       "text": "I have seen a vision of a legendary flavour of bean. Somewhere in the Herbology classroom, a very special discovery awaits."
     },
     {
-      "id": "ingredient-key-found",
-      "slot": 1,
-      "scene": "milestone",
-      "kind": "fixed",
-      "text": "There is a key there as well. It has lost its magic. Take it to Harold at the Hut to be activated. It could lead you to another common room."
-    },
-    {
       "id": "bean-alchemy-extra",
       "slot": 1,
       "scene": "reward",
       "kind": "fixed",
       "text": "And Bean Alchemy gives you two extra movements on your next roll."
-    },
-    {
-      "id": "ingredient-key-found-v1",
-      "slot": 1,
-      "scene": "milestone",
-      "kind": "fixed",
-      "text": "Look beside your ingredient. A white key! Its magic has faded. Harold at the Hut can restore it and reveal your next common room."
-    },
-    {
-      "id": "ingredient-key-found-v2",
-      "slot": 1,
-      "scene": "milestone",
-      "kind": "fixed",
-      "text": "Ah, an unenchanted key as well. Take it to Harold, who will restore its magic. Another common room may await you."
-    },
-    {
-      "id": "ingredient-key-found-v3",
-      "slot": 1,
-      "scene": "milestone",
-      "kind": "fixed",
-      "text": "You have uncovered a white key. No magic left in that one, I'm afraid. Harold at the Hut will activate it for you."
     },
     {
       "id": "bean-alchemy-extra-v1",
@@ -3418,7 +3390,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "The castle awaits. Visit a classroom or Harold at the Hut next."
+      "text": "The castle awaits. Learn a spell to earn a white key, or activate a key you already earned."
     },
     {
       "id": "finale-congratulations",
