@@ -2,29 +2,29 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "3.8",
+  "version": "3.9",
   "lines": [
-{
-  "id": "opening-feature-rewards",
-  "slot": 1,
-  "scene": "opening",
-  "kind": "fixed",
-  "text": "Land on a Mystery Tile and choose a Mystery Card or a Mystery Bean. A card can grant a lasting advantage, and a bean might bring a delightful surprise or a nasty little setback."
-},
-{
-  "id": "opening-feature-spells",
-  "slot": 1,
-  "scene": "opening",
-  "kind": "fixed",
-  "text": "Learn spells in the classrooms. Some work automatically when needed, while others need your attention. Cooldowns recharge on your own turns; check the Magic tab to see which abilities are ready."
-},
-{
-  "id": "opening-feature-network",
-  "slot": 1,
-  "scene": "opening",
-  "kind": "fixed",
-  "text": "Reach an Emberway hearth to travel to another available hearth. The network normally recharges in ten of your own turns, or six for Thornscale. Check your Network tab before planning your journey."
-},
+    {
+      "id": "opening-feature-rewards",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Land on a Mystery Tile and choose a Mystery Card or a Mystery Bean. A card can grant a lasting advantage, and a bean might bring a delightful surprise or a nasty little setback."
+    },
+    {
+      "id": "opening-feature-spells",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Learn permanent spells in the classrooms. They activate automatically when needed. Check the Magic tab to see your abilities."
+    },
+    {
+      "id": "opening-feature-network",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Reach an Emberway hearth to travel to another available hearth. The network normally recharges in ten of your own turns, or six for Thornscale. Check your Network tab before planning your journey."
+    },
     {
       "id": "welcome",
       "slot": 1,
@@ -863,14 +863,14 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Be the first to visit the Magic Council for 50 House Points."
+      "text": "Be the first to visit Herbology for 50 House Points."
     },
     {
       "id": "errand-11-75",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Be the first to visit the Magic Council for 75 House Points."
+      "text": "Be the first to visit Herbology for 75 House Points."
     },
     {
       "id": "errand-ingredient-100",
@@ -1073,7 +1073,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Magic Council."
+      "text": "Herbology classroom."
     },
     {
       "id": "shift-list",
@@ -1542,14 +1542,14 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Sweet! Active spell cooldowns reduced by two rounds."
+      "text": "Sweet! One extra movement on your next roll."
     },
     {
       "id": "bean-outcome-lose",
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Sour! Active spell cooldowns increased by one round."
+      "text": "Sour! Two fewer movements on your next roll."
     },
     {
       "id": "bean-outcome-slow",
@@ -1591,7 +1591,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Your wand is already enchanted. Spell cooldowns reduced by two rounds instead."
+      "text": "Your wand is already enchanted. The stronger movement bonus remains."
     },
     {
       "id": "bean-outcome-mystery-awarded",
@@ -2104,10 +2104,34 @@ module.exports={
       "kind": "fixed",
       "text": "Your paths are saved from before. Let's try again."
     },
-    {"id":"modern-trial-0-short","slot":1,"scene":"trial","kind":"fixed","text":"Cast your word. Your letter clues will remain."},
-    {"id":"modern-trial-2-short","slot":1,"scene":"trial","kind":"fixed","text":"Join the pipes and release the serpent."},
-    {"id":"modern-trial-3-short","slot":1,"scene":"trial","kind":"fixed","text":"Watch the remaining runes, then draw them in order."},
-    {"id":"modern-trial-4-short","slot":1,"scene":"trial","kind":"fixed","text":"Follow the recipe, then finish your potion."},
+    {
+      "id": "modern-trial-0-short",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "Cast your word. Your letter clues will remain."
+    },
+    {
+      "id": "modern-trial-2-short",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "Join the pipes and release the serpent."
+    },
+    {
+      "id": "modern-trial-3-short",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "Watch the remaining runes, then draw them in order."
+    },
+    {
+      "id": "modern-trial-4-short",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "Follow the recipe, then finish your potion."
+    },
     {
       "id": "modern-trial-3",
       "slot": 1,
@@ -2407,7 +2431,7 @@ module.exports={
       "slot": 1,
       "scene": "reveal",
       "kind": "fixed",
-      "text": "Spellweaver! Spell cooldowns recover an extra turn every second personal turn."
+      "text": "Spellweaver! Gain one extra movement for each learned spell."
     },
     {
       "id": "card-hearthkeeper",
@@ -2499,6 +2523,132 @@ module.exports={
       "scene": "opening",
       "kind": "fixed",
       "text": "Take a Key Token to the Hut to exchange it for a key to another common room."
+    },
+    {
+      "id": "opening-empty-0",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "No new students for Embercrest this time."
+    },
+    {
+      "id": "opening-empty-1",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "No new students for Goldbriar this time."
+    },
+    {
+      "id": "opening-empty-0-1",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "No new students for Embercrest and Goldbriar this time."
+    },
+    {
+      "id": "opening-empty-2",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "No new students for Thornscale this time."
+    },
+    {
+      "id": "opening-empty-0-2",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "No new students for Embercrest and Thornscale this time."
+    },
+    {
+      "id": "opening-empty-1-2",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "No new students for Goldbriar and Thornscale this time."
+    },
+    {
+      "id": "opening-empty-0-1-2",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "No new students for Embercrest, Goldbriar and Thornscale this time."
+    },
+    {
+      "id": "opening-empty-3",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "No new students for Moonmere this time."
+    },
+    {
+      "id": "opening-empty-0-3",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "No new students for Embercrest and Moonmere this time."
+    },
+    {
+      "id": "opening-empty-1-3",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "No new students for Goldbriar and Moonmere this time."
+    },
+    {
+      "id": "opening-empty-0-1-3",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "No new students for Embercrest, Goldbriar and Moonmere this time."
+    },
+    {
+      "id": "opening-empty-2-3",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "No new students for Thornscale and Moonmere this time."
+    },
+    {
+      "id": "opening-empty-0-2-3",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "No new students for Embercrest, Thornscale and Moonmere this time."
+    },
+    {
+      "id": "opening-empty-1-2-3",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "No new students for Goldbriar, Thornscale and Moonmere this time."
+    },
+    {
+      "id": "opening-alliance",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "You will work together on team errands."
+    },
+    {
+      "id": "errand-spell-shadow-75",
+      "slot": 1,
+      "scene": "errands",
+      "kind": "fixed",
+      "text": "Seventy-five House Points to the first wizard to learn Shadow Step in Dark Arts!"
+    },
+    {
+      "id": "errand-spell-bounty-75",
+      "slot": 1,
+      "scene": "errands",
+      "kind": "fixed",
+      "text": "Seventy-five House Points to the first wizard to learn Nature’s Bounty in Herbology!"
+    },
+    {
+      "id": "bounty-discovery",
+      "slot": 1,
+      "scene": "gameplay",
+      "kind": "fixed",
+      "text": "Ah, Nature’s Bounty! Why choose one reward when you can have both?"
     }
   ]
 };
