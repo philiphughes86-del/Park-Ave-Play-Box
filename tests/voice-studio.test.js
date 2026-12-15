@@ -110,6 +110,24 @@ test('voice banks build only chosen game, persist, and lock fallback selection',
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 
+test('migrated Voice Studio generates and reloads clips under voice/private-voices',async()=>{
+ const {createBank,wavDuration}=require('../voice-bank');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-bank-'));try{
+ fs.mkdirSync(path.join(dir,'voice','private-voices'),{recursive:true});fs.mkdirSync(path.join(dir,'voice','samples'),{recursive:true});
+ const studio=createStudio(dir);assert.equal(studio.samplesFolder,path.join(dir,'voice','samples'));studio.assignGame({game:'fortunes',primary:'bm_george',secondary:null});
+ const w=Buffer.alloc(244);w.write('RIFF');w.writeUInt32LE(236,4);w.write('WAVEfmt ',8);w.writeUInt32LE(16,16);w.writeUInt16LE(1,20);w.writeUInt16LE(1,22);w.writeUInt32LE(1000,24);w.writeUInt32LE(2000,28);w.writeUInt16LE(2,32);w.writeUInt16LE(16,34);w.write('data',36);w.writeUInt32LE(200,40);
+ assert.equal(wavDuration(w),100);
+ let calls=0;const voice={available:true,exact:async()=>{calls++;return w;}};
+ const b=createBank(studio,voice);b.build('fortunes',{only:'submitted'});
+ for(let i=0;i<100&&b.status('fortunes').batch.active;i++)await new Promise(r=>setTimeout(r,5));
+ assert.equal(b.status('fortunes').ready,1);assert.equal(calls,1);assert.equal(b.status('stupidity').ready,0);assert.throws(()=>b.build('stupidity'),/Save the game presenter selection first/);assert.throws(()=>b.build('journey'),/script/);
+ const fallback=b.choose('fortunes','Phil says apple.',{fallback:['submitted']});assert.equal(fallback.text,'An interesting answer! Let us see what the board thinks.');assert.equal(fallback.bank,true);assert.equal(fallback.voice,'bm_george');
+ assert.ok(fs.existsSync(path.join(dir,'voice','private-voices','profiles.json')));assert.equal(fs.readdirSync(path.join(dir,'voice','private-voices','banks-v2','fortunes','bm_george')).filter(n=>n.endsWith('.wav')).length,1);assert.equal(fs.existsSync(path.join(dir,'private-voices')),false);
+ const fresh=createBank(createStudio(dir),voice);assert.equal(fresh.status('fortunes').ready,1);assert.equal(fresh.choose('fortunes','unknown').bank,false);
+ studio.assignGame({game:'fortunes',primary:'bf_emma',secondary:null});assert.equal(b.status('fortunes').ready,0);b.close();fresh.close();
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+
 test('match question preparation counts ready clips without exposing question text',async()=>{
  const {createBank}=require('../voice-bank');
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-prep-'));try{

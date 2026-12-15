@@ -68,6 +68,13 @@ test('HTTP clients share a server and cannot impersonate a host',async t=>{
   }
   for(const size of [32,64,128]){const url='/assets/wizarding/tiles/stone-'+size+'.webp',r=await fetch(base+url),installed=require('node:fs').existsSync(require('node:path').join(__dirname,'..',url.slice(1)));assert.equal(r.status,installed?200:404);if(installed){assert.equal(r.headers.get('content-type'),'image/webp');await r.arrayBuffer();}else assert.equal((await r.json()).error,'Optional Wizarding tile art not installed.');}
   assert.equal((await fetch(base+'/assets/wizarding/tiles/stone-256.webp')).status,404);
+  for(const name of ['crystal-bean-card.webp','crystal-colour-mask.png','pattern-speckles.png','pattern-stripes.png','pattern-swirls.png','pattern-stars.png']){
+    const url='/assets/wizarding/beans/'+name,r=await fetch(base+url),installed=require('node:fs').existsSync(require('node:path').join(__dirname,'..',url.slice(1)));assert.equal(r.status,installed?200:404);
+    if(installed){assert.equal(r.headers.get('content-type'),name.endsWith('.png')?'image/png':'image/webp');assert.ok(r.headers.get('etag'));await r.arrayBuffer();assert.equal((await fetch(base+url,{headers:{'If-None-Match':r.headers.get('etag')}})).status,304);}else assert.equal((await r.json()).error,'Optional Wizarding bean art not installed.');
+  }
+  assert.equal((await fetch(base+'/assets/wizarding/beans/README.txt')).status,404);
+  assert.equal((await fetch(base+'/voice/private-voices/profiles.json')).status,404);
+  assert.equal((await fetch(base+'/data/games/sheep/sheep-private-packs.json')).status,404);
   const unknown=await fetch(base+'/assets/wizarding/cards/not-a-card.webp');assert.equal(unknown.status,404);assert.equal((await unknown.json()).error,'Not found.');
 });
 
