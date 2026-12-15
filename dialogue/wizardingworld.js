@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "4.2",
+  "version": "4.3",
   "lines": [
     {
       "id": "opening-feature-rewards",
@@ -2985,6 +2985,62 @@ module.exports={
       "scene": "milestone",
       "kind": "fixed",
       "text": "Now head to class to put those wand skills to the test further."
+    },
+    {
+      "id": "room-bean-found",
+      "slot": 1,
+      "scene": "reward",
+      "kind": "fixed",
+      "text": "A mystery bean, tucked away inside the room. I wonder what flavour it is?"
+    },
+    {
+      "id": "bean-hint-4",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I have seen a vision of a legendary flavour of bean. Somewhere in the Charms classroom, a very special discovery awaits."
+    },
+    {
+      "id": "bean-hint-5",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I have seen a vision of a legendary flavour of bean. Somewhere in the Defence classroom, a very special discovery awaits."
+    },
+    {
+      "id": "bean-hint-6",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I have seen a vision of a legendary flavour of bean. Somewhere in the Dark Arts classroom, a very special discovery awaits."
+    },
+    {
+      "id": "bean-hint-7",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I have seen a vision of a legendary flavour of bean. Somewhere in the Transfiguration classroom, a very special discovery awaits."
+    },
+    {
+      "id": "bean-hint-8",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I have seen a vision of a legendary flavour of bean. Somewhere in the Divination classroom, a very special discovery awaits."
+    },
+    {
+      "id": "bean-hint-9",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I have seen a vision of a legendary flavour of bean. Somewhere in the Enchantments classroom, a very special discovery awaits."
+    },
+    {
+      "id": "bean-hint-11",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "I have seen a vision of a legendary flavour of bean. Somewhere in the Herbology classroom, a very special discovery awaits."
     }
   ]
 };
