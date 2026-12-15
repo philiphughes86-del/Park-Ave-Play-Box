@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "3.7",
+  "version": "3.8",
   "lines": [
 {
   "id": "opening-feature-rewards",
@@ -2104,6 +2104,10 @@ module.exports={
       "kind": "fixed",
       "text": "Your paths are saved from before. Let's try again."
     },
+    {"id":"modern-trial-0-short","slot":1,"scene":"trial","kind":"fixed","text":"Cast your word. Your letter clues will remain."},
+    {"id":"modern-trial-2-short","slot":1,"scene":"trial","kind":"fixed","text":"Join the pipes and release the serpent."},
+    {"id":"modern-trial-3-short","slot":1,"scene":"trial","kind":"fixed","text":"Watch the remaining runes, then draw them in order."},
+    {"id":"modern-trial-4-short","slot":1,"scene":"trial","kind":"fixed","text":"Follow the recipe, then finish your potion."},
     {
       "id": "modern-trial-3",
       "slot": 1,
