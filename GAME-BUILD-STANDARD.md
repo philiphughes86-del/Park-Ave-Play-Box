@@ -41,6 +41,8 @@ Complete a short per-game brief, agree the core rules, and record open decisions
 
 ### Individual phones / party host
 
+- All LAN player text entry must use the shared in-game on-screen keyboard (no OS keyboard, visible caret or automatic focus scrolling); default QWERTY, optional ABC layout stored privately on the player profile under My Bloobie. Purpose-built trial keyboards follow the same preference. Preserve nested scroll positions and open sections on background updates and reconnects; explicit navigation and new pages may start at the top. Test text entry, submission, independent profiles, and scroll retention while another player changes the game.
+
 - Portrait-first, responsive CSS viewport. Reference 390 × 844; test compact 360 × 640 and large 430 × 932, and available height when browser chrome or software keyboard is visible. Respect dynamic viewport units and safe-area insets.
 - Scrolling allowed for long settings/history/help and exceptional content; aim for zero scrolling for normal active turns. Keep question, countdown, essential actions, input and confirmation accessible. Avoid horizontal scrolling; do not hide primary actions below reactions/history. Use collapsible or paginated secondary content as needed.
 - Aim for at least 44 × 44 CSS px touch targets for interactive controls; comfortable text, visible focus, adequate contrast and clear disabled/locked states. Test real touch and keyboard interactions and zoom.
