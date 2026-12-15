@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "4.4",
+  "version": "4.5",
   "lines": [
     {
       "id": "opening-feature-rewards",
@@ -3419,6 +3419,160 @@ module.exports={
       "scene": "milestone",
       "kind": "fixed",
       "text": "The castle awaits. Visit a classroom or Harold at the Hut next."
+    },
+    {
+      "id": "finale-congratulations",
+      "slot": 1,
+      "scene": "finale",
+      "kind": "fixed",
+      "text": "A truly magnificent potion! Congratulations to our champion, and to every student who braved the castle tonight. You have all shown remarkable magic."
+    },
+    {
+      "id": "finale-congratulations-v1",
+      "slot": 1,
+      "scene": "finale",
+      "kind": "fixed",
+      "text": "What a splendid adventure! Our champion has earned a moment of glory, and every student deserves applause for their efforts."
+    },
+    {
+      "id": "finale-congratulations-v2",
+      "slot": 1,
+      "scene": "finale",
+      "kind": "fixed",
+      "text": "The potion is complete and our champion is crowned! Well done, all of you. The castle has seen some extraordinary determination tonight."
+    },
+    {
+      "id": "finale-congratulations-v3",
+      "slot": 1,
+      "scene": "finale",
+      "kind": "fixed",
+      "text": "Splendid work, students! From the first wand cast to the final potion, you've made this old professor rather proud. Congratulations to our winner."
+    },
+    {
+      "id": "finale-awards",
+      "slot": 1,
+      "scene": "finale",
+      "kind": "fixed",
+      "text": "Before we settle our final scores, it is time to recognise some rather special achievements. Each award earns one hundred House Points."
+    },
+    {
+      "id": "finale-awards-v1",
+      "slot": 1,
+      "scene": "finale",
+      "kind": "fixed",
+      "text": "There is more than one way to shine in this castle. Our special awards are each worth one hundred House Points."
+    },
+    {
+      "id": "finale-awards-v2",
+      "slot": 1,
+      "scene": "finale",
+      "kind": "fixed",
+      "text": "Let us celebrate the magic you brought to this adventure. Our special awards are each worth a hundred House Points."
+    },
+    {
+      "id": "finale-award-points",
+      "slot": 1,
+      "scene": "finale",
+      "kind": "fixed",
+      "text": "One hundred House Points for each of our award winners!"
+    },
+    {
+      "id": "finale-award-points-v1",
+      "slot": 1,
+      "scene": "finale",
+      "kind": "fixed",
+      "text": "A well-earned hundred House Points apiece."
+    },
+    {
+      "id": "finale-award-points-v2",
+      "slot": 1,
+      "scene": "finale",
+      "kind": "fixed",
+      "text": "Splendid! One hundred House Points each for that achievement."
+    },
+    {
+      "id": "finale-convert",
+      "slot": 1,
+      "scene": "finale",
+      "kind": "fixed",
+      "text": "Now for the final piece of magic. Every House Point becomes one pound of prize money. Let us see what you have earned!"
+    },
+    {
+      "id": "finale-convert-v1",
+      "slot": 1,
+      "scene": "finale",
+      "kind": "fixed",
+      "text": "Wands down, students. Your House Points are about to become cash, one pound for every point. Here are your final results."
+    },
+    {
+      "id": "finale-convert-v2",
+      "slot": 1,
+      "scene": "finale",
+      "kind": "fixed",
+      "text": "The awards are settled. Time to turn all those House Points into prize money. One point, one pound. Congratulations, everyone!"
+    },
+    {
+      "id": "garden-correct",
+      "slot": 1,
+      "scene": "finale",
+      "kind": "fixed",
+      "text": "That's the very mushroom I was looking for! Beautifully remembered."
+    },
+    {
+      "id": "garden-correct-v1",
+      "slot": 1,
+      "scene": "finale",
+      "kind": "fixed",
+      "text": "A perfect match! The enchanted mushroom is yours."
+    },
+    {
+      "id": "garden-correct-v2",
+      "slot": 1,
+      "scene": "finale",
+      "kind": "fixed",
+      "text": "Excellent observation, young wizard. You've found the correct mushroom."
+    },
+    {
+      "id": "garden-incorrect",
+      "slot": 1,
+      "scene": "finale",
+      "kind": "fixed",
+      "text": "Ah, not quite the mushroom I had in mind. Remember its features and try again."
+    },
+    {
+      "id": "garden-incorrect-v1",
+      "slot": 1,
+      "scene": "finale",
+      "kind": "fixed",
+      "text": "A tempting specimen, but the wrong one. Keep those clues in mind."
+    },
+    {
+      "id": "garden-incorrect-v2",
+      "slot": 1,
+      "scene": "finale",
+      "kind": "fixed",
+      "text": "Not this mushroom, I'm afraid. It will be removed from your next attempt."
+    },
+    {
+      "id": "potion-incorrect",
+      "slot": 1,
+      "scene": "finale",
+      "kind": "fixed",
+      "text": "A little fizz, but not quite the potion we need. Review the recipe and try again."
+    },
+    {
+      "id": "potion-incorrect-v1",
+      "slot": 1,
+      "scene": "finale",
+      "kind": "fixed",
+      "text": "The cauldron disagrees with your recipe. The clues will guide you next time."
+    },
+    {
+      "id": "potion-incorrect-v2",
+      "slot": 1,
+      "scene": "finale",
+      "kind": "fixed",
+      "text": "Not quite there yet. Check the ingredient order and the final incantation."
     }
   ]
 };
