@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "4.3",
+  "version": "4.4",
   "lines": [
     {
       "id": "opening-feature-rewards",
@@ -233,7 +233,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "The Hut has delivered. Make good use of that key."
+      "text": "Harold has restored the magic of your key. Make good use of it."
     },
     {
       "id": "learned-v1",
@@ -485,7 +485,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "A spell mastered! Remember to collect your Key Token and visit the Hut."
+      "text": "A spell mastered! Take any unactivated key to Harold at the Hut."
     },
     {
       "id": "floo-v3",
@@ -548,49 +548,49 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Four enchanted ingredients await: the Phoenix Feather, Enchanted Mushroom, Serpent Scale and Moonstone. Collect all four, return to the Dining Hall and complete your final potion trial."
+      "text": "Your task is to collect the Phoenix Feather, Enchanted Mushroom, Serpent Scale and Moonstone. Bring all four to the Dining Hall and brew your final potion."
     },
     {
       "id": "opening-purpose-v2",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Four enchanted ingredients await: the Phoenix Feather, Enchanted Mushroom, Serpent Scale and Moonstone. Collect all four, return to the Dining Hall and complete your final potion trial."
+      "text": "The castle holds four ingredients: a Phoenix Feather, an Enchanted Mushroom, a Serpent Scale and a Moonstone. Gather them, then return to the Dining Hall to brew your potion."
     },
     {
       "id": "opening-purpose-v3",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Four enchanted ingredients await: the Phoenix Feather, Enchanted Mushroom, Serpent Scale and Moonstone. Collect all four, return to the Dining Hall and complete your final potion trial."
+      "text": "Find the Phoenix Feather, Enchanted Mushroom, Serpent Scale and Moonstone. Once all four are yours, meet me in the Dining Hall for the final potion trial."
     },
     {
       "id": "opening-instructions",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Swish your wand to move. Learn magical abilities in the classrooms to help you on your adventure. Take Key Tokens to the Hut to unlock more common rooms."
+      "text": "Swish your wand to move. Learn permanent magic in classrooms. Harold activates white keys at the Hut to open other common rooms."
     },
     {
       "id": "opening-instructions-v1",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Swish your wand to move. Learn magical abilities in the classrooms to help you on your adventure. Take Key Tokens to the Hut to unlock more common rooms."
+      "text": "Your wand will carry you through the castle. Classrooms teach permanent magic, and Harold at the Hut restores the magic of white keys."
     },
     {
       "id": "opening-instructions-v2",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Swish your wand to move. Learn magical abilities in the classrooms to help you on your adventure. Take Key Tokens to the Hut to unlock more common rooms."
+      "text": "Cast your wand to travel. Discover spells in classrooms and take any white key to Harold for activation."
     },
     {
       "id": "opening-instructions-v3",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Swish your wand to move. Learn magical abilities in the classrooms to help you on your adventure. Take Key Tokens to the Hut to unlock more common rooms."
+      "text": "Wands guide your movement. Learn useful magic along the way, and let Harold activate any unenchanted keys you find."
     },
     {
       "id": "opening-sorting",
@@ -632,49 +632,49 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "I have some individual errands and team challenges for you. Check the teams on screen, and work together to earn House Points for your team."
+      "text": "I have a little extra work for you all. Some errands are individual, others require your team. See who can earn those House Points."
     },
     {
       "id": "opening-errands-v2",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "I have some individual errands and team challenges for you. Check the teams on screen, and work together to earn House Points for your team."
+      "text": "There are House Points to be earned from my errands. Check your individual and team challenges, and remember who your teammates are."
     },
     {
       "id": "opening-errands-v3",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "I have some individual errands and team challenges for you. Check the teams on screen, and work together to earn House Points for your team."
+      "text": "A few extra challenges should keep you occupied. Look at your individual and team errands and earn those valuable House Points."
     },
     {
       "id": "opening-sendoff",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Head to your own common room first. Learn magic and collect keys to reach all four ingredients. Bring them back to me, where I shall be waiting in the Dining Hall. Good luck!"
+      "text": "Head to your own common room first. Collect ingredients, learn magic and activate keys at the Hut. Bring all four ingredients back to the Dining Hall. Good luck!"
     },
     {
       "id": "opening-sendoff-v1",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Head to your own common room first. Learn magic and collect keys to reach all four ingredients. Bring them back to me, where I shall be waiting in the Dining Hall. Good luck!"
+      "text": "Begin in your own common room. Gather the ingredients, discover magic and let Harold activate your white keys. I'll be waiting in the Dining Hall."
     },
     {
       "id": "opening-sendoff-v2",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Head to your own common room first. Learn magic and collect keys to reach all four ingredients. Bring them back to me, where I shall be waiting in the Dining Hall. Good luck!"
+      "text": "Your adventure begins at your common room. Collect all four ingredients and return to me in the Dining Hall. Harold and your teachers can help along the way."
     },
     {
       "id": "opening-sendoff-v3",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Head to your own common room first. Learn magic and collect keys to reach all four ingredients. Bring them back to me, where I shall be waiting in the Dining Hall. Good luck!"
+      "text": "Off to your own common room, students. Find the ingredients, use your magic and activate keys when needed. I shall see you in the Dining Hall."
     },
     {
       "id": "house-0",
@@ -1542,14 +1542,14 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Sweet! One extra movement on your next roll."
+      "text": "Sweet! Your spell cooldowns are reduced by two rounds."
     },
     {
       "id": "bean-outcome-lose",
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Sour! Two fewer movements on your next roll."
+      "text": "Sour! Active spell cooldowns increase by one round."
     },
     {
       "id": "bean-outcome-slow",
@@ -1619,35 +1619,35 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "That's your first ingredient! Head to a classroom to learn a magical ability and earn a Key Token."
+      "text": "Your first ingredient is secured! Visit a classroom to learn magic, or take your white key to the Hut."
     },
     {
       "id": "guide-first-v1",
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "One ingredient secured. Now visit a teacher to learn magic and earn your first Key Token."
+      "text": "One ingredient down. Your next stop could be a classroom or Harold at the Hut."
     },
     {
       "id": "guide-token",
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "You've earned a Key Token. Head to the Hut, where Harold our groundskeeper will give you a key to another common room."
+      "text": "You've got a white key. Harold at the Hut can restore its magic and reveal which common room it opens."
     },
     {
       "id": "guide-key",
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Your key is ready. Visit the matching common room and attempt its ingredient trial."
+      "text": "Your key is activated. Visit the common room that matches its colour."
     },
     {
       "id": "guide-return",
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "All four ingredients collected! Hurry back to me in the Dining Hall."
+      "text": "All four ingredients collected! Return to the Dining Hall for your final potion trial."
     },
     {
       "id": "progress-intro",
@@ -1752,14 +1752,14 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Another Key Token! Our groundskeeper is ready when you are."
+      "text": "A white key! Harold can restore its magic at the Hut."
     },
     {
       "id": "guide-token-later-v1",
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Off to the Hut with that token, then on to your next ingredient."
+      "text": "Off to the Hut when you're ready. Harold will activate your key."
     },
     {
       "id": "guide-key-v1",
@@ -2445,7 +2445,7 @@ module.exports={
       "slot": 1,
       "scene": "reveal",
       "kind": "fixed",
-      "text": "Keykeeper! Gain five extra movements on your next roll after exchanging a Key Token at the Hut."
+      "text": "Keykeeper! Gain five extra movements on your next roll after activating a white key at the Hut."
     },
     {
       "id": "card-trialcharm",
@@ -2459,21 +2459,21 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "First, go to your own common room and complete its ingredient trial to collect your house ingredient."
+      "text": "First, visit your own common room. Complete the trial to collect your ingredient and discover an unactivated key."
     },
     {
       "id": "opening-objective-2",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Next, visit a classroom. Trace the spell pattern to learn a permanent spell and earn a Key Token."
+      "text": "Visit a classroom to learn a permanent spell by tracing its pattern. You may also take your white key straight to the Hut."
     },
     {
       "id": "opening-objective-3",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Take your Key Token to the Hut. Exchange it for a house key, then follow that key to the next ingredient. Repeat until you have all four."
+      "text": "Take your white key to Harold at the Hut. He will activate it. Follow its new house colour to your next ingredient."
     },
     {
       "id": "opening-map-feather",
@@ -2515,14 +2515,14 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Swish your wand to move. Learn permanent magical abilities in the classrooms to earn Key Tokens."
+      "text": "Learn permanent spells in the classrooms. You may also find an unactivated key there."
     },
     {
       "id": "opening-map-hut",
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Take a Key Token to the Hut to exchange it for a key to another common room."
+      "text": "Harold restores the magic of white keys at the Hut, revealing their house colours."
     },
     {
       "id": "opening-empty-0",
@@ -2753,7 +2753,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Now head along to class to learn your first spell and earn a Key Token."
+      "text": "Visit a classroom to learn a spell, or head to the Hut to activate your white key."
     },
     {
       "id": "progress-leaders",
@@ -2984,7 +2984,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Now head to class to put those wand skills to the test further."
+      "text": "Take those wand skills to a classroom, or visit Harold at the Hut."
     },
     {
       "id": "room-bean-found",
@@ -3041,6 +3041,384 @@ module.exports={
       "scene": "milestone",
       "kind": "fixed",
       "text": "I have seen a vision of a legendary flavour of bean. Somewhere in the Herbology classroom, a very special discovery awaits."
+    },
+    {
+      "id": "ingredient-key-found",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "There is a key there as well. It has lost its magic. Take it to Harold at the Hut to be activated. It could lead you to another common room."
+    },
+    {
+      "id": "bean-alchemy-extra",
+      "slot": 1,
+      "scene": "reward",
+      "kind": "fixed",
+      "text": "And Bean Alchemy gives you two extra movements on your next roll."
+    },
+    {
+      "id": "ingredient-key-found-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Look beside your ingredient. A white key! Its magic has faded. Harold at the Hut can restore it and reveal your next common room."
+    },
+    {
+      "id": "ingredient-key-found-v2",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Ah, an unenchanted key as well. Take it to Harold, who will restore its magic. Another common room may await you."
+    },
+    {
+      "id": "ingredient-key-found-v3",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "You have uncovered a white key. No magic left in that one, I'm afraid. Harold at the Hut will activate it for you."
+    },
+    {
+      "id": "bean-alchemy-extra-v1",
+      "slot": 1,
+      "scene": "reward",
+      "kind": "fixed",
+      "text": "Your Bean Alchemy adds two movements to your next wand roll."
+    },
+    {
+      "id": "guide-token-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Take that white key to the Hut. Harold has a knack for restoring old enchantments."
+    },
+    {
+      "id": "guide-token-v2",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Harold will activate your unenchanted key. Its colour will tell you which common room it opens."
+    },
+    {
+      "id": "guide-return-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "The ingredients are all yours. To the Dining Hall for the final potion!"
+    },
+    {
+      "id": "guide-return-v2",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Splendid! Four ingredients. Come back to the Dining Hall and put your potion-making skills to the test."
+    },
+    {
+      "id": "mystery-tile-v2",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "A curious tile indeed. A permanent enchantment or a rather unpredictable bean?"
+    },
+    {
+      "id": "mystery-tile-v3",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "A little decision for you. Will it be a magic card, or a taste of the unknown?"
+    },
+    {
+      "id": "mystery-tile-v4",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Magic lies beneath your feet. Pick a card or a mystery bean."
+    },
+    {
+      "id": "card-take-v2",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "May that enchantment serve you well."
+    },
+    {
+      "id": "card-take-v3",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "A sensible choice, I hope. That card is now yours."
+    },
+    {
+      "id": "card-leave-v2",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Not every enchantment suits every wizard."
+    },
+    {
+      "id": "card-leave-v3",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Very well. Your existing magic will have to suffice."
+    },
+    {
+      "id": "room-bean-found-v1",
+      "slot": 1,
+      "scene": "reward",
+      "kind": "fixed",
+      "text": "A bean hidden in the room! I wonder what the castle has been saving for you."
+    },
+    {
+      "id": "room-bean-found-v2",
+      "slot": 1,
+      "scene": "reward",
+      "kind": "fixed",
+      "text": "Well spotted. A little mystery flavour lies in wait."
+    },
+    {
+      "id": "bean-rarity-common-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "A familiar sort of bean."
+    },
+    {
+      "id": "bean-rarity-uncommon-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Not one you find every day."
+    },
+    {
+      "id": "bean-rarity-rare-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Oh, a rather rare discovery!"
+    },
+    {
+      "id": "bean-rarity-legendary-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Remarkable! A legendary flavour has been found!"
+    },
+    {
+      "id": "bean-outcome-coffee-v1",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "A little energy: one extra movement on your next roll."
+    },
+    {
+      "id": "bean-outcome-slow-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "That will slow you down by two spaces on your next roll."
+    },
+    {
+      "id": "bean-outcome-boost-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Three additional movements await your next cast."
+    },
+    {
+      "id": "bean-outcome-surge-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Five extra movements on your next roll. Splendid!"
+    },
+    {
+      "id": "bean-outcome-freeze-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Four fewer movements on the next roll. Rather chilly!"
+    },
+    {
+      "id": "bean-outcome-ward-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "A magical shield to protect you from your next harmful bean."
+    },
+    {
+      "id": "bean-outcome-nothing-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "A perfectly ordinary flavour. No magical effect."
+    },
+    {
+      "id": "bean-outcome-blocked-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Your Protego protection has stopped that nasty bean."
+    },
+    {
+      "id": "bean-outcome-prank-v1",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Your next wand turn will be upside down. How peculiar!"
+    },
+    {
+      "id": "bean-outcome-disco-v1",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Expect a rainbow party during your next wand turn."
+    },
+    {
+      "id": "bean-outcome-minimum-v1",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Your next wand roll cannot be lower than four."
+    },
+    {
+      "id": "bean-outcome-money-50-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Fifty House Points for that golden flavour!"
+    },
+    {
+      "id": "bean-outcome-money-100-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "One hundred House Points. A splendid discovery."
+    },
+    {
+      "id": "bean-outcome-money-250-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "A legendary jackpot! Two hundred and fifty House Points."
+    },
+    {
+      "id": "card-swiftstep-v1",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Swiftstep! Every movement cast gives you one extra space."
+    },
+    {
+      "id": "card-secondwind-v1",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Second Wind! A base roll of one to four earns two extra movements."
+    },
+    {
+      "id": "card-roomrunner-v1",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Roomrunner! Start in any room and gain two extra movements."
+    },
+    {
+      "id": "card-beanward-v1",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Bean Alchemy! Every Mystery Bean grants two extra movements on the next roll, even if Protego blocks it."
+    },
+    {
+      "id": "card-spellweaver-v1",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Spellweaver! One extra movement with one or two learned spells, two extra with three."
+    },
+    {
+      "id": "card-hearthkeeper-v1",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Hearthkeeper! Your Emberway cooldown reduces by two instead of one on each personal turn."
+    },
+    {
+      "id": "card-keykeeper-v1",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Keykeeper! Activating a white key earns five extra movements on the next roll."
+    },
+    {
+      "id": "card-trialcharm-v1",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Trial Charm! Retry a failed ingredient trial once, then wait four personal turns for the charm to recharge."
+    },
+    {
+      "id": "phoenix-first-v1",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "Find the hidden word and release the Phoenix Feather."
+    },
+    {
+      "id": "phoenix-new-v1",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "The Phoenix has a secret word especially for you. See if you can uncover it."
+    },
+    {
+      "id": "phoenix-follow-v1",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "A different hidden word awaits you. The feather is yours if you can find it."
+    },
+    {
+      "id": "modern-trial-2-v1",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "Rotate the pipes to make a complete path from the left entrance to the right exit. Your progress is saved if time runs out."
+    },
+    {
+      "id": "modern-trial-2-retry-v1",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "Your previous pipe positions are saved. Complete the path from entrance to exit."
+    },
+    {
+      "id": "modern-trial-3-v1",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "Remember the rune patterns and draw them with your wand to release the Moonstone."
+    },
+    {
+      "id": "modern-trial-4-v1",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "Read the recipe clues carefully. Put all four ingredients in the correct order and finish your potion."
+    },
+    {
+      "id": "moon-success-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Beautiful wand work! The Moonstone is yours."
+    },
+    {
+      "id": "moon-next-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "The castle awaits. Visit a classroom or Harold at the Hut next."
     }
   ]
 };
