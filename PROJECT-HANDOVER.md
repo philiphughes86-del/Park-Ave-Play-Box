@@ -894,3 +894,5 @@ Connector simulation passed 84 trial allocations (2–8 players, all difficultie
 
 ### 0.6.84 — outward Emberway correction
 Phil clarified one tile outward, not inward. Full courtyard hearths now N(14,5), S(14,23), E(23,14), W(5,14), between the room plaques with the same single outer-ring approach. The four previously reserved inward positions become ordinary corridor tiles, yielding 216 corridor tiles. Rings unchanged. 40 connector board/shift checks passed with deterministic and random RNG; changed JS parsed. Rules51/save42; start fresh. The dedicated TV wand replay remains present; a lighter main-screen number reveal is a design option under discussion, not installed. Exact CI pending.
+
+0.6.84 follow-up: 0.6.83 CI 49595204788 passed Windows and all but one browser test. The remaining test re-entered a room using a generic gate selector that could still match the outgoing doorway (same tile ID, different destination). Require the castle scene and actual enter-room action before clicking. Retain the exit/entry movement assertions. No runtime or version changes; exact CI pending.
