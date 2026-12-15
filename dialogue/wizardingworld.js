@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "4.1",
+  "version": "4.2",
   "lines": [
     {
       "id": "opening-feature-rewards",
@@ -2123,7 +2123,7 @@ module.exports={
       "slot": 1,
       "scene": "trial",
       "kind": "fixed",
-      "text": "Watch the remaining runes, then draw them in order."
+      "text": "Watch your remaining patterns, then use your wand to match them in order."
     },
     {
       "id": "modern-trial-4-short",
@@ -2137,7 +2137,7 @@ module.exports={
       "slot": 1,
       "scene": "trial",
       "kind": "fixed",
-      "text": "Memorise these runes, then draw them with your wand in the same order."
+      "text": "You've come here looking for the Moonstone. To take it, you must use your wand to match the patterns presented to you."
     },
     {
       "id": "modern-trial-4",
@@ -2922,6 +2922,69 @@ module.exports={
       "scene": "opening",
       "kind": "fixed",
       "text": "Team two."
+    },
+    {
+      "id": "moon-countdown",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "Your pattern will begin in three, two, one."
+    },
+    {
+      "id": "moon-unrecognised",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "The stone didn't catch that one. Try again."
+    },
+    {
+      "id": "moon-progress-1",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "That's one. Now two."
+    },
+    {
+      "id": "moon-progress-2",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "That's two. Now three."
+    },
+    {
+      "id": "moon-progress-3",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "That's three. Now four."
+    },
+    {
+      "id": "moon-progress-4",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "That's four. Now five."
+    },
+    {
+      "id": "moon-progress-5",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "That's five. Now six."
+    },
+    {
+      "id": "moon-success",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Amazing wand skills! The Moonstone is yours to take. Keep hold."
+    },
+    {
+      "id": "moon-next",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Now head to class to put those wand skills to the test further."
     }
   ]
 };

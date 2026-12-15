@@ -202,8 +202,8 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
     if(delayReply){intercept=async route=>{const response=await route.fetch();await gate;await route.fulfill({response});};await a.route('**/api/action',intercept,{times:1});}
     try{
       const responsePromise=a.waitForResponse(r=>r.url().endsWith('/api/action')&&r.request().method()==='POST'&&r.request().postDataJSON()?.value?.type==='guess');
-      await typeOnPad(a,'guess',value);await a.locator('form:has(#guess) button').click();
-      if(delayReply){await tv.locator('.answerword').getByText(value,{exact:true}).waitFor();assert.equal(await a.locator('form:has(#guess) button').isDisabled(),true,'pending answer must not accept a second submission');release();}
+      await typeOnPad(a,'guess',value);await a.locator('form:has(#guess) button[type=submit]').click();
+      if(delayReply){await tv.locator('.answerword').getByText(value,{exact:true}).waitFor();assert.equal(await a.locator('form:has(#guess) button[type=submit]').isDisabled(),true,'pending answer must not accept a second submission');release();}
       const response=await responsePromise;assert.equal(response.status(),200,await response.text());
       assert.ok(room.testState().opened.includes(index),'server did not record the expected answer');
       await tv.locator('.answerword').getByText(value,{exact:true}).waitFor();
