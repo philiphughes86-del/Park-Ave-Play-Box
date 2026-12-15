@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "4.0",
+  "version": "4.1",
   "lines": [
     {
       "id": "opening-feature-rewards",
@@ -2649,6 +2649,279 @@ module.exports={
       "scene": "gameplay",
       "kind": "fixed",
       "text": "Ah, Nature’s Bounty! Why choose one reward when you can have both?"
+    },
+    {
+      "id": "phoenix-first",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "You are attempting to collect the Phoenix Feather. To do so, you must find the hidden word."
+    },
+    {
+      "id": "phoenix-demo-rules",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "Golden letters confirm the correct letter in the correct place. Orange letters are correct but in the wrong place. Good luck!"
+    },
+    {
+      "id": "phoenix-retry",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "You are attempting to find the word again. Your previous guesses are shown. Use those clues to find the feather."
+    },
+    {
+      "id": "phoenix-retry-v1",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "Back for another attempt at the Phoenix Feather. Your earlier letters are still on the board."
+    },
+    {
+      "id": "phoenix-follow-previous",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "Your fellow student has attempted the Phoenix trial."
+    },
+    {
+      "id": "phoenix-follow",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "Now it is your turn to follow in their footsteps. The Phoenix will present you with a different secret word to find."
+    },
+    {
+      "id": "phoenix-new",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "The Phoenix awaits. Find your own secret word and release the feather."
+    },
+    {
+      "id": "first-success-0",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Congratulations on collecting the Phoenix Feather!"
+    },
+    {
+      "id": "first-success-1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Congratulations on collecting the Enchanted Mushroom!"
+    },
+    {
+      "id": "first-success-2",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Congratulations on collecting the Serpent Scale!"
+    },
+    {
+      "id": "first-success-3",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Congratulations on collecting the Moonstone!"
+    },
+    {
+      "id": "first-success-points",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "One hundred House Points for collecting your ingredient."
+    },
+    {
+      "id": "first-success-errand",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "And a further one hundred points for completing my first ingredient errand."
+    },
+    {
+      "id": "first-success-team",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Fifty bonus points for the first collector, and twenty-five for each of your teammates."
+    },
+    {
+      "id": "first-success-next",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Now head along to class to learn your first spell and earn a Key Token."
+    },
+    {
+      "id": "progress-leaders",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Leading the way:"
+    },
+    {
+      "id": "progress-everyone",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Here is everyone’s progress."
+    },
+    {
+      "id": "progress-lead-0-0",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Zero ingredients collected and zero spells learned."
+    },
+    {
+      "id": "progress-lead-0-1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Zero ingredients collected and one spell learned."
+    },
+    {
+      "id": "progress-lead-0-2",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Zero ingredients collected and two spells learned."
+    },
+    {
+      "id": "progress-lead-0-3",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Zero ingredients collected and three spells learned."
+    },
+    {
+      "id": "progress-lead-1-0",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "One ingredient collected and zero spells learned."
+    },
+    {
+      "id": "progress-lead-1-1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "One ingredient collected and one spell learned."
+    },
+    {
+      "id": "progress-lead-1-2",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "One ingredient collected and two spells learned."
+    },
+    {
+      "id": "progress-lead-1-3",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "One ingredient collected and three spells learned."
+    },
+    {
+      "id": "progress-lead-2-0",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Two ingredients collected and zero spells learned."
+    },
+    {
+      "id": "progress-lead-2-1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Two ingredients collected and one spell learned."
+    },
+    {
+      "id": "progress-lead-2-2",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Two ingredients collected and two spells learned."
+    },
+    {
+      "id": "progress-lead-2-3",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Two ingredients collected and three spells learned."
+    },
+    {
+      "id": "progress-lead-3-0",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Three ingredients collected and zero spells learned."
+    },
+    {
+      "id": "progress-lead-3-1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Three ingredients collected and one spell learned."
+    },
+    {
+      "id": "progress-lead-3-2",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Three ingredients collected and two spells learned."
+    },
+    {
+      "id": "progress-lead-3-3",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Three ingredients collected and three spells learned."
+    },
+    {
+      "id": "progress-lead-4-0",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Four ingredients collected and zero spells learned."
+    },
+    {
+      "id": "progress-lead-4-1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Four ingredients collected and one spell learned."
+    },
+    {
+      "id": "progress-lead-4-2",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Four ingredients collected and two spells learned."
+    },
+    {
+      "id": "progress-lead-4-3",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Four ingredients collected and three spells learned."
+    },
+    {
+      "id": "errand-team-0",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Team one."
+    },
+    {
+      "id": "errand-team-1",
+      "slot": 1,
+      "scene": "opening",
+      "kind": "fixed",
+      "text": "Team two."
     }
   ]
 };
