@@ -83,10 +83,51 @@ try{
     try{if(Test-Path -LiteralPath $script:windowPreferences){$prefs=Get-Content -Raw -LiteralPath $script:windowPreferences|ConvertFrom-Json;$script:remoteAllowed=($prefs.RemoteUpdates -eq $true);$script:ui.RemoteUpdates.IsChecked=$script:remoteAllowed;$script:autoArmed=($prefs.AutoInstall -eq $true);$script:ui.AutoInstall.IsChecked=$script:autoArmed}}catch{}
   }
   if(-not $SelfTest){Read-LauncherUpdatePreferences}
-  function Read-BrandImage([string]$filename){
-    $p=Join-Path (Get-InstalledFolder 'assets\branding' 'Logo') $filename
-    if(-not (Test-Path -LiteralPath $p -PathType Leaf)){return $null}
+  # Resolve branding per file: a partially migrated folder must not hide a legacy icon.
+  function Find-BrandFile([string]$filename,[string]$root=$script:appRoot){
+    foreach($folder in @('assets\branding','Logo')){
+      $p=Join-Path (Join-Path $root $folder) $filename
+      if(Test-Path -LiteralPath $p -PathType Leaf){return $p}
+    }
+    return $null
+  }
+  function Read-BrandFrame([string]$p){
+    if(-not $p -or -not (Test-Path -LiteralPath $p -PathType Leaf)){return $null}
     try{$stream=[IO.File]::OpenRead($p);try{$frame=[Windows.Media.Imaging.BitmapFrame]::Create($stream,[Windows.Media.Imaging.BitmapCreateOptions]::PreservePixelFormat,[Windows.Media.Imaging.BitmapCacheOption]::OnLoad);$frame.Freeze();return $frame}finally{$stream.Dispose()}}catch{return $null}
+  }
+  function Read-BrandImage([string]$filename){return (Read-BrandFrame (Find-BrandFile $filename))}
+  # The Windows shell copies pinned shortcuts. Keep their icon independent of
+  # the movable installation art, and only rewrite it when the art changes.
+  function Update-ShortcutIcon([string]$ico,[string]$png,[string]$cache){
+    if($ico -and (Read-BrandFrame $ico)){
+      $bytes=[IO.File]::ReadAllBytes($ico)
+    }elseif($png -and ($frame=Read-BrandFrame $png)){
+      # PNG-compressed ICO, supported by current Windows. The shell needs an
+      # actual icon file rather than the PNG accepted by the WPF window.
+      $scale=[Math]::Min(1.0,256.0/[Math]::Max($frame.PixelWidth,$frame.PixelHeight))
+      if($scale -lt 1){$frame=[Windows.Media.Imaging.TransformedBitmap]::new($frame,[Windows.Media.ScaleTransform]::new($scale,$scale))}
+      $encoder=[Windows.Media.Imaging.PngBitmapEncoder]::new()
+      $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($frame))
+      $stream=[IO.MemoryStream]::new()
+      try{$encoder.Save($stream);$image=$stream.ToArray()}finally{$stream.Dispose()}
+      $stream=[IO.MemoryStream]::new();$writer=[IO.BinaryWriter]::new($stream)
+      try{
+        $writer.Write([uint16]0);$writer.Write([uint16]1);$writer.Write([uint16]1)
+        $writer.Write([byte]($frame.PixelWidth % 256));$writer.Write([byte]($frame.PixelHeight % 256))
+        $writer.Write([byte]0);$writer.Write([byte]0);$writer.Write([uint16]1);$writer.Write([uint16]32)
+        $writer.Write([uint32]$image.Length);$writer.Write([uint32]22);$writer.Write([byte[]]$image)
+        $writer.Flush();$bytes=$stream.ToArray()
+      }finally{$writer.Dispose()}
+    }else{
+      if(Test-Path -LiteralPath $cache -PathType Leaf){return $cache}
+      return $null
+    }
+    [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($cache))
+    if(-not (Test-Path -LiteralPath $cache -PathType Leaf) -or [Convert]::ToBase64String([IO.File]::ReadAllBytes($cache)) -cne [Convert]::ToBase64String($bytes)){
+      [IO.File]::WriteAllBytes($cache+'.tmp',$bytes)
+      Move-Item -LiteralPath ($cache+'.tmp') -Destination $cache -Force
+    }
+    return $cache
   }
   $logo=Read-BrandImage 'PAPB.png'
   if(-not $logo){$logo=Read-BrandImage 'APP.png'}
@@ -105,8 +146,10 @@ try{
         $link.Arguments='-NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File "'+(Join-Path $script:appRoot 'Play Box Launcher.ps1')+'"'
         $link.WorkingDirectory=$script:appRoot
         $link.Description='Park Ave Play Box - local server control centre'
-        $iconPath=Join-Path (Get-InstalledFolder 'assets\branding' 'Logo') 'APP.ico'
-        if(Test-Path -LiteralPath $iconPath -PathType Leaf){$link.IconLocation="$iconPath,0"}
+        $iconCache=Join-Path ([IO.Path]::GetDirectoryName($script:windowPreferences)) ('launcher-'+$mutexKey+'.ico')
+        $iconPath=$null
+        try{$iconPath=Update-ShortcutIcon (Find-BrandFile 'APP.ico') (Find-BrandFile 'APP.png') $iconCache}catch{$iconPath=Find-BrandFile 'APP.ico'}
+        if($iconPath){$link.IconLocation="$iconPath,0"}else{$link.IconLocation="$($link.TargetPath),0"}
         $link.Save()
       }finally{[void][Runtime.InteropServices.Marshal]::ReleaseComObject($link)}
     }finally{[void][Runtime.InteropServices.Marshal]::ReleaseComObject($shell)}
@@ -739,6 +782,27 @@ try{
     if($script:operatingMode -ne 'Games Night' -or $script:ui.RestartButton.IsEnabled){throw 'Default mode invalid'}
     if(-not [IO.Path]::IsPathRooted($script:logDirectory)){throw 'Log path invalid'}
     if(-not (Test-Path -LiteralPath (Join-Path $script:appRoot 'Park Ave Play Box.lnk') -PathType Leaf)){throw 'Launcher shortcut was not created'}
+    # Exercise a PNG-only legacy install, a partial migration and a moved ICO
+    # without writing any private branding into the real installation.
+    $iconFixture=Join-Path ([IO.Path]::GetTempPath()) ('pav-icon-test-'+[Guid]::NewGuid().ToString('N'))
+    try{
+      $legacy=Join-Path $iconFixture 'Logo';$migrated=Join-Path $iconFixture 'assets\branding'
+      [void][IO.Directory]::CreateDirectory($legacy);[void][IO.Directory]::CreateDirectory($migrated)
+      $png=Join-Path $legacy 'APP.png'
+      $bitmap=[Windows.Media.Imaging.BitmapSource]::Create(1,1,96,96,[Windows.Media.PixelFormats]::Bgra32,$null,[byte[]]@(40,80,160,255),4)
+      $encoder=[Windows.Media.Imaging.PngBitmapEncoder]::new();$encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bitmap))
+      $stream=[IO.File]::Create($png);try{$encoder.Save($stream)}finally{$stream.Dispose()}
+      if((Find-BrandFile 'APP.png' $iconFixture) -ne $png){throw 'Partial branding migration masked legacy PNG'}
+      $cache=Join-Path $iconFixture 'shell\launcher.ico'
+      if((Update-ShortcutIcon '' $png $cache) -ne $cache -or -not (Read-BrandFrame $cache)){throw 'PNG-only branding did not create a readable ICO'}
+      $before=[Convert]::ToBase64String([IO.File]::ReadAllBytes($cache));$stamp=(Get-Item -LiteralPath $cache).LastWriteTimeUtc
+      $newIcon=Join-Path $migrated 'APP.ico';Copy-Item -LiteralPath $cache -Destination $newIcon
+      Remove-Item -LiteralPath $png
+      if((Find-BrandFile 'APP.ico' $iconFixture) -ne $newIcon){throw 'Migrated icon not found'}
+      if((Update-ShortcutIcon $newIcon '' $cache) -ne $cache -or (Get-Item -LiteralPath $cache).LastWriteTimeUtc -ne $stamp -or [Convert]::ToBase64String([IO.File]::ReadAllBytes($cache)) -cne $before){throw 'Stable shell icon was unnecessarily rewritten'}
+      Remove-Item -LiteralPath $newIcon
+      if((Update-ShortcutIcon '' '' $cache) -ne $cache){throw 'Cached icon lost after branding folder move'}
+    }finally{Remove-Item -LiteralPath $iconFixture -Recurse -Force -ErrorAction SilentlyContinue}
     Start-Server;Await-State {Is-OwnServer}
     if($script:ui.ServerValue.Text -ne 'Running' -or -not $script:ui.StopButton.IsEnabled -or $script:ui.RestartButton.IsEnabled){throw 'Running controls invalid'}
     if(-not $script:ui.UpdateButton.IsEnabled){throw 'Update button should be available when lobby is idle'}
