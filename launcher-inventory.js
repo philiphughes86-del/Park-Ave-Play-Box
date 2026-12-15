@@ -1,11 +1,11 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const definitions=[
- ['launcher','Control Centre','21',['Play Box Launcher.ps1','launcher.xaml','Update Play Box.ps1','launcher-inventory.js']],
- ['server','LAN server','1.0.106',['server.js','lan-client.js','lan-qr.js','launcher-server.js','dev-tools/archive-flat-layout.cjs','session-diagnostics.js','glory.js','player-identity.js','winner-results.js','device-manager.html']],
+ ['launcher','Control Centre','22',['Play Box Launcher.ps1','launcher.xaml','Update Play Box.ps1','launcher-inventory.js']],
+ ['server','LAN server','1.0.107',['server.js','installation-paths.js','lan-client.js','lan-qr.js','launcher-server.js','dev-tools/archive-flat-layout.cjs','session-diagnostics.js','glory.js','player-identity.js','winner-results.js','device-manager.html']],
  ['lobby','Lobby & interface','0.26.2',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
  ['avatars','Bloobies & cosmetics','2.3.4',['avatars']],
- ['voice','Voice Studio & engine','1.0.16',['voice-studio.js','voice-bank.js','voice-engine.js','voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],
+ ['voice','Voice Studio & engine','1.0.17',['installation-paths.js','voice-studio.js','voice-bank.js','voice-engine.js','voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],
  ['saves','Session & game saves','1.0.21',['game-save.js','server.js']],
  ['fortunes','Survey Says!','1.5.11',['games/survey/survey-engine.js','games/survey/survey-content.js','index.html','dialogue/fortunes.js','assets/presenters']],
  ['stupidity','Cards of Stupidity','2.5.3',['games/cards/cards-engine.js','games/cards/cards-browser.js','dialogue/stupidity.js']],
@@ -16,10 +16,10 @@ const definitions=[
 ];
 const required={
  launcher:['Play Box Launcher.ps1','launcher.xaml','Update Play Box.ps1','launcher-inventory.js'],
- server:['server.js','lan-client.js','lan-qr.js','launcher-server.js','device-manager.html'],
+ server:['server.js','installation-paths.js','lan-client.js','lan-qr.js','launcher-server.js','device-manager.html'],
  lobby:['index.html','lan-client.js'],
  avatars:['avatars/blob-renderer.js','avatars/blob.css','avatars/cosmetics.js','avatars/legacy-bridge.js'],
- voice:['voice-studio.js','voice-bank.js','voice-engine.js','voice-studio.html','speech-text.js'],
+ voice:['installation-paths.js','voice-studio.js','voice-bank.js','voice-engine.js','voice-studio.html','speech-text.js'],
  saves:['game-save.js'],
  fortunes:['games/survey/survey-engine.js','index.html','games/survey/survey-content.js'],
  stupidity:['games/cards/cards-engine.js','games/cards/cards-browser.js'],

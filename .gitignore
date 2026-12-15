@@ -4,6 +4,9 @@ lan-history.json.*
 *-extra-packs.json*
 *-pack-usage.json*
 Logo/
+/assets/branding/
+/voice/
+/data/
 optional/
 *.mp3
 *.wav

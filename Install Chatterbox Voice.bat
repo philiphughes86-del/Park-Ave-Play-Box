@@ -11,8 +11,10 @@ py -3.11 -m venv .chatterbox-venv
 if errorlevel 1 goto failed
 ".chatterbox-venv\Scripts\python.exe" -m pip install chatterbox-tts==0.1.7
 if errorlevel 1 goto failed
-if not exist chatterbox-models mkdir chatterbox-models
-set "HF_HOME=%CD%\chatterbox-models"
+set "PLAYBOX_CHATTERBOX_CACHE=chatterbox-models"
+if exist "voice\chatterbox-models\" set "PLAYBOX_CHATTERBOX_CACHE=voice\chatterbox-models"
+if not exist "%PLAYBOX_CHATTERBOX_CACHE%" mkdir "%PLAYBOX_CHATTERBOX_CACHE%"
+set "HF_HOME=%CD%\%PLAYBOX_CHATTERBOX_CACHE%"
 set "HF_HUB_OFFLINE="
 set "TRANSFORMERS_OFFLINE="
 ".chatterbox-venv\Scripts\python.exe" chatterbox-worker.py --setup
@@ -21,7 +23,7 @@ set "HF_HUB_OFFLINE=1"
 set "TRANSFORMERS_OFFLINE=1"
 ".chatterbox-venv\Scripts\python.exe" chatterbox-worker.py --setup
 if errorlevel 1 goto failed
-echo OK>chatterbox-models\ready.txt
+echo OK>"%PLAYBOX_CHATTERBOX_CACHE%\ready.txt"
 echo Setup complete. Restart Play Box and open http://localhost:8080/admin/voices
 pause
 exit /b 0

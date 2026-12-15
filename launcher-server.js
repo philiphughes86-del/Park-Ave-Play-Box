@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),{format}=require('node:util');
-const dir=path.join(__dirname,'launcher-logs');
+const dir=require('./installation-paths').installedPath(__dirname,'data/logs','launcher-logs');
 fs.mkdirSync(dir,{recursive:true});
 const out=path.join(dir,'server.log'),err=path.join(dir,'server-error.log');
 // Preserve previous local console logs on restart, separately from shareable diagnostic traces.

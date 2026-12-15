@@ -1,4 +1,5 @@
 'use strict';
+const {installedPath}=require('./installation-paths');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),{spawn}=require('node:child_process'),readline=require('node:readline');
 const {createVoiceEngine,voices,defaultVoices}=require('./voice-engine');
 const SHOWS=['fortunes','above','bingo','lyrics','ranking','one','chase','pointless','quiz','reaction','musicbingo'];
@@ -25,12 +26,12 @@ function localAdmin(req){
  return true;
 }
 function createStudio(root=__dirname){
- const folder=path.join(root,'private-voices'),file=path.join(folder,'profiles.json');
+ const folder=installedPath(root,'voice/private-voices','private-voices'),file=path.join(folder,'profiles.json');
  const python=path.join(root,'.chatterbox-venv',process.platform==='win32'?'Scripts':'bin',process.platform==='win32'?'python.exe':'python');
- const cache=path.join(root,'chatterbox-models'),ready=path.join(cache,'ready.txt');
+ const cache=installedPath(root,'voice/chatterbox-models','chatterbox-models'),ready=path.join(cache,'ready.txt');
  let data={profiles:[],gameshow:null,assignments:{},drafts:{},published:{},live:{},dictionary:[],overrides:{},speechPacks:{}};
  try{const x=JSON.parse(fs.readFileSync(file,'utf8'));if(Array.isArray(x.profiles)){data.profiles=x.profiles.filter(p=>/^cb_[a-f0-9]{24}$/.test(p.id)&&typeof p.name==='string'&&fs.existsSync(path.join(folder,p.id+'.wav')));data.gameshow=data.profiles.some(p=>p.id===x.gameshow)?x.gameshow:null;const valid=id=>voices.some(v=>v.id===id)||data.profiles.some(p=>p.id===id);if(x.assignments&&typeof x.assignments==='object')for(const [g,a] of Object.entries(x.assignments))if(/^[a-z0-9]+$/.test(g)&&a&&valid(a.primary))data.assignments[g]={primary:a.primary,secondary:valid(a.secondary)&&a.secondary!==a.primary?a.secondary:null};if(x.drafts&&typeof x.drafts==='object')for(const [g,a] of Object.entries(x.drafts))if(/^[a-z0-9]+$/.test(g)&&a&&valid(a.primary))data.drafts[g]={primary:a.primary,secondary:valid(a.secondary)&&a.secondary!==a.primary?a.secondary:null,live:a.live===true};if(x.published&&typeof x.published==='object')data.published=x.published;if(x.live&&typeof x.live==='object')data.live=x.live;if(Array.isArray(x.dictionary))data.dictionary=x.dictionary.filter(r=>r&&typeof r.id==='string'&&typeof r.word==='string'&&r.word.trim()&&typeof r.spoken==='string'&&r.spoken.trim());if(x.overrides&&typeof x.overrides==='object')data.overrides=x.overrides;if(x.speechPacks&&typeof x.speechPacks==='object')data.speechPacks=x.speechPacks;}}catch{}
- const samplesFolder=path.resolve(root,process.env.PAV_VOICE_SAMPLES||'Voice Samples');
+ const samplesFolder=process.env.PAV_VOICE_SAMPLES ? path.resolve(root,process.env.PAV_VOICE_SAMPLES) : installedPath(root,'voice/samples','Voice Samples');
  function sampleFiles(){fs.mkdirSync(samplesFolder,{recursive:true});return fs.readdirSync(samplesFolder,{withFileTypes:true}).filter(e=>e.isFile()&&/\.(wav|mp3)$/i.test(e.name)).map(e=>({name:e.name,bytes:fs.statSync(path.join(samplesFolder,e.name)).size})).filter(e=>e.bytes<=MAX).sort((a,b)=>a.name.localeCompare(b.name));}
  function samples(){const known=new Map();for(const p of data.profiles){let fingerprint=p.sourceHash;try{if(!fingerprint)fingerprint=hash(fs.readFileSync(path.join(folder,p.id+'.wav')));}catch{}if(fingerprint){const names=known.get(fingerprint)||[];names.push(p.name);known.set(fingerprint,names);}}return sampleFiles().map(e=>{const fingerprint=hash(sample(e.name)),presenters=known.get(fingerprint)||[];return {...e,fingerprint,used:presenters.length>0,presenters};});}
  function sample(name){if(typeof name!=='string'||!sampleFiles().some(e=>e.name===name))fail('Sample not found.',404);const p=path.join(samplesFolder,name);if(fs.lstatSync(p).isSymbolicLink()||path.dirname(fs.realpathSync(p))!==fs.realpathSync(samplesFolder))fail('Invalid sample path.',403);return fs.readFileSync(p);}

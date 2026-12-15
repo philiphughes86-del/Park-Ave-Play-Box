@@ -2,6 +2,11 @@ param([switch]$NoAutoStart,[switch]$SelfTest)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
 $script:appRoot=$PSScriptRoot
+function Get-InstalledFolder([string]$preferred,[string]$legacy){
+  $folder=Join-Path $script:appRoot $preferred
+  if(Test-Path -LiteralPath $folder -PathType Container){return $folder}
+  return (Join-Path $script:appRoot $legacy)
+}
 $script:serverPort=8080
 if($env:PORT -match '^\d+$' -and [long]$env:PORT -ge 1 -and [long]$env:PORT -le 65535){$script:serverPort=[int]$env:PORT}
 if($SelfTest){
@@ -56,7 +61,7 @@ $script:remoteRequestId=''
 $script:remoteInstallId=''
 $script:remoteAllowed=$false
 $script:operatingMode='Games Night'
-$script:logDirectory=Join-Path $script:appRoot 'launcher-logs'
+$script:logDirectory=Get-InstalledFolder 'data\logs' 'launcher-logs'
 $script:stdoutPath=Join-Path $script:logDirectory 'server.log'
 $script:stderrPath=Join-Path $script:logDirectory 'server-error.log'
 $script:joinUrls=@()
@@ -79,7 +84,7 @@ try{
   }
   if(-not $SelfTest){Read-LauncherUpdatePreferences}
   function Read-BrandImage([string]$filename){
-    $p=Join-Path $script:appRoot ('Logo\'+$filename)
+    $p=Join-Path (Get-InstalledFolder 'assets\branding' 'Logo') $filename
     if(-not (Test-Path -LiteralPath $p -PathType Leaf)){return $null}
     try{$stream=[IO.File]::OpenRead($p);try{$frame=[Windows.Media.Imaging.BitmapFrame]::Create($stream,[Windows.Media.Imaging.BitmapCreateOptions]::PreservePixelFormat,[Windows.Media.Imaging.BitmapCacheOption]::OnLoad);$frame.Freeze();return $frame}finally{$stream.Dispose()}}catch{return $null}
   }
@@ -100,7 +105,7 @@ try{
         $link.Arguments='-NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File "'+(Join-Path $script:appRoot 'Play Box Launcher.ps1')+'"'
         $link.WorkingDirectory=$script:appRoot
         $link.Description='Park Ave Play Box - local server control centre'
-        $iconPath=Join-Path $script:appRoot 'Logo\APP.ico'
+        $iconPath=Join-Path (Get-InstalledFolder 'assets\branding' 'Logo') 'APP.ico'
         if(Test-Path -LiteralPath $iconPath -PathType Leaf){$link.IconLocation="$iconPath,0"}
         $link.Save()
       }finally{[void][Runtime.InteropServices.Marshal]::ReleaseComObject($link)}
@@ -694,7 +699,7 @@ try{
   $script:ui.LobbyButton.Add_Click({Start-Process "$script:baseUrl/tv"})
   $script:ui.DevicesButton.Add_Click({Start-Process "$script:baseUrl/admin/devices"})
   $script:ui.StudioButton.Add_Click({Start-Process "$script:baseUrl/admin/voices"})
-  $script:ui.SamplesButton.Add_Click({$p=Join-Path $script:appRoot 'Voice Samples';if($env:PAV_VOICE_SAMPLES){$p=$env:PAV_VOICE_SAMPLES;if(-not [IO.Path]::IsPathRooted($p)){$p=Join-Path $script:appRoot $p}};Open-Folder $p})
+  $script:ui.SamplesButton.Add_Click({$p=Get-InstalledFolder 'voice\samples' 'Voice Samples';if($env:PAV_VOICE_SAMPLES){$p=$env:PAV_VOICE_SAMPLES;if(-not [IO.Path]::IsPathRooted($p)){$p=Join-Path $script:appRoot $p}};Open-Folder $p})
   $script:ui.DataButton.Add_Click({Open-Folder $script:appRoot})
   $script:ui.LogsButton.Add_Click({
     $choice=[Windows.MessageBox]::Show("Export recent anonymised session diagnostics as a ZIP? Choose No to open the local logs folder (including raw console logs).",'Session logs',[Windows.MessageBoxButton]::YesNoCancel,[Windows.MessageBoxImage]::Question)

@@ -1,4 +1,5 @@
 'use strict';
+const {installedPath}=require('./installation-paths');
 const http = require('node:http');
 const {gzip}=require('node:zlib');
 const fs = require('node:fs');
@@ -29,7 +30,7 @@ const emotes = new Set(['👏','😂','❤️','🔥','🙌','😮','🎉','👍
 const developmentGame=require('./glory').developmentGame;
 const games = ['fortunes','avalie','sheep','fortunewheel','wizardingworld','journey','bomb','undercover','above','bingo','traitors','lyrics','marble','bluff','ranking','draw','lost','escape','auction','press','one','chase','pointless','quiz','couples','reaction','musicbingo','stupidity'];
 function fail(message,status=400){throw Object.assign(new Error(message),{status});}
-function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=null, packUsageFile=null, fortunePacks=[], fortuneUsageFile=null, sessionFile=null, diagnostics=null, studio=createStudio()}={}){
+function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=null, packUsageFile=null, fortunePacks=[], fortuneUsageFile=null, sessionFile=null, diagnostics=null, studio=createStudio(),sheepPaths={}}={}){
   const members = new Map();
   let remoteUpdateEnabled=false,remoteUpdateRequest=null,remoteUpdateStatus='Not checked';
   function updateQueue(){if(remoteUpdateRequest&&now()-remoteUpdateRequest.at>3600000)remoteUpdateRequest=null;return remoteUpdateRequest;}
@@ -59,7 +60,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   const activeCardsMode=()=>bots>0?'test':cardsMode;
   const cardRecords=mode=>results.filter(r=>r.gameId==='stupidity'&&cardRecordMode(r)===mode);
   const adventure=createAdventureLan({...options,now,preparePrankVoice:(text)=>voiceBank?.prepare('avalie',text,1,25),nameProgress:()=>{const p=voiceBank?.preparation();return p?.game==='avalie'?p:null;}});
-  const sheep=createSheepLan({...options,now,prepareLive:(text,slot,priority)=>voiceBank?.prepare('sheep',text,slot,priority),prepareNames:lines=>voiceBank?.prepareMatch('sheep',lines),nameProgress:()=>{const p=voiceBank?.preparation();return p?.game==='sheep'?p:null;},cancelNames:()=>voiceBank?.cancelPreparation('sheep'),chooseVoice:(text,opts)=>voiceBank?.choose('sheep',text,opts),chooseSequence:parts=>voiceBank?.chooseSequence('sheep',parts),presenterName:()=>studio.catalog().find(p=>p.id===studio.assignment('sheep').primary)?.name||'Emma'});
+  const sheep=createSheepLan({...options,...sheepPaths,now,prepareLive:(text,slot,priority)=>voiceBank?.prepare('sheep',text,slot,priority),prepareNames:lines=>voiceBank?.prepareMatch('sheep',lines),nameProgress:()=>{const p=voiceBank?.preparation();return p?.game==='sheep'?p:null;},cancelNames:()=>voiceBank?.cancelPreparation('sheep'),chooseVoice:(text,opts)=>voiceBank?.choose('sheep',text,opts),chooseSequence:parts=>voiceBank?.chooseSequence('sheep',parts),presenterName:()=>studio.catalog().find(p=>p.id===studio.assignment('sheep').primary)?.name||'Emma'});
   const fortuneDeck=createFortuneDeck(fortunePacks,fortuneUsageFile);
   const fortuneWheel=createFortuneWheel({...options,now,onChange:touch,chooseVoice:(text,opts)=>studio.published('fortunewheel')?voiceBank?.choose('fortunewheel',text,opts):null,chooseJoint:parts=>studio.published('fortunewheel')?voiceBank?.chooseJoint('fortunewheel',parts):null});
   function grantWizardBeanBox(id,playerId,receipt){if(selectedGame!=='wizardingworld'||matchHadBots!==false||!(/^[a-f0-9]{32}$/).test(id)||!Number.isSafeInteger(receipt))return false;const m=members.get(playerId)||[...members.values()].find(q=>q.id===playerId);if(!m?.profileId||m.role==='tv')return false;const profile=identities.canonical(m.profileId),old=boxes.normalise(identities.get(profile)?.bloobie),key='wizardingworld:'+id+':'+receipt;if(old.luckyClaims.includes(key))return true;const next=boxes.luckyDiscovery(old,key,0,1);if(next.revision===old.revision)return false;identities.mutateBloobie(profile,()=>next);touch();return true;}
@@ -326,7 +327,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
       if(['/admin/devices','/admin/devices/state','/admin/devices/action'].includes(route)){
         if(!localAdmin(req))fail('Device management is only available on the host PC via localhost.',403);
         if(maintenance)fail('Play Box is updating.',503);
-        if(route==='/admin/devices'&&req.method==='GET'){const body=fs.readFileSync(path.join(__dirname,'device-manager.html'));res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"});return res.end(body);}
+        if(route==='/admin/devices'&&req.method==='GET'){const body=fs.readFileSync(installedPath(__dirname,'pages/admin','','device-manager.html'));res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"});return res.end(body);}
         if(route.endsWith('/state')&&req.method==='GET')return json(200,room.devicesAdmin());
         if(route.endsWith('/action')&&req.method==='POST'){if(req.headers['x-pav-admin']!=='devices'||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))fail('Invalid admin request.',403);let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>8192)fail('Request too large.',413);}let body;try{body=JSON.parse(raw);}catch{fail('Invalid JSON.');}return json(200,room.deviceAdminAction(body));}fail('Unknown device management action.',404);
       }
@@ -360,7 +361,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
       if(route==='/admin/voices'||route.startsWith('/admin/voices/')){
         if(!localAdmin(req))fail('Voice Studio is only available on the host PC via localhost.',403);
         if(req.method==='GET'&&route==='/admin/voices'){
-          res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'"});const studioHtml=fs.readFileSync(path.join(__dirname,'voice-studio.html'),'utf8');const favicon=fs.existsSync(path.join(__dirname,'Logo','APP.png'))?'<link rel="icon" type="image/png" href="/Logo/APP.png">':fs.existsSync(path.join(__dirname,'Logo','APP.ico'))?'<link rel="icon" href="/Logo/APP.ico">':'';return res.end(studioHtml.replace('<style>',favicon+'<style>'));
+          res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'"});const studioHtml=fs.readFileSync(installedPath(__dirname,'pages/admin','','voice-studio.html'),'utf8');const favicon=fs.existsSync(installedPath(__dirname,'assets/branding','Logo','APP.png'))?'<link rel="icon" type="image/png" href="/Logo/APP.png">':fs.existsSync(installedPath(__dirname,'assets/branding','Logo','APP.ico'))?'<link rel="icon" href="/Logo/APP.ico">':'';return res.end(studioHtml.replace('<style>',favicon+'<style>'));
         }
         if(req.method==='GET'&&route==='/admin/voices/state')return json(200,{...room.studio.info(),active:room.isPlaying(),generating:!!voice.progress?.().active||bank.active()});
         if(req.method==='GET'&&route==='/admin/voices/samples')return json(200,{folder:room.studio.samplesFolder,files:room.studio.samples()});
@@ -478,14 +479,14 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
       // Only the three public branding assets are exposed; no arbitrary local files.
       const brandFile={'/Logo/PAPB.png':'PAPB.png','/Logo/APP.png':'APP.png','/Logo/APP.ico':'APP.ico','/favicon.ico':'APP.ico'};
       if(Object.hasOwn(brandFile,route)){
-        const filename=brandFile[route],file=path.join(__dirname,'Logo',filename);let bytes;
+        const filename=brandFile[route],file=installedPath(__dirname,'assets/branding','Logo',filename);let bytes;
         try{bytes=fs.readFileSync(file);}catch(e){if(e.code==='ENOENT')return json(404,{error:'Brand asset not installed.'});throw e;}
         res.writeHead(200,{'Content-Type':filename.endsWith('.ico')?'image/x-icon':'image/png','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(bytes);
       }
       if(route==='/'||route==='/index.html'||route==='/join'||route==='/tv'){
         let html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
         // Discover optional local brand assets on every page load.
-        const brand={logo:fs.existsSync(path.join(__dirname,'Logo','PAPB.png')),icon:fs.existsSync(path.join(__dirname,'Logo','APP.png')),ico:fs.existsSync(path.join(__dirname,'Logo','APP.ico'))};
+        const brand={logo:fs.existsSync(installedPath(__dirname,'assets/branding','Logo','PAPB.png')),icon:fs.existsSync(installedPath(__dirname,'assets/branding','Logo','APP.png')),ico:fs.existsSync(installedPath(__dirname,'assets/branding','Logo','APP.ico'))};
         if(brand.logo)html=html.replace('<div class="logo">✦</div>','<img class="pav-brand-image" src="/Logo/PAPB.png" alt="Park Ave Play Box">');
         html=html.replace('</head>',(brand.icon?'<link rel="icon" type="image/png" href="/Logo/APP.png">':brand.ico?'<link rel="icon" href="/Logo/APP.ico">':'')+'<script>window.pavBrand='+JSON.stringify(brand)+';</script></head>');
         // Live clients need renderers, not the server's answer banks.
@@ -562,8 +563,9 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
   server.on('close',()=>{clearInterval(heartbeat);bank.close();room.close();voice.close();diagnostics?.close();});return server;
 }
 function startServer(){
-  const port=Number(process.env.PORT||8080),diagnostics=require('./session-diagnostics').createDiagnostics(path.join(__dirname,'launcher-logs'));
-  return createServer(createRoom(Date.now,{diagnostics,historyFile:path.join(__dirname,'lan-history.json'),sessionFile:path.join(__dirname,'.playbox-session.json'),privatePacks:loadSurveyPacks(),packUsageFile:path.join(__dirname,'survey-pack-usage.json'),fortunePacks:loadFortunePacks(),fortuneUsageFile:path.join(__dirname,'fortune-wheel-pack-usage.json')}),{launcherToken:process.env.PAV_LAUNCHER_TOKEN||null,diagnostics}).listen(port,'0.0.0.0',()=>{
+  const port=Number(process.env.PORT||8080),diagnostics=require('./session-diagnostics').createDiagnostics(installedPath(__dirname,'data/logs','launcher-logs'),{root:__dirname});
+  const pack=(game,file)=>installedPath(__dirname,'data/games/'+game,'',file);
+  return createServer(createRoom(Date.now,{diagnostics,sheepPaths:{privatePackFile:pack('sheep','sheep-private-packs.json'),privateUsageFile:pack('sheep','sheep-pack-usage.json')},historyFile:path.join(__dirname,'lan-history.json'),sessionFile:path.join(__dirname,'.playbox-session.json'),privatePacks:loadSurveyPacks(pack('survey','survey-private-packs.json')),packUsageFile:pack('survey','survey-pack-usage.json'),fortunePacks:loadFortunePacks(pack('fortune-wheel','fortune-wheel-private-packs.json')),fortuneUsageFile:pack('fortune-wheel','fortune-wheel-pack-usage.json')}),{launcherToken:process.env.PAV_LAUNCHER_TOKEN||null,diagnostics}).listen(port,'0.0.0.0',()=>{
     console.log('Park Ave Play Box LAN lobby: http://localhost:'+port);
     for(const list of Object.values(os.networkInterfaces()))for(const n of list||[])if(n.family==='IPv4'&&!n.internal)console.log('On your phone: http://'+n.address+':'+port);
   });

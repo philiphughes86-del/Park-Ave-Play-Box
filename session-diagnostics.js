@@ -6,7 +6,7 @@ const safeGame=x=>gameIds.has(x)?x:null;
 const stages=new Set(['idle','starting','loading','ready','preparing','generating','encoding','complete','error']);
 const roles=new Set(['host','player','tv']);
 const num=x=>Number.isFinite(x)?x:null;
-function createDiagnostics(dir,{maxBytes=2*1024*1024,keep=30,now=Date.now}={}){
+function createDiagnostics(dir,{maxBytes=2*1024*1024,keep=30,now=Date.now,root=path.dirname(dir)}={}){
  const session=new Date(now()).toISOString().replace(/[:.]/g,'-')+'-'+crypto.randomBytes(4).toString('hex');
  let segment=0,size=0,closed=false,lastState='',lastHealth=now(),file;
  const peers=new Map(),matches=new Map();
@@ -15,7 +15,7 @@ function createDiagnostics(dir,{maxBytes=2*1024*1024,keep=30,now=Date.now}={}){
  function rotate(){file=path.join(dir,'session-'+session+'-'+String(++segment).padStart(3,'0')+'.jsonl');size=0;prune();}
  function write(event,data={}){if(closed)return;try{const line=JSON.stringify({at:new Date(now()).toISOString(),session,event,...data})+'\n',n=Buffer.byteLength(line);if(n>maxBytes)return;if(!file||size+n>maxBytes)rotate();fs.appendFileSync(file,line);size+=n;}catch{/* Logging must never interrupt a game. */}}
  try{fs.mkdirSync(dir,{recursive:true});}catch{}
- let build='unknown';try{const v=JSON.parse(fs.readFileSync(path.join(path.dirname(dir),'.playbox-installed.json'),'utf8'));if(/^[a-f0-9]{40}$/.test(v.sha))build=v.sha}catch{}
+ let build='unknown';try{const v=JSON.parse(fs.readFileSync(path.join(root,'.playbox-installed.json'),'utf8'));if(/^[a-f0-9]{40}$/.test(v.sha))build=v.sha}catch{}
  write('session.start',{build,node:process.version,pid:process.pid});
  function state(st){const m=st?.match,roster=st?.roster||[];const row={game:safeGame(m?.gameId||st?.selectedGame),match:ordinal(matches,m?.id),phase:typeof m?.phase==='string'&&/^[a-zA-Z0-9_-]{1,40}$/.test(m.phase)?m.phase:null,round:num(m?.round),paused:!!m?.paused,done:!!m?.done,players:roster.filter(p=>!p.bot&&p.online).length,bots:roster.filter(p=>p.bot).length,displays:num(st?.screenCount)};const key=JSON.stringify(row);if(key!==lastState){lastState=key;write('state',row)}}
  function action(st,type){if(!actions.has(type))type='other';write('action',{action:type,device:ordinal(peers,st?.self?.id),role:roles.has(st?.self?.role)?st.self.role:null,game:safeGame(st?.match?.gameId||st?.selectedGame),match:ordinal(matches,st?.match?.id)});state(st)}

@@ -1,6 +1,19 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {createRoom,createServer}=require('./server');
+test('installed layout keeps legacy paths until each private folder is migrated', t=>{
+ const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+ const {installedPath}=require('./installation-paths'),{createStudio}=require('./voice-studio');
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'playbox-layout-'));
+ t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ assert.equal(installedPath(root,'assets/branding','Logo','APP.png'),path.join(root,'Logo','APP.png'));
+ assert.equal(createStudio(root).folder,path.join(root,'private-voices'));
+ for(const folder of ['assets/branding','voice/private-voices','data/games/sheep'])
+   fs.mkdirSync(path.join(root,folder),{recursive:true});
+ assert.equal(installedPath(root,'assets/branding','Logo','APP.png'),path.join(root,'assets','branding','APP.png'));
+ assert.equal(createStudio(root).folder,path.join(root,'voice','private-voices'));
+ assert.equal(installedPath(root,'data/games/sheep','','sheep-pack-usage.json'),path.join(root,'data','games','sheep','sheep-pack-usage.json'));
+});
 test('staged update contains game files and only serves public scripts',async t=>{
  const {originals}=require('./dev-tools/archive-flat-layout.cjs');
  const fs=require('node:fs'),path=require('node:path');

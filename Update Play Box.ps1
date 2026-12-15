@@ -4,6 +4,8 @@ Add-Type -AssemblyName System.IO.Compression,System.IO.Compression.FileSystem
 function Allowed([string]$relative){
   if($relative -notmatch '^[A-Za-z0-9_. ()&/-]+$' -or $relative -match '(^|/)\.{1,2}(/|$)' -or $relative -match '(^|/)[^/]*[. ](/|$)'){return $false}
   $parts=$relative.Split('/')
+  if($parts[0] -in @('voice','data') -or $relative -match '^assets/branding(/|$)'){return $false}
+  if($relative -cin @('pages/admin/device-manager.html','pages/admin/voice-studio.html')){return $true}
   if($parts.Count -gt 1 -and $parts[0] -notin @('dialogue','games','assets','avatars','cosmetics','dev-tools')){return $false}
   if($parts | Where-Object {$_ -match '^(?:\.|private-voices$|voice samples$|voice-models$|chatterbox-models$|logo$|node_modules$|launcher-logs$)'} ){return $false}
   if($relative -match '(?i)(private|history|pack-usage|profiles|statistics|player-data|savegame|secrets|credential)'){return $false}
@@ -80,8 +82,8 @@ if($SelfTest){
   try{
     $r=Join-Path $tmp 'root';$s=Join-Path $tmp 'stage';$b=Join-Path $tmp 'backup'
     foreach($p in @($r,$s,$b)){[void][IO.Directory]::CreateDirectory($p)}
-    foreach($p in @('private-voices/a.wav','Logo/APP.ico','survey-private-packs.json','lan-history.json','../server.js','Voice Samples/a.wav')){if(Allowed $p){throw "Protected path accepted: $p"}}
-    foreach($p in @('server.js','dialogue/fortunes.js','assets/game/board.png','Update Play Box.ps1')){if(-not (Allowed $p)){throw "Source path rejected: $p"}}
+    foreach($p in @('voice/samples/a.wav','data/games/sheep/pack.json','assets/branding/APP.png','private-voices/a.wav','Logo/APP.ico','survey-private-packs.json','lan-history.json','../server.js','Voice Samples/a.wav')){if(Allowed $p){throw "Protected path accepted: $p"}}
+    foreach($p in @('pages/admin/voice-studio.html','server.js','dialogue/fortunes.js','assets/game/board.png','Update Play Box.ps1')){if(-not (Allowed $p)){throw "Source path rejected: $p"}}
     Set-Content -LiteralPath (Join-Path $r 'server.js') -Value 'old'
     Set-Content -LiteralPath (Join-Path $s 'server.js') -Value 'new'
     Set-Content -LiteralPath (Join-Path $s 'new.js') -Value 'added'
