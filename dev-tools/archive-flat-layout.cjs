@@ -35,6 +35,8 @@ const originals = {
   'tests/lan.test.js': 'bbaa316448261f2b5733d8f383acee3094598681f4667db945abc020591af5e8',
   'tests/sheep-lan.test.js': '126c06c5a4edbd82a65a0f99e2c239292d4053b38090272c1a01ee61af973da3',
   'tests/voice-studio.test.js': '3e13e588630a39bfc290c41693e99c7bc38e3423de9a0f87c8f681e1411071b3',
+  'pages/admin/device-manager.html': '36d8f308823ce8711f76c1bb96d92f94d6b3d42cd331eea438a03247f5998914',
+  'pages/admin/voice-studio.html': '4e8d1ad40bd6cdfc85d9087da2f0d79bcdbab47c37badfdcd84d78bf3ecbaea4',
 };
 
 function archiveFlatLayout(root) {
@@ -48,7 +50,7 @@ function archiveFlatLayout(root) {
     const stat = fs.lstatSync(source, {throwIfNoEntry:false});
     if (!stat?.isFile() || stat.size > 1024 * 1024) continue;
     // Developer tests are intentionally excluded from launcher downloads.
-    if (file.startsWith('games/') && !fs.statSync(path.join(root, file)).isFile()) continue;
+    if (!file.startsWith('tests/') && !fs.statSync(path.join(root, file), {throwIfNoEntry:false})?.isFile()) continue;
     const bytes = fs.readFileSync(source, 'utf8').replace(/\r\n/g, '\n');
     if (createHash('sha256').update(bytes).digest('hex') !== hash) continue;
     folder ??= fs.mkdtempSync(path.join(backup, 'flat-layout-'));

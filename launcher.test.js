@@ -1,6 +1,20 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {createRoom,createServer}=require('./server');
+test('the installed admin pages are present and use their existing URLs',async t=>{
+ const fs=require('node:fs'),path=require('node:path');
+ for(const name of ['device-manager.html','voice-studio.html'])
+   assert.ok(fs.statSync(path.join(__dirname,'pages','admin',name)).isFile());
+ const server=createServer(createRoom());
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ t.after(()=>{server.closeAllConnections();server.close();});
+ const url='http://127.0.0.1:'+server.address().port;
+ for(const route of ['/admin/devices','/admin/voices']){
+   const response=await fetch(url+route);
+   assert.equal(response.status,200,route);
+   assert.match(response.headers.get('content-type'),/text\/html/);
+ }
+});
 test('installed layout keeps legacy paths until each private folder is migrated', t=>{
  const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
  const {installedPath}=require('./installation-paths'),{createStudio}=require('./voice-studio');
