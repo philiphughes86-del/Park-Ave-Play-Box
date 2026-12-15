@@ -293,7 +293,7 @@
   function noteMysteryReveal(next){const last=next.self.wardrobe?.last;if(!last||!boxRequest||last.request!==boxRequest.request||last.request===boxRevealRequest)return;boxRevealRequest=last.request;const opening=next.boxOpenings?.[next.self.id];boxRevealStarted=opening?.request===last.request?opening.at+clockOffset:Date.now();clearTimeout(boxRevealTimer);boxRevealTimer=setTimeout(()=>{if(phonePage==='mystery'&&!state?.match)renderPartyLobby()},Math.max(0,boxRevealStarted+2050-Date.now()));}
   window.addEventListener('message',ev=>{if(ev.origin===location.origin&&ev.source===$('adventureFrame')?.contentWindow&&ev.data?.type==='papb-bloobie-reaction')void send('bloobieReact',ev.data.kind);});
   function apply(next){
-    if(updating||(next.handover&&state&&next.handover!==state.handover)){stopMaintenanceMusic();location.reload();return;}
+    if(updating||(next.clientRevision&&window.pavClientRevision&&next.clientRevision!==window.pavClientRevision)||(next.handover&&state&&next.handover!==state.handover)){stopMaintenanceMusic();location.reload();return;}
     if(state&&next.revision<state.revision)return;
     const wasOffline=offline,redraw=!state||next.revision!==state.revision||offline;
     const previousState=state,priorMatch=state?.match,priorRole=state?.self.role;
