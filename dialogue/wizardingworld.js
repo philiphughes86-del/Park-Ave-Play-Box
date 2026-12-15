@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "3.9",
+  "version": "4.0",
   "lines": [
     {
       "id": "opening-feature-rewards",
@@ -2424,14 +2424,14 @@ module.exports={
       "slot": 1,
       "scene": "reveal",
       "kind": "fixed",
-      "text": "Bean Ward! Blocks harmful Mystery Bean effects whilst held."
+      "text": "Bean Alchemy! Gain two extra movements on your next roll after every Mystery Bean."
     },
     {
       "id": "card-spellweaver",
       "slot": 1,
       "scene": "reveal",
       "kind": "fixed",
-      "text": "Spellweaver! Gain one extra movement for each learned spell."
+      "text": "Spellweaver! One extra movement with one or two spells, and two extra movements with three spells."
     },
     {
       "id": "card-hearthkeeper",
@@ -2445,7 +2445,7 @@ module.exports={
       "slot": 1,
       "scene": "reveal",
       "kind": "fixed",
-      "text": "Keykeeper! Choose your available house key at the Hut."
+      "text": "Keykeeper! Gain five extra movements on your next roll after exchanging a Key Token at the Hut."
     },
     {
       "id": "card-trialcharm",
