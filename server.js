@@ -71,7 +71,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   const saveEngines={fortunes:survey,stupidity:cards,sheep,avalie:adventure,fortunewheel:fortuneWheel,wizardingworld:wizarding};
   const wizardSaveFile=sessionFile?sessionFile+'.wizarding-save.json':null;
   let wizardSave=null;if(wizardSaveFile)try{const data=JSON.parse(fs.readFileSync(wizardSaveFile,'utf8'));if(data?.record?.id==='wizardingworld'&&data.record.data?.g&&Number.isFinite(data.created))wizardSave=data;}catch(e){if(e.code!=='ENOENT')console.error('Wizarding save read failed:',e.message);}
-  const wizardSaveSummary=()=>wizardSave?{created:wizardSave.created,round:wizardSave.record.data.g.round,players:wizardSave.record.data.g.players.length,bots:wizardSave.record.data.g.players.filter(p=>p.bot).length,compatible:wizardSave.record.rules===saves.versions.wizardingworld.rules&&wizardSave.record.save===saves.versions.wizardingworld.save&&wizardSave.record.fingerprint===saves.versions.wizardingworld.fingerprint}:null;
+  const wizardSaveSummary=()=>wizardSave?{created:wizardSave.created,round:wizardSave.record.data.g.round,players:wizardSave.record.data.g.players.length,bots:wizardSave.record.data.g.players.filter(p=>p.bot).length,compatible:saves.compatible(wizardSave.record)}:null;
   let handover=null,restoreNotice=null;
   function saveHandover(returnLobby=false){
     if(!sessionFile)fail('Session handover is not configured.',409);
