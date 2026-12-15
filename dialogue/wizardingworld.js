@@ -2683,14 +2683,14 @@ module.exports={
       "slot": 1,
       "scene": "trial",
       "kind": "fixed",
-      "text": "Your fellow student has attempted the Phoenix trial."
+      "text": "You are following in the footsteps of"
     },
     {
       "id": "phoenix-follow",
       "slot": 1,
       "scene": "trial",
       "kind": "fixed",
-      "text": "Now it is your turn to follow in their footsteps. The Phoenix will present you with a different secret word to find."
+      "text": "The Phoenix will present you with a different secret word to find."
     },
     {
       "id": "phoenix-new",
