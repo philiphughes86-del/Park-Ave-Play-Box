@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "3.6",
+  "version": "3.7",
   "lines": [
 {
   "id": "opening-feature-rewards",
@@ -2096,6 +2096,13 @@ module.exports={
       "scene": "trial",
       "kind": "fixed",
       "text": "Join every pipe together. The start opens to the left and the exit to the right. Your positions will be saved if time runs out."
+    },
+    {
+      "id": "modern-trial-2-retry",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "Your paths are saved from before. Let's try again."
     },
     {
       "id": "modern-trial-3",

@@ -539,6 +539,18 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         if(!fs.existsSync(file))return json(404,{error:'Adventure artwork not installed.'});
         res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(fs.readFileSync(file));
       }
+      if(['/admin/wizarding-trials','/admin/wizarding-trials/engine.js'].includes(route)){
+        if(!localAdmin(req))fail('Trial practice is available only on the host PC via localhost.',403);
+        if(req.method!=='GET')fail('Unknown trial practice action.',404);
+        const folder=path.join(__dirname,'games','wizarding');
+        if(route.endsWith('/engine.js')){
+          const source=fs.readFileSync(path.join(folder,'wizarding-trials.js'),'utf8'),houses=require('./games/wizarding/wizarding-engine').H;
+          res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+          return res.end('(function(){const module={exports:{}};'+source+'\nwindow.PAPBTrialPractice=module.exports;window.PAPBPracticeHouses='+JSON.stringify(houses)+';})();');
+        }
+        res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+        return res.end(fs.readFileSync(path.join(folder,'wizarding-trials-practice.html')));
+      }
       if(route==='/wizarding-world-prototype.html'){
         const file=path.join(__dirname,'games/wizarding/wizarding-world-prototype.html');if(!fs.existsSync(file))return json(404,{error:'Wizarding World development preview not installed.'});
         res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'"});return res.end(fs.readFileSync(file));
