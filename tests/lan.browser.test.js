@@ -59,6 +59,12 @@ test('eight independent contestants plus separate host and TV survive concurrent
   const expected=structuredClone(baseline.surveyStats);
   baseline.surveyStats.played=-999;
   assert.deepEqual(room.state(tv.token).surveyStats,expected);
+  const command={type:'game',value:'sheep',requestId:'stress-receipt-0001'};
+  const duplicate=await Promise.all([request('action',host.token,command),request('action',host.token,command)]);
+  assert.ok(duplicate.every(p=>p.status===200));
+  assert.equal(duplicate[0].data.revision,duplicate[1].data.revision);
+  assert.equal((await request('action',host.token,{...command,value:'fortunes'})).status,409);
+  assert.equal(room.state(tv.token).selectedGame,'sheep');
   const timings=[];
   for(let round=0;round<30;round++){
     const replies=await Promise.all(clients.map(c=>request('state',c.token)));
