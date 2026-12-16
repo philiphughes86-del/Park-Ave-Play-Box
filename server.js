@@ -2,6 +2,19 @@
 const {installedPath}=require('./installation-paths');
 const http = require('node:http');
 const {gzip}=require('node:zlib');
+function stateDelta(oldValue,newValue,depth=0){
+  if(Object.is(oldValue,newValue))return null;
+  if(depth>=10||!oldValue||!newValue||Array.isArray(oldValue)||Array.isArray(newValue)||typeof oldValue!=='object'||typeof newValue!=='object')
+    return JSON.stringify(oldValue)===JSON.stringify(newValue)?null:{replace:newValue};
+  const set=Object.create(null),remove=[],nested=Object.create(null);
+  for(const key of Object.keys(newValue)){
+    if(!Object.hasOwn(oldValue,key))set[key]=newValue[key];
+    else {const change=stateDelta(oldValue[key],newValue[key],depth+1);if(change){if(Object.hasOwn(change,'replace'))set[key]=change.replace;else nested[key]=change;}}
+  }
+  for(const key of Object.keys(oldValue))if(!Object.hasOwn(newValue,key))remove.push(key);
+  return Object.keys(set).length||remove.length||Object.keys(nested).length?{set,remove,nested}:null;
+}
+
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -370,6 +383,8 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
   const heardClips=[];const flagFile=path.join(room.studio.folder,'flagged-clips.json');let audioFlags=[];try{const x=JSON.parse(fs.readFileSync(flagFile,'utf8'));if(Array.isArray(x))audioFlags=x.slice(-500);}catch{}
   function saveFlags(){fs.mkdirSync(room.studio.folder,{recursive:true});fs.writeFileSync(flagFile+'.tmp',JSON.stringify(audioFlags,null,2));fs.renameSync(flagFile+'.tmp',flagFile);}
   const heartbeat=diagnostics?setInterval(()=>diagnostics.health(voice.progress?.()||{},bank.active()),10000):null;heartbeat?.unref();
+  // Cache only recent authenticated poll snapshots; actions retain their full replies.
+  const pollBases=new Map();
   const server=http.createServer(async(req,res)=>{
     const json=(code,data)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));};
     try{
@@ -461,7 +476,26 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
           const bytes=fs.readFileSync(file);res.writeHead(200,{'Content-Type':'application/json','Content-Disposition':'attachment; filename="play-box-stress.json"','Cache-Control':'no-store'});return res.end(bytes);
         }
         if(req.method==='GET'&&route==='/api/avatar-colours')return json(200,room.avatarAvailability());
-        if(req.method==='GET'&&route==='/api/state'){const snapshot={...room.state(token),clientRevision:browserRevision};const accepted=String(req.headers['accept-encoding']||'').split(',').some(x=>/^\s*gzip\s*(?:;\s*q=(?!0(?:\.0*)?\s*$)[0-9.]+)?\s*$/i.test(x));if(!accepted)return json(200,snapshot);const raw=Buffer.from(JSON.stringify(snapshot));if(raw.length<1024)return json(200,snapshot);const body=await new Promise((resolve,reject)=>gzip(raw,{level:1},(err,out)=>err?reject(err):resolve(out)));res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Vary':'Accept-Encoding','Content-Encoding':'gzip','Content-Length':body.length,'X-Content-Type-Options':'nosniff'});return res.end(body);}
+        if(req.method==='GET'&&route==='/api/state'){
+          const snapshot={...room.state(token),clientRevision:browserRevision};
+          const accepted=String(req.headers['accept-encoding']||'').split(',').some(x=>/^\s*gzip\s*(?:;\s*q=(?!0(?:\.0*)?\s*$)[0-9.]+)?\s*$/i.test(x));
+          const full=JSON.stringify(snapshot),base=pollBases.get(token),requested=req.headers['x-pav-state-base'];
+          let payload=full,delta=false;
+          if(typeof requested==='string'&&base?.tag===requested&&Date.now()-base.at<45000&&base.snapshot.clientRevision===snapshot.clientRevision){
+            const change=stateDelta(base.snapshot,snapshot);
+            const candidate=JSON.stringify({base:requested,change});
+            if(candidate.length<full.length*.8){payload=candidate;delta=true;}
+          }
+          const tag=randomBytes(12).toString('hex');
+          pollBases.delete(token);pollBases.set(token,{tag,snapshot,at:Date.now()});
+          while(pollBases.size>16)pollBases.delete(pollBases.keys().next().value);
+          const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-PAV-State-Tag':tag,'X-PAV-State-Delta':delta?'1':'0','X-Content-Type-Options':'nosniff'};
+          const raw=Buffer.from(payload);
+          if(!accepted||raw.length<1024){headers['Content-Length']=raw.length;res.writeHead(200,headers);return res.end(raw);}
+          const body=await new Promise((resolve,reject)=>gzip(raw,{level:1},(err,out)=>err?reject(err):resolve(out)));
+          headers['Vary']='Accept-Encoding';headers['Content-Encoding']='gzip';headers['Content-Length']=body.length;
+          res.writeHead(200,headers);return res.end(body);
+        }
         if(req.method==='GET'&&route==='/api/lobby-voice'){
           const s=room.state(token),id=url.searchParams.get('game'),lineId=url.searchParams.get('line');
           if(s.match||!s.lobbyAudio||s.selectedGame!==id)fail('Lobby voice unavailable.',403);

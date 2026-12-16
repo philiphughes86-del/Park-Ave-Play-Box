@@ -276,14 +276,32 @@
   const selfIndex=()=>state?.roster.findIndex(p=>p.id===state.self.id)??-1;
   const setStatus=()=>{$('status').textContent=offline?'● CONNECTION LOST':state?'● '+state.roster.filter(p=>p.contestant&&p.online).length+' CONNECTED':'● LAN PARTY';};
   function joinStatus(message='',pending=false){const panel=$('main')?.querySelector('.joinpanel');if(!panel)return;let status=panel.querySelector('[data-join-status]');if(!status){status=document.createElement('p');status.dataset.joinStatus='';status.setAttribute('role','status');status.style.cssText='margin:12px 0 0;line-height:1.4;overflow-wrap:anywhere';panel.append(status);}status.textContent=message;status.hidden=!message;const button=panel.querySelector('.joinbtn');if(button){button.disabled=pending;button.setAttribute('aria-busy',String(pending));}}
+  let pollBaseTag='',pollBaseSnapshot=null,pollBaseToken='';
+  function patchPollState(base,change){
+    if(!change)return base;
+    if(Object.hasOwn(change,'replace'))return change.replace;
+    if(!base||typeof base!=='object'||Array.isArray(base))throw Error('Invalid state delta');
+    const next={...base};
+    for(const key of change.remove||[])if(key!=='__proto__'&&key!=='constructor'&&key!=='prototype')delete next[key];
+    for(const [key,value] of Object.entries(change.set||{}))if(key!=='__proto__'&&key!=='constructor'&&key!=='prototype')Object.defineProperty(next,key,{value,writable:true,enumerable:true,configurable:true});
+    for(const [key,value] of Object.entries(change.nested||{})){if(!Object.hasOwn(next,key))throw Error('Missing state delta base');Object.defineProperty(next,key,{value:patchPollState(next[key],value),writable:true,enumerable:true,configurable:true});}
+    return next;
+  }
   async function request(path,data,t=token){
     // AbortSignal.timeout is not present in some mobile browsers/webviews.
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),path==='join'?10000:5000);
     try{
-      const response=await fetch('/api/'+path,{method:data===undefined?'GET':'POST',headers:{...(t?{Authorization:'Bearer '+t}:{}),...(data===undefined?{}:{'Content-Type':'application/json'})},...(data===undefined?{}:{body:JSON.stringify(data)}),cache:'no-store',signal:controller.signal});
+      const response=await fetch('/api/'+path,{method:data===undefined?'GET':'POST',headers:{...(t?{Authorization:'Bearer '+t}:{}),...(path==='state'&&t===pollBaseToken&&pollBaseTag&&pollBaseSnapshot?{'X-PAV-State-Base':pollBaseTag}:{}),...(data===undefined?{}:{'Content-Type':'application/json'})},...(data===undefined?{}:{body:JSON.stringify(data)}),cache:'no-store',signal:controller.signal});
       const body=await response.json();
       if(!response.ok)throw Object.assign(new Error(body.error||'Request failed'),{status:response.status,maintenance:!!body.maintenance});
-      return body;
+      if(path!=='state')return body;
+      try{
+        const delta=response.headers.get('X-PAV-State-Delta')==='1',tag=response.headers.get('X-PAV-State-Tag')||'';
+        const snapshot=delta?(body.base===pollBaseTag&&pollBaseSnapshot?patchPollState(pollBaseSnapshot,body.change):null):body;
+        if(!snapshot||!tag||!snapshot.self||typeof snapshot.serverTime!=='number')throw Error('State delta mismatch');
+        pollBaseTag=tag;pollBaseSnapshot=snapshot;pollBaseToken=t;
+        return snapshot;
+      }catch{pollBaseTag='';pollBaseSnapshot=null;pollBaseToken='';throw Object.assign(new Error('State synchronisation failed; requesting a complete snapshot.'),{stateRetry:true});}
     }catch(e){if(controller.signal.aborted)throw new Error('The server did not respond. Check your phone is on the same Wi-Fi, then try again.');throw e;}finally{clearTimeout(timer);}
   }
   let updating=false,maintenanceSource=null,maintenanceGain=null,maintenanceBuffer=null,maintenanceMuted=false,maintenanceEpoch=0;
@@ -324,7 +342,7 @@
     document.body.append(layer);if(maintenanceAudible()){const button=document.createElement('button');button.className='chip';button.dataset.maintenanceMusic='yes';button.style.cssText='margin-top:18px;font-size:12px';button.textContent='♪ Play lift music';button.onclick=()=>{maintenanceMuted=!!maintenanceSource;void syncMaintenanceMusic();};layer.firstElementChild.append(button);void syncMaintenanceMusic();}else layer.dataset.music='silent';setStatus();
   }
   function reset(){
-    document.querySelector('.pav-gift-notice')?.remove();document.querySelector('.pav-shared-pause')?.remove();document.querySelector('.pav-audio-report')?.remove();window.lanCloseDual?.();phonePage='lobby';wardrobeTab='colour';boxRequest=null;boxRevealRequest=null;boxRevealStarted=0;clearTimeout(boxRevealTimer);document.querySelector('.pav-game-menu')?.remove();nameDraft=null;setupEditing=false;unmountPhoneSettings();lobbyAudioKey='';cancelLobbyAudio();stopLocalVoice();window.speechSynthesis?.cancel();generation++;token='';stash();state=null;globalThis.pavWardrobe=null;globalThis.pavReactionLoadout=null;game=null;lastMatchId='';joined=false;offline=false;lobbyEmotes={};lobbyVotes={};guideGame=null;guidePage=0;clearTimeout(reactionTimer);joinDraft={...profile};tab='join';stopMusic();render();setStatus();
+    document.querySelector('.pav-gift-notice')?.remove();document.querySelector('.pav-shared-pause')?.remove();document.querySelector('.pav-audio-report')?.remove();window.lanCloseDual?.();phonePage='lobby';wardrobeTab='colour';boxRequest=null;boxRevealRequest=null;boxRevealStarted=0;clearTimeout(boxRevealTimer);document.querySelector('.pav-game-menu')?.remove();nameDraft=null;setupEditing=false;unmountPhoneSettings();lobbyAudioKey='';cancelLobbyAudio();stopLocalVoice();window.speechSynthesis?.cancel();generation++;token='';pollBaseTag='';pollBaseSnapshot=null;pollBaseToken='';stash();state=null;globalThis.pavWardrobe=null;globalThis.pavReactionLoadout=null;game=null;lastMatchId='';joined=false;offline=false;lobbyEmotes={};lobbyVotes={};guideGame=null;guidePage=0;clearTimeout(reactionTimer);joinDraft={...profile};tab='join';stopMusic();render();setStatus();
   }
   const lobbyKey=s=>{if(!s)return '';const {revision,serverTime,reactions,match,...rest}=s;return JSON.stringify(rest);};
   function paintLobbyReactions(previous,next,force=false){
@@ -454,7 +472,7 @@
     if(current&&!busy){
       if(!state)joinStatus('Reconnecting to the party…',true);
       try{const s=await request('state',undefined,current);if(epoch===generation&&token===current)apply(s);}
-      catch(e){if(epoch===generation&&token===current){if(e.maintenance){showMaintenance();}else if(e.status===401){if(updating){stopMaintenanceMusic();location.reload();return;}reset();resumeTried=false;notify('Session expired. Recovering your player if possible.');}else if(!state){joinStatus('Could not reconnect. Check Wi-Fi and reload this page, or tap Join to retry.',false);console.warn('Initial connection failed',e);}else if(!offline&&Date.now()-lastSeen>1500){offline=true;connectionLostAt=Date.now();recordIncident('connection-lost',connectionLostAt-lastSeen);setStatus();paintTVConnection();if(state&&role!=='tv'){if(state.match?.gameId==='wizardingworld')drawWizarding(state.match);else if(state.match?.gameId==='fortunewheel')drawFortuneWheel(state.match);else if(state.match?.gameId==='dicebluff')drawDiceBluff(state.match);else if(state.match?.gameId==='avalie')drawAdventure(state.match);else if(state.match)drawMatch(state.match,state.match);else renderPartyLobby();}}}}
+      catch(e){if(epoch===generation&&token===current){if(e.stateRetry){wakePoll();return;}if(e.maintenance){showMaintenance();}else if(e.status===401){if(updating){stopMaintenanceMusic();location.reload();return;}reset();resumeTried=false;notify('Session expired. Recovering your player if possible.');}else if(!state){joinStatus('Could not reconnect. Check Wi-Fi and reload this page, or tap Join to retry.',false);console.warn('Initial connection failed',e);}else if(!offline&&Date.now()-lastSeen>1500){offline=true;connectionLostAt=Date.now();recordIncident('connection-lost',connectionLostAt-lastSeen);setStatus();paintTVConnection();if(state&&role!=='tv'){if(state.match?.gameId==='wizardingworld')drawWizarding(state.match);else if(state.match?.gameId==='fortunewheel')drawFortuneWheel(state.match);else if(state.match?.gameId==='dicebluff')drawDiceBluff(state.match);else if(state.match?.gameId==='avalie')drawAdventure(state.match);else if(state.match)drawMatch(state.match,state.match);else renderPartyLobby();}}}}
     }
     if(!current&&!busy){await resumeAdventure();if(!token)try{const a=await request('avatar-colours',undefined,'');availableTaken=a.taken||[];paintJoinColours();}catch{}}
   }
@@ -464,7 +482,7 @@
   async function send(type,value,extra={}){
     if(!state||busy||offline)return false;
     const current=token,epoch=generation;busy=true;paintGuessPending();mountAnswerKeyboards();
-    try{const requestId=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');const result=await request('action',{type,value,...extra,requestId},current);if(epoch!==generation||current!==token)return false;if(result.left){resumeTried=true;reset();}else apply(result);return true;}
+    try{const requestId=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');const result=await request('action',{type,value,...extra,requestId},current);if(epoch!==generation||current!==token)return false;if(result.left){resumeTried=true;reset();}else{pollBaseTag='';pollBaseSnapshot=null;pollBaseToken='';apply(result);}return true;}
     catch(e){if(epoch!==generation)return false;if(e.maintenance){showMaintenance();return false;}if(e.status===401)reset();notify(e.message);return false;}
     finally{busy=false;paintGuessPending();mountAnswerKeyboards();if(adventureProgressQueue&&!adventureProgressRunning)void flushAdventureProgress();}
   }

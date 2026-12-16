@@ -97,6 +97,7 @@ test('TV resumes its existing session after temporary network interruption',asyn
   await page.goto('http://127.0.0.1:'+server.address().port+'/tv');
   await page.locator('#main>.party-stage').waitFor();
   const originalStage=await page.locator('#main>.party-stage').elementHandle();
+  const wire=[];page.on('response',async response=>{if(response.url().endsWith('/api/state')&&response.ok())try{wire.push({delta:response.headers()['x-pav-state-delta'],bytes:(await response.body()).length});}catch{}});
   const reports=[];await page.route('**/api/display-health',async route=>{reports.push(route.request().postDataJSON());await route.continue();});
   await context.setOffline(true);
   await page.locator('[data-pav-connection]').waitFor({state:'visible',timeout:10000});
@@ -107,6 +108,7 @@ test('TV resumes its existing session after temporary network interruption',asyn
   await page.locator('#main>.party-stage[data-pav-lobby-game="sheep"]').waitFor();
   assert.equal(await page.evaluate(()=>sessionStorage.getItem('pav-lan-tv-session')),tv.token);
   assert.equal(room.state(tv.token).screenCount,1);
+  assert.ok(wire.some(x=>x.delta==='1'),'Reconnected TV receives compact state changes');
   await page.locator('[data-pav-connection]').waitFor({state:'hidden'});
   await page.waitForFunction(()=>JSON.parse(sessionStorage.getItem('pav-tv-incidents-v1')||'[]').length===0,{},{timeout:20000});
   const kinds=reports.flatMap(r=>(r.incidents||[]).map(e=>e.kind));assert.ok(kinds.includes('connection-lost')&&kinds.includes('connection-restored'),'Outage and recovery survive until a successful TV health report');
