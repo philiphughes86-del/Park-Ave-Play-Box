@@ -953,12 +953,12 @@ let tvActivation=null;
   const devKey=()=> 'pav-dev-profile-'+(state?.self?.profileId||'none');const isDev=()=>{try{return localStorage.getItem(devKey())==='1'}catch{return false}};
   // Read-only first-stage stress lab: no synthetic profiles, rewards or game commands.
   let stressRun=null,stressReport=null;
-  function paintGameplayStress(){let b=document.getElementById('gameplayStressStop');if(!state?.gameplayStress||role!=='host'||!state.self.developer){b?.remove();return;}if(!b){b=document.createElement('button');b.id='gameplayStressStop';b.className='btn';b.style.cssText='position:fixed;top:8px;right:8px;z-index:9999;max-width:180px';b.onclick=()=>send('gameplayStressStop');document.body.append(b);}b.textContent='Stop automated test';}
+  function paintGameplayStress(){let b=document.getElementById('gameplayStressStop');if(!state?.gameplayStress||role!=='host'||!state.self.developer){b?.remove();return;}if(!b){b=document.createElement('button');b.id='gameplayStressStop';b.className='btn';b.style.cssText='position:fixed;top:8px;right:8px;z-index:9999;max-width:180px';b.onclick=async()=>{if(await send('gameplayStressStop'))finishStress('stopped');};document.body.append(b);}b.textContent='Stop automated test';}
   window.lanStressLab=()=>{
     if(!state?.self?.developer||!isDev())return;
     modal('<h2>Developer Stress Lab</h2><p>Read-only polling load on your real LAN. Keep the TV connected. This does not create players or change family records.</p><label>Duration <select id="stressDuration"><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">60 minutes</option><option value="120">120 minutes</option></select></label><label>Extra polling streams <select id="stressStreams"><option>1</option><option>3</option><option selected>7</option></select></label><p id="stressStatus" aria-live="polite"></p><button class="btn" id="stressStart">Start network test</button><button class="btn" id="stressGame">Start automated Wizarding game</button><button class="btn secondary" id="stressStop">Stop test</button><button class="btn secondary" id="stressDownload">Download report</button>');
     $('stressStart').onclick=()=>startStress(Number($('stressDuration').value),Number($('stressStreams').value));
-    $('stressGame').disabled=role!=='host';$('stressGame').onclick=async()=>{const minutes=Number($('stressDuration').value);if(await send('gameplayStressStart',minutes))rawCloseModal();};
+    $('stressGame').disabled=role!=='host';$('stressGame').onclick=async()=>{const minutes=Number($('stressDuration').value);if(await send('gameplayStressStart',minutes)){rawCloseModal();startStress(minutes,7,true);}};
     $('stressStop').onclick=()=>finishStress('stopped');
     $('stressDownload').onclick=()=>{if(!stressReport)return;const url=URL.createObjectURL(new Blob([JSON.stringify(stressReport,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='play-box-stress-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
     paintStress();
@@ -975,16 +975,16 @@ let tvActivation=null;
   function finishStress(reason){
     const r=stressRun;if(!r)return;stressRun=null;clearTimeout(r.timer);r.controller.abort();r.elapsedMs=Date.now()-r.started;r.reason=reason;const {controller,timer,latencies,...report}=r;stressReport=report;void uploadStress(r);paintStress();
   }
-  function startStress(minutes,streams){
+  function startStress(minutes,streams,gameplay=false){
     if(stressRun||!state?.self?.developer||!isDev()||!token||![2,5,15,30,60,120].includes(minutes)||![1,3,7].includes(streams))return;
-    const current=token,r={started:Date.now(),elapsedMs:0,minutes,streams,requests:0,errors:0,bytes:0,maxMs:0,p95Ms:null,latencies:[],controller:new AbortController(),timer:0};stressRun=r;stressReport=null;
+    const current=token,r={started:Date.now(),elapsedMs:0,minutes,streams,gameplay,requests:0,errors:0,bytes:0,maxMs:0,p95Ms:null,latencies:[],controller:new AbortController(),timer:0};stressRun=r;stressReport=null;
     async function batch(){
       if(stressRun!==r)return;
-      if(token!==current||!state?.self?.developer){finishStress('session changed');return;}
+      if(token!==current||!state?.self?.developer||gameplay&&!state?.gameplayStress){finishStress('session changed');return;}
       if(Date.now()-r.started>=minutes*60000){finishStress('completed');return;}
-      await Promise.all(Array.from({length:streams},async()=>{
+      await Promise.all(Array.from({length:streams},async(_,i)=>{
         const start=performance.now();
-        try{const response=await fetch('/api/state',{headers:{Authorization:'Bearer '+current},cache:'no-store',signal:r.controller.signal});if(!response.ok)throw Error('HTTP '+response.status);const raw=await response.text();if(stressRun!==r)return;r.bytes+=new TextEncoder().encode(raw).length;const ms=performance.now()-start;r.maxMs=Math.max(r.maxMs,ms);r.latencies.push(ms);if(r.latencies.length>2048)r.latencies.shift();}
+        try{const response=await fetch('/api/state',{headers:{Authorization:'Bearer '+(gameplay?state.gameplayStress.sessions[i]:current)},cache:'no-store',signal:r.controller.signal});if(!response.ok)throw Error('HTTP '+response.status);const raw=await response.text();if(stressRun!==r)return;r.bytes+=new TextEncoder().encode(raw).length;const ms=performance.now()-start;r.maxMs=Math.max(r.maxMs,ms);r.latencies.push(ms);if(r.latencies.length>2048)r.latencies.shift();}
         catch{if(stressRun===r)r.errors++;}
         finally{if(stressRun===r)r.requests++;}
       }));
