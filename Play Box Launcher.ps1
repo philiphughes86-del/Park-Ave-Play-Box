@@ -745,11 +745,13 @@ try{
   $script:ui.SamplesButton.Add_Click({$p=Get-InstalledFolder 'voice\samples' 'Voice Samples';if($env:PAV_VOICE_SAMPLES){$p=$env:PAV_VOICE_SAMPLES;if(-not [IO.Path]::IsPathRooted($p)){$p=Join-Path $script:appRoot $p}};Open-Folder $p})
   $script:ui.DataButton.Add_Click({Open-Folder $script:appRoot})
   $script:ui.LogsButton.Add_Click({
-    $choice=[Windows.MessageBox]::Show("Export recent anonymised session diagnostics as a ZIP? Choose No to open the local logs folder (including raw console logs).",'Session logs',[Windows.MessageBoxButton]::YesNoCancel,[Windows.MessageBoxImage]::Question)
+    $choice=[Windows.MessageBox]::Show("Export recent anonymised session diagnostics and the latest Stress Lab report as a ZIP? Choose No to open the local logs folder (including raw console logs).",'Session logs',[Windows.MessageBoxButton]::YesNoCancel,[Windows.MessageBoxImage]::Question)
     if($choice -eq [Windows.MessageBoxResult]::No){Open-Folder $script:logDirectory;return}
     if($choice -ne [Windows.MessageBoxResult]::Yes){return}
     try{
       $files=@(Get-ChildItem -LiteralPath $script:logDirectory -Filter 'session-*.jsonl' -File | Select-Object -ExpandProperty FullName)
+      $stress=Join-Path $script:logDirectory 'stress-report.json'
+      if(Test-Path -LiteralPath $stress -PathType Leaf){$files+= $stress}
       if(-not $files.Count){Show-Notice 'No session diagnostic logs yet.';return}
       $save=[Microsoft.Win32.SaveFileDialog]::new();$save.Filter='ZIP archive (*.zip)|*.zip';$save.FileName='PlayBox-diagnostics-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.zip';$save.AddExtension=$true;$save.DefaultExt='.zip'
       if($save.ShowDialog() -eq $true){Compress-Archive -LiteralPath $files -DestinationPath $save.FileName -Force;Show-Notice 'Session diagnostics exported. Share the ZIP only when you choose.'}
