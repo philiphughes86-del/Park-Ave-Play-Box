@@ -136,6 +136,31 @@ test('accelerated two-hour room lifecycle retains eight players and bounds recon
   }
   t.diagnostic('Accelerated lobby lifecycle, 14400 snapshots plus transitions; memory samples (GC not forced): '+JSON.stringify(samples));
 });
+test('LAN benchmark: ten clients with 10, 20 and 40 concurrent state requests',async t=>{
+  const room=createRoom(Date.now,{fast:true}),server=createServer(room);
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(async()=>{server.closeAllConnections();await new Promise(resolve=>server.close(resolve));});
+  const base='http://127.0.0.1:'+server.address().port;
+  const host=room.join({role:'host',name:'Benchmark Host'});
+  room.action(host.token,{type:'hostPlays',value:false});
+  const tv=room.join({role:'tv',name:'Benchmark TV'});
+  const clients=[host,tv,...Array.from({length:8},(_,i)=>room.join({role:'player',name:'Benchmark '+i}))];
+  async function get(c){
+    const start=performance.now(),res=await fetch(base+'/api/state',{headers:{Authorization:'Bearer '+c.token}});
+    assert.equal(res.status,200);
+    const raw=await res.text(),state=JSON.parse(raw);
+    assert.equal(state.self.id,c.state.self.id);
+    assert.equal(state.roster.filter(p=>p.contestant).length,8);
+    return {ms:performance.now()-start,bytes:Buffer.byteLength(raw)};
+  }
+  for(const concurrency of [10,20,40]){
+    const samples=[],start=performance.now(),cpu=process.cpuUsage();
+    for(let batch=0;batch<25;batch++)samples.push(...await Promise.all(Array.from({length:concurrency},(_,i)=>get(clients[i%10]))));
+    const elapsed=performance.now()-start,usage=process.cpuUsage(cpu),times=samples.map(s=>s.ms).sort((a,b)=>a-b);
+    const percentile=p=>+times[Math.ceil(times.length*p)-1].toFixed(2);
+    t.diagnostic('LAN_BENCH '+JSON.stringify({concurrency,requests:samples.length,p50ms:percentile(.5),p95ms:percentile(.95),p99ms:percentile(.99),maxMs:percentile(1),requestsPerSecond:Math.round(samples.length*1000/elapsed),meanDecodedBytes:Math.round(samples.reduce((sum,s)=>sum+s.bytes,0)/samples.length),cpuMs:Math.round((usage.user+usage.system)/1000),heapMB:Math.round(process.memoryUsage().heapUsed/1048576)}));
+  }
+});
 async function typeOnPad(page,id,value){const field=page.locator('#'+id),pad=page.locator('.pav-answer-keyboard[data-pav-field="'+id+'"]');await field.waitFor();await pad.waitFor({state:'attached'});if(!await pad.isVisible())await field.click();await pad.locator('[data-pav-letter="Clear"]').click();for(const ch of value){const key=ch===' '?'Space':ch,button=()=>pad.locator('[data-pav-letter="'+key.replaceAll('"','\\"')+'"]');if(!await button().count()){const shift=pad.locator('[data-pav-letter="Shift"]');if(/[a-z]/i.test(ch)&&await shift.count())await shift.click();else {const symbols=pad.locator('[data-pav-letter="123"]');if(await symbols.count())await symbols.click();else {await pad.locator('[data-pav-letter="ABC"]').click();if(/[a-z]/i.test(ch)&&!await button().count())await pad.locator('[data-pav-letter="Shift"]').click();}}}await button().click();}assert.equal(await field.inputValue(),value);}
 test('host PC, TV and two phone browsers share the same live match',async t=>{
   // Use temporary local fixtures in clean CI; never overwrite real user logos.
