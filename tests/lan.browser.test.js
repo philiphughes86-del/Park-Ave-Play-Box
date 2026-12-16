@@ -86,6 +86,25 @@ test('eight independent contestants plus separate host and TV survive concurrent
   timings.sort((a,b)=>a-b);
   t.diagnostic('300 concurrent-batch state requests; p95 '+timings[Math.floor(timings.length*.95)].toFixed(1)+'ms; max '+timings.at(-1).toFixed(1)+'ms (loopback, not Wi-Fi)');
 });
+test('TV resumes its existing session after temporary network interruption',async t=>{
+  const room=createRoom(Date.now,{fast:true}),server=createServer(room);
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const browser=await chromium.launch({headless:true});
+  t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));room.close();});
+  const host=room.join({role:'host',name:'Recovery Host'}),tv=room.join({role:'tv',name:'Recovery TV'});
+  const context=await browser.newContext({viewport:{width:1280,height:720}}),page=await context.newPage();
+  await page.addInitScript(token=>sessionStorage.setItem('pav-lan-tv-session',token),tv.token);
+  await page.goto('http://127.0.0.1:'+server.address().port+'/tv');
+  await page.locator('#main>.party-stage').waitFor();
+  await context.setOffline(true);
+  await page.waitForTimeout(2200);
+  room.action(host.token,{type:'game',value:'sheep'});
+  await context.setOffline(false);
+  await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+  await page.locator('#main>.party-stage[data-pav-lobby-game="sheep"]').waitFor();
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('pav-lan-tv-session')),tv.token);
+  assert.equal(room.state(tv.token).screenCount,1);
+});
 async function typeOnPad(page,id,value){const field=page.locator('#'+id),pad=page.locator('.pav-answer-keyboard[data-pav-field="'+id+'"]');await field.waitFor();await pad.waitFor({state:'attached'});if(!await pad.isVisible())await field.click();await pad.locator('[data-pav-letter="Clear"]').click();for(const ch of value){const key=ch===' '?'Space':ch,button=()=>pad.locator('[data-pav-letter="'+key.replaceAll('"','\\"')+'"]');if(!await button().count()){const shift=pad.locator('[data-pav-letter="Shift"]');if(/[a-z]/i.test(ch)&&await shift.count())await shift.click();else {const symbols=pad.locator('[data-pav-letter="123"]');if(await symbols.count())await symbols.click();else {await pad.locator('[data-pav-letter="ABC"]').click();if(/[a-z]/i.test(ch)&&!await button().count())await pad.locator('[data-pav-letter="Shift"]').click();}}}await button().click();}assert.equal(await field.inputValue(),value);}
 test('host PC, TV and two phone browsers share the same live match',async t=>{
   // Use temporary local fixtures in clean CI; never overwrite real user logos.
