@@ -130,7 +130,7 @@
   function syncDisplayQuality(repaint=false){
     if(role!=='tv'||!state){qualityPanel?.remove();qualityPanel=null;delete document.body.dataset.pavQuality;cancelAnimationFrame(qualityFrame);qualityFrame=0;qualityLast=qualityStart=qualityCount=qualityMax=0;return;}
     const q=window.PAPBDisplayQuality();document.body.dataset.pavQuality=q.tier;
-    if(!qualityPanel){qualityPanel=document.createElement('aside');qualityPanel.className='pav-quality-monitor';qualityPanel.innerHTML='<button type="button" class="pav-quality-label" aria-label="Display quality and FPS"></button><div class="pav-quality-settings" hidden><label>TV graphics <select aria-label="TV graphics quality"><option value="auto">Auto</option><option value="low">Low · 1080p</option><option value="medium">Medium · 1440p</option><option value="high">High · 4K</option></select></label><label><input type="checkbox" aria-label="Show FPS"> Show FPS</label><small>Cached effects use the selected quality. Wizarding’s live board remains native resolution; lower tiers reduce camera update frequency.</small></div>';
+    if(!qualityPanel){qualityPanel=document.createElement('aside');qualityPanel.className='pav-quality-monitor';qualityPanel.innerHTML='<button type="button" class="pav-quality-label" aria-label="Display quality and FPS"></button><span data-pav-connection hidden style="color:#fff;background:#783923;border-radius:5px;padding:4px 7px;margin-top:3px" role="status">Reconnecting…</span><div class="pav-quality-settings" hidden><label>TV graphics <select aria-label="TV graphics quality"><option value="auto">Auto</option><option value="low">Low · 1080p</option><option value="medium">Medium · 1440p</option><option value="high">High · 4K</option></select></label><label><input type="checkbox" aria-label="Show FPS"> Show FPS</label><small>Cached effects use the selected quality. Wizarding’s live board remains native resolution; lower tiers reduce camera update frequency.</small></div>';
       qualityPanel.querySelector('button').onclick=()=>{const p=qualityPanel.querySelector('.pav-quality-settings');p.hidden=!p.hidden;};
       qualityPanel.querySelector('select').onchange=e=>window.PAPBSetDisplayQuality(e.target.value);
       qualityPanel.querySelector('input').onchange=e=>{showFps=e.target.checked;try{localStorage.setItem('pav-tv-fps',showFps?'on':'off');}catch{}syncDisplayQuality();};
@@ -138,10 +138,44 @@
     }
     qualityPanel.querySelector('select').value=qualityChoice;qualityPanel.querySelector('input').checked=showFps;
     qualityPanel.querySelector('button').textContent=(qualityChoice==='auto'?'Auto · ':'')+q.height+'p'+(showFps?' · '+(fps||'–')+' FPS':'');
+    paintTVConnection();
     if(repaint){window.PAPBWizardUI?.refreshGraphics?.();window.dispatchEvent(new CustomEvent('pav-render-quality',{detail:q}));}
     if(!qualityFrame&&!document.hidden)qualityFrame=requestAnimationFrame(qualityTick);
   }
   window.PAPBSetDisplayQuality=mode=>{if(!['auto','low','medium','high'].includes(mode))return false;qualityChoice=mode;autoTier='low';qualityBad=qualityGood=0;try{localStorage.setItem('pav-tv-quality',mode);}catch{}syncDisplayQuality(true);return true;};
+  // Keep only non-identifying, bounded TV incident observations. Persist across
+  // a page reload and retain until the authenticated diagnostics report is accepted.
+  const incidentKey='pav-tv-incidents-v1',incidentLimit=32;
+  let incidents=[],healthReporting=false,connectionLostAt=0,sceneMissing=false,incidentStarted=false;
+  try{const saved=JSON.parse(sessionStorage.getItem(incidentKey)||'[]');if(Array.isArray(saved))incidents=saved.slice(-incidentLimit).filter(e=>e&&Number.isFinite(e.at)&&Date.now()-e.at<86400000);}catch{}
+  function persistIncidents(){try{sessionStorage.setItem(incidentKey,JSON.stringify(incidents));}catch{}}
+  function recordIncident(kind,durationMs=null){
+    if(role!=='tv'||!state)return;
+    const m=state.match,at=Date.now();
+    // Coalesce repeated errors/stalls rather than filling the queue on every frame.
+    const last=incidents.at(-1);
+    if(last?.kind===kind&&at-last.at<1000)return;
+    incidents.push({kind,at,durationMs:Number.isFinite(durationMs)?Math.min(86400000,Math.max(0,Math.round(durationMs))):null,game:m?.gameId||state.selectedGame,phase:m?.phase||null,round:m?.round??null,visible:!document.hidden});
+    if(incidents.length>incidentLimit)incidents.shift();
+    persistIncidents();
+  }
+  function observeTVScene(){
+    const main=$('main'),missing=!main||main.hidden||!main.childElementCount;
+    if(missing!==sceneMissing){sceneMissing=missing;recordIncident(missing?'scene-empty':'scene-restored');}
+  }
+  // This observes browser events, not the HDMI signal or GPU output pixels.
+  for(const [target,event,kind] of [[window,'offline','browser-offline'],[window,'online','browser-online'],[window,'pagehide','page-hide'],[window,'error','script-error'],[window,'unhandledrejection','promise-error'],[document,'fullscreenchange','fullscreen-change'],[document,'webglcontextlost','context-lost'],[document,'webglcontextrestored','context-restored'],[document,'contextlost','context-lost'],[document,'contextrestored','context-restored']]){
+    target.addEventListener(event,()=>recordIncident(kind),event.includes('context'));
+  }
+  document.addEventListener('visibilitychange',()=>recordIncident(document.hidden?'page-hidden':'page-visible'));
+  function paintTVConnection(){
+    // Status lives outside the stage so a transient disconnect never remounts it.
+    if(!qualityPanel)return;
+    const label=qualityPanel.querySelector('.pav-quality-label');
+    const badge=qualityPanel.querySelector('[data-pav-connection]');
+    if(badge)badge.hidden=!offline;
+    if(label)label.setAttribute('aria-label',offline?'Display quality and FPS · reconnecting':'Display quality and FPS');
+  }
   // Bounded event windows use the existing RAF loop and health report.
   const displayEventNames=new Set(['wand-prepare','wand-draw','wand-result','hall-handoff','camera-handoff','movement','room-transition','board-build','board-prewarm','castle-shift']),displayEvents=[],displayCompleted=[];
   window.PAPBDisplayEvent=(event,duration=1000)=>{
@@ -158,6 +192,7 @@
   }
   function qualityTick(ts){
     qualityFrame=0;if(document.hidden||role!=='tv'||!state)return;
+    if(qualityLast&&ts-qualityLast>=1000)recordIncident('frame-gap',ts-qualityLast);
     sampleDisplayEvents(ts,qualityLast);
     if(!qualityStart){qualityStart=qualityLast=ts;}else{qualityCount++;qualityMax=Math.max(qualityMax,ts-qualityLast);qualityLast=ts;}
     if(ts-qualityStart>=2000){
@@ -170,13 +205,13 @@
         if(qualityBad>=2&&autoTier!=='low'){autoTier=tiers[tiers.indexOf(autoTier)-1];qualityBad=qualityGood=0;}
         else if(qualityGood>=15&&tiers.indexOf(autoTier)<cap){autoTier=tiers[tiers.indexOf(autoTier)+1];qualityBad=qualityGood=0;}
       }
-      syncDisplayQuality(prev!==autoTier);
-      if(token&&Date.now()-lastQualityReport>=10000){lastQualityReport=Date.now();const q=window.PAPBDisplayQuality(),events=displayCompleted.splice(0).filter(e=>e.match===state.match?.id).slice(-32).map(({match,ended,...e})=>({...e,ageMs:Math.max(0,Math.round(ts-ended))}));request('display-health',{events,fps,maxFrameMs:longestFrame,width:Math.round(innerWidth*(devicePixelRatio||1)),height:Math.round(innerHeight*(devicePixelRatio||1)),quality:q.tier,jsHeapMB:Number.isFinite(performance.memory?.usedJSHeapSize)?Math.round(performance.memory.usedJSHeapSize/1048576):null}).catch(()=>{});}
+      observeTVScene();syncDisplayQuality(prev!==autoTier);
+      if(token&&!healthReporting&&Date.now()-lastQualityReport>=10000){lastQualityReport=Date.now();healthReporting=true;const q=window.PAPBDisplayQuality(),events=displayCompleted.splice(0).filter(e=>e.match===state.match?.id).slice(-32).map(({match,ended,...e})=>({...e,ageMs:Math.max(0,Math.round(ts-ended))})),batch=incidents.slice(),reportAt=Date.now();request('display-health',{events,incidents:batch.map(({at,...e})=>({...e,ageMs:Math.min(86400000,Math.max(0,reportAt-at))})),fps,maxFrameMs:longestFrame,width:Math.round(innerWidth*(devicePixelRatio||1)),height:Math.round(innerHeight*(devicePixelRatio||1)),quality:q.tier,jsHeapMB:Number.isFinite(performance.memory?.usedJSHeapSize)?Math.round(performance.memory.usedJSHeapSize/1048576):null}).then(result=>{if(result.incidentsAccepted){incidents=incidents.filter(e=>!batch.includes(e));persistIncidents();}}).catch(()=>{}).finally(()=>{healthReporting=false;});}
     }
     if(!qualityFrame)qualityFrame=requestAnimationFrame(qualityTick);
   }
   document.addEventListener('visibilitychange',()=>{displayEvents.length=0;displayCompleted.length=0;cancelAnimationFrame(qualityFrame);qualityFrame=0;qualityStart=qualityLast=qualityCount=qualityMax=0;if(!document.hidden)syncDisplayQuality();});
-  const qualityStyle=document.createElement('style');qualityStyle.textContent='.pav-quality-monitor{position:fixed;top:4px;right:6px;z-index:2147481000;font:600 12px/1.25 system-ui,sans-serif;color:#fff;user-select:none;text-align:right}.pav-quality-label{border:1px solid #ffffff35;border-radius:5px;background:#141722bf;color:#fff;font:inherit;padding:4px 7px;cursor:pointer}.pav-quality-settings{background:#171a28f5;border:1px solid #ffffff38;border-radius:8px;padding:12px;margin-top:4px;min-width:220px;max-width:280px;text-align:left}.pav-quality-settings[hidden]{display:none}.pav-quality-settings label{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:5px 0}.pav-quality-settings select{background:#24283b;color:white;padding:5px;border-radius:4px}.pav-quality-settings small{display:block;color:#c3c9db;margin-top:8px}body[data-pav-quality=low] .pav-atmosphere *,body[data-pav-quality=low] .survey-bokeh i,body[data-pav-quality=medium] .pav-atmosphere *,body[data-pav-quality=medium] .ww-magic-atmosphere i{animation:none!important;will-change:auto!important}body[data-pav-quality=low] .pav-atmosphere i,body[data-pav-quality=low] .survey-bokeh i,body[data-pav-quality=low] .ww-stage-embers,body[data-pav-quality=low] .ww-magic-atmosphere i{display:none!important}body[data-pav-quality=low] .pav-atmosphere-light,body[data-pav-quality=low] .pav-atmosphere-secondary,body[data-pav-quality=medium] .pav-atmosphere-light,body[data-pav-quality=medium] .pav-atmosphere-secondary{inset:0!important;mask-image:none!important;filter:none!important}';
+  const qualityStyle=document.createElement('style');qualityStyle.textContent='[data-pav-connection]:not([hidden]){display:block}[data-pav-connection][hidden]{display:none!important}.pav-quality-monitor{position:fixed;top:4px;right:6px;z-index:2147481000;font:600 12px/1.25 system-ui,sans-serif;color:#fff;user-select:none;text-align:right}.pav-quality-label{border:1px solid #ffffff35;border-radius:5px;background:#141722bf;color:#fff;font:inherit;padding:4px 7px;cursor:pointer}.pav-quality-settings{background:#171a28f5;border:1px solid #ffffff38;border-radius:8px;padding:12px;margin-top:4px;min-width:220px;max-width:280px;text-align:left}.pav-quality-settings[hidden]{display:none}.pav-quality-settings label{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:5px 0}.pav-quality-settings select{background:#24283b;color:white;padding:5px;border-radius:4px}.pav-quality-settings small{display:block;color:#c3c9db;margin-top:8px}body[data-pav-quality=low] .pav-atmosphere *,body[data-pav-quality=low] .survey-bokeh i,body[data-pav-quality=medium] .pav-atmosphere *,body[data-pav-quality=medium] .ww-magic-atmosphere i{animation:none!important;will-change:auto!important}body[data-pav-quality=low] .pav-atmosphere i,body[data-pav-quality=low] .survey-bokeh i,body[data-pav-quality=low] .ww-stage-embers,body[data-pav-quality=low] .ww-magic-atmosphere i{display:none!important}body[data-pav-quality=low] .pav-atmosphere-light,body[data-pav-quality=low] .pav-atmosphere-secondary,body[data-pav-quality=medium] .pav-atmosphere-light,body[data-pav-quality=medium] .pav-atmosphere-secondary{inset:0!important;mask-image:none!important;filter:none!important}';
   document.head.append(qualityStyle);let qualityResizeTimer=0;window.addEventListener('resize',()=>{clearTimeout(qualityResizeTimer);qualityResizeTimer=setTimeout(()=>{if(role!=='tv'||!state)return;const tiers=['low','medium','high'];if(tiers.indexOf(autoTier)>tiers.indexOf(displayTier()))autoTier=displayTier();syncDisplayQuality(true);},250);});
 
   // Shared private controller keyboard. The server stores only this player's preference.
@@ -326,11 +361,13 @@
   function apply(next){
     try{
       if(applyState(next)===false)return;
+      if(renderRetry)recordIncident('render-recovered');
       renderRetry=false;
       renderRecovery?.remove();
       renderRecovery=null;
     }catch(error){
       if(!renderRetry)console.error('Play Box display update failed; will retry on the next poll.',error);
+      if(!renderRetry)recordIncident('render-error');
       renderRetry=true;
       if((role==='tv'||entry==='tv')&&!renderRecovery){
         renderRecovery=document.createElement('aside');
@@ -347,9 +384,11 @@
     if(state&&next.revision<state.revision)return false;
     const wasOffline=offline||renderRetry,redraw=!state||next.revision!==state.revision||wasOffline;
     const previousState=state,priorMatch=state?.match,priorRole=state?.self.role;
+    if(offline&&connectionLostAt){recordIncident('connection-restored',Date.now()-connectionLostAt);connectionLostAt=0;}
     lastSeen=Date.now();offline=false;clockOffset=lastSeen-next.serverTime;
     if(!state&&next.restoreNotice)notify(next.restoreNotice);
     state=next;noteMysteryReveal(next);globalThis.pavWardrobe=next.self.wardrobe;globalThis.pavReactionLoadout=next.self.wardrobe?.look.reactions||null;if(role==='host'&&next.pauseRequest&&next.pauseRequest.at!==previousState?.pauseRequest?.at)notify(next.pauseRequest.name+' requests a pause. Open Party management.');if(next.match?.gameId!=='avalie'||next.match?.settings?.board!=='demon'||next.match?.paused||!next.match?.settings?.sound||priorMatch?.gate?.seq!==next.match?.gate?.seq)stopDemonAudio();joined=true;role=next.self.role;syncAdventureOrientation(next.match);window.pavLobbyAudible=role==='tv'||role==='host'&&next.screenCount===0;lobbyView=role;viewMode=role==='tv'?'tv':'player';
+    if(role==='tv'&&!incidentStarted){incidentStarted=true;const navigation=performance.getEntriesByType?.('navigation')?.[0];recordIncident(navigation?.type==='reload'?'page-reloaded':'display-start');}
     if(role==='tv'&&!previousState){unlockAudio();if(!devScreen&&document.documentElement.requestFullscreen&&!document.fullscreenElement)try{document.documentElement.requestFullscreen().catch(()=>{});}catch{}}
     paintTVActivation();syncDisplayQuality();
     if(next.match)phonePage='lobby';else document.querySelector('.pav-game-menu')?.remove();
@@ -368,7 +407,7 @@
     if(next.match){
       const m=next.match, entering=lastMatchId!==m.id;lastMatchId=m.id;
       if(next.winner?.shown){if(redraw||entering||!previousState?.winner?.shown||priorRole!==role)drawSharedWinner(m,next.winner);if(m.gameId==='fortunewheel'&&m.mainScreen){if(heardMatch!==m.id){heardMatch=m.id;heardCue=0;}const cue=m.cues.filter(c=>c.id>heardCue&&c.speak).at(-1);if(cue){heardCue=cue.id;speakLocal(cue,m);if(m.settings.sound&&m.awardsShown>(priorMatch?.awardsShown||0))tone('prize');}}paintBloobies();syncWakeLock();setStatus();return;}
-      if(m.gameId==='wizardingworld'){tab='game';game={gameId:m.gameId,phase:m.phase,settings:{...m.settings,music:m.mainScreen&&m.settings.music},paused:m.paused,done:m.done};viewMode=role==='tv'?'tv':'player';if(entering){closeModal();stopLocalVoice();stopMusic();}if(role==='tv'){if(heardMatch!==m.id){heardMatch=m.id;heardCue=0;stopLocalVoice();window.speechSynthesis?.cancel();}if(m.paused||!m.settings.voice){stopLocalVoice();window.speechSynthesis?.cancel();}else{const cue=m.cues.filter(c=>c.id>heardCue&&c.speak).at(-1);if(cue){heardCue=cue.id;if(cue.bank||cue.preparedOnly)speakLocal(cue,m);else{stopLocalVoice();window.speechSynthesis?.cancel();}}}}if(role!=='tv'||entering||renderRetry||JSON.stringify(m)!==JSON.stringify(priorMatch)||!$('main').querySelector('.ww-shell'))drawWizarding(m);paintTVActivation();syncMusic();duckMusic();alertTurn({...m,actionWindow:m.actionWindow?m.id+':wizard-turn:'+m.round+':'+(m.wizard.simultaneous?m.playerIndex:m.wizard.turn):null});syncWakeLock();setStatus();return;}
+      if(m.gameId==='wizardingworld'){tab='game';game={gameId:m.gameId,phase:m.phase,settings:{...m.settings,music:m.mainScreen&&m.settings.music},paused:m.paused,done:m.done};viewMode=role==='tv'?'tv':'player';if(entering){closeModal();stopLocalVoice();stopMusic();}if(role==='tv'){if(heardMatch!==m.id){heardMatch=m.id;heardCue=0;stopLocalVoice();window.speechSynthesis?.cancel();}if(m.paused||!m.settings.voice){stopLocalVoice();window.speechSynthesis?.cancel();}else{const cue=m.cues.filter(c=>c.id>heardCue&&c.speak).at(-1);if(cue){heardCue=cue.id;if(cue.bank||cue.preparedOnly)speakLocal(cue,m);else{stopLocalVoice();window.speechSynthesis?.cancel();}}}}if(role!=='tv'||entering||renderRetry||JSON.stringify(m)!==JSON.stringify(priorMatch)||JSON.stringify(next.reactions)!==JSON.stringify(previousState?.reactions)||!$('main').querySelector('.ww-shell'))drawWizarding(m);else if(JSON.stringify(next.roster)!==JSON.stringify(previousState?.roster))paintBloobies();paintTVActivation();syncMusic();duckMusic();alertTurn({...m,actionWindow:m.actionWindow?m.id+':wizard-turn:'+m.round+':'+(m.wizard.simultaneous?m.playerIndex:m.wizard.turn):null});syncWakeLock();setStatus();return;}
       if(m.gameId==='fortunewheel'){tab='game';game={gameId:m.gameId,phase:m.phase,settings:m.settings,paused:m.paused,done:m.done,mainScreen:m.mainScreen,deadline:m.deadline+clockOffset};viewMode=m.mainScreen?'tv':'player';if(entering){closeModal();stopLocalVoice();stopMusic();}if(entering||priorMatch?.mainScreen!==m.mainScreen||redraw&&(wasOffline||JSON.stringify(m)!==JSON.stringify(priorMatch)))drawFortuneWheel(m);if(heardMatch!==m.id){heardMatch=m.id;heardCue=0;}if(m.paused||!m.settings.voice){stopLocalVoice();}else if(m.mainScreen){const cue=m.cues.filter(c=>c.id>heardCue&&c.speak).at(-1);if(cue){heardCue=cue.id;speakLocal(cue,m);}}if(m.mainScreen&&!m.paused){fwAudio(m,priorMatch);paintTVActivation();}syncMusic();duckMusic();paintBloobies();syncSharedPause(m);alertTurn(m);syncWakeLock();setStatus();return;}
       if(m.gameId==='dicebluff'){tab='game';game={gameId:'dicebluff',phase:m.phase,settings:{...m.settings},paused:m.paused,done:m.done};viewMode=m.mainScreen?'tv':'player';if(entering){closeModal();dbDraftKey='';stopLocalVoice();window.speechSynthesis?.cancel();}if(entering||priorMatch?.mainScreen!==m.mainScreen||redraw&&(wasOffline||JSON.stringify(m)!==JSON.stringify(priorMatch))){drawDiceBluff(m);offerFinalResults();}paintBloobies();syncSharedPause(m);alertTurn(m);syncWakeLock();stopMusic();setStatus();const audible=role==='tv'||role==='host'&&next.screenCount===0;if(heardMatch!==m.id){heardMatch=m.id;heardCue=0;}if(m.paused&&!priorMatch?.paused){stopLocalVoice();window.speechSynthesis?.cancel();}if(audible&&!m.paused&&m.settings.voice){const cue=m.cues.filter(x=>x.id>heardCue&&x.speak).at(-1);if(cue){if(cue.bank)speakLocal(cue,m);else if(!cue.voice){try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(cue.text);u.lang='en-GB';window.speechSynthesis.speak(u);}catch{}}}}heardCue=Math.max(heardCue,m.cueSeq||0);return;}
       if(m.gameId==='avalie'){tab='game';game={gameId:'avalie',phase:m.phase,settings:{...m.settings,music:m.mainScreen&&m.settings.music},done:m.done,paused:!!m.paused,adventureMoving:m.gate?.kind==='action'};viewMode=m.mainScreen?'tv':'player';if(entering)closeModal();drawAdventure(m);paintBloobies();syncSharedPause(m);alertTurn(m);syncWakeLock();syncMusic();duckMusic();setStatus();return;}
@@ -415,7 +454,7 @@
     if(current&&!busy){
       if(!state)joinStatus('Reconnecting to the party…',true);
       try{const s=await request('state',undefined,current);if(epoch===generation&&token===current)apply(s);}
-      catch(e){if(epoch===generation&&token===current){if(e.maintenance){showMaintenance();}else if(e.status===401){if(updating){stopMaintenanceMusic();location.reload();return;}reset();resumeTried=false;notify('Session expired. Recovering your player if possible.');}else if(!state){joinStatus('Could not reconnect. Check Wi-Fi and reload this page, or tap Join to retry.',false);console.warn('Initial connection failed',e);}else if(!offline&&Date.now()-lastSeen>1500){offline=true;setStatus();if(state&&role!=='tv'){if(state.match?.gameId==='wizardingworld')drawWizarding(state.match);else if(state.match?.gameId==='fortunewheel')drawFortuneWheel(state.match);else if(state.match?.gameId==='dicebluff')drawDiceBluff(state.match);else if(state.match?.gameId==='avalie')drawAdventure(state.match);else if(state.match)drawMatch(state.match,state.match);else renderPartyLobby();}}}}
+      catch(e){if(epoch===generation&&token===current){if(e.maintenance){showMaintenance();}else if(e.status===401){if(updating){stopMaintenanceMusic();location.reload();return;}reset();resumeTried=false;notify('Session expired. Recovering your player if possible.');}else if(!state){joinStatus('Could not reconnect. Check Wi-Fi and reload this page, or tap Join to retry.',false);console.warn('Initial connection failed',e);}else if(!offline&&Date.now()-lastSeen>1500){offline=true;connectionLostAt=Date.now();recordIncident('connection-lost',connectionLostAt-lastSeen);setStatus();paintTVConnection();if(state&&role!=='tv'){if(state.match?.gameId==='wizardingworld')drawWizarding(state.match);else if(state.match?.gameId==='fortunewheel')drawFortuneWheel(state.match);else if(state.match?.gameId==='dicebluff')drawDiceBluff(state.match);else if(state.match?.gameId==='avalie')drawAdventure(state.match);else if(state.match)drawMatch(state.match,state.match);else renderPartyLobby();}}}}
     }
     if(!current&&!busy){await resumeAdventure();if(!token)try{const a=await request('avatar-colours',undefined,'');availableTaken=a.taken||[];paintJoinColours();}catch{}}
   }

@@ -96,14 +96,20 @@ test('TV resumes its existing session after temporary network interruption',asyn
   await page.addInitScript(token=>sessionStorage.setItem('pav-lan-tv-session',token),tv.token);
   await page.goto('http://127.0.0.1:'+server.address().port+'/tv');
   await page.locator('#main>.party-stage').waitFor();
+  const originalStage=await page.locator('#main>.party-stage').elementHandle();
+  const reports=[];await page.route('**/api/display-health',async route=>{reports.push(route.request().postDataJSON());await route.continue();});
   await context.setOffline(true);
-  await page.waitForTimeout(2200);
+  await page.locator('[data-pav-connection]').waitFor({state:'visible',timeout:10000});
+  assert.equal(await originalStage.evaluate(e=>e.isConnected),true,'The TV keeps the original stage while disconnected');
   room.action(host.token,{type:'game',value:'sheep'});
   await context.setOffline(false);
   await page.evaluate(()=>window.dispatchEvent(new Event('online')));
   await page.locator('#main>.party-stage[data-pav-lobby-game="sheep"]').waitFor();
   assert.equal(await page.evaluate(()=>sessionStorage.getItem('pav-lan-tv-session')),tv.token);
   assert.equal(room.state(tv.token).screenCount,1);
+  await page.locator('[data-pav-connection]').waitFor({state:'hidden'});
+  await page.waitForFunction(()=>JSON.parse(sessionStorage.getItem('pav-tv-incidents-v1')||'[]').length===0,{},{timeout:20000});
+  const kinds=reports.flatMap(r=>(r.incidents||[]).map(e=>e.kind));assert.ok(kinds.includes('connection-lost')&&kinds.includes('connection-restored'),'Outage and recovery survive until a successful TV health report');
 });
 test('accelerated two-hour room lifecycle retains eight players and bounds reconnect churn',async t=>{
   let clock=Date.now();
