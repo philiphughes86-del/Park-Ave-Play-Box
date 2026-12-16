@@ -1,7 +1,7 @@
 'use strict';
 (function(root){
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),by=(w,id)=>w.nodes.find(n=>n.id===id),hex=v=>/^#[0-9a-f]{3,8}$/i.test(v||'')?v:'#a98aca',glyphs=['☀','☾','✦','♜','◆','⚡'],plants=['Golden','Violet'],leaves=['Two','Three'],pots=['Slender','Broad'];
-const castleRoomImages=new Map();
+const castleRoomImages=new Map(),castleTileImages=new Map();
 let flatBoard=false,hidePlayerCards=true,rasterBoard=true,rasterShift=false,castleBitmapCache=null;
 try{flatBoard=localStorage.getItem('papb-ww-flat-board')==='yes';rasterBoard=localStorage.getItem('papb-ww-raster-board-v2')!=='no';}catch{}
 const flatTV=()=>flatBoard&&context?.opts.role==='tv';
@@ -104,12 +104,15 @@ function professorToken(x,y,scale){return '<g data-ww-professor="true" pointer-e
 function castleBitmap(w,nodes,p){
  try{
  const rects=nodes.some(n=>n.floo&&n.x===14&&n.y===5)?w.slots.map(s=>s.rect):overviewRects;
- const key=JSON.stringify([flatBoard,[...castleRoomImages.keys()].filter(k=>castleRoomImages.get(k).complete&&castleRoomImages.get(k).naturalWidth),w.order,rects,w.rooms.map(r=>r.colour),nodes.map(n=>[n.id,n.x,n.y,n.room,n.type,!!n.bean,!!n.floo,!!n.hallApproach])]);
+ const tier=root.PAPBDisplayQuality?.().tier||'low',resolution=tier==='high'?128:tier==='medium'?64:32;
+ if(!flatBoard&&!castleTileImages.has(resolution)){const image=new Image();castleTileImages.set(resolution,image);image.onload=()=>{castleBitmapCache=null;root.PAPBWizardUI?.refreshGraphics();};image.src='/assets/wizarding/tiles/stone-'+resolution+'.webp';}
+ const texture=castleTileImages.get(resolution),textured=!!(!flatBoard&&texture?.complete&&texture.naturalWidth);
+ const key=JSON.stringify([flatBoard,resolution,textured,[...castleRoomImages.keys()].filter(k=>castleRoomImages.get(k).complete&&castleRoomImages.get(k).naturalWidth),w.order,rects,w.rooms.map(r=>r.colour),nodes.map(n=>[n.id,n.x,n.y,n.room,n.type,!!n.bean,!!n.floo,!!n.hallApproach])]);
  if(castleBitmapCache?.key!==key){
   try{
-   const canvas=document.createElement('canvas'),size=29*64;canvas.width=canvas.height=size;
+   const canvas=document.createElement('canvas'),size=29*resolution;canvas.width=canvas.height=size;
    const c=canvas.getContext('2d');if(!c)return '';
-   c.scale(64,64);c.translate(.5,.5);
+   c.scale(resolution,resolution);c.translate(.5,.5);
    const box=(x,y,width,height,fill,stroke,line=.035)=>{c.fillStyle=fill;c.fillRect(x,y,width,height);if(stroke){c.lineWidth=line;c.strokeStyle=stroke;c.strokeRect(x,y,width,height);}};
    box(-.5,-.5,29,29,'#211b19');
    for(let i=0;i<w.order.length;i++){
@@ -122,7 +125,10 @@ function castleBitmap(w,nodes,p){
     const hall=n.type==='hall',d=hall?9:1,gate=n.type==='gate',fill=hall?'#765b36':threshold?'#857766':n.bean?'#a33ae4':n.floo?'#227c51':n.hallApproach?'#b58b46':gate?hex(w.rooms[n.room]?.colour):'#857766';
     const edge=gate?fill:n.bean?'#e6b7ff':n.floo?'#a5ffd1':hall?'#aa9164':'#4b4033';
     box(x-d/2+.018,y-d/2+.018,d-.036,d-.036,gate?'#39231c':fill,edge,hall?.065:.035);
-    if(!flatBoard&&!gate&&!hall){
+    if(textured&&!gate&&!hall){
+     c.drawImage(texture,x-.5,y-.5,1,1);
+     if(n.bean||n.floo||n.hallApproach){box(x-.46,y-.46,.92,.92,fill+'66',edge,.035);}
+    }else if(!flatBoard&&!gate&&!hall){
      const g=c.createLinearGradient(x-.45,y-.45,x+.45,y+.45);g.addColorStop(0,'#ffffff22');g.addColorStop(.45,'#ffffff00');g.addColorStop(1,'#100b0b55');
      box(x-.46,y-.46,.92,.92,g);
      c.strokeStyle='#e3d2b344';c.lineWidth=.018;c.beginPath();c.moveTo(x-.44,y+.44);c.lineTo(x-.44,y-.44);c.lineTo(x+.44,y-.44);c.stroke();
