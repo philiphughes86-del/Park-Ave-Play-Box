@@ -391,10 +391,24 @@
     paintBloobies();setStatus();syncMusic();duckMusic();refreshLobbyAudio();paintTVActivation();
   }
   let resumeTried=false;
-  async function resumeAdventure(){if(resumeTried||entry==='tv'||!playerProfileKey||!profile.name||busy)return;resumeTried=true;busy=true;joinStatus('Checking your saved player…',true);try{const result=await request('join',{role:'player',name:profile.name,profileKey:playerProfileKey,resumeOnly:true},'');token=result.token;stash();apply(result.state);}catch(e){if(!e.status){console.warn('Player recovery failed',e);joinStatus('Could not recover automatically. Tap Join to try again.');}else joinStatus();}finally{busy=false;const b=$('main')?.querySelector('.joinbtn');if(b){b.disabled=false;b.setAttribute('aria-busy','false');}}}
+  async function resumeAdventure(){if(resumeTried||entry==='tv'||!playerProfileKey||!profile.name||busy)return;resumeTried=true;busy=true;joinStatus('Checking your saved player…',true);try{const result=await request('join',{role:'player',name:profile.name,profileKey:playerProfileKey,resumeOnly:true},'');token=result.token;stash();apply(result.state);}catch(e){if(!e.status){resumeTried=false;console.warn('Player recovery failed',e);joinStatus('Could not recover automatically. Tap Join to try again.');}else joinStatus();}finally{busy=false;const b=$('main')?.querySelector('.joinbtn');if(b){b.disabled=false;b.setAttribute('aria-busy','false');}}}
+  let pollTimer=0,pollRunning=false,pollWake=false;
+  function wakePoll(){
+    if(pollRunning){pollWake=true;return;}
+    clearTimeout(pollTimer);pollTimer=setTimeout(poll,0);
+  }
+  window.addEventListener('online',wakePoll);
+  window.addEventListener('pageshow',wakePoll);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)wakePoll();});
   async function poll(){
+    if(pollRunning)return;
+    clearTimeout(pollTimer);pollRunning=true;
     try{await pollOnce();}
-    finally{setTimeout(poll,state?.match?.gameId==='wizardingworld'?280+(role==='tv'?0:Math.floor(Math.random()*60)):state?.match?180:500);}
+    finally{
+      pollRunning=false;
+      const delay=pollWake?0:offline?750+Math.floor(Math.random()*250):state?.match?.gameId==='wizardingworld'?280+(role==='tv'?0:Math.floor(Math.random()*60)):state?.match?180:500;
+      pollWake=false;pollTimer=setTimeout(poll,delay);
+    }
   }
   async function pollOnce(){
     const current=token, epoch=generation;
