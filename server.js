@@ -481,7 +481,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
           const accepted=String(req.headers['accept-encoding']||'').split(',').some(x=>/^\s*gzip\s*(?:;\s*q=(?!0(?:\.0*)?\s*$)[0-9.]+)?\s*$/i.test(x));
           const full=JSON.stringify(snapshot),base=pollBases.get(token),requested=req.headers['x-pav-state-base'];
           let payload=full,delta=false;
-          if(typeof requested==='string'&&base?.tag===requested&&Date.now()-base.at<45000&&base.snapshot.clientRevision===snapshot.clientRevision){
+          if(typeof requested==='string'&&base?.tag===requested&&Date.now()-base.at<45000&&base.snapshot.clientRevision===snapshot.clientRevision&&!(snapshot.match?.gameId==='wizardingworld'&&snapshot.match.phase==='puzzle')){
             const change=stateDelta(base.snapshot,snapshot);
             const candidate=JSON.stringify({base:requested,change});
             if(candidate.length<full.length*.8){payload=candidate;delta=true;}
