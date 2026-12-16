@@ -105,6 +105,37 @@ test('TV resumes its existing session after temporary network interruption',asyn
   assert.equal(await page.evaluate(()=>sessionStorage.getItem('pav-lan-tv-session')),tv.token);
   assert.equal(room.state(tv.token).screenCount,1);
 });
+test('accelerated two-hour room lifecycle retains eight players and bounds reconnect churn',async t=>{
+  let clock=Date.now();
+  const room=createRoom(()=>clock,{fast:true});
+  t.after(()=>room.close());
+  const host=room.join({role:'host',name:'Soak Host'});
+  room.action(host.token,{type:'hostPlays',value:false});
+  const tv=room.join({role:'tv',name:'Soak TV'});
+  const players=Array.from({length:8},(_,i)=>room.join({role:'player',name:'Soak Player '+i}));
+  const ids=players.map(p=>p.state.self.id),samples=[];
+  const games=['sheep','fortunes','avalie','wizardingworld'];
+  for(let minute=0;minute<120;minute++){
+    // Advance in five-second increments, keeping the other devices alive.
+    for(let tick=0;tick<12;tick++){
+      clock+=5000;
+      room.state(host.token);
+      for(const p of players)room.state(p.token);
+      const state=room.state(tv.token);
+      assert.equal(state.roster.filter(p=>p.contestant).length,8);
+      assert.equal(state.screenCount,1);
+    }
+    const game=games[minute%games.length];
+    room.action(host.token,{type:'game',value:game,requestId:'soak-command-'+String(minute).padStart(5,'0')});
+    const i=minute%players.length,old=players[i];
+    players[i]=room.join({role:'player',name:old.state.self.name,profileKey:old.state.self.profileKey});
+    assert.equal(players[i].state.self.id,ids[i]);
+    assert.throws(()=>room.state(old.token),e=>e.status===401);
+    assert.equal(room.state(tv.token).selectedGame,game);
+    if(minute%15===0||minute===119)samples.push({minute:minute+1,heapMB:Math.round(process.memoryUsage().heapUsed/1048576),rssMB:Math.round(process.memoryUsage().rss/1048576)});
+  }
+  t.diagnostic('Accelerated lobby lifecycle, 14400 snapshots plus transitions; memory samples (GC not forced): '+JSON.stringify(samples));
+});
 async function typeOnPad(page,id,value){const field=page.locator('#'+id),pad=page.locator('.pav-answer-keyboard[data-pav-field="'+id+'"]');await field.waitFor();await pad.waitFor({state:'attached'});if(!await pad.isVisible())await field.click();await pad.locator('[data-pav-letter="Clear"]').click();for(const ch of value){const key=ch===' '?'Space':ch,button=()=>pad.locator('[data-pav-letter="'+key.replaceAll('"','\\"')+'"]');if(!await button().count()){const shift=pad.locator('[data-pav-letter="Shift"]');if(/[a-z]/i.test(ch)&&await shift.count())await shift.click();else {const symbols=pad.locator('[data-pav-letter="123"]');if(await symbols.count())await symbols.click();else {await pad.locator('[data-pav-letter="ABC"]').click();if(/[a-z]/i.test(ch)&&!await button().count())await pad.locator('[data-pav-letter="Shift"]').click();}}}await button().click();}assert.equal(await field.inputValue(),value);}
 test('host PC, TV and two phone browsers share the same live match',async t=>{
   // Use temporary local fixtures in clean CI; never overwrite real user logos.
