@@ -4,6 +4,36 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {createRoom,createServer}=require('../server');
+test('TV recovers from a renderer error on the same room revision without rejoining',async t=>{
+  const room=createRoom(Date.now,{fast:true}),server=createServer(room);
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const browser=await chromium.launch({headless:true});
+  t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));room.close();});
+  const host=room.join({role:'host',name:'Host'}),tv=room.join({role:'tv',name:'TV'});
+  room.join({role:'player',name:'Player'});
+  const page=await browser.newPage({viewport:{width:1280,height:720}});
+  await page.addInitScript(token=>sessionStorage.setItem('pav-lan-tv-session',token),tv.token);
+  await page.goto('http://127.0.0.1:'+server.address().port+'/tv');
+  await page.locator('#main>.party-stage').waitFor();
+  await page.evaluate(()=>{
+    const render=window.PAPBWizardUI.render;
+    window.testRenderFailures=0;
+    window.failTestRender=true;
+    window.PAPBWizardUI.render=(...args)=>{
+      if(window.failTestRender){window.testRenderFailures++;throw Error('Synthetic display failure');}
+      return render(...args);
+    };
+  });
+  room.action(host.token,{type:'game',value:'wizardingworld'});
+  room.action(host.token,{type:'matchStart',value:{simultaneous:false,voice:false}});
+  const recovery=page.locator('[data-pav-render-recovery]');
+  await recovery.waitFor();
+  await page.waitForFunction(()=>window.testRenderFailures>=2);
+  await page.evaluate(()=>{window.failTestRender=false;});
+  await page.locator('#main>.ww-tv').waitFor();
+  await recovery.waitFor({state:'detached'});
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('pav-lan-tv-session')),tv.token);
+});
 async function typeOnPad(page,id,value){const field=page.locator('#'+id),pad=page.locator('.pav-answer-keyboard[data-pav-field="'+id+'"]');await field.waitFor();await pad.waitFor({state:'attached'});if(!await pad.isVisible())await field.click();await pad.locator('[data-pav-letter="Clear"]').click();for(const ch of value){const key=ch===' '?'Space':ch,button=()=>pad.locator('[data-pav-letter="'+key.replaceAll('"','\\"')+'"]');if(!await button().count()){const shift=pad.locator('[data-pav-letter="Shift"]');if(/[a-z]/i.test(ch)&&await shift.count())await shift.click();else {const symbols=pad.locator('[data-pav-letter="123"]');if(await symbols.count())await symbols.click();else {await pad.locator('[data-pav-letter="ABC"]').click();if(/[a-z]/i.test(ch)&&!await button().count())await pad.locator('[data-pav-letter="Shift"]').click();}}}await button().click();}assert.equal(await field.inputValue(),value);}
 test('host PC, TV and two phone browsers share the same live match',async t=>{
   // Use temporary local fixtures in clean CI; never overwrite real user logos.
