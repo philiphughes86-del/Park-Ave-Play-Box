@@ -10,20 +10,28 @@ on:
         type: boolean
         default: false
 jobs:
-  test:
+  preflight:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      # Run all fast and shared integration checks even when one fails.
-      # Browser coverage must still run to expose independent regressions in
-      # the same CI attempt. The final gate propagates any preflight failure.
       - name: LAN preflight (syntax, engine, launcher and Voice Studio)
-        id: preflight
-        continue-on-error: true
         run: node dev-tools/lan-preflight.cjs
+  test:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [shared, wizarding-a, wizarding-b]
+    env:
+      PAPB_BROWSER_SUITE: ${{ matrix.suite }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - run: npm install --no-save --no-package-lock playwright@1.55.0
       # All LAN browser tests use Chromium's default headless shell.
       # The Ubuntu runner already supplies most native libraries. Avoid slow
@@ -51,17 +59,21 @@ jobs:
             smoke
           fi
       - name: LAN browser regression
-        run: node --test tests/lan.browser.test.js
-      - name: Enforce preflight result
-        if: ${{ always() && steps.preflight.outcome != 'success' }}
-        run: exit 1
+        run: |
+          case "$PAPB_BROWSER_SUITE" in
+            shared) pattern='^(?!(Wizarding|Solo Wizarding|Modern Phoenix|Moonlight Runes)).*' ;;
+            wizarding-a) pattern='^(Wizarding (World|simultaneous|Secret|action|Floo|shows|serpent|house|eight|Shadow|Castle|TV errands)|Solo Wizarding)' ;;
+            wizarding-b) pattern='^(Wizarding (?!World|simultaneous|Secret|action|Floo|shows|serpent|house|eight|Shadow|Castle|TV errands)|Modern Phoenix|Moonlight Runes)' ;;
+            *) exit 1 ;;
+          esac
+          node --test --test-name-pattern="$pattern" tests/lan.browser.test.js
       - name: Capture Adventure previews (optional)
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.capture_previews }}
+        if: ${{ matrix.suite == 'shared' && github.event_name == 'workflow_dispatch' && inputs.capture_previews }}
         continue-on-error: true
         timeout-minutes: 5
         run: node dev-tools/adventure-screenshots.cjs
       - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.capture_previews }}
+        if: ${{ !cancelled() && matrix.suite == 'shared' && github.event_name == 'workflow_dispatch' && inputs.capture_previews }}
         with:
           name: adventure-world-previews
           path: adventure-previews/*.png
