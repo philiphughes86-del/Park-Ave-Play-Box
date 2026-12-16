@@ -951,7 +951,43 @@ let tvActivation=null;
   cardsStatsData=()=>({...state?.cardsStats||{played:0,champions:[],players:[],totalCash:0},mode:state?.cardsRecordMode||'test'});
   window.phoneDestination=id=>{if(role==='tv'||!state||!['lobby','glory','bloobie','mystery','party'].includes(id))return;if(state.match){if(id==='party')toggleGamePartyMenu();return;}if(id==='party'&&phonePage==='party')id='lobby';if(id!==phonePage)nameDraft=null;phonePage=id;renderPartyLobby();if(id==='bloobie')markWardrobeSeen();window.scrollTo(0,0);};
   const devKey=()=> 'pav-dev-profile-'+(state?.self?.profileId||'none');const isDev=()=>{try{return localStorage.getItem(devKey())==='1'}catch{return false}};
-  function remoteUpdatePanel(){if(!state?.self?.developer||!isDev())return '';const u=state.launcherUpdate;if(!u?.enabled)return '<div class="panel"><b>Developer · LAN updates</b><p class="small">Enable phone updates on the desktop Control Centre first.</p></div>';return '<div class="panel"><b>Developer · LAN updates</b><p class="small">'+esc(u.status||'Not checked')+'</p><p class="small">'+(u.request?'Queued: installs only when verified and the server is idle.':'Request the latest verified LAN build. Active games and voice generation are protected.')+'</p><button class="btn" onclick="lanRemoteUpdate(\''+(u.request?'cancel':'queue')+'\')">'+(u.request?'Cancel queued update':'Check &amp; install when ready')+'</button></div>';}
+  // Read-only first-stage stress lab: no synthetic profiles, rewards or game commands.
+  let stressRun=null,stressReport=null;
+  window.lanStressLab=()=>{
+    if(!state?.self?.developer||!isDev())return;
+    modal('<h2>Developer Stress Lab</h2><p>Read-only polling load on your real LAN. Keep the TV connected. This does not create players or change family records.</p><label>Duration <select id="stressDuration"><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">60 minutes</option><option value="120">120 minutes</option></select></label><label>Extra polling streams <select id="stressStreams"><option>1</option><option>3</option><option selected>7</option></select></label><p id="stressStatus" aria-live="polite"></p><button class="btn" id="stressStart">Start test</button><button class="btn secondary" id="stressStop">Stop test</button><button class="btn secondary" id="stressDownload">Download report</button>');
+    $('stressStart').onclick=()=>startStress(Number($('stressDuration').value),Number($('stressStreams').value));
+    $('stressStop').onclick=()=>finishStress('stopped');
+    $('stressDownload').onclick=()=>{if(!stressReport)return;const url=URL.createObjectURL(new Blob([JSON.stringify(stressReport,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='play-box-stress-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+    paintStress();
+  };
+  function paintStress(){
+    const r=stressRun||stressReport,el=$('stressStatus');if(!el)return;
+    el.textContent=r?((stressRun?'Running':'Finished')+' · '+Math.round((r.elapsedMs||0)/1000)+'s · '+r.requests+' requests · '+r.errors+' errors · p95 '+(r.p95Ms??'—')+' ms'):'Ready';
+    $('stressStart').disabled=!!stressRun;$('stressStop').disabled=!stressRun;$('stressDownload').disabled=!stressReport;
+  }
+  function finishStress(reason){
+    const r=stressRun;if(!r)return;stressRun=null;clearTimeout(r.timer);r.controller.abort();r.elapsedMs=Date.now()-r.started;r.reason=reason;const {controller,timer,latencies,...report}=r;stressReport=report;paintStress();
+  }
+  function startStress(minutes,streams){
+    if(stressRun||!state?.self?.developer||!isDev()||!token||![2,5,15,30,60,120].includes(minutes)||![1,3,7].includes(streams))return;
+    const current=token,r={started:Date.now(),elapsedMs:0,minutes,streams,requests:0,errors:0,bytes:0,maxMs:0,p95Ms:null,latencies:[],controller:new AbortController(),timer:0};stressRun=r;stressReport=null;
+    async function batch(){
+      if(stressRun!==r)return;
+      if(token!==current||!state?.self?.developer){finishStress('session changed');return;}
+      if(Date.now()-r.started>=minutes*60000){finishStress('completed');return;}
+      await Promise.all(Array.from({length:streams},async()=>{
+        const start=performance.now();
+        try{const response=await fetch('/api/state',{headers:{Authorization:'Bearer '+current},cache:'no-store',signal:r.controller.signal});if(!response.ok)throw Error('HTTP '+response.status);const raw=await response.text();if(stressRun!==r)return;r.bytes+=new TextEncoder().encode(raw).length;const ms=performance.now()-start;r.maxMs=Math.max(r.maxMs,ms);r.latencies.push(ms);if(r.latencies.length>2048)r.latencies.shift();}
+        catch{if(stressRun===r)r.errors++;}
+        finally{if(stressRun===r)r.requests++;}
+      }));
+      if(stressRun!==r)return;
+      r.elapsedMs=Date.now()-r.started;const sorted=[...r.latencies].sort((a,b)=>a-b);r.p95Ms=sorted.length?Math.round(sorted[Math.ceil(sorted.length*.95)-1]*10)/10:null;paintStress();r.timer=setTimeout(batch,180);
+    }
+    paintStress();void batch();
+  }
+  function remoteUpdatePanel(){if(!state?.self?.developer||!isDev())return '';const stress='<div class="panel"><button class="btn" onclick="lanStressLab()">Developer Stress Lab</button></div>';const u=state.launcherUpdate;if(!u?.enabled)return stress+'<div class="panel"><b>Developer · LAN updates</b><p class="small">Enable phone updates on the desktop Control Centre first.</p></div>';return stress+'<div class="panel"><b>Developer · LAN updates</b><p class="small">'+esc(u.status||'Not checked')+'</p><p class="small">'+(u.request?'Queued: installs only when verified and the server is idle.':'Request the latest verified LAN build. Active games and voice generation are protected.')+'</p><button class="btn" onclick="lanRemoteUpdate(\''+(u.request?'cancel':'queue')+'\')">'+(u.request?'Cancel queued update':'Check &amp; install when ready')+'</button></div>';}
   window.lanRemoteUpdate=async action=>{if(!state?.self?.developer||!isDev()||!state.launcherUpdate?.enabled)return;if(action==='queue'&&!confirm('Check for the latest verified LAN build and install automatically when no match or voice generation is active?'))return;if(await send('launcherUpdate',action))notify(action==='queue'?'Update requested. The launcher will check and install when safe.':'Update request cancelled.');};
   window.lanDevMode=on=>{try{localStorage.setItem(devKey(),on?'1':'0')}catch{}renderPartyLobby();};
   function reportVoiceEvent(cue,m,status){if(m?.id&&cue?.id)request('voice-observation',{match:m.id,cue:cue.id,status}).catch(()=>{});}
