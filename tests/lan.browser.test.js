@@ -54,6 +54,11 @@ test('eight independent contestants plus separate host and TV survive concurrent
   assert.equal(new Set(clients.map(p=>p.token)).size,10);
   const ninth=await request('join',null,{role:'player',name:'Extra Player'});
   assert.equal(ninth.status,409);
+  // Historical aggregates may be reused internally, but callers must not share mutable objects.
+  const baseline=room.state(host.token);
+  const expected=structuredClone(baseline.surveyStats);
+  baseline.surveyStats.played=-999;
+  assert.deepEqual(room.state(tv.token).surveyStats,expected);
   const timings=[];
   for(let round=0;round<30;round++){
     const replies=await Promise.all(clients.map(c=>request('state',c.token)));
@@ -62,6 +67,8 @@ test('eight independent contestants plus separate host and TV survive concurrent
     for(let i=0;i<clients.length;i++){
       assert.equal(replies[i].data.self.id,clients[i].state.self.id);
       assert.equal(replies[i].data.roster.filter(p=>p.contestant).length,8);
+      assert.deepEqual(replies[i].data.surveyStats,expected);
+      assert.deepEqual(replies[i].data.glory,baseline.glory);
       timings.push(replies[i].ms);
     }
   }
