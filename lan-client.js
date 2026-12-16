@@ -411,7 +411,7 @@
   async function send(type,value,extra={}){
     if(!state||busy||offline)return false;
     const current=token,epoch=generation;busy=true;paintGuessPending();mountAnswerKeyboards();
-    try{const result=await request('action',{type,value,...extra},current);if(epoch!==generation||current!==token)return false;if(result.left){resumeTried=true;reset();}else apply(result);return true;}
+    try{const requestId=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');const result=await request('action',{type,value,...extra,requestId},current);if(epoch!==generation||current!==token)return false;if(result.left){resumeTried=true;reset();}else apply(result);return true;}
     catch(e){if(epoch!==generation)return false;if(e.maintenance){showMaintenance();return false;}if(e.status===401)reset();notify(e.message);return false;}
     finally{busy=false;paintGuessPending();mountAnswerKeyboards();if(adventureProgressQueue&&!adventureProgressRunning)void flushAdventureProgress();}
   }
