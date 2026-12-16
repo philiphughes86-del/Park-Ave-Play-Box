@@ -3,8 +3,14 @@ on:
   push:
     branches: [multiplayer-lan, 'multiplayer-lan-candidate/**']
   pull_request:
+  schedule:
+    - cron: '30 3 * * 0'
   workflow_dispatch:
     inputs:
+      extended_performance:
+        description: 'Run extended LAN load and endurance benchmarks'
+        type: boolean
+        default: false
       capture_previews:
         description: 'Capture optional Adventure screenshots'
         type: boolean
@@ -24,15 +30,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [shared, wizarding-a, wizarding-b]
+        suite: [shared, other-games, wizarding-a, wizarding-b, performance]
     env:
+      PAPB_EXTENDED: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.extended_performance) }}
       PAPB_BROWSER_SUITE: ${{ matrix.suite }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-save --no-package-lock playwright@1.55.0
+      - name: Install Playwright
+        run: npm install --no-save --no-package-lock playwright@1.55.0
       # All LAN browser tests use Chromium's default headless shell.
       # The Ubuntu runner already supplies most native libraries. Avoid slow
       # apt downloads on healthy runners, but retain dependency repair if needed.
@@ -61,7 +69,9 @@ jobs:
       - name: LAN browser regression
         run: |
           case "$PAPB_BROWSER_SUITE" in
-            shared) pattern='^(?!(Wizarding|Solo Wizarding|Modern Phoenix|Moonlight Runes)).*' ;;
+            shared) pattern='^(?!(Wizarding|Solo Wizarding|Modern Phoenix|Moonlight Runes|Adventure|Sheep|transparent Sheep|approved dark Sheep|Capybara|Pineapple Sponge|Fortune Wheel|Survey Says|LAN serves each world|accelerated two-hour|LAN benchmark)).*' ;;
+            other-games) pattern='^(Adventure|Sheep|transparent Sheep|approved dark Sheep|Capybara|Pineapple Sponge|Fortune Wheel|Survey Says|LAN serves each world)' ;;
+            performance) if [ "$PAPB_EXTENDED" != true ]; then echo 'Extended performance runs weekly or on request'; exit 0; fi; pattern='^(accelerated two-hour|LAN benchmark)' ;;
             wizarding-a) pattern='^(Wizarding (World|simultaneous|Secret|action|Floo|shows|serpent|house|eight|Shadow|Castle|TV errands)|Solo Wizarding)' ;;
             wizarding-b) pattern='^(Wizarding (?!World|simultaneous|Secret|action|Floo|shows|serpent|house|eight|Shadow|Castle|TV errands)|Modern Phoenix|Moonlight Runes)' ;;
             *) exit 1 ;;
