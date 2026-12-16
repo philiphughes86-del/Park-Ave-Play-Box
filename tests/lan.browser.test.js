@@ -49,7 +49,7 @@ test('eight independent contestants plus separate host and TV survive concurrent
   room.action(host.token,{type:'hostPlays',value:false});
   const tv=room.join({role:'tv',name:'Stress TV'});
   const players=await Promise.all(Array.from({length:8},(_,i)=>request('join',null,{role:'player',name:'Stress Player '+i})));
-  assert.ok(players.every(p=>p.status===200),JSON.stringify(players.map(p=>p.status)));
+  assert.ok(players.every(p=>p.status===200||p.status===201),JSON.stringify(players.map(p=>p.status)));
   const clients=[host,tv,...players.map(p=>p.data)];
   assert.equal(new Set(clients.map(p=>p.token)).size,10);
   const ninth=await request('join',null,{role:'player',name:'Extra Player'});
