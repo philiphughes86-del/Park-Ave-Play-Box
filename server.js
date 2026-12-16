@@ -202,7 +202,22 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
     const token=randomBytes(24).toString('hex'),m={id:randomBytes(10).toString('hex'),name,role,avatar:colour,online:true,lastSeen:now()};if(identity){identities.claim(identity);m.profileId=identity.id;identities.rememberColour(identity.id,colour);gloryCount=-1;}
     members.set(token,m);electHost();touch();return {token,state:snapshot(m)};
   }
+  // Bounded per-session receipts: repeat delivery of an accepted command is not a new action.
+  const actionReceipts=new WeakMap();
   function action(token,data){
+    if(data.requestId===undefined)return applyAction(token,data);
+    if(typeof data.requestId!=='string'||!/^[a-zA-Z0-9_-]{16,80}$/.test(data.requestId))fail('Invalid action receipt.',400);
+    const m=identify(token),signature=JSON.stringify(data);
+    let receipts=actionReceipts.get(m);
+    if(!receipts){receipts=new Map();actionReceipts.set(m,receipts);}
+    const prior=receipts.get(data.requestId);
+    if(prior!==undefined){if(prior!==signature)fail('Action receipt already used.',409);return snapshot(m);}
+    const response=applyAction(token,data);
+    receipts.set(data.requestId,signature);
+    if(receipts.size>64)receipts.delete(receipts.keys().next().value);
+    return response;
+  }
+  function applyAction(token,data){
     const m=identify(token),type=data.type,value=data.value;
     if(type==='keyboardPreference'){if(m.role==='tv'||!m.profileId)fail('Player only.',403);if(typeof value!=='boolean')fail('Invalid keyboard preference.',400);identities.setKeyboard(m.profileId,value);touch();return snapshot(m);}
     if(type==='wizardResume'){
