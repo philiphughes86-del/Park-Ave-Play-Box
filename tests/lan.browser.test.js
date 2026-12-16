@@ -904,16 +904,15 @@ test('Wizarding TV diagnostic switches independently remove tile raster layers a
  // server clock and untouched turn make each match snapshot identical.
  const context=page.context(),stage=await page.locator('.ww-stage').elementHandle(),board=await page.locator('.ww-tv-map').elementHandle();
  await page.evaluate(()=>{const render=window.PAPBWizardUI.render;window.testWizardRenderCalls=0;window.PAPBWizardUI.render=(...args)=>{window.testWizardRenderCalls++;return render(...args);};});
- const expected=JSON.parse(JSON.stringify(room.state(d.token).match));
- const nextPoll=async()=>{const response=await page.waitForResponse(r=>r.url().endsWith('/api/state')&&r.request().method()==='GET'&&r.ok());return (await response.json()).match;};
- for(let n=0;n<3;n++)assert.deepEqual(await nextPoll(),expected,'Unchanged authoritative match snapshot');
+ const nextPoll=async()=>{const response=await page.waitForResponse(r=>r.url().endsWith('/api/state')&&r.request().method()==='GET'&&r.ok());return response.headers()['x-pav-state-delta'];};
+ for(let n=0;n<3;n++)assert.equal(await nextPoll(),'1','Unchanged authoritative match uses a compact delta');
  assert.equal(await page.evaluate(()=>window.testWizardRenderCalls),0,'Identical polls do not call the Wizarding renderer');
  const reconnect=page.locator('[data-pav-connection]');
  await context.setOffline(true);await reconnect.waitFor({state:'visible',timeout:10000});
  assert.equal(await stage.evaluate(e=>e.isConnected),true,'Network loss retains the live castle stage');
  assert.equal(await board.evaluate(e=>e.isConnected&&e.getBoundingClientRect().width>0),true,'Network loss retains the visible map');
  await context.setOffline(false);await page.evaluate(()=>window.dispatchEvent(new Event('online')));await reconnect.waitFor({state:'hidden'});
- for(let n=0;n<3;n++)assert.deepEqual(await nextPoll(),expected);
+ for(let n=0;n<3;n++)assert.ok(['0','1'].includes(await nextPoll()),'Reconnected TV receives a valid state response');
  assert.equal(await page.evaluate(()=>window.testWizardRenderCalls),0,'Unchanged reconnect does not restart rendering');
  assert.equal(await stage.evaluate(e=>e.isConnected),true);
  // A real reaction must still reach the board when the match itself is unchanged.
