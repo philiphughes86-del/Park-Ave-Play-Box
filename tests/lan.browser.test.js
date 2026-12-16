@@ -34,6 +34,45 @@ test('TV recovers from a renderer error on the same room revision without rejoin
   await recovery.waitFor({state:'detached'});
   assert.equal(await page.evaluate(()=>sessionStorage.getItem('pav-lan-tv-session')),tv.token);
 });
+test('eight independent contestants plus separate host and TV survive concurrent LAN polling and reconnect',async t=>{
+  const room=createRoom(Date.now,{fast:true}),server=createServer(room);
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(async()=>{server.closeAllConnections();await new Promise(resolve=>server.close(resolve));room.close();});
+  const base='http://127.0.0.1:'+server.address().port;
+  async function request(route,token,body){
+    const start=performance.now();
+    const response=await fetch(base+'/api/'+route,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+    const data=await response.json();
+    return {status:response.status,data,ms:performance.now()-start};
+  }
+  const host=room.join({role:'host',name:'Stress Host'});
+  room.action(host.token,{type:'hostPlays',value:false});
+  const tv=room.join({role:'tv',name:'Stress TV'});
+  const players=await Promise.all(Array.from({length:8},(_,i)=>request('join',null,{role:'player',name:'Stress Player '+i})));
+  assert.ok(players.every(p=>p.status===200),JSON.stringify(players.map(p=>p.status)));
+  const clients=[host,tv,...players.map(p=>p.data)];
+  assert.equal(new Set(clients.map(p=>p.token)).size,10);
+  const ninth=await request('join',null,{role:'player',name:'Extra Player'});
+  assert.equal(ninth.status,409);
+  const timings=[];
+  for(let round=0;round<30;round++){
+    const replies=await Promise.all(clients.map(c=>request('state',c.token)));
+    assert.ok(replies.every(p=>p.status===200));
+    assert.equal(new Set(replies.map(p=>p.data.revision)).size,1);
+    for(let i=0;i<clients.length;i++){
+      assert.equal(replies[i].data.self.id,clients[i].state.self.id);
+      assert.equal(replies[i].data.roster.filter(p=>p.contestant).length,8);
+      timings.push(replies[i].ms);
+    }
+  }
+  const original=clients[2],rejoined=await request('join',null,{role:'player',name:original.state.self.name,profileKey:original.state.self.profileKey});
+  assert.equal(rejoined.status,200);
+  assert.equal(rejoined.data.state.self.id,original.state.self.id);
+  assert.equal((await request('state',original.token)).status,401);
+  assert.equal((await request('state',rejoined.data.token)).status,200);
+  timings.sort((a,b)=>a-b);
+  t.diagnostic('300 concurrent-batch state requests; p95 '+timings[Math.floor(timings.length*.95)].toFixed(1)+'ms; max '+timings.at(-1).toFixed(1)+'ms (loopback, not Wi-Fi)');
+});
 async function typeOnPad(page,id,value){const field=page.locator('#'+id),pad=page.locator('.pav-answer-keyboard[data-pav-field="'+id+'"]');await field.waitFor();await pad.waitFor({state:'attached'});if(!await pad.isVisible())await field.click();await pad.locator('[data-pav-letter="Clear"]').click();for(const ch of value){const key=ch===' '?'Space':ch,button=()=>pad.locator('[data-pav-letter="'+key.replaceAll('"','\\"')+'"]');if(!await button().count()){const shift=pad.locator('[data-pav-letter="Shift"]');if(/[a-z]/i.test(ch)&&await shift.count())await shift.click();else {const symbols=pad.locator('[data-pav-letter="123"]');if(await symbols.count())await symbols.click();else {await pad.locator('[data-pav-letter="ABC"]').click();if(/[a-z]/i.test(ch)&&!await button().count())await pad.locator('[data-pav-letter="Shift"]').click();}}}await button().click();}assert.equal(await field.inputValue(),value);}
 test('host PC, TV and two phone browsers share the same live match',async t=>{
   // Use temporary local fixtures in clean CI; never overwrite real user logos.
