@@ -966,8 +966,12 @@ let tvActivation=null;
     el.textContent=r?((stressRun?'Running':'Finished')+' · '+Math.round((r.elapsedMs||0)/1000)+'s · '+r.requests+' requests · '+r.errors+' errors · p95 '+(r.p95Ms??'—')+' ms'):'Ready';
     $('stressStart').disabled=!!stressRun;$('stressStop').disabled=!stressRun;$('stressDownload').disabled=!stressReport;
   }
+  function uploadStress(r){
+    const {controller,timer,latencies,lastUpload,...sample}=r;
+    return request('stress-report',sample).catch(e=>console.warn('Stress report upload failed',e));
+  }
   function finishStress(reason){
-    const r=stressRun;if(!r)return;stressRun=null;clearTimeout(r.timer);r.controller.abort();r.elapsedMs=Date.now()-r.started;r.reason=reason;const {controller,timer,latencies,...report}=r;stressReport=report;paintStress();
+    const r=stressRun;if(!r)return;stressRun=null;clearTimeout(r.timer);r.controller.abort();r.elapsedMs=Date.now()-r.started;r.reason=reason;const {controller,timer,latencies,...report}=r;stressReport=report;void uploadStress(r);paintStress();
   }
   function startStress(minutes,streams){
     if(stressRun||!state?.self?.developer||!isDev()||!token||![2,5,15,30,60,120].includes(minutes)||![1,3,7].includes(streams))return;
@@ -983,7 +987,7 @@ let tvActivation=null;
         finally{if(stressRun===r)r.requests++;}
       }));
       if(stressRun!==r)return;
-      r.elapsedMs=Date.now()-r.started;const sorted=[...r.latencies].sort((a,b)=>a-b);r.p95Ms=sorted.length?Math.round(sorted[Math.ceil(sorted.length*.95)-1]*10)/10:null;paintStress();r.timer=setTimeout(batch,180);
+      r.elapsedMs=Date.now()-r.started;const sorted=[...r.latencies].sort((a,b)=>a-b);r.p95Ms=sorted.length?Math.round(sorted[Math.ceil(sorted.length*.95)-1]*10)/10:null;if(!r.lastUpload||Date.now()-r.lastUpload>=10000){r.lastUpload=Date.now();void uploadStress(r);}paintStress();r.timer=setTimeout(batch,180);
     }
     paintStress();void batch();
   }
