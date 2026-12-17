@@ -72,7 +72,7 @@ function run(n,length,finale,runSeed,extra={}) {
  assert.equal(result.winner,winner);assert.equal(g.finale!=null,finale&&winner!==-1);
  if(g.finale){assert.equal(g.finale.revealCount,5);const f=g.finale;assert.equal(f.bonus,(f.total>=(f.players.length===1?100:200)?500:0)+(f.topCount===5?1000:0));}
  for(let t=0;t<2;t++)assert.equal(g.stats.reduce((s,x,i)=>s+(g.roster[i].team===t?x.teamCashPence:0),0),(g.scores[t]+(winner===t?(g.finale?.bonus||0):0))*100);
- for(const st of g.stats)assert.equal(st.winningsPence,st.teamCashPence+st.bonusPence+(st.awardBonusPence||0));
+ for(const [i,st] of g.stats.entries()){assert.equal(st.mainCashPence+st.finaleCashPence,st.teamCashPence);assert.equal(st.winningsPence,st.teamCashPence+st.playerCountBonusPence+st.participationPence+st.winnerBonusPence+st.bonusPence+(st.awardBonusPence||0));if(!g.roster[i].bot){const base=st.teamCashPence+st.playerCountBonusPence+st.participationPence+st.winnerBonusPence;assert.ok(base>=30000);assert.equal(st.playerCountBonusPence,Math.max(0,g.roster.filter(p=>!p.bot).length-2)*5000);if(winner>=0&&g.roster[i].team===winner){assert.ok(base>=Math.max(30000,...g.stats.filter((_,j)=>!g.roster[j].bot&&g.roster[j].team!==winner).map(x=>x.teamCashPence+x.playerCountBonusPence+x.participationPence))+5000);}}}
  assert.equal(result.players.length,g.roster.filter(p=>!p.bot).length);
  const minutes=(clock-start)/60000;
  const playerStats=g.stats.flatMap((st,i)=>g.roster[i].bot?[]:[{cash:st.winningsPence/100,rate:st.winningsPence/100/minutes,win:g.roster[i].team===winner}]);

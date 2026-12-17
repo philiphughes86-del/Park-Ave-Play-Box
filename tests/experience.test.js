@@ -108,7 +108,7 @@ test('Survey automatic opening hides face-off, skips redundant suspense and show
  engine=createEngine({fast:true,autoStart:true,voiceAssignment:()=>({explicit:true,primary:'jerry',secondary:'janine'}),chooseVoice:(text,{slot=1}={})=>({text,slot,speaker:slot===2?'Janine':'Jerry',bank:true,duration:1}),onChange:()=>{if(engine?.active()){const v=engine.view(tv,true);seen.push({html:v.html,phase:v.phase,cues:v.cues});}}});
  const wait=async phase=>{const end=Date.now()+5000;while(engine.testState().phase!==phase&&Date.now()<end)await new Promise(r=>setTimeout(r,5));assert.equal(engine.testState().phase,phase);};
  const cmd=(m,type,value)=>{const v=engine.view(m,true);engine.command(m,{type,value,matchId:v.id,serial:v.serial,phase:v.phase,round:v.round,finaleIndex:v.finaleIndex});};
- try{engine.start([host,p],{voice:true,pacing:true,sound:true});await wait('buzz');assert.ok(seen.some(x=>x.html.includes('WELCOME TO THE SHOW')&&x.html.includes('survey-host-portrait')));assert.ok(seen.filter(x=>x.html.includes('WELCOME TO THE SHOW')).every(x=>!x.html.includes('face-contestant')));let g=engine.testState(),device=i=>g.roster[i].id==='h'?host:p;cmd(device(g.nominees[0]),'buzz');await wait('face1');const ans=g.questions[g.r].a[0][0];cmd(device(g.actor),'guess',ans);await wait('choice');assert.ok(seen.some(x=>x.html.includes('latest-submission pending')&&x.html.includes(ans)));let cues=engine.view(tv,true).cues;assert.ok(cues.some(x=>x.kind==='topStar'));assert.ok(cues.some(x=>x.speak&&x.text==='It is there!'));assert.equal(cues.filter(x=>x.kind==='suspense').length,1,'one suspense sound before board reveal');assert.ok(cues.some(x=>x.speak&&x.text===ans+'!'),'canonical answer spoken independently');assert.ok(cues.some(x=>x.speak&&['Is it thereeeee?',"Let's see if it's up there!",'Right then. Show us the answer!','What does our survey think?'].includes(x.text)),'prepared catchphrase is spoken');cmd(device(g.actor),'choice',false);await wait('play');cmd(device(g.actor),'guess','synthetic definitely incorrect answer');await wait('play');assert.ok(engine.view(tv,true).cues.some(x=>x.kind==='wrong'));}finally{engine.stop();}
+ try{engine.start([host,p],{voice:true,pacing:true,sound:true});await wait('buzz');assert.ok(seen.some(x=>x.html.includes('WELCOME TO THE SHOW')&&x.html.includes('survey-host-portrait')));assert.ok(seen.filter(x=>x.html.includes('WELCOME TO THE SHOW')).every(x=>!x.html.includes('face-contestant')));let g=engine.testState(),device=i=>g.roster[i].id==='h'?host:p;cmd(device(g.nominees[0]),'buzz');await wait('face1');const ans=g.questions[g.r].a[0][0];cmd(device(g.actor),'guess',ans);await wait('choice');assert.ok(seen.some(x=>x.html.includes('latest-submission pending')&&x.html.includes(ans)));let cues=engine.view(tv,true).cues;assert.ok(cues.some(x=>x.kind==='topStar'));assert.ok(cues.some(x=>x.speak&&x.text==='It is there!'));assert.equal(cues.filter(x=>x.kind==='suspense').length,1,'one suspense sound before board reveal');assert.ok(cues.some(x=>x.speak&&x.text===ans+'!'),'canonical answer spoken independently');const suspense=require('../dialogue/fortunes').lines.filter(l=>['voice-suspense-0','voice-suspense-1','voice-suspense-2','voice-suspense-3','suspense','suspense-alt','suspense-10'].includes(l.id)||l.id.startsWith('janine-suspense-'));assert.ok(cues.some(x=>x.speak&&x.bank&&suspense.some(l=>l.text===x.text&&l.slot===x.slot)),'a prepared, context-matched suspense variant is spoken by its assigned host');cmd(device(g.actor),'choice',false);await wait('play');cmd(device(g.actor),'guess','synthetic definitely incorrect answer');await wait('play');assert.ok(engine.view(tv,true).cues.some(x=>x.kind==='wrong'));}finally{engine.stop();}
 });
 
 test('Survey team reveal and safe skip are authoritative; both teams retain points as cash',async()=>{
@@ -206,3 +206,38 @@ test('Glory longest streak counts eligible consecutive wins, ties and absent pla
 test('Bloobie patterns remain below the outline and reactions have separate effects',()=>{const B=require('../avatars/cosmetics').mystery,bridge=require('../avatars/legacy-bridge'),p=B.normalise({owned:['pattern:stripes','reaction:melt'],look:{pattern:'pattern:stripes',patternColour:'#292337'}}),svg=bridge.render({avatar:'colour:teal',bloobie:B.appearance(p)});assert.ok(svg.indexOf('class="papb-pattern-layer"')<svg.indexOf('class="papb-outline"'));assert.match(svg,/class="papb-pattern-layer" clip-path="url\(#papbBlob\d+c\)"/);assert.match(svg,/papb-love-hearts/);assert.match(svg,/papb-cry-face/);assert.match(svg,/papb-palm-hand/);assert.match(svg,/papb-oops-face/);assert.equal(B.item('reaction:melt').name,'Melt');assert.ok(p.owned.includes('reaction:melt'));});
 
 test('All 21 equipped reactions have a distinct finite shared motion',()=>{const fs=require('node:fs'),path=require('node:path'),B=require('../avatars/cosmetics').mystery,css=fs.readFileSync(path.join(__dirname,'../avatars/blob.css'),'utf8'),ids=B.items.filter(x=>x.slot==='reaction').map(x=>x.value),names=ids.map(k=>'papbEmote'+k.split('-').map(s=>s[0].toUpperCase()+s.slice(1)).join(''));assert.equal(ids.length,21);assert.equal(new Set(names).size,21);for(let i=0;i<ids.length;i++){const k=ids[i],n=names[i];assert.ok(css.includes('.papb-blob[data-bloobie-react="'+k+'"] .papb-body,.sheep-character[data-bloobie-react="'+k+'"],svg[data-reaction-motion="'+k+'"]{animation:'+n+' 2.5s ease-in-out 1!important'));assert.ok(css.includes('@keyframes '+n+'{'));}const markup=require('../avatars/legacy-bridge').render({avatar:'colour:teal'});assert.match(markup,/papb-wave-hand/);assert.match(markup,/papb-sleep-face/);});
+
+test('Survey completed cash calculation reconciles every component and protects winner share without diluting personal prizes',()=>{
+ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+ const src=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+ const calculate=vm.runInNewContext(src.slice(src.indexOf('function surveyBaseRewards('),src.indexOf('function finalizeRewards('))+';surveyBaseRewards');
+ for(let n=2;n<=8;n++)for(const score of [[1,0],[0,0],[408,407],[801,20],[0,700]])for(const finale of [0,500,1500])for(const bot of [false,true])for(const early of [false,true]){
+  const roster=Array.from({length:n},(_,i)=>({team:i===0?0:1,bot:bot&&i===n-1})),winner=score[0]===score[1]?-1:score[0]>score[1]?0:1;
+  const g={roster,stats:roster.map((p,i)=>({bonusPence:i===n-1?50000:0})),scores:score,finale:{bonus:finale},endedEarly:early};
+  calculate(g,winner);
+  const base=s=>s.teamCashPence+s.playerCountBonusPence+s.participationPence+s.winnerBonusPence;
+  for(const [i,s] of g.stats.entries()){
+   assert.equal(s.mainCashPence+s.finaleCashPence,s.teamCashPence);
+   assert.equal(s.winningsPence,base(s)+s.bonusPence);
+   assert.equal(s.playerCountBonusPence,early||roster[i].bot?0:Math.max(0,n-Number(bot)-2)*5000);
+   if(early||roster[i].bot){assert.equal(s.participationPence+s.winnerBonusPence,0);}
+   else {assert.ok(base(s)>=30000);if(winner>=0&&roster[i].team===winner){const max=Math.max(30000,...g.stats.filter((_,j)=>!roster[j].bot&&roster[j].team!==winner).map(base));assert.ok(base(s)>=max+5000);}else assert.equal(s.winnerBonusPence,0);}
+  }
+  for(const team of [0,1]){const rows=g.stats.filter((_,i)=>roster[i].team===team);assert.equal(rows.reduce((a,s)=>a+s.mainCashPence,0),score[team]*100);assert.equal(rows.reduce((a,s)=>a+s.finaleCashPence,0),winner===team?finale*100:0);}
+ }
+});
+test('Survey actual completed match publishes itemised authoritative results and participation narration once',async()=>{
+ const {createEngine}=require('../games/survey/survey-engine'),{summaryFor}=require('../winner-results'),dialogue=require('../dialogue/fortunes');
+ const members=Array.from({length:4},(_,i)=>({id:'human'+i,name:'Player '+i,role:i?'player':'host',contestant:true,online:true,avatar:'colour:blue'})),tv={id:'tv',role:'tv'};
+ const records=[],cues=[];let eng;
+ eng=createEngine({fast:true,autoStart:false,voiceAssignment:()=>({explicit:true,primary:'jerry',secondary:'janine'}),chooseVoice:(text,{slot=1}={})=>({bank:true,duration:1,text,slot,speaker:slot===2?'Janine':'Jerry'}),onResult:r=>records.push(r),onChange:()=>{if(eng?.active())cues.push(...eng.view(tv,true).cues)}});
+ try{
+  eng.start(members,{voice:true,pacing:true,autoAdvance:false,finale:false});const match=eng.view(members[0],true).id,g=eng.testState();
+  g.roster.forEach((p,i)=>p.team=i%2);g.scores=[81,19];g.stats[1].bonusPence=50000;g.phase='finaleResult';g.r=g.questions.length-1;
+  eng.command(members[0],{type:'finishMatch',matchId:match,serial:g.serial,phase:g.phase,round:g.r,finaleIndex:-1});
+  const end=Date.now()+5000;while(!g.awardsComplete&&Date.now()<end)await new Promise(r=>setTimeout(r,5));assert.ok(g.awardsComplete);assert.equal(records.length,1);
+  const v=eng.view(tv,true),summary=summaryFor(v,records);assert.equal(summary.players.length,4);assert.equal(summary.winners.length,2);
+  for(const p of summary.players){assert.equal(Object.values(p.breakdown).reduce((a,x)=>a+x,0),p.cash);assert.equal(p.breakdown.playerCount,10000);assert.ok(p.breakdown.participation>0);assert.equal(p.breakdown.winnerBonus,p.won?5000:0);}
+  const participation=dialogue.lines.filter(l=>l.id.startsWith('participation-janine-'));const seen=new Map(cues.filter(c=>c.speak&&participation.some(l=>l.text===c.text&&l.slot===c.slot)).map(c=>[c.id,c]));assert.equal(seen.size,1,'one Janine participation announcement');
+ }finally{eng.stop();}
+});

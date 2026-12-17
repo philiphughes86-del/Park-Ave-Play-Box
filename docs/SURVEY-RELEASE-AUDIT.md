@@ -78,3 +78,58 @@ For the standard five-round game with Golden Five enabled, median earnings fall 
 
 ## Private content quality checks
 The real current loader accepted all 290 entries: 160 main (5–8 answers), 130 finale (5 answers); 1,640 canonical answers and 126 explicitly listed aliases. All point totals are 100 with a unique top answer; no exact normalised duplicate prompts, IDs or overlapping aliases within questions. 18 main and 9 finale point distributions; longest question 83 characters and answer 24. An additional token similarity/overlap screen found one near-duplicate prompt pair and one repeated canonical answer set across questions. Edit-distance-one (both terms >=5 characters) and simple singular/plural alias collision heuristic found zero within-question cross-answer pairs. A limited word-list screen flagged four questions for possible mature context and one for US wording. These are candidate flags, not inappropriate-content findings; packs have no explicit age labels. No production content altered or revealed. Semantic ambiguity, suitability for a seven-year-old, cultural phrasing and whether each alias is fair still require editorial review; this automated screening alone is not sign-off. Depletion continues according to the already-tested persisted rotation.
+
+
+### 17 December — Survey earnings and results v1.5.15
+Approved fictional payout rules: full matches only, human contestants receive £50 per additional human above two; floor £300 on team share including Golden Five and player-count bonus; winning human team members earn at least £50 more per person than the highest losing human team-derived payout (before personal wheel/awards). Draws have no winner premium. Bots do not count for the bonus or receive top-ups; early host finish preserves old earned cash only, preventing cash farming. Main and Golden Five split to pennies, no change to match points, prizes, winner identity or £25 awards; personal awards can make an individual losing player richer than a winning player and are explicitly itemised. Added 3 Janine loser top-up variants (one spoken only if needed), neutral Janine and single-presenter Jerry fallbacks; manifest 3.6, 444 fixed/authored cues. Final TV results show every player's seven component amounts and total alongside team score; phone shows own identical breakdown. No separate cash count-up animation in this pass. Guide updated. Survey 1.5.15 rules 9/schema 1, interface 0.26.17, server 1.0.132; fresh match required. No changes to existing historic cash.
+CI 50020028618: previous Adventure swipe repair passed shared browser suite, but preflight failed an obsolete exact-text catchphrase assertion; now validates any context-matched prepared suspense variant and its assigned speaker, retaining independent reveal, suspense SFX and canonical answer assertions. Added actual engine/ceremony/summary test and 420 payout calculation scenarios (7 counts × 5 scores × 3 finale values × bot on/off × early on/off), plus expanded shared browser viewport fixture for final TV and phone. Local targeted payout tests and 12/12 repeated opening dialogue checks passed. Re-ran 4,200 full private-pack virtual-clock matches plus all 240 edge matches; all reconciled. Standard 4–6 players average £413/£392/£385, winners £479/£446/£443, other £348/£339/£328; estimated 21 minutes. Mock narration and no physical devices. Exact build CI and real-screen/audio check pending. See docs/SURVEY-RELEASE-AUDIT.md for updated matrix. User should generate only five newly authored clips when build passes.
+
+## Revised full matrix (1.5.15)
+Same virtual-clock method and 100 matches per cell. Amounts in fictional pounds; median calculated per human per minute. Actual household timing remains unverified.
+
+| Players | Length | Finale | Matches | Mean minutes | Mean/player £ | Median/person/min £ | Mean winner £ | Mean other £ |
+|---:|---|---|---:|---:|---:|---:|---:|---:|
+| 2 | quick | Off | 100 | 11.2 | 436 | 35.1 | 501 | 374 |
+| 2 | quick | On | 100 | 13.6 | 538 | 32.3 | 699 | 381 |
+| 2 | standard | Off | 100 | 18.4 | 477 | 23.5 | 586 | 369 |
+| 2 | standard | On | 100 | 20.6 | 596 | 22.7 | 796 | 397 |
+| 2 | extended | Off | 100 | 24.8 | 577 | 21.9 | 741 | 419 |
+| 2 | extended | On | 100 | 27.4 | 672 | 20.6 | 919 | 424 |
+| 3 | quick | Off | 100 | 11 | 403 | 33.9 | 450 | 356 |
+| 3 | quick | On | 100 | 14.1 | 449 | 26.4 | 547 | 349 |
+| 3 | standard | Off | 100 | 18.2 | 431 | 21.2 | 503 | 362 |
+| 3 | standard | On | 100 | 20.8 | 455 | 18 | 553 | 358 |
+| 3 | extended | Off | 100 | 24.7 | 498 | 17.9 | 627 | 380 |
+| 3 | extended | On | 100 | 27.8 | 527 | 16.6 | 649 | 394 |
+| 4 | quick | Off | 100 | 10.7 | 378 | 33.6 | 427 | 330 |
+| 4 | quick | On | 100 | 14.7 | 425 | 24.8 | 506 | 343 |
+| 4 | standard | Off | 100 | 17.8 | 384 | 20 | 426 | 343 |
+| 4 | standard | On | 100 | 21.3 | 413 | 17.2 | 479 | 348 |
+| 4 | extended | Off | 100 | 24.7 | 410 | 15.6 | 464 | 357 |
+| 4 | extended | On | 100 | 28 | 433 | 13.9 | 528 | 347 |
+| 5 | quick | Off | 100 | 10.9 | 375 | 32.5 | 416 | 337 |
+| 5 | quick | On | 100 | 14.4 | 393 | 24.8 | 446 | 338 |
+| 5 | standard | Off | 100 | 17.7 | 382 | 20.1 | 431 | 336 |
+| 5 | standard | On | 100 | 21.1 | 392 | 16.8 | 446 | 339 |
+| 5 | extended | Off | 100 | 24.5 | 401 | 15.6 | 463 | 338 |
+| 5 | extended | On | 100 | 28.1 | 429 | 13.9 | 509 | 346 |
+| 6 | quick | Off | 100 | 11 | 365 | 31.8 | 400 | 330 |
+| 6 | quick | On | 100 | 14.5 | 396 | 24.7 | 448 | 343 |
+| 6 | standard | Off | 100 | 17.9 | 373 | 19.6 | 413 | 332 |
+| 6 | standard | On | 100 | 21.4 | 385 | 16.2 | 443 | 328 |
+| 6 | extended | Off | 100 | 24.3 | 400 | 15.8 | 465 | 338 |
+| 6 | extended | On | 100 | 27.7 | 410 | 13.7 | 471 | 350 |
+| 7 | quick | Off | 100 | 10.8 | 371 | 32.9 | 411 | 331 |
+| 7 | quick | On | 100 | 14.4 | 381 | 24.6 | 429 | 333 |
+| 7 | standard | Off | 100 | 17.6 | 382 | 21 | 431 | 335 |
+| 7 | standard | On | 100 | 21.1 | 403 | 17.7 | 467 | 339 |
+| 7 | extended | Off | 100 | 24.3 | 417 | 16.7 | 474 | 359 |
+| 7 | extended | On | 100 | 28 | 443 | 14.8 | 515 | 369 |
+| 8 | quick | Off | 100 | 11 | 398 | 35.2 | 447 | 350 |
+| 8 | quick | On | 100 | 14.4 | 404 | 26.6 | 464 | 345 |
+| 8 | standard | Off | 100 | 17.6 | 418 | 23.2 | 465 | 372 |
+| 8 | standard | On | 100 | 20.9 | 428 | 19.5 | 487 | 370 |
+| 8 | extended | Off | 100 | 24.2 | 451 | 18.2 | 498 | 407 |
+| 8 | extended | On | 100 | 28.1 | 463 | 15.5 | 532 | 396 |
+
+All 12 × 20 edge cells completed and reconciled, including authority/restore, uneven teams, mixed bot, different timers and legacy presenter configurations.

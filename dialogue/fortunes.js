@@ -2248,4 +2248,11 @@ lines.push(
  {id:'janine-top-check-1',slot:2,scene:'top-check',text:'But is it number one?',kind:'fixed'},
  {id:'janine-top-check-2',slot:2,scene:'top-check',text:'Will that earn a star?',kind:'fixed'}
 );
-module.exports={id:'fortunes',title:'Survey Says!',version:'3.5',lines,exchanges,templates};
+lines.push(
+ {id:'participation-janine-1',slot:2,scene:'awards',kind:'fixed',text:"You might not have won today, but nobody goes home empty-handed. Let's give those winnings a little boost!"},
+ {id:'participation-janine-2',slot:2,scene:'awards',kind:'fixed',text:"A little something for taking part. Let's top up those winnings!"},
+ {id:'participation-janine-3',slot:2,scene:'awards',kind:'fixed',text:"It wasn't your day on the board, but I've got a little extra cash for you!"},
+ {id:'participation-janine-neutral',slot:2,scene:'awards',kind:'fixed',text:"Everyone gets a little something for taking part. Let's top up those winnings!"},
+ {id:'participation-jerry',slot:1,scene:'awards',kind:'fixed',text:"Nobody goes home empty-handed. Let's top up those winnings!"}
+);
+module.exports={id:'fortunes',title:'Survey Says!',version:'3.6',lines,exchanges,templates};

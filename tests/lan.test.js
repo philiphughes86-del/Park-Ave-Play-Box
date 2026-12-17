@@ -689,6 +689,6 @@ test('Survey guide accurately describes captain authority and cash allocation',(
  assert.equal(survey.length,7);
  assert.match(survey[3].body,/appointed captain.*30 seconds.*choose or type/);
  assert.match(survey[5].body,/captain chooses two finalists.*100 solo.*draw skips the finale/i);
- assert.match(survey[6].body,/Each team point becomes £1, shared across the team.*£25 each/);
+ assert.match(survey[6].body,/Each team point becomes £1, shared across the team.*£50 per extra human above two.*£300 minimum.*£50 more per person.*£25 awards/);
  assert.doesNotMatch(survey.map(x=>x.body).join(' '),/highest scorer/);
 });
