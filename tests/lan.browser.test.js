@@ -682,7 +682,7 @@ test('Adventure TV retries lost progress reports and skips unchanged poll redraw
  const browser=await chromium.launch({headless:true});t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));});
  const h=room.join({role:'player',name:'Host'}),p=room.join({role:'player',name:'Phil'}),d=room.join({role:'tv',name:'Display'});
  room.action(h.token,{type:'game',value:'avalie'});
- room.action(h.token,{type:'matchStart',value:{board:'capybara',showGuide:false,voice:false}});
+ room.action(h.token,{type:'matchStart',value:{board:'capybara',showGuide:false,voice:false,howToOffer:false}});
  const page=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:'reduce'}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  // Wi-Fi drops the first characters-ready report and the TV's first gate acknowledgement
  // is refused, so neither the parent nor the iframe may treat one attempt as final.
@@ -1176,4 +1176,40 @@ test('Phone redesign: lobby categories and list view, wardrobe sort and locked i
  const mb=await host.evaluate(()=>{const odds=document.querySelector('.pav-mb .pav-box-odds'),btn=document.querySelector('.pav-mb-open'),col=document.querySelector('[data-mystery-collection]');return {above:!!(odds.compareDocumentPosition(btn)&Node.DOCUMENT_POSITION_FOLLOWING),label:col.querySelector('.pav-lb-k').textContent,rows:col.querySelectorAll('.pav-mb-rar').length,latest:document.querySelectorAll('[data-mystery-latest] .pav-wd-item').length};});
  const need=room.state(h.token).self.wardrobe;if(need.available<need.price)assert.equal(Number(await host.locator('[data-mystery-need]').getAttribute('data-mystery-need')),need.price-need.available,'shows the amount still needed');
  assert.equal(mb.above,true);assert.match(mb.label,/MY COLLECTION · \d+ OF 100/);assert.equal(mb.rows,4);assert.equal(mb.latest,4);
+});
+
+test('Adventure How to Play: TV asks after the welcome, host phone answers, world tour plays the spinner demo, then the starter reel',async t=>{
+ const browser=await chromium.launch({headless:true}),servers=[];t.after(async()=>{await browser.close();for(const server of servers){server.closeAllConnections();await new Promise(resolve=>server.close(resolve))}});
+ const until=async(test,label,ms=30000)=>{const end=Date.now()+ms;while(!(await test())){if(Date.now()>end)throw Error('Timed out: '+label);await new Promise(r=>setTimeout(r,100))}};
+ for(const [board,answer] of [['duck','yes'],['classic','no']]){
+  const room=createRoom(Date.now,{fast:true}),server=createServer(room,{voice:{available:false,progress:()=>({active:false}),close(){}}});servers.push(server);await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const h=room.join({role:'player',name:'Host'}),p=room.join({role:'player',name:'Phil'}),d=room.join({role:'tv',name:'Display'});
+  room.action(h.token,{type:'game',value:'avalie'});room.action(h.token,{type:'matchStart',value:{board,showGuide:false,voice:false}});
+  const tv=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];tv.on('pageerror',e=>errors.push(e.message));
+  await tv.addInitScript(token=>sessionStorage.setItem('pav-lan-tv-session',token),d.token);await tv.goto('http://127.0.0.1:'+server.address().port+'/tv');
+  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),phone=await ctx.newPage();phone.on('pageerror',e=>errors.push(e.message));
+  await phone.addInitScript(token=>sessionStorage.setItem('pav-lan-session',token),h.token);await phone.goto('http://127.0.0.1:'+server.address().port+'/join');
+  await until(()=>room.state(d.token).match?.howTo?.phase==='ask','TV asks the host');
+  const tvFrame=tv.frameLocator('#adventureFrame'),phoneFrame=phone.frameLocator('#adventureFrame');
+  await tvFrame.locator('.av-howto-ask h2').waitFor();assert.equal(await tvFrame.locator('.av-howto-ask h2').textContent(),'Want to learn how to play?');
+  assert.equal(await tvFrame.locator('.av-howto-ask [data-howto]').count(),0,'a separate TV shows no answer buttons');
+  assert.equal(await tvFrame.locator('.starter-show').count(),0,'the starter reel waits for the answer');
+  // The fast test room times the question out after 1.5 seconds, so answer straight away.
+  const btn=phoneFrame.locator('#actions button',{hasText:answer==='yes'?'Yes, show us!':'No, let’s play'});await btn.waitFor({timeout:5000});await btn.click();
+  if(answer==='yes'){
+   await until(()=>room.state(d.token).match?.howTo?.phase==='yes','host answered yes');
+   await tvFrame.locator('#adventureGuideStage.av-howto').waitFor({timeout:15000});
+   assert.match(await tvFrame.locator('#adventureGuideStage .ag-top').textContent(),/DUCK SPLASH!? · HOW TO PLAY/);
+   await phoneFrame.locator('#actions button',{hasText:'Skip the rules'}).waitFor();
+   await tvFrame.locator('#diceBay:not([hidden])').waitFor({timeout:20000});assert.match(await tvFrame.locator('#diceBay .av-spin-heading').first().textContent(),/HOW TO PLAY|POP|EXAMPLE/);
+   await tvFrame.locator('#adventureGuideStage.av-howto h2',{hasText:'Water slides and whirlpools'}).waitFor({timeout:20000});
+   await phoneFrame.locator('#actions button',{hasText:'Skip the rules'}).click();
+  }
+  await until(()=>room.state(d.token).match?.howTo?.phase==='done','TV reports the tour finished',40000);
+  assert.equal(room.state(d.token).match.howTo.phase,'done');
+  await tvFrame.locator('.starter-show').waitFor({timeout:20000});
+  await until(()=>!room.state(d.token).match?.gate,'intro gate released',60000);
+  assert.deepEqual(errors,[]);
+  await tv.close();await ctx.close();
+ }
 });

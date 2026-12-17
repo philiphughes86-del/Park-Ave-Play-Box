@@ -213,3 +213,24 @@ test('Group whirlpool processes destination tile effects for every duck without 
 
 test('Treat Tug of War has one unbiased winner and protects the separate winner treat',()=>{const A=require('../games/adventure/adventure-engine');for(const owner of [null,'c','a'])for(const [random,expected] of [[0,'a'],[.999,'b']]){const players=['a','b','c','d','e'].map(id=>({id,name:id})),base=A.create({board:'duck',players,procedural:true}),s=base.checkpoint();s.round=2;s.turn=0;s.roundPlayed=['b','c','d','e'];s.players.forEach((p,i)=>{p.pos=[12,12,6,2,2][i];p.arrivedAt=i;p.treats=p.id===owner?1:0});s.treatClaimed=owner;s.players[0].effects.skip=1;s.boardLayout.jumps={};s.boardLayout.rainbows=[];s.boardLayout.treatSpace=2;s.golden.space=30;const game=A.create({board:'duck',players,saved:s,rng:()=>random}),v=game.view();assert.ok(game.command(v.actor,'roll',{},v.revision));const n=game.view(),ev=n.events.find(x=>x.type==='treatContest');assert.equal(ev.id,expected);assert.deepEqual(ev.ids,['a','b']);assert.equal(ev.from,owner);assert.equal(n.treatClaimed,expected);assert.equal(n.players.reduce((a,p)=>a+p.treats,0),1);assert.equal(n.events.filter(x=>x.type==='treatStolen'||x.type==='treat').length,owner===expected?0:1);}});
 test('Adventurers retain their separate face and accessory snapshots',()=>{const A=require('../games/adventure/adventure-engine'),players=[{id:'a',name:'A',avatar:'colour:teal',bloobie:{face:'face:silly'}},{id:'b',name:'B',avatar:'colour:yellow',bloobie:{face:'face:sleepy'}}],game=A.create({board:'duck',players,procedural:true});game.setOutfit('a','colour:teal','colour:yellow');game.setOutfit('b','colour:yellow','colour:teal');players[0].bloobie.face='face:happy';const v=game.view();assert.equal(v.players[0].bloobie.face,'face:silly');assert.equal(v.players[1].bloobie.face,'face:sleepy');assert.notDeepEqual(v.players[0].outfit,v.players[1].outfit);});
+
+test('Adventure How to Play offer: TV asks, only the host answers, timeout means No, skip and done close it',()=>{
+ let now=1000;const a=createAdventureLan({now:()=>now}),host={id:'a',role:'host'},tv={id:'tv',role:'tv'},player={id:'b',role:'player'},roster=[{id:'a',name:'A',online:true,contestant:true},{id:'b',name:'B',online:true,contestant:true}];
+ a.start(roster,{board:'duck'});let m=a.view(tv,true);const id=m.id,cmd=value=>({match:id,type:'adventureHowTo',value});
+ assert.equal(m.settings.howToOffer,true);assert.equal(m.howTo,null);
+ assert.throws(()=>a.command(player,cmd('ask'),true),/TV presentation only/);assert.throws(()=>a.command(host,cmd('ask'),true),/TV presentation only/);
+ assert.throws(()=>a.command(host,cmd('yes'),true),/closed/);
+ a.command(tv,cmd('ask'),true);m=a.view(player,true);assert.equal(m.howTo.phase,'ask');assert.equal(m.howTo.askMs,20000);assert.ok(m.gate.until>=now+200000);
+ now+=5000;a.command(tv,cmd('ask'),true);now+=14999;a.tick();assert.equal(a.view(tv,true).howTo.phase,'ask','a repeated ask does not restart the clock');now-=19999;
+ assert.throws(()=>a.command(player,cmd('yes'),true),/Host only/);assert.throws(()=>a.command(tv,cmd('no'),true),/Host only/);assert.throws(()=>a.command(host,cmd('skip'),true),/not showing/);
+ a.command(host,cmd('yes'),true);assert.equal(a.view(tv,true).howTo.phase,'yes');assert.throws(()=>a.command(host,cmd('no'),true),/closed/);
+ assert.throws(()=>a.command(player,cmd('skip'),true),/Host only/);a.command(host,cmd('skip'),true);assert.equal(a.view(tv,true).howTo.phase,'skipped');
+ assert.throws(()=>a.command(player,cmd('done'),true));a.command(tv,cmd('done'),true);assert.deepEqual(a.view(tv,true).howTo,{phase:'done',askMs:20000,timeout:false});
+ assert.throws(()=>a.command(tv,cmd('maybe'),true),/Unknown/);
+ // Timeout: no answer in 20 seconds becomes No.
+ a.stop();a.start(roster,{board:'classic'});const id2=a.view(tv,true).id;a.command(tv,{match:id2,type:'adventureHowTo',value:'ask'},true);now+=19999;a.tick();assert.equal(a.view(tv,true).howTo.phase,'ask');now+=1;a.tick();assert.deepEqual(a.view(tv,true).howTo,{phase:'no',askMs:20000,timeout:true});assert.throws(()=>a.command(host,{match:id2,type:'adventureHowTo',value:'yes'},true),/closed/);
+ // Without a TV the host's own screen is the presentation, so it may ask; the old manual guide turns the offer off.
+ a.stop();a.start(roster,{board:'capybara'});const id3=a.view(host,false).id;a.command(host,{match:id3,type:'adventureHowTo',value:'ask'},false);assert.equal(a.view(host,false).howTo.phase,'ask');
+ a.stop();a.start(roster,{board:'demon',showGuide:true});assert.equal(a.view(tv,true).settings.howToOffer,false);
+ a.stop();a.start(roster,{board:'demon',howToOffer:false});const id4=a.view(tv,true).id;assert.throws(()=>a.command(tv,{match:id4,type:'adventureHowTo',value:'ask'},true),/No How to Play/);
+});
