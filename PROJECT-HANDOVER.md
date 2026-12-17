@@ -1207,6 +1207,7 @@ Phil's TV screenshot showed room images that did not line up with their doors an
 - **Pickers**: prank/rainbow target picker shows the card (`.av-target-heading.prank|.rainbow`) left/top and players as rows with tile, distance and effects; Pineapple Sponge Treasure or Trouble shows the Patty (rainbow) and Chum (prank) cards side by side in both orientations.
 - **How to Play**: `#controller.av-howto-mode` (with `data-howto-role`) centres the question; the host's Yes and No are both on screen (side by side in landscape).
 - **Tests**: "Adventure phone focuses movement controls…" updated (turn card visible on your turn, no rotate prompt, card beside/above spinner). New "Adventure phone redesign: race ladder…, prank and Treasure pickers…, red waits for the TV reveal". How to Play test checks both answers are on screen. Iframe cache key is now `v=300`.
+- 0.6.105 (Phil: "you can see a gap between image and the tile"): room art and room boxes in the cached map image and the follow-view room art now fill the full slot rect (tile edges at -.5), instead of being inset by .14 tile, so pictures sit flush with the corridor and door tiles.
 
 ### 17 December (late) — Cards 2.8.0: family playtest fixes, part 1 (rules 15 / save 8; reopened, no longer marked finalised)
 Source: `design/family-playtest-feedback-2026-12-17.md` §1.
