@@ -56,7 +56,7 @@ module.exports={
       "id": "lobby-title",
       "slot": 1,
       "scene": "lobby",
-      "text": "Cards of Stupidity. Well, this should be embarrassing."
+      "text": "Cards of Stupidity!"
     },
     {
       "id": "lobby-guide-0",

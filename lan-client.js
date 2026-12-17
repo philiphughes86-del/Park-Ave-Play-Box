@@ -88,7 +88,7 @@
     if(key===lobbyAudioKey)return;lobbyAudioKey=key;cancelLobbyAudio();if(!key)return;
     const p=guide?gameGuides[id]?.[page]:null;
     const line=guide?'lobby-guide-'+page:world?'lobby-world-'+world:'lobby-title';
-    const titleLines={wizardingworld:'Wizarding World',fortunes:'Surveyyyyy says!',avalie:"Avalie’s Adventure! Let the magic begin!",sheep:"Don't be a sheep!",fortunewheel:"Fortune Wheel!",stupidity:"Cards of Stupidity. Well, this should be embarrassing."};
+    const titleLines={wizardingworld:'Wizarding World',fortunes:'Surveyyyyy says!',avalie:"Avalie’s Adventure! Let the magic begin!",sheep:"Don't be a sheep!",fortunewheel:"Fortune Wheel!",stupidity:"Cards of Stupidity!"};
     const text=p?p.title+'. '+p.body:world?({classic:'Rainbow Classic',capybara:'Capybara Paradise',demon:'Demon Hunters',duck:'Duck Splash',unicorn:'Pineapple Sponge'}[world]):titleLines[id];if(!text)return;
     const done=()=>{if(key!==lobbyAudioKey)return;surveyVoiceActive=false;duckMusic();clearTimeout(lobbyGuideTimer);if(musicBus&&audioCtx&&musicKey.startsWith('lobby:'))try{musicBus.gain.setTargetAtTime(.07,audioCtx.currentTime,.12)}catch{}if(guide)setupCommand('guideAdvance',{epoch:s.guideEpoch,page});};
     const fallback=()=>{if(key!==lobbyAudioKey)return;surveyVoiceActive=false;duckMusic();if(!guide)return; // Unprepared title clips stay silent rather than using the wrong presenter.
