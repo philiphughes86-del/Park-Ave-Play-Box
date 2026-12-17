@@ -1138,3 +1138,15 @@ Phil approved the mockup (`/mnt/project-files/wizarding-redesign/wizarding-phone
 - Tests: the lan test "errand teams are equal pairs, or solo for odd counts, with 2–8 players" replaces the old two-team balance test. The leader test expects `progress`. game-save tests the new rules/save and refusing 0.6.102 saves.
 - **Cards Glory tiles:** for scope `stupidity`, Records adds Round wins, Clean sweeps, Star wins, Votes received, Awards won and Best single round (`cardsGloryStats`, `cardsGloryRaw`, `data-glory-cards`). Me adds a "CARDS OF STUPIDITY" tile group (`data-glory-cards-mine`). The server stats come from the Cards thread's `addCards` in glory.js. Browser test "Cards Glory: Records and My records …".
 - **Trial screens:** a mockup (`/mnt/project-files/wizarding-redesign/wizarding-trials-mockup.png`) is waiting for Phil's feedback before building.
+
+### 17 December — Cards of Stupidity phone redesign (Cards 2.7.1 / server 1.0.146 / interface 0.26.33)
+Phil approved the mockup with changes: keep Swipe and an All cards toggle (family prefers All cards), the button says "Lock in" without card text, write-your-own on its own screen, a Lock in vote button, trade shows only leftover cards in the game's dark red and green, black/red/gold with a Bloobie-tinted background, and landscape side by side.
+- **Engine phone HTML** (`cards-engine.js`, view only; no rules or save-schema change, but the fingerprint changes so in-progress Cards saves from 2.7.0 won't resume):
+  - Submit: two-blank `.cos-slot-chips` (`data-cos-chip`), `#cosStar` "☆ Star it · N", `#cosSubmit` "Lock in", `.cos-write-link` (`cosWrite(true)`), and `.cos-own` sheet with `[data-cos-own-preview]`, Back to cards (`[data-cos-own-back]`) and Use my answer.
+  - Vote: every answer is listed; your own is disabled with `data-cos-yours`. Options call `cosVote(id)`, which now only **selects** (`[data-cos-vote]`, `aria-pressed`); `#cosVoteLock` "Lock in vote" sends it (`cosVoteLock`). Server vote rules are unchanged.
+  - Trade: `handHTML(hand,2,false,'all')` sets `data-cos-force="all"`, so `mountCosDeck` uses the grid with no toggle. Buttons read "Keep hand" / "Swap N cards" (`data-swap` turns it red).
+  - Reveal reactions are labelled Funny, Savage, Awkward, Gross.
+- **Client**: `cosUiSync` in index.html (writing sheet, vote selection, chips, preview) is called from `cosPaint` (LAN) and `paint` (local sim). Selection and writing state live in the per-phase deck state.
+- **CSS**: "Cards phone redesign" block at the end of `cosStyle` in lan-client.js, scoped to `.cos-show.cos-phone-stage`. The timer is a slim gold pill at the top. Landscape (≤600px tall) is a two-column grid: question, timer, chips and write link on the left; cards or votes and buttons on the right.
+- Final results and award phones are still the shared Survey screens (unchanged).
+- Test: "Cards phone redesign: swipe or all cards…" in lan.browser.test.js. Not checked on a real phone yet.
