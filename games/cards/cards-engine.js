@@ -22,6 +22,27 @@ function fitCount(hand,slots,threshold=2,cap=Infinity){
  let n=0;if(slots.length===1){for(const c of hand)if(match(c,slots[0])&&++n>=cap)return n;return n;}
  for(let i=0;i<hand.length;i++)if(match(hand[i],slots[0]))for(let j=0;j<hand.length;j++)if(i!==j&&(slots[0]!==slots[1]||j>i)&&match(hand[j],slots[1])&&++n>=cap)return n;return n;
 }
+// Rando's judgement (17 Dec family feedback): score each legal pick against the question's slot grammar,
+// its theme and its tone, then choose among the better options with some human-like unpredictability.
+// It only ever looks at the question and its own hand.
+const RANDO_THEMES=[['romance',/dating|romance|romantic|relationship|honeymoon|marriage|wedding|first date|mistletoe|divorce|love|kiss|sex|bed\b|naked|tinder/],['funeral',/funeral|grim reaper|afterlife|memorial|last words|final words|will\b|dead|death|coffin|grave|ghost/],['medical',/doctor|therap|medical|pharmacy|sexual health|hospital|nurse|rash|ointment|itch|surgery|a&e|gp\b/],['food',/dinner|lunch|turkey|pudding|stuffing|kebab|chips|curry|gravy|sausage|pie\b|buffet|takeaway|greggs|biscuit/],['party',/party|secret santa|office|pub\b|stag|hen do|karaoke|wetherspoons|pint|drunk|hangover|vodka|prosecco/],['family',/nan\b|gran|mum|dad|uncle|aunt|cousin|in-laws|mother|father|family|baby|kids?\b/],['body',/bum|arse|fart|sweat|toenail|armpit|bowel|willy|boob|nipple|crotch|smell|stain/]];
+const RANDO_RUDE=/\b(arse|bum|fart|shit|piss|willy|knob|bollock|boob|nipple|sex|naked|porn|bowel|vomit|sick\b|drunk|hangover|pants|thong|crotch|dildo|condom|bra\b|stripper|wank|tit|snog|grope|filthy|smut|rash|itch|ointment|toilet|loo\b|poo)/i;
+function randoThemes(text){const t=String(text).toLowerCase();return RANDO_THEMES.filter(([,re])=>re.test(t)).map(([k])=>k);}
+function randoScore(card,slot,question){
+ const kind=card.kind||answerKind(card),grammar=fits[slot]?.[kind]??fits.O[kind]??0;if(card.wild)return (fits[slot]?.P??2)+1.2;
+ const qt=randoThemes(question),ct=randoThemes(card.text),theme=qt.some(k=>ct.includes(k))?1.2:0,rude=RANDO_RUDE.test(card.text)?.8:0,words=card.text.trim().split(/\s+/).length,length=words>12?-.8:words>8?-.3:0,single=kind==='W'&&slot!=='W'&&slot!=='O'?-.6:0;
+ return grammar*1.4+theme+rude+length+single;
+}
+function randoChoice(question,hand,slots,rand=Math.random){
+ // Every legal ordered pick (one card per blank, no repeats), scored as a whole.
+ const n=slots.length,options=[];
+ if(n===1)for(const c of hand)options.push({cards:[c],score:randoScore(c,slots[0],question)});
+ else for(const a of hand)for(const b of hand)if(a!==b)options.push({cards:[a,b],score:randoScore(a,slots[0],question)+randoScore(b,slots[1],question)+((a.kind||answerKind(a))===(b.kind||answerKind(b))&&a.type!=='answer'?.2:0)-(a.wild&&b.wild?1.5:0)});
+ if(!options.length)return null;for(const o of options)o.score+=rand()*.9;options.sort((x,y)=>y.score-x.score);
+ // Usually one of its three best ideas, sometimes a reasonable wildcard pick, never a stall.
+ const r=rand(),top=options.slice(0,3),decent=options.filter(o=>o.score>=options[0].score-2.5);
+ return (r<.55?top[0]:r<.78?top[1]||top[0]:r<.9?top[2]||top[0]:decent[Math.floor(rand()*decent.length)]||top[0]).cards;
+}
 function cardsContentAudit(bank=demoBank){return Object.fromEntries(Object.entries(bank).map(([key,b])=>[key,{questions:b.questions.length,classified:b.questions.filter(q=>Array.isArray(b.fit[q])&&b.fit[q].length===(q.match(/____/g)||[]).length&&b.fit[q].every(x=>Object.hasOwn(fits,x))).length,answers:b.answers.length,characters:b.characters.length,items:b.items.length,words:b.answers.filter(text=>answerKind({text,type:'answer'})==='W').length,answerKinds:Object.fromEntries(['N','S','P','I','W'].map(k=>[k,[...b.answers.map(text=>({text,type:'answer'})),...b.characters.map(text=>({text,type:'character'})),...b.items.map(text=>({text,type:'item'}))].filter(c=>answerKind(c)===k).length]))}]))}
 
 function summarizeCards(records){
@@ -215,9 +236,9 @@ const REACTIONS={laugh:'😂',fire:'🔥',cringe:'😬',grim:'🤢'};
  }
  function bots(){
   if(!g)return;
-  if(g.phase==='submit')for(const ids of g.groups){if(g.phase!=='submit')break;if(!g.submissions[ids[0]]&&player(ids[0]).bot){let available=shuffle(pool(ids)),picked=[];for(const [index,type] of g.slotTypes.entries()){const next=g.slotTypes[index+1],i=available.findIndex(c=>(type==='any'||c.type===type)&&(!next||next==='any'||available.some(other=>other.id!==c.id&&other.type===next)));if(i<0)fail('No matching card available');picked.push(available.splice(i,1)[0].id);}const p=player(ids[0]),others=g.players.filter(x=>x.id!==p.id&&!x.bot),names=Object.fromEntries(picked.filter(id=>pool(ids).find(c=>c.id===id)?.wild).map(id=>[id,(shuffle(others)[0]||p).id]));submit(ids[0],{cards:picked,names,starCard:p.stars>0&&Math.random()<.25?picked[0]:null});}}
+  if(g.phase==='submit')for(const ids of g.groups){if(g.phase!=='submit')break;if(!g.submissions[ids[0]]&&player(ids[0]).bot){let available=shuffle(pool(ids)),picked=[];const smart=player(ids[0]).rando&&g.slotTypes.every(t=>t==='any')?randoChoice(g.question,pool(ids),questionFit(g.question).slice(0,g.blanks).concat(Array(g.blanks).fill('O')).slice(0,g.blanks)):null;if(smart)available=[...smart,...available.filter(c=>!smart.includes(c))];for(const [index,type] of g.slotTypes.entries()){const next=g.slotTypes[index+1],i=available.findIndex(c=>(type==='any'||c.type===type)&&(!next||next==='any'||available.some(other=>other.id!==c.id&&other.type===next)));if(i<0)fail('No matching card available');picked.push(available.splice(i,1)[0].id);}const p=player(ids[0]),others=g.players.filter(x=>x.id!==p.id&&!x.bot),names=Object.fromEntries(picked.filter(id=>pool(ids).find(c=>c.id===id)?.wild).map(id=>[id,(shuffle(others)[0]||p).id]));submit(ids[0],{cards:picked,names,starCard:p.stars>0&&Math.random()<.25?picked[0]:null});}}
   if(g.phase==='vote')for(const p of g.players){if(g.phase!=='vote')break;if(p.bot&&!p.rando&&!Object.hasOwn(g.votes,p.id)){let e=shuffle(g.entries.filter(e=>!e.owners.includes(p.id)))[0];if(e)vote(p.id,e.id)}}
-  if(g.phase==='result'&&!g.done)for(const p of g.players)if(p.bot&&!Object.hasOwn(g.swapped,p.id))exchange(p.id,shuffle(p.hand).slice(0,Math.floor(Math.random()*3)).map(c=>c.id));
+  if(g.phase==='result'&&!g.done)for(const p of g.players)if(p.bot&&!Object.hasOwn(g.swapped,p.id)){/* Rando swaps the cards that fit the fewest kinds of blank; test bots stay random. */const n=Math.floor(Math.random()*3),flex=c=>['N','S','P','I','O'].reduce((t,k)=>t+(fits[k][c.kind||answerKind(c)]||0),0)+(RANDO_RUDE.test(c.text)?2:0)+(c.wild?6:0)+Math.random()*2;exchange(p.id,(p.rando?[...p.hand].sort((a,b)=>flex(a)-flex(b)):shuffle(p.hand)).slice(0,n).map(c=>c.id));}
  }
  function command(m,d){
   // Reactions name their own answer and are checked in react(), so a reveal or slide moving on mid-tap must not reject them.
@@ -326,6 +347,6 @@ if(typeof module==='object'&&module.exports){
  const {randomBytes}=require('node:crypto');
  // Missing or invalid private file: the public demo deck plays, and the reason is reported once.
  function loadCardsPacks(file,{read=f=>require('node:fs').readFileSync(f,'utf8'),log=()=>{}}={}){try{const bank=cardsBankFrom(JSON.parse(read(file)));if(bank)return {bank,source:'private'};log('Cards private pack is incomplete; using the demo deck.');}catch(e){if(e?.code!=='ENOENT')log('Cards private pack could not be read; using the demo deck.');}return {bank:demoBank,source:'demo'};}
- module.exports={summarizeCards,cardsVoiceContent,cardsContentAudit,createCardsUsage,loadCardsPacks,cardsBankFrom,demoCardsBank:demoBank,createCardsEngine:options=>createCardsEngine({...options,bank:options?.bank||demoBank,idFactory:()=>randomBytes(12).toString('hex')})};
+ module.exports={randoChoice,randoScore,answerKind,cardFits:fits,summarizeCards,cardsVoiceContent,cardsContentAudit,createCardsUsage,loadCardsPacks,cardsBankFrom,demoCardsBank:demoBank,createCardsEngine:options=>createCardsEngine({...options,bank:options?.bank||demoBank,idFactory:()=>randomBytes(12).toString('hex')})};
 }else {root.createDemoCardsEngine=options=>createCardsEngine({...options,bank:demoBank});root.summarizeCards=summarizeCards;}
 })(typeof globalThis!=='undefined'?globalThis:this);
