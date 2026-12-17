@@ -48,7 +48,7 @@ test('Survey dialogue manifest is coherent and two-host runtime preserves questi
  const host={id:'H',role:'host',name:'Host',contestant:false,online:true},tv={id:'TV',role:'tv',name:'TV'},ps=[0,1,0,1].map((team,i)=>({id:'p'+i,role:'player',name:'Player '+i,team,contestant:true,online:true,bot:false,avatar:'🐼'}));
  let engine,cues=new Map(),requests=[],prepares=[];
  const order=[];const collect=()=>{if(engine?.active()){const v=engine.view(tv,true);if(v.html.includes('✓ SECURED')&&!order.includes('badge'))order.push('badge');for(const c of v.cues){if(!cues.has(c.id)&&c.text==='You have secured the five hundred pound bonus!')order.push(v.html.includes('✓ SECURED')?'cash-line-with-badge':'cash-line-without-badge');if(!cues.has(c.id)&&c.text==='But is it our top answer?'&&order.includes('badge')&&!order.some(x=>x.startsWith('cash-line')))order.push('top-check-before-cash-line');cues.set(c.id,c);}}};
- engine=createEngine({fast:true,onChange:collect,voiceAssignment:()=>({explicit:true,primary:'jerry',secondary:'janine'}),prepareVoice:(...args)=>prepares.push(args),chooseVoice:(text,{slot=1,fallback=[]}={})=>{requests.push({text,slot,fallback});return {text,slot,voice:slot===2?'janine':'jerry',speaker:slot===2?'Janine':'Jerry',bank:true,duration:1};}});
+ const published=[];engine=createEngine({fast:true,onChange:collect,onResult:r=>published.push(r),voiceAssignment:()=>({explicit:true,primary:'jerry',secondary:'janine'}),prepareVoice:(...args)=>prepares.push(args),chooseVoice:(text,{slot=1,fallback=[]}={})=>{requests.push({text,slot,fallback});return {text,slot,voice:slot===2?'janine':'jerry',speaker:slot===2?'Janine':'Jerry',bank:true,duration:1};}});
  const wait=async phase=>{const until=Date.now()+6000;while(engine.testState().phase!==phase&&Date.now()<until)await new Promise(r=>setTimeout(r,5));assert.equal(engine.testState().phase,phase);};
  const cmd=(p,type,value)=>{const v=engine.view(p,true);engine.command(p,{matchId:v.id,serial:v.serial,phase:v.phase,round:v.round,finaleIndex:v.finaleIndex,type,value});};
  try{
@@ -72,6 +72,7 @@ test('Survey dialogue manifest is coherent and two-host runtime preserves questi
   for(const q of g.finale.questions){assert.ok(requests.filter(r=>r.text===q.q).length>=2);assert.ok(requests.filter(r=>r.text===q.q).every(r=>r.fallback.length===0),'question cannot be replaced by generic suspense');}
   assert.equal(engine.view(ps[0],true).cues.length,0,'phone cannot receive the TV audio queue');
   cmd(host,'finishMatch');await wait('finish');
+  const rec=published.at(-1);assert.ok(rec,'match result published');assert.equal(rec.finale.bonus,1500);assert.equal(rec.finale.topCount,5);assert.deepEqual(rec.finale.players.sort(),g.finale.players.map(i=>g.roster[i].id).sort(),'finalists are stored by player id for Glory');
  }finally{engine.stop();}
 });
 test('Survey single-host runtime skips optional co-host introduction and banter',async()=>{

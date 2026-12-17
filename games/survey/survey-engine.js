@@ -137,7 +137,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
         if(!saved){
           saved=true;
           const winner=game.scores[0]===game.scores[1]?-1:game.scores[0]>game.scores[1]?0:1;
-          result({id:matchId,gameId:'fortunes',contentMode:game.contentMode||'demo',date:new Date().toISOString(),winner,teamColours:game.teamColours||['purple','yellow'],scores:game.scores.slice(),winningPlayers:game.roster.filter(p=>p.team===winner).map(championIdentity),players:game.roster.filter(p=>!p.bot).map(p=>({id:p.id,name:p.name,avatar:p.avatar,team:p.team,stats:game.stats[game.roster.indexOf(p)]}))});
+          result({id:matchId,gameId:'fortunes',contentMode:game.contentMode||'demo',date:new Date().toISOString(),winner,teamColours:game.teamColours||['purple','yellow'],scores:game.scores.slice(),winningPlayers:game.roster.filter(p=>p.team===winner).map(championIdentity),players:game.roster.filter(p=>!p.bot).map(p=>({id:p.id,name:p.name,avatar:p.avatar,team:p.team,stats:game.stats[game.roster.indexOf(p)]})),finale:game.finale&&game.finale.revealCount>=5?{team:game.finale.team??null,players:(game.finale.players||[]).map(i=>typeof i==='number'?game.roster[i]?.id:i).filter(Boolean),total:game.finale.total||0,topCount:game.finale.topCount||0,bonus:game.finale.bonus||0}:null});
         }
       };
       const fail=(message,status=409)=>{throw Object.assign(new Error(message),{status});};
