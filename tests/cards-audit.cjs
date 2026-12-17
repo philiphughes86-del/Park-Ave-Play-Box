@@ -41,7 +41,7 @@ function run({n,pack,mode='rounds',pattern='spread',rando=false,own=false,howTo=
   if(phase==='vote'){
    const ownEntry=g.entries.find(x=>x.owners.includes('p0'));rejects(()=>cmd(host,'vote',ownEntry.id),'self vote');rejects(()=>cmd(tv,'vote',ownEntry.id),'spectator vote');
    const r=g.players.find(p=>p.rando);if(r)rejects(()=>cmd({id:r.id,role:'player'},'vote',ownEntry.id),'Rando never votes');
-   if(pattern==='none'){t=g.deadline;e.tick();}
+   check(!g.deadline&&g.voteSkipAt===t+30000||g.voteSkipAt<=t+30000,'voting has no clock');if(pattern==='none'){rejects(()=>cmd(host,'advance'),'host waits 30 seconds to close voting');t=g.voteSkipAt;e.tick();check(g.phase==='vote','voting never times out');cmd(host,'advance');}
    else for(let i=0;i<people.length&&g.phase==='vote';i++){const p=people[i],target=pattern==='tie'?people[(i+1)%people.length].id:i===0?'p1':'p0';const en=g.entries.find(x=>x.owners.includes(target));cmd(actor(p),'vote',en.id);if(g.phase==='vote')rejects(()=>cmd(actor(p),'vote',en.id),'repeat vote');}
    if(g.phase==='vote')tick();
    check(g.phase==='result','result after votes');

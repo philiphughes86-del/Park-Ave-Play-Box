@@ -4,7 +4,7 @@
 module.exports={
   "id": "stupidity",
   "title": "Cards of Stupidity",
-  "version": "2.8",
+  "version": "2.9",
   "lines": [
     {
       "id": "missing-answer-1",
@@ -317,35 +317,35 @@ module.exports={
     {
       "id": "vote-open",
       "slot": 1,
-      "text": "That's all of them. Twenty seconds to vote for somebody else's answer.",
+      "text": "That's all of them. Vote for somebody else's answer. No clock, so no excuses.",
       "scene": "vote",
       "kind": "fixed"
     },
     {
       "id": "vote-open-alt",
       "slot": 1,
-      "text": "Time to vote. Pick your favourite, and no voting for yourself. Twenty seconds.",
+      "text": "Time to vote. Pick your favourite, and no voting for yourself. Take your time, but not all bloody night.",
       "scene": "vote",
       "kind": "fixed"
     },
     {
       "id": "vote-open-2",
       "slot": 1,
-      "text": "Vote for somebody else's answer. Twenty seconds. Try not to make a complete balls of it.",
+      "text": "Vote for somebody else's answer. Try not to make a complete balls of it.",
       "scene": "vote",
       "kind": "fixed"
     },
     {
       "id": "vote-open-3",
       "slot": 1,
-      "text": "Votes, please. Twenty seconds on the clock.",
+      "text": "Votes, please. There's no clock, just me getting older.",
       "scene": "vote",
       "kind": "fixed"
     },
     {
       "id": "vote-five",
       "slot": 1,
-      "text": "Five seconds left.",
+      "text": "Still waiting on votes. Host, you can close voting now if this lot can't make up their minds.",
       "scene": "vote",
       "kind": "fixed"
     },
@@ -353,13 +353,6 @@ module.exports={
       "id": "vote-all",
       "slot": 1,
       "text": "Everyone's voted. Let's see the result.",
-      "scene": "vote",
-      "kind": "fixed"
-    },
-    {
-      "id": "vote-timeout",
-      "slot": 1,
-      "text": "Time's up. The votes we have will decide it.",
       "scene": "vote",
       "kind": "fixed"
     },
@@ -1229,7 +1222,7 @@ module.exports={
       "slot": 1,
       "scene": "vote",
       "kind": "fixed",
-      "text": "Five seconds. Hurry up."
+      "text": "It's one tap, not a life decision. Host, put them out of their misery whenever you like."
     },
     {
       "id": "vote-all-2",
