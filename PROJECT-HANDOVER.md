@@ -1151,3 +1151,6 @@ Phil approved the mockup with changes: keep Swipe and an All cards toggle (famil
 - Final results and award phones are still the shared Survey screens (unchanged).
 - Test: "Cards phone redesign: swipe or all cards…" in lan.browser.test.js. Not checked on a real phone yet.
 - **Follow-up (server 1.0.147 / interface 0.26.34):** Swipe shows the neighbouring cards peeking in at each side again (`data-peek=prev|next`, set by `mountCosDeck`; at the end of a colour it peeks the next colour's card, matching the swipe order). Tapping a peeking card moves to it instead of selecting it. "Write your own" is now a full-width gold-outlined button rather than a link.
+
+### 17 December — Cards of Stupidity marked Finalised
+Phil confirmed Cards is finalised. `game-save.js` sets `finalised:true` for `stupidity`, so the launcher's Control Centre shows "Finalised", as it does for Survey Says. `launcher.test.js` now expects exactly Survey Says and Cards to be finalised.
