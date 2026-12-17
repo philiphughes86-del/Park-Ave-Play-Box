@@ -241,3 +241,16 @@ test('Survey actual completed match publishes itemised authoritative results and
   const participation=dialogue.lines.filter(l=>l.id.startsWith('participation-janine-'));const seen=new Map(cues.filter(c=>c.speak&&participation.some(l=>l.text===c.text&&l.slot===c.slot)).map(c=>[c.id,c]));assert.equal(seen.size,1,'one Janine participation announcement');
  }finally{eng.stop();}
 });
+
+test('Survey host is offered How to Play once; Yes plays the guide, No or timeout skips straight to round one',async()=>{
+ const {createEngine}=require('../games/survey/survey-engine'),script=require('../dialogue/fortunes');
+ const host={id:'h',role:'host',name:'Host',contestant:true,online:true,avatar:'🐼'},p={id:'p',role:'player',name:'Player',contestant:true,online:true,avatar:'🐧'},tv={id:'tv',role:'tv'};
+ const run=async choice=>{let scenes=[],engine,spoken=[];
+  engine=createEngine({fast:true,autoStart:true,voiceAssignment:()=>({explicit:true,primary:'jerry',secondary:'janine'}),chooseVoice:(text,{slot=1}={})=>{spoken.push(text);return {text,slot,speaker:slot===2?'Janine':'Jerry',bank:true,duration:1};},onChange:()=>{if(engine?.active()){const s=engine.testState();if(s.presentation?.scene&&scenes.at(-1)!==s.presentation.scene)scenes.push(s.presentation.scene);}}});
+  try{engine.start([host,p],{voice:true,pacing:true,sound:false});const cmd=(m,value)=>{const v=engine.view(m,true);engine.command(m,{type:'howTo',value,matchId:v.id,serial:v.serial,phase:v.phase,round:v.round,finaleIndex:v.finaleIndex});};if(choice!==null){const until=Date.now()+5000;while(engine.testState().phase!=='howTo'&&Date.now()<until)await new Promise(r=>setTimeout(r,2));assert.equal(engine.testState().phase,'howTo');const hv=engine.view(host,true),pv=engine.view(p,true);assert.ok(hv.html.includes('lanHowTo(true)')&&hv.html.includes('lanHowTo(false)'));assert.ok(!pv.html.includes('lanHowTo('));assert.throws(()=>cmd(p,true),/Only the party host/);cmd(host,choice);assert.throws(()=>cmd(host,choice));}const end=Date.now()+8000;while(engine.testState().phase!=='buzz'&&Date.now()<end)await new Promise(r=>setTimeout(r,5));assert.equal(engine.testState().phase,'buzz');assert.equal(engine.testState().howToOffered,true);return {scenes,spoken,choice:engine.testState().howToChoice};}finally{engine.stop();}};
+ const text=id=>script.lines.find(l=>l.id===id).text;
+ const yes=await run(true);assert.equal(yes.choice,true);for(const id of ['howto-1','howto-2','howto-3','howto-4','howto-done'])assert.ok(yes.scenes.includes(id),id);assert.ok(yes.spoken.includes(text('howto-offer')));assert.ok(yes.spoken.includes(text('howto-1')));assert.ok(!yes.scenes.includes('howto-skip'));
+ const no=await run(false);assert.equal(no.choice,false);assert.ok(no.scenes.includes('howto-skip'));assert.ok(!no.scenes.includes('howto-1'));
+ const timeout=await run(null);assert.equal(timeout.choice,false);assert.ok(timeout.scenes.includes('howto-skip'));
+ for(const id of ['howto-offer','howto-offer-janine','howto-skip','howto-1','howto-2','howto-3','howto-4','howto-done','brand-classic-again','brand-classic-more','brand-double-again','brand-double-more','round-bank-team-teal'])assert.ok(script.lines.some(l=>l.id===id),id);
+});

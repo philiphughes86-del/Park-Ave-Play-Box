@@ -2255,4 +2255,27 @@ lines.push(
  {id:'participation-janine-neutral',slot:2,scene:'awards',kind:'fixed',text:"Everyone gets a little something for taking part. Let's top up those winnings!"},
  {id:'participation-jerry',slot:1,scene:'awards',kind:'fixed',text:"Nobody goes home empty-handed. Let's top up those winnings!"}
 );
-module.exports={id:'fortunes',title:'Survey Says!',version:'3.6',lines,exchanges,templates};
+// 1.5.18: repeat-aware round splash lines.
+lines.push(
+ {id:'brand-classic-again',slot:1,scene:'round-intro',kind:'fixed',text:'Here we go again... Is it thereeeee?'},
+ {id:'brand-classic-more',slot:1,scene:'round-intro',kind:'fixed',text:'One more time... Is it thereeeee?'},
+ {id:'brand-double-again',slot:1,scene:'round-intro',kind:'fixed',text:'Double Up is back! Twice the points again!'},
+ {id:'brand-double-more',slot:1,scene:'round-intro',kind:'fixed',text:'Double Up... one more time!'}
+);
+// 1.5.18: optional How to Play offered by the presenters after the welcome.
+lines.push(
+ {id:'howto-offer',slot:1,scene:'howto',kind:'fixed',text:'Before we start, would you like a quick reminder of how to play?'},
+ {id:'howto-offer-janine',slot:2,scene:'howto',kind:'fixed',text:'Host, it is your call. Yes or no?'},
+ {id:'howto-skip',slot:1,scene:'howto',kind:'fixed',text:'No reminder needed. You all know what you are doing!'},
+ {id:'howto-1',slot:1,scene:'howto',kind:'fixed',text:'We asked one hundred people a question. Your job is to find the answers on the board.'},
+ {id:'howto-2',slot:2,scene:'howto',kind:'fixed',text:'Each round starts with a face-off. Buzz first and give the best answer to win control for your team.'},
+ {id:'howto-3',slot:1,scene:'howto',kind:'fixed',text:'The winning team plays or passes. Take turns finding answers, but three strikes hands the other team a chance to steal.'},
+ {id:'howto-4',slot:2,scene:'howto',kind:'fixed',text:'Double Up rounds are worth twice the points, and the winning team can play The Golden Five for a big cash bonus.'},
+ {id:'howto-done',slot:1,scene:'howto',kind:'fixed',text:'That is all there is to it. Let us play!'}
+);
+// 1.5.18: Janine's banked-points line is generated with the score, and custom colours had no
+// fixed fallback, so a slow or missing clip left her silent. Each colour now has a fixed fallback.
+// Purple and yellow keep their existing round-bank-blue/red clips.
+for(const c of ['pink','blue','green','orange','red','ginger','brown','lime','teal','navy','white','black','peach','grey'])
+ lines.push({id:'round-bank-team-'+c,slot:2,scene:'round',kind:'fixed',text:'Team '+c[0].toUpperCase()+c.slice(1)+' takes the round bank.'});
+module.exports={id:'fortunes',title:'Survey Says!',version:'3.7',lines,exchanges,templates};
