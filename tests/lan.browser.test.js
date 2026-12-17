@@ -509,6 +509,39 @@ test('Survey Says TV and phone keep every chosen team colour even when a stale f
  assert.deepEqual(errors,[]);
 });
 
+test('Survey phone redesign: score strip, mini board with only found answers, strikes, round buzzer, steal banner and captain lock-in, portrait and landscape',async t=>{
+ const room=createRoom(Date.now,{fast:true}),server=createServer(room);
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});
+ t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close();});
+ const host=room.join({role:'host',name:'Host'}),p=room.join({role:'player',name:'Phone'}),q2=room.join({role:'player',name:'Mate'});room.join({role:'tv',name:'TV'});
+ room.action(host.token,{type:'game',value:'fortunes'});room.action(host.token,{type:'matchStart',value:{pacing:false,voice:false,sound:false,length:'quick'}});
+ const c=type=>{const m=room.state(host.token).match;try{room.action(host.token,{type:'matchCommand',value:{type,matchId:m.id,serial:m.serial,phase:m.phase,round:m.round,finaleIndex:m.finaleIndex}})}catch{}};
+ for(let i=0;i<40&&room.state(host.token).match.phase!=='buzz';i++){c('beginShow');await new Promise(r=>setTimeout(r,150));}
+ const g=room.testState(),pi=g.roster.findIndex(x=>x.name==='Phone'),team=g.roster[pi].team,q=g.questions[g.r];
+ const base='http://127.0.0.1:'+server.address().port+'/',errors=[];
+ const open=async viewport=>{const page=await browser.newPage({viewport,hasTouch:true,isMobile:true});page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(token=>sessionStorage.setItem('pav-lan-session',token),p.token);await page.goto(base);return page;};
+ // Buzz: a round buzzer with the face-off pair, plus the score strip.
+ if(g.nominees.includes(pi)||g.openBuzz){const page=await open({width:390,height:844});await page.getByRole('button',{name:'🔔 BUZZ!',exact:true}).waitFor();
+  const b=await page.locator('.bigbuzz').boundingBox();assert.ok(Math.abs(b.width-b.height)<2,'the buzzer is round');assert.equal(await page.locator('.ss-versus .phone-game-avatar').count(),2);
+  assert.equal(await page.locator('.ss-scorestrip .ss-score-team').count(),2);await page.close();}
+ // Teammate answering: the board shows only opened answers, strikes are lit, and the last answer is named.
+ const mate=g.roster.findIndex((x,k)=>k!==pi);Object.assign(g,{phase:'play',team,actor:mate,boardVisible:true,questionVisible:true,opened:[0],strikes:2,deadline:Date.now()+60000,answerLog:[{actor:mate,value:q.a[0][0],status:'correct'}]});g.serial++;
+ for(const viewport of [{width:390,height:844},{width:844,height:390}]){
+  const page=await open(viewport);await page.locator('.ss-phone[data-ss-phase=play]').waitFor();
+  assert.equal(await page.locator('.ss-mini-slot').count(),q.a.length);assert.equal(await page.locator('.ss-mini-slot[data-open=true]').count(),1);
+  const hidden=await page.locator('.ss-miniboard').textContent();for(const [k,a] of q.a.entries())if(k)assert.ok(!hidden.includes(a[0]),'unfound answers stay secret: '+a[0]);
+  assert.equal(await page.locator('.ss-strikes span[data-on]').count(),2);assert.match(await page.locator('.ss-last-answer').textContent(),new RegExp(q.a[0][0]));
+  if(viewport.width>viewport.height){const board=await page.locator('.ss-miniboard').boundingBox(),act=await page.locator('.ss-primary-action').boundingBox();assert.ok(board.x+board.width<=act.x+1,'landscape puts the board left of the action');}
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);await page.close();
+ }
+ // Steal: the stealing captain sees the banner and suggestion cards with Submit final, and the add-suggestion box steps aside.
+ Object.assign(g,{phase:'steal',team:1-team,actor:pi,conferenceStage:'suggest',strikes:3,suggestions:[{value:'Idea one',key:'a',authors:[mate]},{value:'Idea two',key:'b',authors:[pi]}]});g.serial++;
+ const page=await open({width:390,height:844});await page.locator('.ss-phone[data-ss-phase=steal]').waitFor();
+ assert.match(await page.locator('.ss-steal-banner').textContent(),/STEAL FOR/);assert.equal(await page.getByRole('button',{name:'Submit final'}).count(),2);
+ assert.equal(await page.locator('#suggestion').isVisible(),false,'the captain locks in rather than adding ideas');assert.ok(await page.locator('#guess').isVisible());
+ const ban=await page.locator('.ss-steal-banner').boundingBox(),qq=await page.locator('.ss-phone .playerquestion').boundingBox(),h=await page.locator('.ss-primary-action h2').boundingBox();assert.ok(ban.y+ban.height<=qq.y+1&&qq.y+qq.height<=h.y+1,'steal banner, question and heading never overlap');
+ assert.deepEqual(errors,[]);
+});
 test('Survey Says landscape phone keeps reactions clear of the on-screen keyboard',async t=>{
  const room=createRoom(Date.now,{fast:true}),server=createServer(room);
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});
