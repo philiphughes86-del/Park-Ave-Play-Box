@@ -1168,3 +1168,14 @@ Phil approved the Adventure checklist (doc "Avalie's Adventure release checklist
 - **Tests**: `tests/adventure-audit.cjs` (107 scenarios through the real LAN commands, every world × size × 2–8 players, cash and record reconciliation) is in preflight. New browser tests: How to Play (Duck yes + skip, Classic no), Adventure final results fit 8 players at 4 TV sizes, Adventure Glory per world. `adventure-lan.test.js` covers the How to Play permissions and timeout.
 - 6.6.58 saves are refused (rules 32 / save 6). Adventure frame cache key `v=299`, dialogue `v=2916`.
 - Known: the existing Capybara line "Uh oh! An mango prank!" has a typo; left as is because it is already recorded.
+
+### 17 December — Survey Says phone redesign (Survey 1.5.22 / interface 0.26.36)
+Phil approved the mockup (`/mnt/project-files/survey-redesign/survey-phone-mockup.png`) and asked for landscape too. The phone no longer sits blank while others play. All in index.html (the Survey script is part of the save fingerprint, so in-progress Survey saves from 1.5.21 won't resume; no rules or schema change).
+- **`playerPanel`** adds `.ss-phone` with `data-ss-phase`, `data-ss-role` (buzz / act / wait / host) and `--ss-team` (the stealing team's colour during a steal). New helpers: `ssScoreStrip` (both team scores; middle shows ROUND n or ON THE BOARD pot), `ssMiniBoard` (every slot, but **only opened answers** show text; at round end, answers the host revealed via `extraReveals` show greyed), `ssStrikes`, `ssVersus` (face-off pair), `ssLastAnswer`, `ssMyStats` (round complete), `ssTeamHex`.
+- Buzz keeps the "🔔 BUZZ!" button name; it is now a big round red button. "X is answering" text is unchanged (tests rely on it); a Bloobie and the last answer were added.
+- **Steal:** `.ss-steal-banner` ("STEAL FOR N!" for the stealing team, "TEAM X CAN STEAL" for the other). `conferencePanel` headings: "Captain, lock in the steal" / "Suggest answers" / "Team X is conferring". The captain's add-suggestion box is hidden by CSS; suggestion cards keep Submit final, plus the own final answer box.
+- **Golden Five phone:** `.ss-finalist-status` cards (Locked in / Thinking…) for both finalists while you aren't typing, and a partner line under your answer box. The finale phone fills the screen.
+- **Captain colour pick:** CSS only, big swatches with the other team's colour disabled.
+- **CSS:** `<style id="survey-phone-redesign">` before `</head>`. Short portrait (≤760px tall): while you type, the score strip and board hide so the box and keyboard fit. Landscape (≤600px tall): two columns, with scores, question, board and strikes left, and the action right.
+- Final results and awards screens are unchanged.
+- Test: "Survey phone redesign: score strip, mini board…" in lan.browser.test.js. Not checked on a real phone yet.
