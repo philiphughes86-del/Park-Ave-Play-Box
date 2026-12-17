@@ -8,7 +8,7 @@ Evidence: Phil's physical gameplay feedback for existing releases; source review
 | Survey Says! | 1.5.11 | Phil approves gameplay, TV and phone appearance subject to minor polish | Finale/results relative width, verify guide and updated shared trophy, current-build CI; local voice and full deployment |
 | Avalie's Adventure | 6.6.47 | Phil approves gameplay and TV/phone appearance subject to minor polish; reports music in all five worlds | Full-height Capybara temperature meter visual acceptance and themed image asset, optional SFX, award narration/trophy, guide and current-build CI |
 | Don't Be a Sheep! | 1.1.27 | Phil reports TV and phone appearance acceptable | Full gameplay sign-off not explicit; verify prior flock/voice fixes, guide, shared progression and CI |
-| Cards of Stupidity | 2.7.0 | Played physically; Phil marked the game complete on 17 December after the playtest fixes | Real voices for the new dialogue 3.0 deal lines; private pack on the host PC |
+| Cards of Stupidity | 2.7.1 · Finalised | Played physically; Phil marked the game complete on 17 December after the playtest fixes | Real voices for the new dialogue 3.0 deal lines; private pack on the host PC |
 | Fortune Wheel | 0.1.1 | Playable LAN prototype | Full design, production puzzle pack, presenter, soundtrack, polished stages, all sign-off |
 | Dice Bluff | retired | Shelved | Preserve source/history; no release sign-off |
 
