@@ -1010,28 +1010,28 @@ let tvActivation=null;
   function paintGameplayStress(){let b=document.getElementById('gameplayStressStop');if(!state?.gameplayStress||role!=='host'||!state.self.developer){b?.remove();return;}if(!b){b=document.createElement('button');b.id='gameplayStressStop';b.className='btn';b.style.cssText='position:fixed;top:8px;right:8px;z-index:9999;max-width:180px';b.onclick=async()=>{if(await send('gameplayStressStop'))finishStress('stopped');};document.body.append(b);}b.textContent='Stop automated test · '+Math.max(0,Math.ceil((state.gameplayStress.until-Date.now())/60000))+'m';}
   window.lanStressLab=()=>{
     if(!state?.self?.developer||!isDev())return;
-    modal('<h2>Developer Stress Lab</h2><p>Choose a network-only test or an automated eight-wizard game. Keep the TV connected and this phone awake. Family records are excluded from automated games.</p><label>Duration <select id="stressDuration"><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">60 minutes</option><option value="120">120 minutes</option></select></label><label>Extra polling streams <select id="stressStreams"><option>1</option><option>3</option><option selected>7</option></select></label><p id="stressStatus" aria-live="polite"></p><button class="btn" id="stressStart">Start network test</button><button class="btn" id="stressGame">Start automated Wizarding game</button><button class="btn secondary" id="stressStop">Stop test</button><button class="btn secondary" id="stressDownload">Download report</button>');
+    modal('<h2>Developer Stress Lab</h2><p>Choose a network-only or automated eight-contestant game test. Keep the TV view open and this device awake. Game tests use practice content and do not save family records.</p><label>Duration <select id="stressDuration"><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="10" selected>10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">60 minutes</option><option value="120">120 minutes</option></select></label><label>Game <select id="stressGameChoice"><option value="fortunes">Survey Says!</option><option value="stupidity">Cards of Stupidity (adult)</option><option value="sheep">Don’t Be A Sheep!</option><option value="avalie">Avalie’s Adventure (Capybara)</option><option value="fortunewheel">Fortune Wheel</option><option value="wizardingworld">Wizarding World</option></select></label><label>Extra network-only polling streams <select id="stressStreams"><option>1</option><option>3</option><option selected>7</option></select></label><p id="stressStatus" aria-live="polite"></p><button class="btn" id="stressStart">Start network test</button><button class="btn" id="stressGame">Start automated game test</button><button class="btn secondary" id="stressStop">Stop test</button><button class="btn secondary" id="stressDownload">Download report</button>');
     $('stressStart').onclick=()=>startStress(Number($('stressDuration').value),Number($('stressStreams').value));
-    $('stressGame').disabled=role!=='host';$('stressGame').onclick=async()=>{const minutes=Number($('stressDuration').value);if(await send('gameplayStressStart',minutes)){rawCloseModal();startStress(minutes,7,true);}};
-    $('stressStop').onclick=()=>finishStress('stopped');
-    $('stressDownload').onclick=()=>{if(!stressReport)return;const url=URL.createObjectURL(new Blob([JSON.stringify(stressReport,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='play-box-stress-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+    $('stressGame').disabled=role!=='host';$('stressGame').onclick=async()=>{const minutes=Number($('stressDuration').value);const game=$('stressGameChoice').value;if(stressRun)return;const adultConfirmed=game==='stupidity'?window.confirm('Cards of Stupidity contains adult humour. Start this test?'):false;if(game==='stupidity'&&!adultConfirmed)return;if(await send('gameplayStressStart',{minutes,game,adultConfirmed})){rawCloseModal();startStress(minutes,7,true);}};
+    $('stressStop').onclick=async()=>{if(state?.gameplayStress&&!await send('gameplayStressStop'))return;finishStress('stopped');};
+    $('stressDownload').onclick=async()=>{try{const report=await request('stress-report');const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='play-box-stress-'+(report.game||'network')+'-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){notify(e.message);}};
     paintStress();
   };
   function paintStress(){
     const r=stressRun||stressReport,el=$('stressStatus');if(!el)return;
     el.textContent=r?((stressRun?'Running':'Finished')+' · '+Math.round((r.elapsedMs||0)/1000)+'s · '+r.requests+' requests · '+r.errors+' errors · p95 '+(r.p95Ms??'—')+' ms'):'Ready';
-    $('stressStart').disabled=!!stressRun;$('stressStop').disabled=!stressRun;$('stressDownload').disabled=!stressReport;
+    $('stressStart').disabled=!!stressRun||!!state?.gameplayStress;$('stressGame').disabled=role!=='host'||!!stressRun||!!state?.gameplayStress;$('stressStop').disabled=!stressRun&&!state?.gameplayStress;$('stressDownload').disabled=!!stressRun||!!state?.gameplayStress;
   }
   function uploadStress(r){
     const {controller,timer,latencies,lastUpload,...sample}=r;
     return request('stress-report',sample).catch(e=>console.warn('Stress report upload failed',e));
   }
   function finishStress(reason){
-    const r=stressRun;if(!r)return;stressRun=null;clearTimeout(r.timer);r.controller.abort();r.elapsedMs=Date.now()-r.started;r.reason=reason;const {controller,timer,latencies,...report}=r;stressReport=report;void uploadStress(r);paintStress();
+    const r=stressRun;if(!r)return;stressRun=null;clearTimeout(r.timer);r.controller.abort();r.elapsedMs=Date.now()-r.started;r.reason=reason;const {controller,timer,latencies,...report}=r;stressReport=report;void uploadStress(r).finally(paintStress);paintStress();
   }
   function startStress(minutes,streams,gameplay=false){
-    if(stressRun||!state?.self?.developer||!isDev()||!token||![2,5,15,30,60,120].includes(minutes)||![1,3,7].includes(streams))return;
-    const current=token,r={started:Date.now(),elapsedMs:0,minutes,streams,gameplay,requests:0,errors:0,bytes:0,maxMs:0,p95Ms:null,latencies:[],controller:new AbortController(),timer:0};stressRun=r;stressReport=null;
+    if(stressRun||!state?.self?.developer||!isDev()||!token||![2,5,10,15,30,60,120].includes(minutes)||![1,3,7].includes(streams))return;
+    const current=token,r={started:Date.now(),elapsedMs:0,minutes,streams,gameplay,game:gameplay?state.gameplayStress.game:null,requests:0,errors:0,bytes:0,maxMs:0,p95Ms:null,latencies:[],controller:new AbortController(),timer:0};stressRun=r;stressReport=null;
     async function batch(){
       if(stressRun!==r)return;
       if(token!==current||!state?.self?.developer){finishStress('session changed');return;}

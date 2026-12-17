@@ -692,3 +692,53 @@ test('Survey guide accurately describes captain authority and cash allocation',(
  assert.match(survey[6].body,/Each team point becomes £1, shared across the team.*£50 per extra human above two.*£300 minimum.*£50 more per person.*£25 awards/);
  assert.doesNotMatch(survey.map(x=>x.body).join(' '),/highest scorer/);
 });
+
+
+test('developer stress lab supports all six live games, isolates results and restores the lobby',()=>{
+  let time=100000;
+  const room=createRoom(()=>time,{fast:true});
+  try{
+    const h=room.join({role:'host',name:'Phil'}),tv=room.join({role:'tv',name:'Stress TV'});
+    const start=(game,extra={})=>room.action(h.token,{type:'gameplayStressStart',value:{game,minutes:10,...extra}});
+    assert.throws(()=>start('fortunes'),/Developer host/);
+    room.deviceAdminAction({action:'bindDeveloper',id:h.state.self.profileId});
+    room.action(h.token,{type:'game',value:'sheep'});
+    room.action(h.token,{type:'bots',value:2});
+    assert.throws(()=>start('journey'),/playable stress/);
+    assert.throws(()=>start('stupidity'),/adult card pack/);
+    for(const game of ['fortunes','stupidity','sheep','avalie','fortunewheel','wizardingworld']){
+      const st=start(game,{adultConfirmed:true});
+      assert.equal(st.selectedGame,game);
+      assert.equal(st.match.gameId,game);
+      assert.equal(st.gameplayStress.game,game);
+      assert.equal(st.gameplayStress.until,time+600000);
+      assert.equal(st.gameplayStress.matches,1);
+      assert.equal(st.roster.length,8);
+      assert.equal(st.gameplayStress.sessions.length,7);
+      const sim=st.gameplayStress.sessions[0],view=room.state(sim);
+      assert.equal(view.self.role,'player');
+      assert.equal(view.match.gameId,game);
+      assert.equal(view.gameplayStress.sessions,undefined);
+      assert.equal(room.state(tv.token).gameplayStress.sessions,undefined);
+      assert.throws(()=>room.action(sim,{type:'gameplayStressStop'}),/read-only/);
+      assert.throws(()=>room.action(h.token,{type:'matchCommand',value:{type:'finishEarly'}}),/Stop the automated/);
+      if(game==='avalie'){
+        const screen=room.state(tv.token).match;
+        room.action(tv.token,{type:'matchCommand',value:{type:'adventureAssetsReady',match:screen.id,seq:screen.gate.seq}});
+        room.action(tv.token,{type:'matchCommand',value:{type:'adventureAck',match:screen.id,seq:screen.gate.seq}});
+      }
+      const stopped=room.action(h.token,{type:'gameplayStressStop'});
+      assert.equal(stopped.selectedGame,'sheep');
+      assert.equal(stopped.bots,2);
+      assert.equal(stopped.gameplayStress,null);
+      assert.equal(stopped.match,null);
+      assert.equal(stopped.results.length,0);
+      assert.throws(()=>room.state(sim),/expired/);
+    }
+    start('fortunes');time+=600001;
+    const expired=room.state(h.token);
+    assert.equal(expired.gameplayStress,null);
+    assert.equal(expired.selectedGame,'sheep');
+    assert.equal(expired.bots,2);
+  }finally{room.close();}
+});
