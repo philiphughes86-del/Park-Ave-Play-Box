@@ -36,7 +36,8 @@ function run({n,pack,mode='rounds',pattern='spread',rando=false,own=false,howTo=
    }
    if(g.phase==='submit')tick();continue;
   }
-  if(phase==='reveal'){const before=g.revealCount;const v=e.view(tv,true);check(!v.html.includes('onclick="cosVote'),'no early vote');const shown=g.entries.slice(0,g.revealCount);if(shown.length){const other=people.find(p=>!shown[0].owners.includes(p.id));if(other){cmd(actor(other),'react',{entry:shown[0].id,kind:'laugh'});}const mine=people.find(p=>shown[0].owners.includes(p.id));if(mine)rejects(()=>cmd(actor(mine),'react',{entry:shown[0].id,kind:'laugh'}),'no reacting to your own answer');}tick();check(g.phase!=='reveal'||g.revealCount===before+1,'reveal order');continue;}
+  if(phase==='votePrompt'){const last=g.entries.at(-1),fan=last&&people.find(p=>!last.owners.includes(p.id));if(fan)rejects(()=>cmd(actor(fan),'react',{entry:last.id,kind:'fire'}),'reactions close when Jack calls the vote');check(!e.view(actor(people[0]),true).html.includes('cosReact('),'no react buttons on the vote prompt');}
+  if(phase==='reveal'){const before=g.revealCount;const v=e.view(tv,true);check(!v.html.includes('onclick="cosVote'),'no early vote');const shown=g.entries.slice(0,g.revealCount);if(shown.length){const other=people.find(p=>!shown[0].owners.includes(p.id));if(other){cmd(actor(other),'react',{entry:shown[0].id,kind:'laugh'});}const mine=people.find(p=>shown[0].owners.includes(p.id));if(mine&&!shown[0].reactions?.[mine.id]){const o=g.players.find(x=>x.id===mine.id),before=[o.likes||0,o.groans||0];cmd(actor(mine),'react',{entry:shown[0].id,kind:'grim'});check(shown[0].reactions[mine.id]==='grim','authors can react to their own answer');check(o.likes===before[0]&&(o.groans||0)===before[1],'own reactions never count');}}tick();check(g.phase!=='reveal'||g.revealCount===before+1,'reveal order');continue;}
   if(phase==='votePrompt'){tick();continue;}
   if(phase==='vote'){
    const ownEntry=g.entries.find(x=>x.owners.includes('p0'));rejects(()=>cmd(host,'vote',ownEntry.id),'self vote');rejects(()=>cmd(tv,'vote',ownEntry.id),'spectator vote');
@@ -46,7 +47,7 @@ function run({n,pack,mode='rounds',pattern='spread',rando=false,own=false,howTo=
    if(g.phase==='vote')tick();
    check(g.phase==='result','result after votes');
    if(r)check(!Object.hasOwn(g.votes,r.id),'Rando vote absent');
-   const payouts=g.entries.flatMap(x=>x.payouts);check(payouts.every(x=>x.award>=0&&Number.isInteger(x.award)),'whole-penny payouts');
+   const payouts=g.entries.flatMap(x=>x.payouts);check(payouts.every(x=>x.award>=0&&Number.isInteger(x.award)),'whole-penny payouts');check(new Set(payouts.map(x=>x.base)).size<=1,'joint winners get the same share');
    if(pattern==='none')check(g.winners.length===0,'no votes, no winner');
    const ownPay=payouts.find(x=>x.own);if(ownPay){const full=(x=>Math.floor(x))(ownPay.base+ownPay.bonus);check(ownPay.award===Math.floor(full/2)*(ownPay.boost?2:1),'own answer pays half');}
    const html=e.view(tv,true).html;check(!/£NaN|undefined|null<\/|\[object/.test(html),'clean result HTML');

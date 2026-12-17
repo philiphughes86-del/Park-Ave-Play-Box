@@ -1110,3 +1110,9 @@ Phil playtested 2.6.0 and said he would mark Cards complete after these changes.
 - **Reveal pause shortened:** the next reveal follows about 1.3 s after Jack finishes (was 2.5 s); the minimum reveal time is words × 340 ms + 1.8 s.
 - **TV draw animation** no longer freezes edge-on: the card deals in (0.7 s) and then bobs.
 - Tests: `cards-audit.cjs` checks that played cards wait for the deal (Rando's automatic trade included) and that the deal refills hands for at least 10 s. `game-save.test.js` expects the deal phase. The TV fit browser test also measures the `deal` screen.
+- **Follow-ups the same afternoon:**
+  - You can react to your own answer, so a missing reaction no longer gives the author away. It shows on the TV but never counts towards Most liked or Biggest groan.
+  - Reactions close when Jack calls the vote (`votePrompt`), so the last answer gets the same reaction window as the others.
+  - Joint winners get identical shares, rounded to the nearest penny: £50 three ways pays £16.67 each. Before, the spare penny went to one winner.
+  - Jack's captions list joint winners and joint champions with commas and "and", for example "Phil, Ann and Bob." The voice clips are unchanged.
+  - **Glory:** Cards family matches now add per-player `cards` stats: round wins, clean sweeps, star wins, votes received, awards won and best single round. They also add Cards news headlines, including "Rando has beaten the family N times", which counts solo Rando wins only. A win streak of one reads "1 win". Glory's screens don't show the Cards stat tiles yet; that's a follow-up for the Glory/phone redesign work in index.html.
