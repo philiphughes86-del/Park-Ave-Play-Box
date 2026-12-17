@@ -1354,6 +1354,24 @@ body[data-survey-tv=yes] #main .survey-intro-player [data-game-avatar]{font-size
 body[data-survey-phone=yes] #main .pav-phone-content:has(.survey-loading,.ss-phone-ceremony){padding:0!important}
 body[data-survey-phone=yes] #main :is(.survey-loading,.ss-phone-ceremony){flex:1;min-height:0;width:100%;max-width:none;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;padding:12px;box-sizing:border-box}
 body[data-survey-tv=yes] #main>.survey-results{height:900px!important;min-height:900px!important;box-sizing:border-box;border-radius:0!important;justify-content:center;overflow:hidden}
+/* The results stage is a fixed 1600x900 canvas: compact its header and, for 7–8 contestants, the leaderboard rows so the full screen fits without clipping. */
+body[data-survey-tv=yes] #main>.survey-results{padding-top:24px!important;padding-bottom:24px!important;gap:8px}
+body[data-survey-tv=yes] #main>.survey-results .results-logo{max-width:none}
+body[data-survey-tv=yes] #main>.survey-results .results-logo img{height:72px;width:auto;max-width:100%}
+body[data-survey-tv=yes] #main>.survey-results .score{margin:0 auto}
+body[data-survey-tv=yes] #main>.survey-results .score .team{padding-top:6px;padding-bottom:6px}
+body[data-survey-tv=yes] #main>.survey-results .score .team{display:flex;align-items:baseline;justify-content:center;gap:18px;font-size:24px}
+body[data-survey-tv=yes] #main>.survey-results .score strong{font-size:44px;line-height:1}
+body[data-survey-tv=yes] #main>.survey-results h1{font-size:44px;line-height:1.1;margin:0}
+body[data-survey-tv=yes] #main>.survey-results .awardgrid{margin:0;min-height:96px;flex:none}
+body[data-survey-tv=yes] #main>.survey-results .awardtile{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:12px;align-items:center;align-content:center;text-align:left;padding:6px 12px}
+body[data-survey-tv=yes] #main>.survey-results .awardtile .awardicon{grid-row:1/4;font-size:34px}
+body[data-survey-tv=yes] #main>.survey-results .awardtile .eyebrow{margin:0;font-size:15px}
+body[data-survey-tv=yes] #main>.survey-results .awardtile h3{margin:0;font-size:20px;line-height:1.15}
+body[data-survey-tv=yes] #main>.survey-results .awardtile strong{font-size:18px;line-height:1.2}
+body[data-survey-tv=yes] #main>.survey-results>.survey-presenter{flex:none;margin-top:0}
+body[data-survey-tv=yes] #main>.survey-results .survey-points-table:has(>.survey-result-row:nth-child(8)) .survey-result-row{padding-top:1px;padding-bottom:1px;font-size:20px}
+body[data-survey-tv=yes] #main>.survey-results .survey-points-table:has(>.survey-result-row:nth-child(8)) .survey-result-avatar{font-size:32px}
 </style></head><body><header><div class="brand"><div class="logo">✦</div><div><div class="wordmark">PARK AVE <span>PLAY BOX</span></div><div class="eyebrow">Family games • v0.25.17</div></div></div><span class="status" id="status">● DEMO</span></header><div id="previewbar" class="previewwrap"></div><main id="main"></main><nav class="nav" id="nav"></nav><div id="modal" class="modal" hidden><div class="dialog" id="dialog" role="dialog" aria-modal="true"></div></div><div id="toast" class="toast" role="status" hidden></div><style id="survey-cash-settlement">.ss-final-stage{gap:clamp(5px,1vh,14px)!important}.ss-final-stage h1{font-size:clamp(26px,4.4vh,52px)!important}.ss-final-stage .pav-winner-kicker{font-size:clamp(14px,2.1vh,24px)}.ss-final-table{width:100%;max-width:1600px;display:grid;gap:clamp(3px,.6vh,8px);text-align:left;min-height:0}.ss-final-cash-row{display:grid;grid-template-columns:minmax(120px,1.8fr) repeat(8,minmax(0,1fr));gap:4px;align-items:center;padding:clamp(3px,.6vh,8px) 8px;font-size:clamp(13px,2.15vh,26px);font-variant-numeric:tabular-nums}.ss-final-cash-row>*:not(:first-child){text-align:right;white-space:nowrap}.ss-final-cash-head{font-size:clamp(11px,1.7vh,20px);font-weight:800}.ss-final-cash-head>*:not(:first-child){white-space:normal;line-height:1.05}.ss-final-name{overflow-wrap:anywhere;line-height:1.1;font-weight:800}.ss-final-team{border:1px solid color-mix(in srgb,var(--team-accent) 65%,white);border-radius:10px;overflow:hidden;background:#ffffff0b}.ss-final-team>strong{display:block;color:color-mix(in srgb,var(--team-accent) 65%,white);padding:4px 8px;font-size:clamp(13px,2vh,23px)}.ss-final-team .ss-final-cash-row:nth-child(even){background:#ffffff09}.ss-final-cash-row>strong:last-child{color:#ffe09b}.ss-final-note{font-size:clamp(12px,1.8vh,20px);color:#f4e4c2}.ss-results-phone .ss-cash-breakdown{font-variant-numeric:tabular-nums}.ss-results-phone .ss-cash-breakdown>span:last-of-type,.ss-results-phone .ss-cash-breakdown>b:last-child{border-top:1px solid #ffffff44;padding-top:4px}</style>
 <script>
 'use strict';
