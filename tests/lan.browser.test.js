@@ -674,12 +674,15 @@ test('Adventure phone focuses movement controls and restores waiting layout',asy
  assert.ok(Math.min(...pixel.slice(0,3))<150, 'White controller canvas: '+pixel.join(','));
  await page.locator('.av-action-focus').waitFor();
  assert.equal(await page.locator('.pav-adventure-console .pav-game-logo').isVisible(),false);
- assert.equal(await frame.locator('#ownAvatar').isVisible(),false);assert.equal(await frame.locator('#personalProgress').isVisible(),false);assert.equal(await frame.locator('#reactionPanel').isVisible(),false);
+ // The redesign keeps a turn card (Bloobie, place, tile, effects) beside the spinner; reactions stay hidden on your turn.
+ assert.equal(await frame.locator('#ownAvatar').isVisible(),true);assert.equal(await frame.locator('#personalProgress').isVisible(),true);assert.equal(await frame.locator('#reactionPanel').isVisible(),false);
  for(const [width,height] of [[360,640],[390,844],[430,932],[844,390]]){
   await page.setViewportSize({width,height});
-  assert.equal(await page.locator('.av-rotate-prompt').isVisible(),height>width);
-  assert.equal(await page.locator('.av-rotate-prompt').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
-  assert.equal(await page.locator('#adventureFrame').evaluate(el=>getComputedStyle(el).opacity),height>width?'0':'1');
+  // Every spinner plays in portrait too: no rotate prompt, the frame stays visible.
+  assert.equal(await page.locator('.av-rotate-prompt').count(),0);
+  assert.equal(await page.locator('#adventureFrame').evaluate(el=>getComputedStyle(el).opacity),'1');
+  const card=await frame.locator('#controller').evaluate(el=>{const a=el.querySelector('#personalProgress').getBoundingClientRect(),w=el.querySelector('#phoneSpinner').getBoundingClientRect();return {landscape:innerWidth>innerHeight,cardRight:a.right,cardBottom:a.bottom,spinLeft:w.left,spinTop:w.top}});
+  assert.ok(card.landscape?card.cardRight<=card.spinLeft+1:card.cardBottom<=card.spinTop+1,'Turn card sits beside (landscape) or above (portrait) the spinner: '+JSON.stringify(card));
   const outer=await page.locator('.pav-adventure-console').evaluate(el=>{const logo=el.querySelector('.pav-game-logo').getBoundingClientRect(),f=el.querySelector('iframe').getBoundingClientRect();return {logo:logo.height,top:f.top,bottom:f.bottom,height:f.height,scroll:el.scrollHeight,client:el.clientHeight};});
   assert.ok(outer.logo===0&&outer.height>=height-100&&outer.bottom<=height+1&&outer.scroll<=outer.client+2,JSON.stringify(outer));
   const inner=await frame.locator('.spin-action').evaluate(el=>{const b=el.getBoundingClientRect(),w=document.querySelector('#phoneSpinner').getBoundingClientRect(),a=document.querySelector('#phoneSpinnerWheels .spin-unit').getBoundingClientRect();return {top:b.top,bottom:b.bottom,wheelTop:w.top,wheelBottom:w.bottom,wheelWidth:a.width,wheelHeight:a.height,height:innerHeight,width:innerWidth,scroll:document.documentElement.scrollHeight};});
@@ -707,6 +710,54 @@ test('Adventure phone focuses movement controls and restores waiting layout',asy
  assert.equal(await frame.locator('#phoneSpinner').isVisible(),true);
  for(let tries=0;tries<50&&room.state(d.token).match.adventure.revision<1;tries++)await new Promise(r=>setTimeout(r,50));assert.equal(room.state(d.token).match.adventure.revision,1);
  const after=room.state(d.token).match;room.action(d.token,{type:'matchCommand',value:{type:'adventureAck',match:after.id,seq:after.gate.seq}});if(room.state(d.token).match.adventure.actor!==actor.state.self.id){await page.locator('.av-action-focus').waitFor({state:'detached'});assert.equal(await frame.locator('#ownAvatar').isVisible(),true);}
+});
+
+test('Adventure phone redesign: race ladder while waiting, prank and Treasure pickers in both orientations, red waits for the TV reveal',async t=>{
+ const room=createRoom(Date.now,{fast:true}),server=createServer(room,{voice:{available:false,progress:()=>({active:false}),close(){}}});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const browser=await chromium.launch({headless:true});t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));});
+ const h=room.join({role:'player',name:'Host'}),p=room.join({role:'player',name:'Phil'}),q=room.join({role:'player',name:'Craig'}),d=room.join({role:'tv',name:'Display'});
+ room.action(h.token,{type:'game',value:'avalie'});
+ room.action(h.token,{type:'matchStart',value:{board:'unicorn',showGuide:false,voice:false}});
+ for(let i=0;i<10;i++){const g=room.state(d.token).match;if(g?.gate)try{room.action(d.token,{type:'matchCommand',value:{type:'adventureAck',match:g.id,seq:g.gate.seq}})}catch{}}
+ const m=room.state(d.token).match,actor=[h,p,q].find(x=>x.state.self.id===m.adventure.actor),waiter=[h,p,q].find(x=>x!==actor);
+ const open=async(token,viewport)=>{const ctx=await browser.newContext({viewport,isMobile:true,hasTouch:true,reducedMotion:'reduce'});const page=await ctx.newPage();await page.addInitScript(x=>sessionStorage.setItem('pav-lan-session',x),token);await page.goto('http://127.0.0.1:'+server.address().port+'/join');return {ctx,page,frame:page.frameLocator('#adventureFrame')};};
+ // Waiting: a race ladder with every adventurer, yours marked, instead of an empty effects box.
+ for(const viewport of [{width:844,height:390},{width:360,height:640}]){
+  const w=await open(waiter.token,viewport);await w.frame.locator('#raceLadder .av-ladder-row').first().waitFor({timeout:15000});
+  assert.equal(await w.frame.locator('#raceLadder .av-ladder-row').count(),3);assert.equal(await w.frame.locator('#raceLadder .av-ladder-row.mine').count(),1);assert.equal(await w.frame.locator('#raceLadder .av-ladder-row.turn').count(),1);
+  const fit=await w.frame.locator('#controller').evaluate(el=>[...el.querySelectorAll('#raceLadder,#reactionPanel,#personalProgress')].map(x=>{const r=x.getBoundingClientRect();return {id:x.id,top:r.top,bottom:r.bottom,height:r.height}}).concat([{id:'view',bottom:innerHeight}]));
+  assert.ok(fit.slice(0,3).every(x=>x.height>0&&x.top>=-1&&x.bottom<=fit[3].bottom+1),JSON.stringify(fit));
+  await w.ctx.close();
+ }
+ // Inject a phone-side state into the actor's frame (the engine decides when these happen; this checks layout only).
+ const inject=(page,kind)=>page.evaluate(async kind=>{const token=sessionStorage.getItem('pav-lan-session'),st=await(await fetch('/api/state',{headers:{Authorization:'Bearer '+token}})).json(),f=document.querySelector('#adventureFrame').contentWindow,orig=f.postMessage.bind(f);const mod=d=>{if(d?.type!=='papb-adventure-state')return d;d=structuredClone(d);const v=d.match.adventure,me=d.match.selfId,others=v.players.filter(x=>x.id!==me);v.revision+=1;
+  if(kind==='treasure'){v.phase='target';v.pending='treasureChoice';v.treasureShow=true;v.treasureOptions=[{id:'patty',card:['forward3','Patty boost','Move forward 3 tiles']},{id:'chum',card:['prankSkip','Snack Break','Choose a player to miss their next turn']}];v.targets=['patty','chum']}
+  else if(kind==='prank'){v.phase='target';v.pending='prankSkip';v.targets=others.map(x=>x.id)}
+  else if(kind==='pranked'){v.players.find(x=>x.id===me).effects={prankSkip:true}}
+  else if(kind==='gate'){const before=structuredClone(v);d.match.gate={kind:'action',seq:999,before,action:{}};v.players.find(x=>x.id===me).effects={prankSkip:true};v.revision+=1}
+  return d};f.postMessage=(x,o)=>orig(mod(x),o);f.postMessage({type:'papb-adventure-state',match:st.match,role:'player',self:st.self,reactions:st.reactions,clockOffset:0,offline:false,presenterName:'Ava'},location.origin);},kind);
+ for(const viewport of [{width:844,height:390},{width:360,height:640}]){
+  const landscape=viewport.width>viewport.height;
+  const a=await open(actor.token,viewport);await a.frame.locator('#controller').waitFor();await a.page.waitForTimeout(1200);
+  await inject(a.page,'prank');await a.frame.locator('#controller.av-target-mode .target-player').first().waitFor({timeout:5000});
+  const pick=await a.frame.locator('#controller').evaluate(el=>{const h=el.querySelector('.av-target-heading').getBoundingClientRect(),rows=[...el.querySelectorAll('.target-player')].map(b=>b.getBoundingClientRect());return {hRight:h.right,hBottom:h.bottom,rows:rows.map(r=>({left:r.left,top:r.top,bottom:r.bottom})),view:innerHeight,prank:el.querySelector('.av-target-heading').classList.contains('prank')}});
+  assert.ok(pick.prank&&pick.rows.length===2&&pick.rows.every(r=>landscape?r.left>=pick.hRight-1:r.top>=pick.hBottom-1)&&pick.rows.every(r=>r.bottom<=pick.view+1),JSON.stringify(pick));
+  await a.ctx.close();
+  const b=await open(actor.token,viewport);await b.frame.locator('#controller').waitFor();await b.page.waitForTimeout(1200);
+  await inject(b.page,'treasure');await b.frame.locator('.av-treasure-phone-card.chum').waitFor({timeout:5000});
+  const cards=await b.frame.locator('#controller').evaluate(el=>{const r=s=>el.querySelector(s).getBoundingClientRect();const pa=r('.av-treasure-phone-card.patty'),ch=r('.av-treasure-phone-card.chum');return {pattyRight:pa.right,chumLeft:ch.left,top:Math.abs(pa.top-ch.top),bottom:Math.max(pa.bottom,ch.bottom),width:pa.width,view:innerHeight}});
+  assert.ok(cards.pattyRight<=cards.chumLeft+1&&cards.top<2&&cards.bottom<=cards.view+1&&cards.width>80,JSON.stringify(cards));
+  await b.ctx.close();
+ }
+ // A prank that lands during an action stays hidden on the phone until the TV has revealed it.
+ const c=await open(actor.token,{width:844,height:390});await c.frame.locator('#controller').waitFor();await c.page.waitForTimeout(1200);
+ await inject(c.page,'gate');await c.page.waitForTimeout(800);
+ assert.equal(await c.frame.locator('#controller').evaluate(el=>el.classList.contains('pranked-player')),false,'red waits for the TV reveal');
+ await c.ctx.close();
+ const e=await open(actor.token,{width:844,height:390});await e.frame.locator('#controller').waitFor();await e.page.waitForTimeout(1200);
+ await inject(e.page,'pranked');await e.frame.locator('#controller.pranked-player').waitFor({timeout:5000});
+ await e.ctx.close();
 });
 
 test('Adventure TV retries lost progress reports and skips unchanged poll redraws',async t=>{
@@ -1288,7 +1339,10 @@ test('Adventure How to Play: TV asks after the welcome, host phone answers, worl
   assert.equal(await tvFrame.locator('.av-howto-ask [data-howto]').count(),0,'a separate TV shows no answer buttons');
   assert.equal(await tvFrame.locator('.starter-show').count(),0,'the starter reel waits for the answer');
   // The fast test room times the question out after 1.5 seconds, so answer straight away.
-  const btn=phoneFrame.locator('#actions button',{hasText:answer==='yes'?'Yes, show us!':'No, let’s play'});await btn.waitFor({timeout:5000});await btn.click();
+  const btn=phoneFrame.locator('#actions button',{hasText:answer==='yes'?'Yes, show us!':'No, let’s play'});await btn.waitFor({timeout:5000});
+  // Both answers are fully on screen (No used to fall below the fold in portrait).
+  const answers=await phoneFrame.locator('#actions').evaluate(el=>[...el.querySelectorAll('button')].map(b=>{const r=b.getBoundingClientRect();return {text:b.textContent,top:r.top,bottom:r.bottom,height:innerHeight}}));assert.equal(answers.length,2);assert.ok(answers.every(a=>a.top>=0&&a.bottom<=a.height+1),JSON.stringify(answers));
+  await btn.click();
   if(answer==='yes'){
    await until(()=>room.state(d.token).match?.howTo?.phase==='yes','host answered yes');
    await tvFrame.locator('#adventureGuideStage.av-howto').waitFor({timeout:15000});
