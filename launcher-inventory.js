@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const definitions=[
  ['launcher','Control Centre','25',['Play Box Launcher.ps1','launcher.xaml','Update Play Box.ps1','launcher-inventory.js']],
  ['server','LAN server','1.0.134',['server.js','installation-paths.js','lan-client.js','lan-qr.js','launcher-server.js','dev-tools/archive-flat-layout.cjs','session-diagnostics.js','glory.js','player-identity.js','winner-results.js','pages/admin/device-manager.html']],
- ['lobby','Lobby & interface','0.26.20',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
+ ['lobby','Lobby & interface','0.26.21',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
  ['avatars','Bloobies & cosmetics','2.3.5',['avatars']],
  ['voice','Voice Studio & engine','1.0.19',['installation-paths.js','voice-studio.js','voice-bank.js','voice-engine.js','pages/admin/voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],
  ['saves','Session & game saves','1.0.34',['game-save.js','server.js']],
