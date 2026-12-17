@@ -38,10 +38,28 @@ Shared stress/data-saver measurement is parked for Phil's later test today. No p
 
 | Item | Current evidence / next proof | Status |
 |---|---|---|
-| Private full content | `games/survey/survey-content.js` validates pack format, IDs, 5–10 main/4–8 finale answers, point totals and ambiguous aliases. The private file is local and absent from Git, so actual pack counts, UK/age review and 100 main plus 100 finale initial target cannot be verified here. Demo summary is six main/five finale; obtain count-only local report. | Blocked on local inventory |
-| Draw order | `createSurveyDeck.prepare` chooses each eligible unused question uniformly at each position, tracks main and finale separately, persists usage on commit and resets an exhausted pool without repeating a question inside the match. Demo finale is shuffled; test main demo path and restart/abandon behaviour in the complete runtime. | Implemented / partially verified by inspection |
+| Private full content | 17 December private inventory supplied; exact current `loadSurveyPacks` accepts all 120 questions. See count-only audit below. Below the initial 100 main / 100 finale target; substantial finale expansion needed. Editorial review remains. | Structural checks verified; content depth partial |
+| Draw order | Actual current `createSurveyDeck` exercised against private packs and copied usage history, 300 draws per General, Family Favourites, Christmas and Mixed (1,200 total). Every drawn sequence distinct, no intra-match duplicates or repeats before sufficient unused content was exhausted; usage restored from disk between draws. Full game integration and demo path still need runtime checks. | Verified (deck only); runtime pending |
 | Counts, modes and cash | The earlier Survey audit used an old local prototype; it is not current LAN sign-off. Simulate each advertised 2–8 roster/team format and round/finale setting, tally match duration and per-human earnings. Test face-off, play/pass, three strikes, steals, prizes, Big Money thresholds and team splits. | Pending current simulation |
 | Presenter and guide | `dialogue/fortunes.js` has multiple intro variants and many authored lines. Count distinct *reachable* alternatives by scene, confirm Jerry/Janine assignment and local ready audio, and audition concise aim explanation, subtitles and first timer. Compare current LAN guide and settings with implemented rules. | Implemented / unverified |
 | Screens and release | Run dense 10-answer board, long UK wording, 8 players, steal, Big Money and results through the TV/phone viewport matrix and physical TV. Confirm private question isolation, return/stats and full CI on the release commit. | Pending |
 
-**Survey decision:** conditional test candidate; no release approval yet. The first session should produce a count-only pack report, seeded count/mode and earnings matrix, cue coverage report, browser fit measurements and a real TV/phone result. Do not infer production content readiness from the six-question demo.
+**Survey decision:** conditional test candidate; no release approval yet. The first session has a count-only pack report and isolated deck test; remaining work is the seeded count/mode and earnings matrix, editorial content review, cue coverage report, browser fit measurements and real TV/phone result. Do not infer production content readiness from the six-question demo.
+
+
+### Survey private content inventory — 17 December
+
+The actual supplied private question pack and usage snapshot were inspected locally using the repository's current loader/deck (blob f5866f94). Neither file, question text, answer text, IDs nor detailed usage history is committed here.
+
+| Pack | Main | Golden Five | Repeat-free standard matches from a fresh cycle (5 main / 5 finale) |
+|---|---:|---:|---:|
+| General | 30 | 10 | 2 |
+| Family favourites | 30 | 10 | 2 |
+| Christmas special | 30 | 10 | 2 |
+| Mixed (same three packs, not additional content) | 90 | 30 | 6 |
+
+**Total:** 90 main and 30 finale (120 unique normalised prompts), 690 canonical answers. All main questions have six board answers, all finale questions have five. Loader verifies point totals, unique top answer, ID uniqueness, lengths and unambiguous normalised aliases within each question. Limited automated near-duplicate wording screen flagged five pairs for editorial review; identical canonical answer sets: zero. Only five main and four finale point patterns; more varied valid answer counts and scoring distributions could improve variety. Limited word-list audience screen found four potentially adult-sensitive and one potentially US-specific question candidate; not a determination of unsuitability. Review all content against UK family age-seven standard before release. Populate age labels and ensure any future After Dark pack is excluded from default Mixed/family selection (the present deck pools every pack into Mixed).
+
+**Repeatability:** the initial 100 main / 100 finale combined goal is short by 10 main and 70 finale. The finale, not main, limits complete games. A proposed stronger inventory is 60 main / 50 finale each for General and Family, 40 main / 30 finale for Christmas (160 / 130 total, allowing 10, 10 and 6 standard full games per individual pack, respectively). Agree expansion scope before changing private files. Actual usage snapshot contains valid known unique IDs with no duplicates or unknown entries; the remaining repeat-free capacity depends on pack choice. No edits to either private file. Tests used copied temporary usage, never consumed Phil's real question rotation.
+
+**Isolated draw test:** 1,200 draws, 300 each across four selectors; mixed 3/5/7/8 main draws and finale on/off; new deck instance restored persisted usage per iteration. All 300 sequences per selector unique; zero invalid/duplicate draws and zero previously used draws where enough unseen questions remained. First position varied across all 30 main and ten finale questions for each individual pack, and 87/90 main and all 30 finale questions for Mixed in this run. No measured full-match duration, gameplay, true randomness proof or physical sign-off follows from this test.
