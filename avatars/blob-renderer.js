@@ -128,6 +128,8 @@
  if(a.face==='smug')face='<path d="M35 35q6 -4 12 0M50 35q6 -4 12 0M43 49q9 5 14 -4" stroke="#292337" stroke-width="2.5" fill="none" stroke-linecap="round"/>';
  if(a.face==='determined')face='<ellipse cx="41" cy="36" rx="4" ry="5" fill="#292337"/><ellipse cx="55" cy="36" rx="4" ry="5" fill="#292337"/><path d="M35 27l11 5M61 27l-11 5M43 49h12" stroke="#292337" stroke-width="2.5" stroke-linecap="round"/>';
  if(a.face==='silly')face='<circle cx="41" cy="35" r="5" fill="white" stroke="#292337"/><circle cx="55" cy="39" r="5" fill="white" stroke="#292337"/><circle cx="43" cy="34" r="2.5" fill="#292337"/><circle cx="53" cy="41" r="2.5" fill="#292337"/><path d="M42 48Q49 58 57 47" fill="#292337"/><ellipse cx="51" cy="51" rx="4" ry="3" fill="#ef83a3"/>';
+ // Expression colour (0.26.29): recolours the eyes, mouth and brows only; highlights and blush keep their colours.
+ if(look&&/^#[0-9a-f]{6}$/i.test(look.faceColour||''))face=face.split('#292337').join(look.faceColour.toLowerCase());
  const accessory=a.accessory==='bow-tie'?'<path d="M33 59L48 64 62 59V70L48 66 33 70Z" fill="#e65d88"/>':a.accessory==='scarf'?'<path d="M27 54Q47 64 69 54L72 63Q47 71 26 62Z" fill="#e65d88"/><path d="M64 61L76 78 66 83 56 65Z" fill="#e65d88"/>':'';
  const particles=a.particles==='none'?'':a.particles==='bubbles'?dots([[10,20],[88,14],[91,43]],'#8fe7f4',4):a.particles==='hearts'?dots([[10,20],[88,14],[91,43]],'#ff91b8',4):stars([[10,20],[88,14],[91,43]],a.particles==='embers'?'#ffb04a':'#ffe6a0');
  let finish='',paint=look?.paint?.slice(6)||'none';
