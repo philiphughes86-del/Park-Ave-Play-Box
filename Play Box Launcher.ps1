@@ -431,7 +431,7 @@ try{
         elseif($s.generating){$status='Generating'}
         elseif($s.chatterboxInstalled -or $s.voiceInstalled){$status='Installed'}
         else{$health='#F4C779';$status='Playback only'}
-      }elseif($g){if($s){$status=if($g.development){'Development preview'}else{'Available'};if($g.development){$health='#F4C779'}}else{$status='Offline';$health='#F4C779'}}
+      }elseif($g){if($s){$status=if($g.development){'Development preview'}elseif($g.finalised){'Finalised'}else{'Available'};if($g.development){$health='#F4C779'}}else{$status='Offline';$health='#F4C779'}}
       elseif($group -eq 'games'){$health='#F4C779';$status='Not registered'}
       if($g){
         $v=$g.voice
@@ -827,6 +827,8 @@ try{
     $wizardRow=$script:ui.InventoryList.ItemsSource|Where-Object {$_.Name -eq 'Wizarding World'}|Select-Object -First 1
     $wheelRow=$script:ui.InventoryList.ItemsSource|Where-Object {$_.Name -like 'Fortune Wheel*'}|Select-Object -First 1
     if($wizardRow.Status -ne 'Available' -or $wizardRow.HealthColour -ne '#81E1B0' -or $wizardRow.Voice -in @('Not yet implemented','No script','Not applicable')){throw 'Wizarding release or voice inventory incorrect'}
+    $surveyRow=$script:ui.InventoryList.ItemsSource|Where-Object {$_.Name -eq 'Survey Says!'}|Select-Object -First 1
+    if($surveyRow.Status -ne 'Finalised' -or $surveyRow.HealthColour -ne '#81E1B0'){throw 'Survey Says finalised status incorrect'}
     if($wheelRow.Status -ne 'Development preview' -or $wheelRow.HealthColour -ne '#F4C779'){throw 'Fortune Wheel preview status incorrect'}
     $script:ui.SystemsTab.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
     if($script:ui.InventoryList.Items.Count -ne 4 -or $script:ui.InventoryList.Columns[4].Visibility -ne 'Collapsed'){throw 'Systems inventory filter failed'}
