@@ -113,3 +113,37 @@ body:has(.pav-shared-pause) .papb-blob *{animation-play-state:paused!important}b
 body:has(.pav-shared-pause) .papb-blob[data-bloobie-react] .papb-body,body:has(.pav-shared-pause) .sheep-character[data-bloobie-react],.av-shared-paused svg[data-reaction-motion]{animation-play-state:paused!important}
 body.noanimations .papb-blob[data-bloobie-react] .papb-body,body.noanimations .sheep-character[data-bloobie-react],body.noanimations svg[data-reaction-motion]{animation:none!important}
 @media(prefers-reduced-motion:reduce){.papb-blob[data-bloobie-react] .papb-body,.sheep-character[data-bloobie-react],svg[data-reaction-motion]{animation:none!important}}
+
+/* Big 100: individually animated, body-clipped patterns. No JS timers or external artwork. */
+.papb-matrix-column>g{animation:papbMatrixFall 2.1s linear infinite}
+@keyframes papbMatrixFall{from{transform:translateY(0)}to{transform:translateY(48px)}}
+.papb-comet{animation:papbCometFlight 4s linear infinite}
+@keyframes papbCometFlight{0%{transform:translate(-42px,26px);opacity:0}15%{opacity:1}65%{opacity:1}100%{transform:translate(65px,-42px);opacity:0}}
+.papb-drip{transform-origin:center top;transform-box:fill-box;animation:papbColourDrip 3.6s ease-in-out infinite}
+@keyframes papbColourDrip{0%,100%{transform:scaleY(.65)}50%{transform:scaleY(1.35)}}
+.papb-raindrop{animation:papbRainFall 1.3s linear infinite}
+@keyframes papbRainFall{0%{transform:translate(12px,-30px);opacity:0}22%,80%{opacity:.9}100%{transform:translate(-12px,30px);opacity:0}}
+.papb-aurora-ribbon{transform-origin:50px 50px;animation:papbAuroraWave 5s ease-in-out infinite}
+@keyframes papbAuroraWave{0%,100%{transform:translate(-9px,-5px) skewX(-9deg)}50%{transform:translate(9px,6px) skewX(9deg)}}
+.papb-tide{animation:papbOceanTide 4.4s linear infinite}
+@keyframes papbOceanTide{from{transform:translateX(0)}to{transform:translateX(-40px)}}
+.papb-ocean-bubble{animation:papbBubbleRise 3.8s ease-in-out infinite}
+@keyframes papbBubbleRise{0%{transform:translateY(8px);opacity:0}25%,70%{opacity:.9}100%{transform:translateY(-35px);opacity:0}}
+.papb-firework{animation:papbFireworkBurst 3.45s ease-out infinite}
+@keyframes papbFireworkBurst{0%{transform:scale(.15);opacity:0}20%{opacity:1}45%{transform:scale(1);opacity:1}80%,100%{transform:scale(1.35);opacity:0}}
+.papb-kaleidoscope{transform-origin:50px 54px;animation:papbKaleidoscopeTurn 8s linear infinite}
+@keyframes papbKaleidoscopeTurn{to{transform:rotate(360deg)}}
+.papb-glow-moon{animation:papbMoonBreathe 5s ease-in-out infinite;filter:drop-shadow(0 0 3px #e6edff)}
+@keyframes papbMoonBreathe{0%,100%{opacity:.58}50%{opacity:1}}
+.papb-glow-fairy{filter:drop-shadow(0 0 2px #ffb8ed)}
+.papb-fairy-star{transform-box:fill-box;transform-origin:center;animation:papbFairyTwinkle 2.5s ease-in-out infinite}
+@keyframes papbFairyTwinkle{0%,100%{transform:scale(.55);opacity:.42}50%{transform:scale(1.12);opacity:1}}
+.papb-glow-shadow{animation:papbShadowDrift 6s linear infinite}
+@keyframes papbShadowDrift{to{stroke-dashoffset:-66px}}
+.papb-glow-solar{filter:drop-shadow(0 0 3px #ffae42)}
+.papb-solar-rays{transform-origin:50px 54px;animation:papbSolarFlare 3.2s ease-in-out infinite}
+@keyframes papbSolarFlare{0%,100%{transform:scale(.95);opacity:.58}50%{transform:scale(1.07);opacity:1}}
+/* Explicit static render requests and accessibility preferences retain a representative frame. */
+.papb-blob.papb-reduced-motion,.papb-blob.papb-reduced-motion *{animation:none!important}
+.papb-reduced-motion .papb-shimmer,body.noanimations .papb-shimmer{transform:translateX(125px)}
+@media(prefers-reduced-motion:reduce){.papb-shimmer{transform:translateX(125px)}}
