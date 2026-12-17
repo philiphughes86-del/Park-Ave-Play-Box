@@ -1210,6 +1210,7 @@ let tvActivation=null;
   }
   window.lanGlory=()=>phoneDestination('glory');
   window.gloryScope=id=>{gloryFilter=id;gloryOpen='';renderPartyLobby();gloryTop();};
+  window.gloryWorld=id=>{window.gloryAdvWorld=id;gloryOpen='';renderPartyLobby();};
   window.gloryRecord=id=>{gloryOpen=gloryOpen===id?'':String(id||'');renderPartyLobby();};
   window.gloryMetric=id=>{glorySort=id;renderPartyLobby();};
   const gloryTop=()=>{const seg=document.querySelector('.pav-gl-seg');if(seg&&seg.getBoundingClientRect().top<0)seg.scrollIntoView({block:'start'});};
