@@ -1170,6 +1170,45 @@ test('Survey Says How to Play slides fill the fixed TV stage without shrinking i
 
 test('Survey Says round splash logo sits in the stage centre and every wheel value faces the same way',async t=>{const room=createRoom(Date.now,{fast:true}),server=createServer(room);await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));});const tv=room.join({role:'tv',name:'TV'}),page=await browser.newPage({viewport:{width:1600,height:900}});await page.addInitScript(token=>sessionStorage.setItem('pav-lan-tv-session',token),tv.token);await page.goto('http://127.0.0.1:'+server.address().port+'/tv');await page.waitForFunction(()=>typeof surveyRoundSplash==='function'&&typeof surveyBonusWheel==='function');const out=await page.evaluate(async()=>{document.body.dataset.surveyTv='yes';const c=document.createElement('canvas');c.width=1536;c.height=1024;const x=c.getContext('2d');x.fillStyle='#a6f';x.fillRect(180,60,1180,900);const src=c.toDataURL();$('main').innerHTML='<section class="show stage-show">'+surveyRoundSplash({r:2,settings:{subtitles:true},message:'Double Up is back! Twice the points again!'},'double')+'</section>';const img=document.querySelector('.pav-round-logo img');img.removeAttribute('onerror');img.src=src;await new Promise(r=>{const end=Date.now()+3000;(function wait(){img.dataset.logoCentred||Date.now()>end?r():setTimeout(wait,20)})()});const splash=document.querySelector('.pav-round-splash').getBoundingClientRect(),box=document.querySelector('.pav-round-logo').getBoundingClientRect(),ir=img.getBoundingClientRect();const svg=document.createElement('div');svg.innerHTML=surveyBonusWheel({hiddenPrize:{luckyEnabled:false}},'bonusReady');const n=surveyBonusAmounts.length,step=342/n,angles=[...svg.querySelectorAll('text[transform]')].map(tx=>Number(/rotate\(([-\d.]+)/.exec(tx.getAttribute('transform'))[1]));return {splashMid:splash.top+splash.height/2,boxMid:box.top+box.height/2,imgMid:ir.top+ir.height/2,imgLeft:ir.left+ir.width/2,splashCentre:splash.left+splash.width/2,imgInside:ir.height<=box.height*1.36,angles,expected:angles.map((_,i)=>i<n?(i+.5)*step:(n*step+360)/2)};});assert.ok(Math.abs(out.imgMid-out.splashMid)<3,JSON.stringify(out));assert.ok(Math.abs(out.boxMid-out.splashMid)<3,JSON.stringify(out));assert.ok(Math.abs(out.imgLeft-out.splashCentre)<3,JSON.stringify(out));assert.ok(out.imgInside,JSON.stringify(out));assert.equal(out.angles.length,13);out.angles.forEach((a,i)=>assert.ok(Math.abs(a-out.expected[i])<0.01,'wheel label '+i+' is not flipped: '+a+' vs '+out.expected[i]));});
 
+test('Cards Write your own on a two-blank question: two answers, either order, mixed with a hand card, one shared keyboard',async t=>{
+ const {demoCardsBank}=require('../games/cards/cards-engine'),two=q=>(q.match(/____/g)||[]).length===2,bank={...demoCardsBank,general:{...demoCardsBank.general,questions:demoCardsBank.general.questions.filter(two)}};
+ let clock=Date.now(),pending=null;const room=createRoom(()=>clock,{fast:false,cardsBank:bank,cardsTimers:{now:()=>clock,schedule:(fn,d)=>{pending={fn,at:clock+Math.max(0,d)};return 1;},cancel:()=>{pending=null;}}}),server=createServer(room);
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close?.();});
+ const step=()=>{if(!pending)return;const p=pending;pending=null;clock=Math.max(clock,p.at);p.fn();};
+ const host=room.join({role:'host',name:'Phil'}),display=room.join({role:'tv',name:'TV'}),players=['Sam','Jo','Alex'].map(name=>room.join({role:'player',name}));
+ room.action(host.token,{type:'game',value:'stupidity'});room.action(host.token,{type:'matchStart',value:{adultConfirmed:true,voice:false,limit:6,mode:'rounds',recordMode:'test',ownAnswers:true,howToOffer:false}});
+ const cmd=(who,type,value)=>{const m=room.state(who.token).match;room.action(who.token,{type:'matchCommand',value:{type,value,matchId:m.id,serial:m.serial,phase:m.phase}});};
+ const m=()=>room.state(display.token).match,phase=()=>m().phase;
+ const toSubmit=()=>{for(let i=0;i<80&&phase()!=='submit';i++){if(phase()==='howOffer')cmd(host,'howTo',false);else step();}};
+ toSubmit();
+ assert.equal(m().slotTypes.length,2,'a two-blank question');
+ const pg=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});await pg.addInitScript(x=>sessionStorage.setItem('pav-lan-session',x),players[0].token);await pg.goto('http://127.0.0.1:'+server.address().port);
+ const stage='.cos-show.cos-phone-stage';await pg.locator(stage+' .cos-deck').waitFor();await pg.locator('[data-cos-write-link]').click();
+ assert.equal(await pg.locator('#cosOwnAnswer').count(),1);assert.equal(await pg.locator('#cosOwnAnswer2').count(),1);
+ assert.equal(await pg.locator('.cos-own .pav-answer-keyboard:visible').count(),1,'one keyboard at a time');
+ const type=async(id,text)=>pg.locator('#'+id).evaluate((i,t)=>{i.value=t;i.dispatchEvent(new Event('input'));},text);
+ // Fill the second blank first: Use answer 2, then answer 1.
+ await type('cosOwnAnswer2','a haunted kettle');await pg.locator('#cosOwnUse2').click();
+ assert.equal(await pg.locator(stage).getAttribute('data-cos-writing'),'yes','the sheet stays open until both blanks are filled');
+ await type('cosOwnAnswer','my nan');await pg.locator('#cosOwnAnswer2').click();assert.equal(await pg.locator('.cos-own .pav-answer-keyboard:visible').count(),1);
+ const preview=await pg.locator('[data-cos-own-preview]').textContent();assert.ok(preview.includes('a haunted kettle'),preview);
+ // Editing answer 1 never touches answer 2.
+ assert.equal(await pg.locator('#cosOwnAnswer2').inputValue(),'a haunted kettle');
+ await pg.locator('#cosOwnUse').click();assert.equal(await pg.locator(stage).getAttribute('data-cos-writing'),'no','both blanks filled: back to Lock in');
+ assert.match(await pg.locator('[data-cos-chip="0"]').textContent(),/a haunted kettle/);assert.match(await pg.locator('[data-cos-chip="1"]').textContent(),/my nan/);
+ await pg.locator('#cosSubmit').click();for(let i=0;i<30&&!m().html;i++)await pg.waitForTimeout(50);
+ await pg.waitForFunction(()=>/Answer locked/.test(document.body.textContent),null,{timeout:5000});
+ // A hand card plus a written answer (card first) also works, from a second phone.
+ const jo=await browser.newPage({viewport:{width:844,height:390},reducedMotion:'reduce'});await jo.addInitScript(x=>sessionStorage.setItem('pav-lan-session',x),players[1].token);await jo.goto('http://127.0.0.1:'+server.address().port);
+ await jo.locator(stage+' .cos-deck').waitFor();await jo.locator(stage+' [data-cos-card]:not([data-peek]):visible').first().click();await jo.locator('[data-cos-write-link]').click();
+ await jo.locator('#cosOwnAnswer').evaluate(i=>{i.value='three badgers';i.dispatchEvent(new Event('input'));});await jo.locator('#cosOwnUse').click();
+ await jo.locator('#cosSubmit').click();await jo.waitForFunction(()=>/Answer locked/.test(document.body.textContent),null,{timeout:5000});
+ for(let i=0;i<5;i++)for(const p of [host,players[2]]){const ids=[...room.state(p.token).match.html.matchAll(/data-cos-card="(\d+)"/g)].map(x=>+x[1]).slice(0,2);try{cmd(p,'submit',{cards:ids,starCard:null})}catch{}}
+ for(let i=0;i<200&&phase()!=='vote';i++)step();
+ assert.equal(phase(),'vote');const texts=m().html;assert.match(texts,/a haunted kettle[^<]*<\/strong>[\s\S]{0,400}my nan/,'answer 2 went in blank 1 because it was used first');assert.match(texts,/three badgers/);
+ await pg.close();await jo.close();
+});
+
 test('Cards phone redesign: swipe or all cards, plain Lock in, write-your-own sheet, select then Lock in vote, leftover trade grid, portrait and landscape',async t=>{
  let clock=Date.now(),pending=null;const room=createRoom(()=>clock,{fast:false,cardsTimers:{now:()=>clock,schedule:(fn,d)=>{pending={fn,at:clock+Math.max(0,d)};return 1;},cancel:()=>{pending=null;}}}),server=createServer(room);
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close?.();});
@@ -1199,7 +1238,7 @@ test('Cards phone redesign: swipe or all cards, plain Lock in, write-your-own sh
  assert.equal(await sam.locator(stage+' .cos-own').isVisible(),false);
  await sam.locator('[data-cos-write-link]').click();assert.equal(await sam.locator(stage).getAttribute('data-cos-writing'),'yes');
  assert.equal(await sam.locator(stage+' .cos-deck').isVisible(),false);await sam.locator('#cosOwnAnswer').evaluate(i=>{i.value='a live goose';i.dispatchEvent(new Event('input'));});
- assert.equal((await sam.locator('[data-cos-own-preview]').textContent()).trim(),'a live goose');
+ if(blanks===1)assert.equal((await sam.locator('[data-cos-own-preview]').textContent()).trim(),'a live goose');else assert.ok((await sam.locator('[data-cos-own-preview]').textContent()).includes(first.trim()),'two blanks: the preview is the whole question with the chosen card in blank 1');
  await sam.locator('[data-cos-own-back]').click();assert.equal(await sam.locator(stage+' .cos-deck').isVisible(),true);
  // Black, red and gold: game card colours, gold Lock in.
  const red=await sam.locator(stage+' [data-cos-type=character]').first().evaluate(b=>getComputedStyle(b).backgroundColor);assert.equal(red,'rgb(158, 40, 59)');
