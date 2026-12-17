@@ -1209,6 +1209,30 @@ test('Cards Write your own on a two-blank question: two answers, either order, m
  await pg.close();await jo.close();
 });
 
+test('Cards player-name red wildcard: picking it asks who it names, Lock in waits for a name, and the name fills the blank',async t=>{
+ const browser=await chromium.launch({headless:true});let room,server;t.after(async()=>{await browser.close();if(server){server.closeAllConnections();await new Promise(r=>server.close(r));}room?.close?.();});
+ let clock=Date.now(),pending=null,holder=null,host,display,players;const step=()=>{if(!pending)return;const p=pending;pending=null;clock=Math.max(clock,p.at);p.fn();};
+ // Deal with seeded shuffles until someone holds one of the two wildcards.
+ const orig=Math.random;for(let seed=1;seed<60&&!holder;seed++){room?.close?.();let x=seed;Math.random=()=>{x=(x*16807)%2147483647;return (x-1)/2147483646};try{room=createRoom(()=>clock,{fast:false,cardsTimers:{now:()=>clock,schedule:(fn,d)=>{pending={fn,at:clock+Math.max(0,d)};return 1;},cancel:()=>{pending=null;},smartDeal:false}});host=room.join({role:'host',name:'Phil'});display=room.join({role:'tv',name:'TV'});players=['Sam','Jo','Alex'].map(name=>room.join({role:'player',name}));room.action(host.token,{type:'game',value:'stupidity'});room.action(host.token,{type:'matchStart',value:{adultConfirmed:true,voice:false,limit:3,mode:'rounds',recordMode:'test',ownAnswers:true,howToOffer:false}});}finally{Math.random=orig;}for(let i=0;i<60&&room.state(display.token).match.phase!=='submit';i++)step();holder=[host,...players].find(p=>/data-cos-wild/.test(room.state(p.token).match.html||''));}
+ assert.ok(holder,'a wildcard was dealt');assert.equal((room.state(display.token).match.html.match(/data-cos-wild/g)||[]).length,0,'the TV never shows hands');
+ server=createServer(room);await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const cmd=(who,type,value)=>{const m=room.state(who.token).match;room.action(who.token,{type:'matchCommand',value:{type,value,matchId:m.id,serial:m.serial,phase:m.phase}});};
+ const pg=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});await pg.addInitScript(x=>sessionStorage.setItem('pav-lan-session',x),holder.token);await pg.goto('http://127.0.0.1:'+server.address().port);
+ const stage='.cos-show.cos-phone-stage';await pg.locator(stage+' .cos-deck').waitFor();await pg.locator(stage+' .cos-layout-switch button[data-layout=all]').click();
+ const blanks=room.state(display.token).match.slotTypes.length,wild=pg.locator(stage+' [data-cos-card][data-cos-wild]').first();await wild.click();
+ assert.equal(await pg.locator(stage).getAttribute('data-cos-naming'),'yes');assert.equal(await pg.locator(stage+' .cos-deck').isVisible(),false);
+ assert.ok(await pg.locator('[data-cos-name]').count()>=4,'every player in the match, yourself included');
+ if(blanks===1)assert.ok(await pg.locator('#cosSubmit').isDisabled(),'Lock in waits for a name');
+ await pg.locator('[data-cos-name]',{hasText:/^Jo$/}).click();assert.equal(await pg.locator(stage).getAttribute('data-cos-naming'),'no');
+ assert.match(await wild.textContent(),/🎭 Jo/);
+ if(blanks===2)await pg.locator(stage+' [data-cos-card]:not([data-cos-wild]):visible').first().click();
+ assert.equal(await pg.locator('#cosSubmit').isDisabled(),false);await pg.locator('#cosSubmit').click();await pg.waitForFunction(()=>/Answer locked/.test(document.body.textContent),null,{timeout:5000});
+ for(const p of [host,...players].filter(p=>p!==holder)){const ids=[...room.state(p.token).match.html.matchAll(/data-cos-card="(\d+)"(?! data-cos-wild)/g)].map(x=>+x[1]).slice(0,blanks);try{cmd(p,'submit',{cards:ids,starCard:null});}catch{}}
+ for(let i=0;i<200&&room.state(display.token).match.phase!=='vote';i++)step();assert.equal(room.state(display.token).match.phase,'vote');
+ assert.ok(/cos-fill-character">Jo<\/strong>/.test(room.state(display.token).match.html),'the chosen name fills the blank');assert.doesNotMatch(room.state(display.token).match.html,/Any player · you choose/);
+ await pg.close();
+});
+
 test('Cards phone redesign: swipe or all cards, plain Lock in, write-your-own sheet, select then Lock in vote, leftover trade grid, portrait and landscape',async t=>{
  let clock=Date.now(),pending=null;const room=createRoom(()=>clock,{fast:false,cardsTimers:{now:()=>clock,schedule:(fn,d)=>{pending={fn,at:clock+Math.max(0,d)};return 1;},cancel:()=>{pending=null;}}}),server=createServer(room);
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close?.();});
