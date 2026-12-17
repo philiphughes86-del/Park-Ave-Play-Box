@@ -512,7 +512,7 @@ const wwRedesignCss=`
 @media (orientation:landscape) and (max-height:600px){
  .ww-house-picker-v2{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;align-content:start}
  .ww-house-picker-v2 h2{grid-column:1/-1;margin:0!important;font-size:17px!important}
- .ww-house-picker-v2 .ww-houses{grid-template-columns:repeat(4,1fr);grid-row:span 3}
+ .ww-house-picker-v2 .ww-houses{grid-template-columns:1fr 1fr;grid-row:span 3}
  .ww-house-picker-v2 .ww-house-option{min-height:110px!important}
  .ww-house-picker-v2 .ww-wait{grid-column:1/-1}
  .ww-phone .ww-personal-dashboard.ww-wizard-sheet>section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;align-items:start}
@@ -524,7 +524,7 @@ const wwRedesignCss=`
  .ww-house-picker-v2 .ww-ready-member svg{width:30px;height:32px}.ww-house-picker-v2 .ww-house-detail p{margin:1px 0}
  .ww-house-picker-v2 .ww-actions{grid-column:2}
  .ww-shell[data-phase=customise] .ww-phone-identity,.ww-house-picker-v2>h2,.ww-house-picker-v2>.ww-wait{display:none!important}
- .ww-house-picker-v2 .ww-houses{align-self:stretch}.ww-house-picker-v2 .ww-house-option{min-height:0!important;height:100%}
+ .ww-house-picker-v2 .ww-houses{align-self:stretch}.ww-house-picker-v2 .ww-house-option{min-height:0!important;height:100%;display:grid!important;grid-template-columns:auto 1fr;grid-template-rows:auto auto;align-content:center;justify-items:start;column-gap:10px!important;row-gap:0!important;padding:4px 12px!important;text-align:left}.ww-house-picker-v2 .ww-house-option .ww-house-crest{grid-row:1/3}.ww-house-picker-v2 .ww-house-option .ww-house-crest{width:clamp(30px,9dvh,46px);height:clamp(33px,10dvh,50px);flex:none}.ww-house-picker-v2 .ww-house-option b,.ww-house-picker-v2 .ww-house-option small{display:block}
  .ww-house-picker-v2 .ww-actions button{min-height:40px!important}
  .ww-sheet-hero svg{width:44px;height:48px}
  .ww-personal-errands{display:grid;grid-template-columns:1fr 1fr;align-items:start}
