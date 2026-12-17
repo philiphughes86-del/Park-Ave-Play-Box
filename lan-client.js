@@ -38,7 +38,7 @@
   let playerProfileKey='';try{playerProfileKey=localStorage.getItem('pav-player-profile-key')||'';}catch{}
   function savePlayerKey(key){playerProfileKey=key||'';try{if(key)localStorage.setItem('pav-player-profile-key',key);else localStorage.removeItem('pav-player-profile-key');}catch{}}
   let nameDraft=null;
-  let phonePage='lobby',wardrobeTab='colour',gloryFilter='all',glorySort='cash',gloryTab='rankings',newsScope='',newsSignature='',newsIndex=0,newsOrder=[],newsAt=0;
+  let phonePage='lobby',wardrobeTab='colour',gloryFilter='all',glorySort='cash',gloryTab='rankings',gloryOpen='',newsScope='',newsSignature='',newsIndex=0,newsOrder=[],newsAt=0;
   let token='', state=null, busy=false, offline=false, lastSeen=0, generation=0, reactionTimer=null, clockOffset=0, heardMatch='',heardCue=0, lastMatchId='';
   try{token=sessionStorage.getItem(storageKey)||'';}catch{}
   let vibration=true,lastAlert='',voiceAudio=null,voiceUrl=null,voiceEpoch=0,voiceRequest=null;
@@ -1158,9 +1158,11 @@ let tvActivation=null;
     root.querySelector('.pav-phone-content').append(body);compactHeader(root.querySelector('.pav-phone-shell'),own,m);if(role==='host')markCommonHostControls(body);if(['stupidity','fortunes'].includes(m.gameId)&&m.flaggable?.length){const flag=document.createElement('button');flag.className='pav-icon-button';flag.textContent='⚑';flag.setAttribute('aria-label','Report game content');flag.title='Report game content';flag.onclick=window.cosFlagContent;root.querySelector('.pav-phone-tools').prepend(flag);}if(isDev()){const flag=document.createElement('button');flag.className='pav-icon-button pav-audio-flag';flag.textContent='⚑';flag.setAttribute('aria-label','Report audio');flag.title='Report audio';flag.onclick=window.lanFlagAudio;root.querySelector('.pav-phone-tools').prepend(flag);}if(m.playerIndex>=0&&(!m.done||m.gameId==='fortunes'&&!m.ceremonyReady)&&(m.phase!=='intro'||m.gameId==='sheep')&&!m.paused){body.querySelectorAll('.waiting-emotes').forEach(el=>el.remove());const reactionsBar=document.createElement('div');reactionsBar.className='pav-match-reactions';reactionsBar.innerHTML=phoneReactionStrip().replaceAll('lobbyReact(', 'gameReact(');body.append(reactionsBar);}syncPhoneFullscreen();
   }
   window.lanGlory=()=>phoneDestination('glory');
-  window.gloryScope=id=>{gloryFilter=id;renderPartyLobby();};
+  window.gloryScope=id=>{gloryFilter=id;gloryOpen='';renderPartyLobby();gloryTop();};
+  window.gloryRecord=id=>{gloryOpen=gloryOpen===id?'':String(id||'');renderPartyLobby();};
   window.gloryMetric=id=>{glorySort=id;renderPartyLobby();};
-  window.glorySection=id=>{gloryTab=id;renderPartyLobby();};
+  const gloryTop=()=>{const seg=document.querySelector('.pav-gl-seg');if(seg&&seg.getBoundingClientRect().top<0)seg.scrollIntoView({block:'start'});};
+  window.glorySection=id=>{gloryTab=id;gloryOpen='';renderPartyLobby();gloryTop();};
   window.lanReady=()=>send('ready',!state.ready?.includes(state.self.id));
   window.playerNameDraft=value=>{nameDraft=value;};
   window.savePlayerName=async()=>{const name=$('editPlayerName')?.value.trim();if(!name)return;const previous=nameDraft;nameDraft=null;if(await send('renamePlayer',name)){notify('Display name saved.');renderPartyLobby();}else{nameDraft=previous;renderPartyLobby();}};
@@ -1241,7 +1243,7 @@ let tvActivation=null;
     if(!tv){
       const own=state.roster[selfIndex()]||profile;
       let content=host&&state.setup&&!guideGame?controls:stage+controls;
-      if(phonePage==='glory')content=bloobieBalance(state.self.wardrobe)+gloryView(state.familyGlory,gloryFilter,glorySort,gloryTab,own.name,state.self.profileId);
+      if(phonePage==='glory')content=bloobieBalance(state.self.wardrobe)+gloryView(state.familyGlory,gloryFilter,glorySort,gloryTab,own.name,state.self.profileId,gloryOpen);
       if(phonePage==='mystery')content=mysteryScene(own,state.self.wardrobe,state.self.wardrobe?.last?.request===boxRevealRequest&&boxRevealStarted?Date.now()-boxRevealStarted:null);
       if(phonePage==='bloobie'){const advanced='<details class="pav-wardrobe-advanced"><summary>Profile &amp; recovery</summary><div class="pav-dev-profile"><label>Developer mode<small>Report presenter audio during games</small></label><input type="checkbox" aria-label="Developer mode" '+(isDev()?'checked':'')+' onchange="lanDevMode(this.checked)"></div><button class="chip" onclick="showPlayerRecovery()">Player recovery key</button></details>';content=bloobieScene(own,new Set(),state.self.wardrobe,wardrobeTab,playerNameEditor(nameDraft??own.name)+advanced+remoteUpdatePanel());}
       if(phonePage==='party')content='<section class="pav-console-page"><div class="row"><h1>Party management</h1><button class="chip" aria-label="Close party management" onclick="phoneDestination(\'lobby\')">✕</button></div><button class="btn" onclick="phoneDestination(\'lobby\')">Return to lobby</button>'+remoteUpdatePanel()+roster+(host?'<button class="btn" onclick="lanTransferHost()">Change host</button><div class="panel partytools"><div class="row"><span>Simulated players</span><div class="actions"><button class="chip" onclick="setBotCount(-1)" '+(bots===0?'disabled':'')+'>−</button><button class="chip" onclick="setBotCount(1)" '+(bots>=7||state.roster.filter(p=>p.contestant).length>=8?'disabled':'')+'>+</button></div></div><label class="label"><input type="checkbox" '+(hostPlays?'checked':'')+' onchange="toggleHostPlays()"> Party host also plays</label></div>'+(dualViewEnabled?'<button class="chip" onclick="lanDevTV()">Dual View · TV + phone</button>':''):'')+keyboardSettings()+'<button class="btn secondary" onclick="changeDevice()">Leave party</button></section>';
