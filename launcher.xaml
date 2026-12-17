@@ -66,6 +66,6 @@
    </DataGrid>
    <TextBlock Grid.Row="3" x:Name="InventoryHint" Text="Green = ready or running. Amber = attention or not verified. Red = missing or stopped." FontSize="11" Foreground="#9DAEC9" Margin="0,6,0,0"/>
   </Grid></Border>
-  <Border Grid.Row="6" Background="#141E2E" BorderBrush="#2B3A51" BorderThickness="1" CornerRadius="5" Padding="5,3"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="Notice" Text="Ready" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Foreground="#B3C5E1" VerticalAlignment="Center" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/><TextBlock Grid.Column="1" Text="LAUNCHER 23" FontSize="11" Foreground="#7385A0" VerticalAlignment="Center" Margin="6,0,0,0"/></Grid></Border>
+  <Border Grid.Row="6" Background="#141E2E" BorderBrush="#2B3A51" BorderThickness="1" CornerRadius="5" Padding="5,3"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="Notice" Text="Ready" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Foreground="#B3C5E1" VerticalAlignment="Center" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/><TextBlock Grid.Column="1" Text="LAUNCHER 25" FontSize="11" Foreground="#7385A0" VerticalAlignment="Center" Margin="6,0,0,0"/></Grid></Border>
  </Grid>
 </Window>

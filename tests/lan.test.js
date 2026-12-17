@@ -293,6 +293,7 @@ test('Survey private pack draws do not repeat or expose unrevealed content',()=>
   const {createSurveyDeck}=require('../games/survey/survey-content');
   const make=(kind,n)=>Array.from({length:n},(_,i)=>({id:kind+i,q:'PRIVATE_SYNTHETIC_'+kind+'_'+i,a:[['Token A',40,''],['Token B',25,''],['Token C',15,''],['Token D',12,''],['Token E',8,'']]}));
   const packs=[{id:'test-pack',label:'Synthetic pack',main:make('main',20),finale:make('finale',20)}];
+  const all=createSurveyDeck([...packs,{id:'second-pack',label:'Second synthetic pack',main:make('second-main',20),finale:make('second-finale',20)}]);assert.equal(all.summary().find(x=>x.id==='mixed').main,40);assert.equal(all.summary().find(x=>x.id==='mixed').finale,40);const combined=all.prepare('mixed',30);assert.ok(combined.main.some(q=>q.q.startsWith('PRIVATE_SYNTHETIC_main_'))&&combined.main.some(q=>q.q.startsWith('PRIVATE_SYNTHETIC_second-main_')));assert.equal(all.prepare('demo',3),null);
   const deck=createSurveyDeck(packs);
   const one=deck.prepare('test-pack',5),twoQuestions=new Set(one.main.map(q=>q.q));one.commit();
   const two=deck.prepare('test-pack',5);assert.equal(two.main.length,5);assert.ok(two.main.every(q=>!twoQuestions.has(q.q)));two.commit();

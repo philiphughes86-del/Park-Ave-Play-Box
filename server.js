@@ -379,6 +379,27 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
   // Identify the actual browser bundle, not just the installed version label. A sleeping tab can miss the maintenance response.
   const clientRevision=createHash('sha256');for(const file of ['index.html','lan-client.js','games/wizarding/wizarding-lan-ui.js'])clientRevision.update(fs.readFileSync(path.join(__dirname,file)));const browserRevision=clientRevision.digest('hex');
   const bank=createBank(room.studio,voice,{isPlaying:room.isPlaying,onChange:room.voicesChanged,contentLines:room.voiceContent});room.setVoiceBank(bank);
+  // Return a polling response immediately while a cold inventory is calculated.
+  // Hash local asset files off the game server thread; voice scans yield between small batches.
+  let inventorySnapshot=null,inventoryJob=null,inventoryWorker=null,inventoryChecked=0,inventoryError=null,inventoryClosed=false;
+  const inventoryIdle=()=>!inventoryClosed&&!room.isPlaying()&&!bank.active()&&!voice.progress?.().active;
+  function scanInventory(){
+    if(inventoryJob||!inventoryIdle())return;
+    inventoryError=null;
+    inventoryJob=(async()=>{
+      const {Worker}=require('node:worker_threads');
+      const components=await new Promise((resolve,reject)=>{
+        const worker=new Worker(require.resolve('./launcher-inventory'),{workerData:{playboxInventory:true,root:__dirname}});inventoryWorker=worker;
+        worker.once('message',resolve);worker.once('error',reject);worker.once('exit',code=>{inventoryWorker=null;if(code!==0)reject(Error('Inventory scan stopped.'));});
+      });
+      const games=[];
+      for(const g of bank.games().filter(g=>g.id!=='dicebluff'&&Object.hasOwn(saves.versions,g.id))){
+        if(!inventoryIdle())throw Error('Inventory deferred while busy.');
+        games.push({id:g.id,title:g.title,version:saves.versions[g.id].release,rules:saves.versions[g.id].rules,save:saves.versions[g.id].save,voice:await bank.inventoryAsync(g.id,inventoryIdle),development:developmentGame(g.id)});
+      }
+      inventorySnapshot={components,games};inventoryChecked=Date.now();
+    })().catch(()=>{inventoryError='Inventory scan deferred or unavailable.';inventoryChecked=Date.now();}).finally(()=>{inventoryJob=null;});
+  }
   const stressDisplaySamples=[];
   const heardClips=[];const flagFile=path.join(room.studio.folder,'flagged-clips.json');let audioFlags=[];try{const x=JSON.parse(fs.readFileSync(flagFile,'utf8'));if(Array.isArray(x))audioFlags=x.slice(-500);}catch{}
   function saveFlags(){fs.mkdirSync(room.studio.folder,{recursive:true});fs.writeFileSync(flagFile+'.tmp',JSON.stringify(audioFlags,null,2));fs.renameSync(flagFile+'.tmp',flagFile);}
@@ -403,8 +424,8 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         const generating=bank.active()||!!voice.progress?.().active;
         if(route.endsWith('/update-control')&&req.method==='POST'){if(!launcherToken||req.headers.authorization!=='Bearer '+launcherToken)fail('Owning launcher only.',403);if(maintenance||shuttingDown)fail('Server is stopping.',409);const enabled=req.headers['x-pav-remote-updates'];if(!['0','1'].includes(enabled))fail('Invalid update setting.',400);let status='';try{status=decodeURIComponent(String(req.headers['x-pav-update-status']||'').slice(0,640))}catch{}room.updateAccess(enabled==='1',status,req.headers['x-pav-clear-request']);return json(200,room.updateInfo());}
         if(route.endsWith('/inventory')&&req.method==='GET'){
-          const playable=bank.games().filter(g=>g.id!=='dicebluff'&&Object.hasOwn(saves.versions,g.id));
-          const components=require('./launcher-inventory').inventory();const games=playable.map(g=>({id:g.id,title:g.title,version:saves.versions[g.id].release,rules:saves.versions[g.id].rules,save:saves.versions[g.id].save,voice:bank.inventory(g.id),development:developmentGame(g.id)}));return json(200,{components,games});
+          if(!inventoryJob&&Date.now()-inventoryChecked>(inventoryError?3000:10000))scanInventory();
+          return json(200,{...(inventorySnapshot||{components:[],games:[]}),pending:!!inventoryJob,deferred:!inventoryIdle(),error:inventoryError});
         }
         if(route.endsWith('/status')&&req.method==='GET'){
           const port=req.socket.localPort,lan=joinOptions(port,req.socket.localAddress,os.networkInterfaces()).map(x=>x.url),qr=lan.map(url=>({url,matrix:qrMatrix(url)}));
@@ -683,7 +704,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
       json(404,{error:'Not found.'});
     }catch(e){diagnostics?.failure(e.status||500);json(e.status||500,{error:e.status?e.message:'Server error.'});if(!e.status)console.error(e);}
   });
-  server.on('close',()=>{clearInterval(heartbeat);bank.close();room.close();voice.close();diagnostics?.close();});return server;
+  server.on('close',()=>{inventoryClosed=true;void inventoryWorker?.terminate();clearInterval(heartbeat);bank.close();room.close();voice.close();diagnostics?.close();});return server;
 }
 function startServer(){
   const port=Number(process.env.PORT||8080),diagnostics=require('./session-diagnostics').createDiagnostics(installedPath(__dirname,'data/logs','launcher-logs'),{root:__dirname});

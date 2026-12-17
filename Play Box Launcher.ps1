@@ -465,8 +465,19 @@ try{
     $script:inventoryAt=[DateTime]::UtcNow.AddMinutes(2)
     try{
       $data=Invoke-RestMethod -Uri "$script:baseUrl/admin/server/inventory" -TimeoutSec 6
-      $script:inventoryData=$data
-      Render-Inventory
+      if($data.components -and @($data.components).Count -gt 0){$script:inventoryData=$data;Render-Inventory}
+      if($data.pending){
+        $script:inventoryAt=[DateTime]::UtcNow.AddSeconds(2)
+        $script:ui.InventoryHint.Text='Checking installed files and voice packs. Last known inventory retained.'
+        if(-not $script:inventoryData){$script:ui.InventorySummary.Text='Checking local inventory...'}
+        return
+      }
+      if($data.deferred -or $data.error){
+        $script:inventoryAt=[DateTime]::UtcNow.AddSeconds(5)
+        $script:ui.InventoryHint.Text='Inventory refresh deferred. Last known inventory retained.'
+        return
+      }
+      if(-not $script:inventoryData){throw 'Inventory did not return any components.'}
       $marker=Join-Path $script:appRoot '.playbox-installed.json';$detail='Installed build: manual / unknown revision'
       if(Test-Path -LiteralPath $marker){try{$m=Get-Content -LiteralPath $marker -Raw|ConvertFrom-Json;if($m.sha -match '^[a-f0-9]{40}$'){$detail="Installed GitHub build: $($m.sha.Substring(0,8))"}}catch{}}
       $script:ui.BuildDetail.Text=$detail
@@ -812,7 +823,7 @@ try{
     if($script:updateTestClicks -ne 1){throw 'Updates button click did not reach update handler'}
     Set-UpdateIndicator ('a'*40);if($script:ui.UpdateButton.Content -ne 'Update ready' -or $script:ui.UpdateButton.Background.Color.ToString() -ne '#FF21764D'){throw 'Update ready indicator failed'}
     Set-UpdateIndicator '';if($script:ui.UpdateButton.Content -ne 'Updates'){throw 'Update indicator did not clear'}
-    Refresh-Inventory -Force;if($script:ui.InventoryList.Items.Count -ne 6 -or $script:ui.InventoryList.Columns[4].Visibility -ne 'Visible'){throw 'Game inventory missing rows'}
+    Refresh-Inventory -Force;$inventoryDeadline=[DateTime]::UtcNow.AddSeconds(60);while($script:ui.InventoryList.Items.Count -ne 6 -and [DateTime]::UtcNow -lt $inventoryDeadline){Start-Sleep -Milliseconds 500;Refresh-Inventory -Force};if($script:ui.InventoryList.Items.Count -ne 6 -or $script:ui.InventoryList.Columns[4].Visibility -ne 'Visible'){throw 'Game inventory missing rows'}
     $wizardRow=$script:ui.InventoryList.ItemsSource|Where-Object {$_.Name -eq 'Wizarding World'}|Select-Object -First 1
     $wheelRow=$script:ui.InventoryList.ItemsSource|Where-Object {$_.Name -like 'Fortune Wheel*'}|Select-Object -First 1
     if($wizardRow.Status -ne 'Available' -or $wizardRow.HealthColour -ne '#81E1B0' -or $wizardRow.Voice -in @('Not yet implemented','No script','Not applicable')){throw 'Wizarding release or voice inventory incorrect'}
