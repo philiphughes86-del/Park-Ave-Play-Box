@@ -611,6 +611,46 @@ test('Adventure phone focuses movement controls and restores waiting layout',asy
  const after=room.state(d.token).match;room.action(d.token,{type:'matchCommand',value:{type:'adventureAck',match:after.id,seq:after.gate.seq}});if(room.state(d.token).match.adventure.actor!==actor.state.self.id){await page.locator('.av-action-focus').waitFor({state:'detached'});assert.equal(await frame.locator('#ownAvatar').isVisible(),true);}
 });
 
+test('Adventure TV retries lost progress reports and skips unchanged poll redraws',async t=>{
+ const room=createRoom(Date.now,{fast:true}),server=createServer(room,{voice:{available:false,progress:()=>({active:false}),close(){}}});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const browser=await chromium.launch({headless:true});t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));});
+ const h=room.join({role:'player',name:'Host'}),p=room.join({role:'player',name:'Phil'}),d=room.join({role:'tv',name:'Display'});
+ room.action(h.token,{type:'game',value:'avalie'});
+ room.action(h.token,{type:'matchStart',value:{board:'capybara',showGuide:false,voice:false}});
+ const page=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:'reduce'}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ // Wi-Fi drops the first characters-ready report and the TV's first gate acknowledgement
+ // is refused, so neither the parent nor the iframe may treat one attempt as final.
+ const sent={};let dropReady=true,refuseAck=true;
+ await page.route('**/api/action',async route=>{const body=route.request().postDataJSON(),kind=body?.value?.type;if(kind)(sent[kind]||=[]).push(body.requestId);
+  if(kind==='adventureCharactersReady'&&dropReady){dropReady=false;return route.abort('failed')}
+  if(kind==='adventureAck'&&refuseAck&&room.state(d.token).match?.gate?.kind==='action'){refuseAck=false;return route.fulfill({status:409,contentType:'application/json',body:'{"error":"Simulated rejected acknowledgement"}'})}
+  return route.continue()});
+ await page.addInitScript(token=>sessionStorage.setItem('pav-lan-tv-session',token),d.token);
+ await page.goto('http://127.0.0.1:'+server.address().port+'/tv');
+ const until=async(test,label,ms=20000)=>{const end=Date.now()+ms;while(!test()){if(Date.now()>end)throw Error('Timed out: '+label);await new Promise(r=>setTimeout(r,100))}};
+ await until(()=>room.state(d.token).match.gate?.charactersReady,'characters ready after a dropped report');
+ assert.ok(sent.adventureCharactersReady.length>=2);
+ assert.equal(sent.adventureCharactersReady[1],sent.adventureCharactersReady[0],'retry reuses the action receipt');
+ // Only gate.elapsed advances between these polls: the iframe should not be re-posted or redrawn.
+ const frame=page.frames().find(f=>f.url().includes('adventure-preview.html'));assert.ok(frame);
+ await new Promise(r=>setTimeout(r,800));
+ await frame.evaluate(()=>{window.__stateMessages=0;addEventListener('message',e=>{if(e.data?.type==='papb-adventure-state')window.__stateMessages++})});
+ const polls=[];const onPoll=r=>{if(r.url().includes('/api/state'))polls.push(r)};page.on('request',onPoll);
+ await new Promise(r=>setTimeout(r,2000));page.off('request',onPoll);
+ assert.ok(polls.length>=4,'TV kept polling');
+ assert.equal(await frame.evaluate(()=>window.__stateMessages),0);
+ let m=room.state(d.token).match;
+ room.action(d.token,{type:'matchCommand',value:{type:'adventureAck',match:m.id,seq:m.gate.seq}});
+ m=room.state(d.token).match;assert.equal(m.gate,null);
+ const actor=[h,p].find(x=>x.state.self.id===m.adventure.actor);
+ room.action(actor.token,{type:'matchCommand',value:{type:'adventureAction',match:m.id,action:'roll',value:{strength:.5},revision:m.adventure.revision}});
+ const seq=room.state(d.token).match.gate?.seq;assert.ok(seq);
+ await until(()=>room.state(d.token).match.gate?.seq!==seq,'movement gate released after a refused acknowledgement',40000);
+ assert.equal(refuseAck,false);assert.ok(sent.adventureAck.length>=2);
+ assert.deepEqual(errors,[]);
+});
+
 test('Adventure world selector is shared, logo assets load, and swipe moves both axes',async t=>{
  const fs=require('node:fs'),path=require('node:path'),logoFile=path.join(__dirname,'..','assets','adventure','logos','capybara.png'),hadLogo=fs.existsSync(logoFile);
  if(!hadLogo){fs.writeFileSync(logoFile,Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=','base64'));t.after(()=>fs.rmSync(logoFile,{force:true}));}
