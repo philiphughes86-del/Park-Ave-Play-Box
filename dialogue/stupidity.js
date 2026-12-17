@@ -4,7 +4,7 @@
 module.exports={
   "id": "stupidity",
   "title": "Cards of Stupidity",
-  "version": "2.9",
+  "version": "3.0",
   "lines": [
     {
       "id": "missing-answer-1",
@@ -557,6 +557,48 @@ module.exports={
       "slot": 1,
       "text": "Still very close. Plenty to play for.",
       "scene": "result",
+      "kind": "fixed"
+    },
+    {
+      "id": "deal-1",
+      "slot": 1,
+      "text": "Check your new cards. They're probably shit, like your last lot.",
+      "scene": "deal",
+      "kind": "fixed"
+    },
+    {
+      "id": "deal-2",
+      "slot": 1,
+      "text": "Fresh cards. Same terrible judgement.",
+      "scene": "deal",
+      "kind": "fixed"
+    },
+    {
+      "id": "deal-3",
+      "slot": 1,
+      "text": "New cards on your phones. Have a look, then pretend you've got a plan.",
+      "scene": "deal",
+      "kind": "fixed"
+    },
+    {
+      "id": "deal-4",
+      "slot": 1,
+      "text": "Your new cards are in. Don't get excited. I've seen them.",
+      "scene": "deal",
+      "kind": "fixed"
+    },
+    {
+      "id": "deal-5",
+      "slot": 1,
+      "text": "There you go. New cards. Lower your expectations accordingly.",
+      "scene": "deal",
+      "kind": "fixed"
+    },
+    {
+      "id": "deal-6",
+      "slot": 1,
+      "text": "Have a quick read of your new cards. Moving lips is allowed.",
+      "scene": "deal",
       "kind": "fixed"
     },
     {

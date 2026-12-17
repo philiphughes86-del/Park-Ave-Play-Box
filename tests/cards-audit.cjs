@@ -17,7 +17,7 @@ function run({n,pack,mode='rounds',pattern='spread',rando=false,own=false,howTo=
  const g=e.testState(),cmd=(p,type,value)=>e.command(p,{type,value,matchId:g.id,serial:g.serial,phase:g.phase}),tick=()=>{t=Math.max(t+1,g.deadline||g.nudgeAt||t);e.tick();};
  const cards=()=>[...g.deck,...g.discard,...g.characterDeck,...g.characterDiscard,...g.itemDeck,...g.itemDiscard,...g.players.flatMap(p=>p.hand)].filter(c=>c.id!=='own');
  const total=cards().length;
- const conserve=()=>{const all=cards(),ids=new Set(all.map(c=>c.id));check(all.length===total&&ids.size===total,'card conservation');for(const p of g.players)check(p.hand.length===g.hand,'full hands');};
+ const conserve=()=>{const all=cards(),ids=new Set(all.map(c=>c.id));check(all.length===total&&ids.size===total,'card conservation');if(g.phase==='submit')for(const p of g.players)check(p.hand.length===g.hand,'full hands at the question');};
  const people=g.players.filter(p=>!p.rando),actor=p=>p.id==='p0'?host:{...p,role:'player'};
  let guard=0,rounds=0;
  while(!g.done&&guard++<400){
@@ -51,7 +51,7 @@ function run({n,pack,mode='rounds',pattern='spread',rando=false,own=false,howTo=
    const ownPay=payouts.find(x=>x.own);if(ownPay){const full=(x=>Math.floor(x))(ownPay.base+ownPay.bonus);check(ownPay.award===Math.floor(full/2)*(ownPay.boost?2:1),'own answer pays half');}
    const html=e.view(tv,true).html;check(!/£NaN|undefined|null<\/|\[object/.test(html),'clean result HTML');
    rounds++;conserve();
-   if(!g.done){for(const p of people){if(Object.hasOwn(g.swapped,p.id))continue;const hand=g.players.find(x=>x.id===p.id).hand,sel=hand.slice(0,2).map(c=>c.id);cmd(actor(p),'exchange',sel);rejects(()=>cmd(actor(p),'exchange',[]),'double exchange');}if(g.phase==='result')cmd(host,'advance','skip');}
+   if(!g.done){const short=g.players.map(p=>g.hand-p.hand.length-(g.swapped[p.id]||0));check(short.every(n=>n===g.blanks||n===0),'played cards are not replaced until the deal');for(const p of people){if(Object.hasOwn(g.swapped,p.id))continue;const hand=g.players.find(x=>x.id===p.id).hand,sel=hand.slice(0,2).map(c=>c.id);cmd(actor(p),'exchange',sel);rejects(()=>cmd(actor(p),'exchange',[]),'double exchange');}if(g.phase==='result')cmd(host,'advance','skip');check(g.phase==='deal','new cards are dealt before the next question');for(const p of g.players){check(p.hand.length===g.hand,'hands refilled at the deal');check(p.newIds.length<=g.blanks+2,'at most played plus two traded cards are new');}check(g.deadline-t>=10000,'deal screen lasts 10 seconds');}
    continue;
   }
   if(phase==='result'){cmd(host,'advance','skip');continue;}
