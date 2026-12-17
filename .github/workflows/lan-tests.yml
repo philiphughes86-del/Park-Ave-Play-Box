@@ -15,6 +15,12 @@ on:
         description: 'Capture optional Adventure screenshots'
         type: boolean
         default: false
+# A newer push to the same branch supersedes an in-progress run. The launcher
+# only checks the branch head, so the cancelled older commit is never needed.
+# Scheduled and manual runs are never cancelled.
+concurrency:
+  group: lan-tests-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
 jobs:
   preflight:
     runs-on: ubuntu-24.04
@@ -69,14 +75,21 @@ jobs:
       - name: LAN browser regression
         run: |
           case "$PAPB_BROWSER_SUITE" in
-            shared) pattern='^(?!(Wizarding|Solo Wizarding|Modern Phoenix|Moonlight Runes|Adventure|Sheep|transparent Sheep|approved dark Sheep|Capybara|Pineapple Sponge|Fortune Wheel|Survey Says|LAN serves each world|accelerated two-hour|LAN benchmark)).*' ;;
+            # Node ignores a top-level negative lookahead in --test-name-pattern,
+            # so the shared shard uses --test-skip-pattern to exclude other shards.
+            # Quick LAN load checks stay here; the performance shard runs them extended.
+            shared) pattern='.*'; skip='^(Wizarding|Solo Wizarding|Modern Phoenix|Moonlight Runes|Adventure|Sheep|transparent Sheep|approved dark Sheep|Capybara|Pineapple Sponge|Fortune Wheel|Survey Says|LAN serves each world)' ;;
             other-games) pattern='^(Adventure|Sheep|transparent Sheep|approved dark Sheep|Capybara|Pineapple Sponge|Fortune Wheel|Survey Says|LAN serves each world)' ;;
             performance) if [ "$PAPB_EXTENDED" != true ]; then echo 'Extended performance runs weekly or on request'; exit 0; fi; pattern='^(accelerated two-hour|LAN benchmark)' ;;
-            wizarding-a) pattern='^(Wizarding (World|simultaneous|Secret|action|Floo|shows|serpent|house|eight|Shadow|Castle|TV errands)|Solo Wizarding)' ;;
-            wizarding-b) pattern='^(Wizarding (?!World|simultaneous|Secret|action|Floo|shows|serpent|house|eight|Shadow|Castle|TV errands)|Modern Phoenix|Moonlight Runes)' ;;
+            wizarding-a) pattern='^(Wizarding (World|simultaneous|Secret|action|Floo|shows|serpent|house|eight|five|Shadow|Castle|TV errands)|Solo Wizarding|Moonlight Runes)' ;;
+            wizarding-b) pattern='^(Wizarding (?!World|simultaneous|Secret|action|Floo|shows|serpent|house|eight|five|Shadow|Castle|TV errands)|Modern Phoenix)' ;;
             *) exit 1 ;;
           esac
-          node --test --test-name-pattern="$pattern" tests/lan.browser.test.js
+          if [ -n "${skip:-}" ]; then
+            node --test --test-name-pattern="$pattern" --test-skip-pattern="$skip" tests/lan.browser.test.js
+          else
+            node --test --test-name-pattern="$pattern" tests/lan.browser.test.js
+          fi
       - name: Capture Adventure previews (optional)
         if: ${{ matrix.suite == 'shared' && github.event_name == 'workflow_dispatch' && inputs.capture_previews }}
         continue-on-error: true
