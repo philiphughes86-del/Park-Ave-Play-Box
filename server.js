@@ -426,7 +426,7 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
       const games=[];
       for(const g of bank.games().filter(g=>g.id!=='dicebluff'&&Object.hasOwn(saves.versions,g.id))){
         if(!inventoryIdle())throw Error('Inventory deferred while busy.');
-        games.push({id:g.id,title:g.title,version:saves.versions[g.id].release,rules:saves.versions[g.id].rules,save:saves.versions[g.id].save,voice:await bank.inventoryAsync(g.id,inventoryIdle),development:developmentGame(g.id)});
+        games.push({id:g.id,title:g.title,version:saves.versions[g.id].release,rules:saves.versions[g.id].rules,save:saves.versions[g.id].save,voice:await bank.inventoryAsync(g.id,inventoryIdle),development:developmentGame(g.id),finalised:!!saves.versions[g.id].finalised});
       }
       inventorySnapshot={components,games};inventoryChecked=Date.now();
     })().catch(()=>{inventoryError='Inventory scan deferred or unavailable.';inventoryChecked=Date.now();}).finally(()=>{inventoryJob=null;});

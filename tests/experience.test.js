@@ -47,7 +47,7 @@ test('Survey dialogue manifest is coherent and two-host runtime preserves questi
  for(const t of script.templates)assert.ok(t.fallback.every(id=>byId.get(id)?.slot===t.slot));
  const host={id:'H',role:'host',name:'Host',contestant:false,online:true},tv={id:'TV',role:'tv',name:'TV'},ps=[0,1,0,1].map((team,i)=>({id:'p'+i,role:'player',name:'Player '+i,team,contestant:true,online:true,bot:false,avatar:'🐼'}));
  let engine,cues=new Map(),requests=[],prepares=[];
- const collect=()=>{if(engine?.active())for(const c of engine.view(tv,true).cues)cues.set(c.id,c);};
+ const order=[];const collect=()=>{if(engine?.active()){const v=engine.view(tv,true);if(v.html.includes('✓ SECURED')&&!order.includes('badge'))order.push('badge');for(const c of v.cues){if(!cues.has(c.id)&&c.text==='You have secured the five hundred pound bonus!')order.push(v.html.includes('✓ SECURED')?'cash-line-with-badge':'cash-line-without-badge');if(!cues.has(c.id)&&c.text==='But is it our top answer?'&&order.includes('badge')&&!order.some(x=>x.startsWith('cash-line')))order.push('top-check-before-cash-line');cues.set(c.id,c);}}};
  engine=createEngine({fast:true,onChange:collect,voiceAssignment:()=>({explicit:true,primary:'jerry',secondary:'janine'}),prepareVoice:(...args)=>prepares.push(args),chooseVoice:(text,{slot=1,fallback=[]}={})=>{requests.push({text,slot,fallback});return {text,slot,voice:slot===2?'janine':'jerry',speaker:slot===2?'Janine':'Jerry',bank:true,duration:1};}});
  const wait=async phase=>{const until=Date.now()+6000;while(engine.testState().phase!==phase&&Date.now()<until)await new Promise(r=>setTimeout(r,5));assert.equal(engine.testState().phase,phase);};
  const cmd=(p,type,value)=>{const v=engine.view(p,true);engine.command(p,{matchId:v.id,serial:v.serial,phase:v.phase,round:v.round,finaleIndex:v.finaleIndex,type,value});};
@@ -68,7 +68,7 @@ test('Survey dialogue manifest is coherent and two-host runtime preserves questi
   cmd(host,'beginFinale');await wait('finalePlay');
   for(let i=0;i<5;i++){let q=g.finale.questions[i];cmd(device(g.finale.players[0]),'finaleAnswer',q.a[0][0]);cmd(device(g.finale.players[1]),'finaleAnswer',q.a[1][0]);if(i<4)await wait('finalePlay');}
   await wait('finaleResult');assert.equal(g.finale.bonus,1500);
-  const spoken=[...cues.values()];assert.ok(spoken.some(c=>c.slot===1&&c.text.includes('All five top answers!')));assert.ok(spoken.some(c=>c.slot===2&&c.text.includes('five hundred pound bonus')));
+  const spoken=[...cues.values()];assert.ok(spoken.some(c=>c.slot===1&&c.text.includes('All five top answers!')));assert.ok(spoken.some(c=>c.slot===2&&c.text.includes('five hundred pound bonus')));assert.deepEqual(order,['badge','cash-line-with-badge'],'the £500 SECURED badge appears with the points that reach the target and is announced straight away');
   for(const q of g.finale.questions){assert.ok(requests.filter(r=>r.text===q.q).length>=2);assert.ok(requests.filter(r=>r.text===q.q).every(r=>r.fallback.length===0),'question cannot be replaced by generic suspense');}
   assert.equal(engine.view(ps[0],true).cues.length,0,'phone cannot receive the TV audio queue');
   cmd(host,'finishMatch');await wait('finish');
