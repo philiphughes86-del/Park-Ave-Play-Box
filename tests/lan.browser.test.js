@@ -1102,10 +1102,10 @@ test('Cards phone redesign: swipe or all cards, plain Lock in, write-your-own sh
  assert.equal(phase(),'submit');const blanks=room.state(display.token).match.slotTypes.length;
  const stage='.cos-show.cos-phone-stage';await sam.locator(stage+' .cos-deck').waitFor();
  // Swipe is the default; one big card shows and the toggle offers All cards.
- assert.equal(await sam.locator(stage+' .cos-layout-switch button').count(),2);assert.equal(await sam.locator(stage+' [data-cos-card]:visible').count(),1);
+ assert.equal(await sam.locator(stage+' .cos-layout-switch button').count(),2);assert.equal(await sam.locator(stage+' [data-cos-card]:not([data-peek]):visible').count(),1);assert.ok(await sam.locator(stage+' [data-cos-card][data-peek=next]:visible').count()===1,'the next card peeks in from the side');
  const submit=sam.locator('#cosSubmit');assert.ok(await submit.isDisabled());
- const first=await sam.locator(stage+' [data-cos-card]:visible').first().getAttribute('data-original-text')||await sam.locator(stage+' [data-cos-card]:visible').first().textContent();
- await sam.locator(stage+' [data-cos-card]:visible').first().click();
+ const current=sam.locator(stage+' [data-cos-card]:not([data-peek]):visible').first(),first=await current.textContent();
+ await current.click();
  if(blanks===1){assert.equal((await submit.textContent()).trim(),'Lock in','the button never repeats the card text');assert.ok(!(await submit.textContent()).includes(first.trim()));}
  else assert.match(await sam.locator('[data-cos-chip="0"]').textContent(),/✓/);
  await sam.locator(stage+' .cos-layout-switch button[data-layout=all]').click();
