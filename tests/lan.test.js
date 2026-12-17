@@ -681,3 +681,14 @@ test('Survey reaction rotation uses short prepared alternatives and targets abou
  assert.equal(pickSurveyReaction('top-check',{total:10,secondary:0,recent:[]},true,choose,()=>0).slot,2);
  assert.equal(pickSurveyReaction('top-check',{total:10,secondary:0,recent:[]},false,choose,()=>0).cue.text,'But is it our top answer?');
 });
+
+
+test('Survey guide accurately describes captain authority and cash allocation',()=>{
+ const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8');
+ const guides=JSON.parse(source.match(/^const gameGuides=(.*);$/m)[1]),survey=guides.fortunes;
+ assert.equal(survey.length,7);
+ assert.match(survey[3].body,/appointed captain.*30 seconds.*choose or type/);
+ assert.match(survey[5].body,/captain chooses two finalists.*100 solo.*draw skips the finale/i);
+ assert.match(survey[6].body,/Each team point becomes £1, shared across the team.*£25 each/);
+ assert.doesNotMatch(survey.map(x=>x.body).join(' '),/highest scorer/);
+});

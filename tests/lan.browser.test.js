@@ -310,6 +310,7 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   await tv.locator('.pav-setup-screen').waitFor();
   await host.getByRole('button',{name:'Settings',exact:true}).click();
   await host.locator('#main>.pav-settings-phone').waitFor();
+  assert.equal(await host.locator('#lanApproval,[id^=lanTeam-]').count(),0,'Survey only shows active settings');
   assert.equal(await host.locator('#modal').isVisible(),false);
   await host.locator('#lanLength').selectOption('quick');
   await tv.locator('.pav-setup-value').filter({hasText:'Quick · 3 rounds'}).waitFor();
