@@ -656,3 +656,28 @@ test('Wizarding final classroom briefing holds ten seconds before play and uses 
 test('Moonlight Runes unlocks private button choices after three unrecognised strokes, not failed memory attempts',()=>{const T=require('../games/wizarding/wizarding-trials'),z=T.make(()=>.42,'medium')[3];z.answer=[2,1,0,3];T.start(z,3,'medium',100,0,false);const at=z.clock.readyAt,draw=k=>({type:'draw',points:T.templates[k].map(p=>p.map(v=>.5+v*.3))}),bad={type:'draw',points:[[.1,.1],[.2,.1],[.3,.1],[.4,.1]]};assert.equal(T.action(z,3,{type:'rune',id:2},at),null);assert.equal(T.action(z,3,draw(1),at).ok,false);assert.equal(z.unrecognised||0,0);for(let i=1;i<=3;i++){assert.ok(T.action(z,3,bad,at).draft);assert.equal(z.progress,0);assert.equal(z.tries,0);assert.equal(!!T.view(z,3,'medium',at,false,null).runeOptions,i===3);}const view=T.view(z,3,'medium',at,false,null);assert.deepEqual(view.runeOptions.map(r=>r.id),[0,1,2,3,5,6]);assert.equal(view.answer,undefined);assert.equal(T.action(z,3,{type:'rune',id:4},at),null);assert.ok(T.action(z,3,{type:'rune',id:2},at).draft);assert.equal(z.progress,1);assert.equal(T.action(z,3,{type:'rune',id:3},at).ok,false);assert.equal(z.progress,1);z.tries++;T.start(z,3,'medium',at+100,0,false);assert.equal(T.action(z,3,{type:'rune',id:1},at+100),null);for(const id of [1,0])assert.ok(T.action(z,3,{type:'rune',id},z.clock.readyAt).draft);assert.ok(T.action(z,3,{type:'rune',id:3},z.clock.readyAt).ok);});
 
 test('Wizarding wand breakdown reconciles base, card, house and queued bonus without changing movement',()=>{const E=require('../games/wizarding/wizarding-engine'),g=E.create([{name:'A',house:0},{name:'B',house:1}],()=>.42),p=E.active(g);p.loc='r0:goal';p.magicCard='swiftstep';p.nextWand={kind:'swift',value:3};p.jinx=2;p.houseBonus=5;p.houseBonusSources=[{label:'Keykeeper card',value:5}];assert.ok(E.roll(g,4));const b=g.event.breakdown;assert.equal(b.base,4);assert.equal(b.total,g.left);assert.equal(b.base+b.modifiers.reduce((s,x)=>s+x.value,0),g.left);assert.deepEqual(b.modifiers.map(x=>x.value),[3,-2,1,1,5]);assert.equal(g.left,12);assert.deepEqual(p.houseBonusSources,[]);g.phase='roll';p.magicCard=null;p.loc='c:7,6';p.jinx=4;assert.ok(E.roll(g,1));assert.equal(g.left,1);assert.equal(g.event.breakdown.base+g.event.breakdown.modifiers.reduce((s,x)=>s+x.value,0),1);});
+
+
+test('Survey reaction rotation uses short prepared alternatives and targets about 30 percent Janine without extra beats',()=>{
+ const {pickSurveyReaction}=require('../games/survey/survey-engine'),manifest=require('../dialogue/fortunes');
+ const mix={total:0,secondary:0,recent:[]},choose=(text,{slot})=>({bank:true,text,slot,speaker:slot===2?'Janine':'Jerry',duration:1400});
+ const suspense=new Set(),janine=new Set();let seed=12345;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ for(let j=0;j<120;j++) {
+  // The actual question and answer names are protected authored Jerry cues.
+  mix.total+=2;
+  for(const group of ['suspense',['correct','top','wrong','duplicate','timeout'][j%5]]){
+   const r=pickSurveyReaction(group,mix,true,choose,rng);
+   if(group==='suspense')assert.ok(r,'Every prepared suspense opportunity can rotate');
+   if(r){assert.ok(manifest.lines.some(l=>l.scene===group&&l.slot===r.slot&&l.text===r.cue.text));if(group==='suspense')suspense.add(r.cue.text);if(r.slot===2){mix.secondary++;janine.add(r.cue.text);}}
+   mix.total++;
+  }
+ }
+ assert.ok(mix.secondary/mix.total>=.28&&mix.secondary/mix.total<=.32);assert.ok(suspense.size>=4);assert.ok(janine.size>=10);for(const group of ['correct','top','wrong','duplicate','timeout'])assert.equal(pickSurveyReaction(group,{total:10,secondary:0,recent:[]},true,choose,()=>0).slot,2);
+ const single={total:0,secondary:0,recent:[]};const seen=[];for(let i=0;i<8;i++){const r=pickSurveyReaction('suspense',single,false,choose,()=>0);assert.equal(r.slot,1);seen.push(r.cue.text);}assert.equal(new Set(seen.slice(0,7)).size,7);assert.notEqual(seen[6],seen[7]);
+ const unavailable=(text,{slot})=>slot===2?null:choose(text,{slot});assert.equal(pickSurveyReaction('suspense',{total:0,secondary:0,recent:[]},true,unavailable).slot,1);
+ assert.equal(pickSurveyReaction('correct',{total:0,secondary:0,recent:[]},true,unavailable),null);
+ assert.equal(pickSurveyReaction('suspense',{total:0,secondary:0,recent:[]},true,()=>({bank:true,duration:9000})),null);
+ assert.equal(pickSurveyReaction(null,mix,true,choose),null);
+ assert.equal(pickSurveyReaction('top-check',{total:10,secondary:0,recent:[]},true,choose,()=>0).slot,2);
+ assert.equal(pickSurveyReaction('top-check',{total:10,secondary:0,recent:[]},false,choose,()=>0).cue.text,'But is it our top answer?');
+});

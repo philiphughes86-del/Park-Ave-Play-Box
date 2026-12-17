@@ -2096,7 +2096,156 @@ lines.push(
 lines.push({id:'reveal-missed-intro',slot:2,scene:'round',text:"Let's reveal those answers!"},{id:'face-winner-purple',slot:1,scene:'round',text:'Team Purple wins the face-off!'},{id:'face-winner-yellow',slot:1,scene:'round',text:'Team Yellow wins the face-off!'});lines.push({id:'award-fallback',slot:2,scene:'awards',text:'And here is our next star of the night!'},{id:'award-fallback-single',slot:1,scene:'awards',text:'And here is our next star of the night!'});lines.push({id:'opening-pick-team',slot:2,scene:'opening',text:"Let's meet our teams! Choose your side."},{id:'captains-colour-pick',slot:1,scene:'opening',text:'Captains, choose your team colours!'});for(const colour of ["purple","pink","blue","green","orange","red","ginger","yellow","brown","lime","teal","navy","white","black","peach","grey"]){const name=colour[0].toUpperCase()+colour.slice(1);lines.push({id:'team-colour-'+colour,slot:1,scene:'opening',text:'Team '+name+'!'});if(!['purple','yellow'].includes(colour))lines.push({id:'face-winner-'+colour,slot:1,scene:'round',text:'Team '+name+' wins the face-off!'});lines.push({id:'team-lead-'+colour,slot:2,scene:'round',text:'Team '+name+' takes the lead!'});}lines.push({id:'face-retry-jerry',slot:1,scene:'round',text:'No luck there! Let us give the next two contestants a go.'},{id:'face-retry-janine',slot:2,scene:'round',text:'Come on, someone must know an answer!'},{id:'face-abandon-jerry',slot:1,scene:'round',text:'The survey has beaten us this time. Let us try a new question.'},{id:'face-abandon-janine',slot:2,scene:'round',text:'We will pretend that one never happened!'});for(let i=lines.length-1;i>=0;i--)if(/^prize-(script|value)-\d/.test(lines[i].id))lines.splice(i,1);
 for(const line of lines){if(line.scene==='prize')line.text=line.text.replace(/a mystery prize/gi,'bonus money').replace(/our mystery prize/gi,'our bonus money').replace(/your prize collection/gi,'your personal winnings').replace(/their prize collection/gi,'their personal winnings');}
 lines.push({"id":"bonus-alert","slot":1,"scene":"prize","kind":"fixed","text":"You've got an answer, and that noise means you've won some bonus money. Let's see what you've got!"},{"id":"bonus-spin-jerry","slot":1,"scene":"prize","kind":"fixed","text":"Give the bonus wheel a spin!"},{"id":"bonus-spin-janine","slot":2,"scene":"prize","kind":"fixed","text":"Give the bonus wheel a spin!"},{"id":"bonus-win-50","slot":1,"scene":"prize","kind":"fixed","text":"You've won £50 in bonus money!"},{"id":"bonus-win-100","slot":1,"scene":"prize","kind":"fixed","text":"You've won £100 in bonus money!"},{"id":"bonus-win-150","slot":1,"scene":"prize","kind":"fixed","text":"You've won £150 in bonus money!"},{"id":"bonus-win-200","slot":1,"scene":"prize","kind":"fixed","text":"You've won £200 in bonus money!"},{"id":"bonus-win-250","slot":1,"scene":"prize","kind":"fixed","text":"You've won £250 in bonus money!"},{"id":"bonus-win-300","slot":1,"scene":"prize","kind":"fixed","text":"You've won £300 in bonus money!"},{"id":"bonus-win-500","slot":1,"scene":"prize","kind":"fixed","text":"You've won £500 in bonus money!"});
-lines.push(...[{"id":"intro-variant-1-j","slot":1,"scene":"intro","kind":"fixed","text":"Welcome to Survey Says! I'm {{voice1}}. Tonight, being ordinary could make you a fortune."},{"id":"intro-variant-1-n","slot":2,"scene":"intro","kind":"fixed","text":"And I'm {{voice2}}. I'll be keeping score while you lot try to agree with the public."},{"id":"intro-variant-2-j","slot":1,"scene":"intro","kind":"fixed","text":"Hello, I'm {{voice1}}. Two teams, one survey board, and absolutely no excuses."},{"id":"intro-variant-2-n","slot":2,"scene":"intro","kind":"fixed","text":"I'm {{voice2}}. Let's hope the answers are better than his jokes."},{"id":"intro-variant-3-j","slot":1,"scene":"intro","kind":"fixed","text":"Welcome back to Survey Says! I'm {{voice1}}. Think like the crowd and you could be our champions."},{"id":"intro-variant-3-n","slot":2,"scene":"intro","kind":"fixed","text":"I'm {{voice2}}. No pressure, everyone. Apart from the scoreboard, the clock and the other team."},{"id":"intro-variant-4-j","slot":1,"scene":"intro","kind":"fixed","text":"I'm {{voice1}}, and tonight we're finding out how well you know the rest of us."},{"id":"intro-variant-4-n","slot":2,"scene":"intro","kind":"fixed","text":"I'm {{voice2}}. And if you know the answers, please tell your team, not Jerry."},{"id":"intro-variant-5-j","slot":1,"scene":"intro","kind":"fixed","text":"Good evening, contestants! I'm {{voice1}}. Get ready for a very competitive family evening."},{"id":"intro-variant-5-n","slot":2,"scene":"intro","kind":"fixed","text":"I'm {{voice2}}. Remember, it's only a game until someone wins."},{"id":"intro-variant-6-j","slot":1,"scene":"intro","kind":"fixed","text":"Hello and welcome to Survey Says! I'm {{voice1}}. The most popular answers are worth the most money."},{"id":"intro-variant-6-n","slot":2,"scene":"intro","kind":"fixed","text":"I'm {{voice2}}. Think obvious, think quickly, and try not to blame your teammates."},{"id":"answer-locked-short","slot":1,"scene":"holding","kind":"fixed","text":"Answer locked!"}]);
+lines.push(...[{"id":"intro-variant-1-j","slot":1,"scene":"intro","kind":"fixed","text":"Welcome to Survey Says! I'm {{voice1}}. Tonight, being ordinary could make you a fortune."},{"id":"intro-variant-1-n","slot":2,"scene":"intro","kind":"fixed","text":"And I'm {{voice2}}. I'll be keeping score while you lot try to agree with the public."},{"id":"intro-variant-2-j","slot":1,"scene":"intro","kind":"fixed","text":"Hello, I'm {{voice1}}. Welcome to Survey Says! Two teams, one survey board, and absolutely no excuses."},{"id":"intro-variant-2-n","slot":2,"scene":"intro","kind":"fixed","text":"I'm {{voice2}}. Let's hope the answers are better than his jokes."},{"id":"intro-variant-3-j","slot":1,"scene":"intro","kind":"fixed","text":"Welcome back to Survey Says! I'm {{voice1}}. Think like the crowd and you could be our champions."},{"id":"intro-variant-3-n","slot":2,"scene":"intro","kind":"fixed","text":"I'm {{voice2}}. No pressure, everyone. Apart from the scoreboard, the clock and the other team."},{"id":"intro-variant-4-j","slot":1,"scene":"intro","kind":"fixed","text":"I'm {{voice1}}. Welcome to Survey Says! How well do you know the rest of us?"},{"id":"intro-variant-4-n","slot":2,"scene":"intro","kind":"fixed","text":"I'm {{voice2}}. And if you know the answers, please tell your team, not Jerry."},{"id":"intro-variant-5-j","slot":1,"scene":"intro","kind":"fixed","text":"Good evening, contestants! I'm {{voice1}}. Welcome to Survey Says! Find the most popular answers to win."},{"id":"intro-variant-5-n","slot":2,"scene":"intro","kind":"fixed","text":"I'm {{voice2}}. Remember, it's only a game until someone wins."},{"id":"intro-variant-6-j","slot":1,"scene":"intro","kind":"fixed","text":"Hello and welcome to Survey Says! I'm {{voice1}}. The most popular answers are worth the most money."},{"id":"intro-variant-6-n","slot":2,"scene":"intro","kind":"fixed","text":"I'm {{voice2}}. Think obvious, think quickly, and try not to blame your teammates."},{"id":"answer-locked-short","slot":1,"scene":"holding","kind":"fixed","text":"Answer locked!"}]);
 lines.push({id:'it-is-there',slot:1,scene:'correct',kind:'fixed',text:'It is there!'});
 lines.push({id:'bonus-mystery-box',slot:1,scene:'prize',kind:'fixed',text:"You've found a free Mystery Box! Time to open it!"},{id:'bonus-prize-alert',slot:1,scene:'prize',kind:'fixed',text:"You've found the bonus wheel. Let's see what you've got!"});
-module.exports={id:'fortunes',title:'Survey Says!',version:'3.4',lines,exchanges,templates};
+// Short interchangeable reactions: one replaces an existing cue, never an extra beat.
+lines.push(...[
+  {
+    "id": "janine-suspense-1",
+    "slot": 2,
+    "scene": "suspense",
+    "text": "Let's see what the board thinks.",
+    "kind": "fixed"
+  },
+  {
+    "id": "janine-suspense-2",
+    "slot": 2,
+    "scene": "suspense",
+    "text": "Will the survey agree?",
+    "kind": "fixed"
+  },
+  {
+    "id": "janine-suspense-3",
+    "slot": 2,
+    "scene": "suspense",
+    "text": "Is that up there?",
+    "kind": "fixed"
+  },
+  {
+    "id": "janine-suspense-4",
+    "slot": 2,
+    "scene": "suspense",
+    "text": "Over to the board!",
+    "kind": "fixed"
+  },
+  {
+    "id": "janine-correct-1",
+    "slot": 2,
+    "scene": "correct",
+    "text": "Nice work! More points in the bank.",
+    "kind": "fixed"
+  },
+  {
+    "id": "janine-correct-2",
+    "slot": 2,
+    "scene": "correct",
+    "text": "That's another one found!",
+    "kind": "fixed"
+  },
+  {
+    "id": "janine-correct-3",
+    "slot": 2,
+    "scene": "correct",
+    "text": "Lovely answer!",
+    "kind": "fixed"
+  },
+  {
+    "id": "janine-correct-4",
+    "slot": 2,
+    "scene": "correct",
+    "text": "The board agrees!",
+    "kind": "fixed"
+  },
+  {
+    "id": "janine-top-1",
+    "slot": 2,
+    "scene": "top",
+    "text": "Number one! Brilliant!",
+    "kind": "fixed"
+  },
+  {
+    "id": "janine-top-2",
+    "slot": 2,
+    "scene": "top",
+    "text": "Right at the top!",
+    "kind": "fixed"
+  },
+  {
+    "id": "janine-top-3",
+    "slot": 2,
+    "scene": "top",
+    "text": "That's the big one!",
+    "kind": "fixed"
+  },
+  {
+    "id": "janine-wrong-1",
+    "slot": 2,
+    "scene": "wrong",
+    "text": "Unlucky. Not on the board.",
+    "kind": "fixed"
+  },
+  {
+    "id": "janine-wrong-2",
+    "slot": 2,
+    "scene": "wrong",
+    "text": "Not this time, I'm afraid.",
+    "kind": "fixed"
+  },
+  {
+    "id": "janine-wrong-3",
+    "slot": 2,
+    "scene": "wrong",
+    "text": "Sorry, the survey disagrees.",
+    "kind": "fixed"
+  },
+  {
+    "id": "janine-duplicate-1",
+    "slot": 2,
+    "scene": "duplicate",
+    "text": "We've already got that one.",
+    "kind": "fixed"
+  },
+  {
+    "id": "janine-duplicate-2",
+    "slot": 2,
+    "scene": "duplicate",
+    "text": "That answer's already on the board.",
+    "kind": "fixed"
+  },
+  {
+    "id": "janine-duplicate-3",
+    "slot": 2,
+    "scene": "duplicate",
+    "text": "It's a good answer, but we've had it.",
+    "kind": "fixed"
+  },
+  {
+    "id": "janine-timeout-1",
+    "slot": 2,
+    "scene": "timeout",
+    "text": "Time's up!",
+    "kind": "fixed"
+  },
+  {
+    "id": "janine-timeout-2",
+    "slot": 2,
+    "scene": "timeout",
+    "text": "The clock wins that one.",
+    "kind": "fixed"
+  },
+  {
+    "id": "janine-timeout-3",
+    "slot": 2,
+    "scene": "timeout",
+    "text": "Out of time, I'm afraid.",
+    "kind": "fixed"
+  }
+]);
+lines.push(
+ {id:'jerry-top-check-1',slot:1,scene:'top-check',text:'Is that the number one answer?',kind:'fixed'},
+ {id:'jerry-top-check-2',slot:1,scene:'top-check',text:'Have you found the top answer?',kind:'fixed'},
+ {id:'janine-top-check-1',slot:2,scene:'top-check',text:'But is it number one?',kind:'fixed'},
+ {id:'janine-top-check-2',slot:2,scene:'top-check',text:'Will that earn a star?',kind:'fixed'}
+);
+module.exports={id:'fortunes',title:'Survey Says!',version:'3.5',lines,exchanges,templates};

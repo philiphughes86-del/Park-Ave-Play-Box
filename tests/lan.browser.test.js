@@ -404,7 +404,7 @@ test('Survey Says TV worst-case scenes and portrait player input fit the viewpor
   render();
  });
  async function fit(label){
-  for(const [width,height] of [[1280,720],[2560,1440],[3840,2160]]){
+  for(const [width,height] of [[1280,650],[1280,720],[1920,1080],[2560,1440],[3840,2160]]){
    await page.setViewportSize({width,height});
    // Wait for the viewport-specific scale, not an arbitrary frame delay.
    // Keep the independent bounds and internal overflow assertions below.

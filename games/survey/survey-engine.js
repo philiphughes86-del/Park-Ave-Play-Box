@@ -6,6 +6,28 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {randomBytes}=require('node:crypto');
 const dialogue=require('../../dialogue/fortunes');
+// Only interchangeable commentary can change speaker. Questions, answer names,
+// scores, instructions and personalised cues stay in their authored slot.
+const reactionIds={suspense:['voice-suspense-0','voice-suspense-1','voice-suspense-2','voice-suspense-3','suspense','suspense-alt','suspense-10'],'top-check':['finale-is-top','jerry-top-check-1','jerry-top-check-2']};
+function pickSurveyReaction(group,mix,dual,choose,random=Math.random){
+  if(!group)return null;
+  const target=Math.ceil((mix.total+1)*.30);
+  // Save some opportunities for the actual verdict instead of making Janine
+  // the suspense announcer every time. A larger deficit takes priority.
+  const preferred=dual&&mix.secondary<target&&(group!=='suspense'||mix.secondary<target-1||random()<.45)?2:1;
+  // Keep the prior Jerry outcome/name handling unless replacing it with a ready Janine reaction.
+  for(const slot of preferred===2?[2,1]:[1]){
+    const ids=slot===2?dialogue.lines.filter(l=>l.scene===group&&l.id.startsWith('janine-'+group+'-')).map(l=>l.id):(reactionIds[group]||[]);
+    const ready=ids.map(id=>dialogue.lines.find(l=>l.id===id)).map(l=>({line:l,cue:choose(l.text,{slot,fallback:[]})})).filter(x=>x.cue?.bank&&x.cue.duration>0&&x.cue.duration<=3500);
+    if(!ready.length)continue;
+    const fresh=ready.filter(x=>!mix.recent.includes(x.line.id));
+    const pool=fresh.length?fresh:ready.filter(x=>x.line.id!==mix.recent.at(-1));
+    const options=pool.length?pool:ready,selected=options[Math.floor(random()*options.length)];
+    mix.recent.push(selected.line.id);if(mix.recent.length>6)mix.recent.shift();
+    return {slot,cue:selected.cue};
+  }
+  return null;
+}
 const source=fs.readFileSync(path.join(__dirname,'../..','index.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1].replace(/render\(\);\s*$/,'');
 function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=()=>{},prepareMatchVoice=()=>{},chooseVoice=()=>null,voiceAssignment=()=>({explicit:false}),prepareNames=null,nameProgress=()=>null,cancelNames=()=>{},autoStart=!fast,luckyAvailable=()=>false,luckyGrant=()=>false}={}){
   const elements=new Map(), noop=()=>{};
@@ -23,7 +45,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
   context.PAPBAdventure=require('../adventure/adventure-engine');
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../..','games/adventure/adventure-guide.js'),'utf8'),context,{filename:'games/adventure/adventure-guide.js'});
   vm.runInContext(source,context,{filename:'survey-original.js'});
-  context.surveyLuckyAvailable=(match,id)=>luckyAvailable('fortunes',match,id);context.surveyLuckyGrant=(match,id)=>luckyGrant('fortunes',match,id);context.surveyScript=dialogue;context.prepareNames=prepareNames;context.nameProgress=nameProgress;context.cancelNames=cancelNames;context.fastPreparation=fast;context.autoStartSurvey=autoStart;
+  context.surveyLuckyAvailable=(match,id)=>luckyAvailable('fortunes',match,id);context.surveyLuckyGrant=(match,id)=>luckyGrant('fortunes',match,id);context.surveyScript=dialogue;context.pickSurveyReaction=pickSurveyReaction;context.prepareNames=prepareNames;context.nameProgress=nameProgress;context.cancelNames=cancelNames;context.fastPreparation=fast;context.autoStartSurvey=autoStart;
   context.suspendTimers=suspendTimers;context.resumeTimers=resumeTimers;context.resetTimers=resetTimers;context.changed=onChange;context.result=onResult;context.prepareVoice=prepareVoice;context.prepareMatchVoice=prepareMatchVoice;context.chooseVoice=chooseVoice;context.voiceAssignment=voiceAssignment;context.newId=()=>randomBytes(12).toString('hex');
   const engine=vm.runInContext(`
     (() => {
@@ -34,7 +56,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
         if(!text&&!kind)return null;
         let chosen=null;
         if(speak&&text&&game?.settings.voice&&game.settings.host!=='human'){
-          const label=line.label||'', slot=line.slot===2&&voiceAssignment().secondary?2:1;
+          const label=line.label||'';let slot=line.slot===2&&voiceAssignment().secondary?2:1;
           let fallback=line.fallback||[];
           if(!fallback.length&&!line.noFallback){
             if(label==='ANSWER SUBMITTED')fallback=['submitted','submitted-alt'];
@@ -46,12 +68,18 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
             else if(label==='HEAD TO HEAD')fallback=['head-to-head'];
             else if(label==='STEAL WARNING')fallback=['steal-warning'];
           }
-          const exact=chooseVoice(text,{slot,fallback:[]});
+          const mix=game.dialogueMix??={total:0,secondary:0,recent:[]};
+          const group=label==='ANSWER SUSPENSE'?'suspense':label==='TOP ANSWER CHECK'?'top-check':label==='CORRECT ANSWER'?(line.top?'top':'correct'):label==='INCORRECT ANSWER'?(game.activeSubmission?.status==='duplicate'?'duplicate':game.activeSubmission?.value==='No answer'?'timeout':'wrong'):null;
+          const reaction=voiceAssignment().explicit&&slot===1?pickSurveyReaction(group,mix,!!voiceAssignment().secondary,chooseVoice):null;
+          if(reaction){slot=reaction.slot;chosen=reaction.cue;}
+          const exact=chosen||chooseVoice(text,{slot,fallback:[]});
           if(exact?.bank)chosen=exact;
           else if(line.canonical){const canonical=chooseVoice(line.canonical,{slot,fallback:[]});if(canonical?.bank)chosen=canonical;}
           if(!chosen&&!line.optionalPrepared){const groups={suspense:'suspense',submitted:'submitted',correct:'correct',top:'top',wrong:'wrong',duplicate:'duplicate',timeout:'timeout',turn:'turn',choice:'choice',buzz:'buzz'};const group=groups[fallback[0]];if(group)fallback=[...new Set([...fallback,...surveyScript.lines.filter(l=>l.scene===group&&l.slot===slot&&(!l.id.startsWith('banter-'))).map(l=>l.id)])];chosen=chooseVoice(text,{slot,fallback});}
           if(line.optionalPrepared&&!chosen?.bank)return null;
-          if(chosen){text=chosen.text;game.message=text;game.speaker=chosen.speaker;game.speakerSlot=slot;if(game.phase==='finish')game.awardMessage=text;if(game.presentation){game.presentation.text=text;game.presentation.label=chosen.speaker;}}
+          mix.total++;if(slot===2)mix.secondary++;
+          game.speakerSlot=slot;game.speaker=chosen?.speaker||(slot===2?'Janine':'Jerry');
+          if(chosen){text=chosen.text;game.message=text;if(game.phase==='finish')game.awardMessage=text;if(game.presentation){game.presentation.text=text;game.presentation.label=chosen.speaker;}}
         }
         const cue={id:++cueSeq,text:text||'',kind:kind||null,speak,...(chosen||{}),...(voiceAssignment().explicit&&speak?{preparedOnly:true}:{})};
         cues.push(cue);if(cues.length>24)cues.shift();return cue;
@@ -153,7 +181,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
               role='player';playerIndex=i;viewMode='player';
               if(g.finale){draw();html+=stripPreview($('main').innerHTML);}
               else html+=stripPreview(playerPanel(g,current()));
-            }else if(!main&&!isPresenter)html='<section class="panel"><h2>Watch the show</h2><p>Waiting for the next match.</p></section>';
+            }else if(!main&&!isPresenter)html='<section class="panel"><h2>Watch the show</h2><p>Follow the current round on the TV.</p></section>';
             if(isPresenter&&g.phase==='review')html+='<section class="panel">'+reviewPanel()+'</section>';
             if(admin){
               if(g.phase==='roundEnd')html+=roundHostControls();
@@ -266,4 +294,4 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
   `,context,{filename:'survey-lan-bridge.js'});
   return {checkpoint:engine.checkpoint,restore:engine.restore,content:engine.content,start:engine.start,command:engine.command,view:engine.view,active:engine.active,stop(){engine.stop();resetTimers();},...(fast?{testState:engine.testState}:{})};
 }
-module.exports={createEngine};
+module.exports={createEngine,pickSurveyReaction};

@@ -841,7 +841,7 @@ function hostSetupRemote(g){
 
     if(m.gameId==='fortunes'&&previous?.id===m.id)$('main').querySelectorAll('.railscore[data-team]').forEach(el=>{if(previousScores[el.dataset.team]!=null&&previousScores[el.dataset.team]!==el.textContent)el.classList.add('pav-score-changed');});
     const nextTeams=$('main').querySelector('.survey-team-reveal.revealed');if(previousTeams&&nextTeams&&previous?.id===m.id)nextTeams.style.animation='none';
-    const nextCaption=$('main').querySelector('.survey-presenter');if(previousCaption&&nextCaption&&previousCaption.textContent===nextCaption.textContent)nextCaption.replaceWith(previousCaption);
+    const nextCaption=$('main').querySelector('.survey-presenter');if(previousCaption&&nextCaption&&previousCaption.textContent===nextCaption.textContent&&previousCaption.querySelector('img')?.getAttribute('src')===nextCaption.querySelector('img')?.getAttribute('src')&&previousCaption.querySelector('img')?.alt===nextCaption.querySelector('img')?.alt)nextCaption.replaceWith(previousCaption);
     surveyScreenLayout();
 
     if(m.gameId==='stupidity'){const key=m.id+':'+m.serial;if(key!==cosKey){cosKey=key;cosSelected=[];cosStarCard=null;cosDeckState={};}cosDeckState.preferenceKey=state?.self?.profileId||'device';mountCosDeck($('main'),cosDeckState);cosPaint();}
