@@ -1043,3 +1043,40 @@ test('Wizarding TV diagnostic switches independently remove tile raster layers a
  assert.equal(await page.evaluate(()=>sessionStorage.getItem('pav-lan-tv-session')),d.token);
  assert.equal(room.state(d.token).screenCount,1);
 });
+
+test('Cards TV fits one fixed 1600x900 canvas in every phase, including How to Play, with eight players at four TV sizes',async t=>{
+ // Engine timers are stepped by hand so every phase, slide and round can be measured without waiting in real time.
+ let clock=Date.now(),pending=null;const room=createRoom(()=>clock,{fast:false,cardsTimers:{now:()=>clock,schedule:(fn,d)=>{pending={fn,at:clock+Math.max(0,d)};return 1;},cancel:()=>{pending=null;}}}),server=createServer(room);
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close?.();});
+ const step=()=>{if(!pending)return;const p=pending;pending=null;clock=Math.max(clock,p.at);p.fn();};
+ const host=room.join({role:'host',name:'Bartholomew-Longname'}),display=room.join({role:'tv',name:'TV'}),players=['Christopher','Anastasia','Maximilian','Gwendolyn','Alexandria','Fitzgerald','Montgomery'].map(name=>room.join({role:'player',name}));
+ room.action(host.token,{type:'game',value:'stupidity'});
+ const tv=await browser.newPage({viewport:{width:1920,height:1080},reducedMotion:'reduce'});const errors=[];tv.on('pageerror',e=>errors.push(e.message));
+ await tv.addInitScript(token=>sessionStorage.setItem('pav-lan-tv-session',token),display.token);await tv.goto('http://127.0.0.1:'+server.address().port+'/tv');await tv.locator('#main>.party-stage').waitFor();
+ room.action(host.token,{type:'matchStart',value:{adultConfirmed:true,voice:false,limit:3,mode:'rounds',recordMode:'family',ownAnswers:true,howToOffer:true}});
+ const cmd=(who,type,value)=>{const m=room.state(who.token).match;room.action(who.token,{type:'matchCommand',value:{type,value,matchId:m.id,serial:m.serial,phase:m.phase}});};
+ const measured=new Set(),problems=[];
+ async function fit(label){
+  for(const [width,height] of [[1280,720],[1920,1080],[2560,1440],[3840,2160]]){
+   await tv.setViewportSize({width,height});
+   await tv.waitForFunction(({width,height})=>{const s=document.querySelector('#main>.cos-tv-stage');return !!s&&innerWidth===width&&Math.abs(Number(s.dataset.fitScale)-Math.min(width/1600,height/900))<.0015;},{width,height},{timeout:5000}).catch(()=>{});
+   const d=await tv.evaluate(()=>{const s=document.querySelector('#main>.cos-tv-stage');if(!s)return {missing:true};const r=s.getBoundingClientRect(),out=[];for(const el of s.querySelectorAll('*')){const b=el.getBoundingClientRect();if(!b.width||!b.height)continue;if(b.bottom>r.bottom+1||b.right>r.right+1||b.left<r.left-1||b.top<r.top-1)out.push(String(el.className||el.tagName).slice(0,40));}return {fitHeight:s.dataset.fitHeight,scale:s.dataset.fitScale,out:out.slice(0,4),docW:document.documentElement.scrollWidth,docH:document.documentElement.scrollHeight};});
+   if(d.missing||d.fitHeight!=='900'||d.out.length||d.docW>width+1||d.docH>height+1)problems.push(label+' '+width+'×'+height+' '+JSON.stringify(d));
+  }
+ }
+ for(let i=0;i<300;i++){
+  const m=room.state(display.token).match;if(!m)break;
+  if(m.done){if(['champion','awards'].every(x=>measured.has(x)))break;if(['champion','awards'].includes(m.phase)&&!measured.has(m.phase)){measured.add(m.phase);await tv.waitForFunction(p=>document.querySelector('#main>.cos-tv-stage')?.dataset.cosPhase===p,m.phase,{timeout:5000}).catch(()=>{});await fit(m.phase);}step();await tv.waitForTimeout(30);continue;}
+  const slide=m.phase==='howTo'?((m.html||'').match(/data-cos-guide="(\d+)"/)?.[1]||'done'):'';
+  const label=(['submit','reveal','vote','result'].includes(m.phase)?'round '+m.round+' ':'')+m.phase+(slide?' '+slide:'');
+  if(!measured.has(label)&&!['loading','intro'].includes(m.phase)){measured.add(label);await tv.waitForFunction(p=>document.querySelector('#main>.cos-tv-stage')?.dataset.cosPhase===p,m.phase,{timeout:5000}).catch(()=>{});await fit(label);}
+  if(m.phase==='howOffer')cmd(host,'howTo',true);
+  else if(m.phase==='submit'){for(const [k,p] of [host,...players].entries()){const s=room.state(p.token).match;if(s.submitted)continue;const ids=[...s.html.matchAll(/data-cos-card="(\d+)"/g)].map(x=>+x[1]).slice(0,m.slotTypes.length);try{cmd(p,'submit',k===1?{cards:['own',...ids.slice(1)],own:'A deliberately long player-written answer that uses all eighty characters!!',starCard:null}:{cards:ids,starCard:null});}catch{}}if(room.state(display.token).match.phase==='submit')step();}
+  else if(m.phase==='vote'){for(const p of [host,...players]){const s=room.state(p.token).match,id=[...s.html.matchAll(/cosVote\(([^)]+)\)/g)].map(x=>x[1])[0];if(id)try{cmd(p,'vote',isNaN(id)?id.replace(/['"]/g,''):+id);}catch{}}if(room.state(display.token).match.phase==='vote')step();}
+  else if(m.phase==='result'){try{cmd(host,'advance','skip');}catch{step();}}
+  else step();
+  await tv.waitForTimeout(30);
+ }
+ for(const phase of ['champion','awards','howOffer','howTo 1','howTo 7','round 1 submit','round 1 vote','round 1 result','round 3 result'])assert.ok(measured.has(phase),'measured '+phase+': '+[...measured].join(', '));
+ assert.deepEqual(problems,[]);assert.deepEqual(errors,[]);
+});

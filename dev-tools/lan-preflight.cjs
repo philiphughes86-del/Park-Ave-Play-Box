@@ -6,10 +6,11 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const args=process.argv.slice(2);
 if(args.some(a=>a!=='--browser'))throw Error('Usage: node dev-tools/lan-preflight.cjs [--browser]');
-const syntax=['server.js','lan-client.js','voice-engine.js','voice-studio.js','voice-bank.js','launcher-inventory.js','game-save.js','games/survey/survey-engine.js','games/sheep/sheep-engine.js','games/sheep/sheep-lan.js','games/sheep/sheep-browser.js','games/sheep/sheep-shared.js','games/wizarding/wizarding-engine.js','games/wizarding/wizarding-trials.js','games/wizarding/wizarding-lan.js','games/wizarding/wizarding-lan-ui.js','dialogue/wizardingworld.js','tests/lan.browser.test.js'];
+const syntax=['server.js','lan-client.js','voice-engine.js','voice-studio.js','voice-bank.js','launcher-inventory.js','game-save.js','games/survey/survey-engine.js','games/cards/cards-engine.js','games/cards/cards-browser.js','dialogue/stupidity.js','games/sheep/sheep-engine.js','games/sheep/sheep-lan.js','games/sheep/sheep-browser.js','games/sheep/sheep-shared.js','games/wizarding/wizarding-engine.js','games/wizarding/wizarding-trials.js','games/wizarding/wizarding-lan.js','games/wizarding/wizarding-lan-ui.js','dialogue/wizardingworld.js','tests/lan.browser.test.js'];
 const suites=[
  ['dev-tools/sheep-test.cjs'],
  ['tests/sheep-audit.cjs'],
+ ['tests/cards-audit.cjs'],
  ['--test','tests/sheep-lan.test.js'],
  ['--test','tests/lan.test.js','tests/experience.test.js','tests/voice-studio.test.js','launcher.test.js','tests/adventure-lan.test.js','tests/game-save.test.js','tests/dice-bluff-lan.test.js']
 ];

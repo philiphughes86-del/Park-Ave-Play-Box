@@ -1,9 +1,10 @@
 'use strict';
 // Single deadpan facilitator; adult language is deliberate. No live sentence synthesis.
+// Prize amounts are spoken from live payouts; fixed lines never state a figure.
 module.exports={
   "id": "stupidity",
   "title": "Cards of Stupidity",
-  "version": "2.7",
+  "version": "2.8",
   "lines": [
     {
       "id": "missing-answer-1",
@@ -188,27 +189,6 @@ module.exports={
       "kind": "fixed"
     },
     {
-      "id": "pick-red",
-      "slot": 1,
-      "text": "This blank needs a red character card.",
-      "scene": "submit",
-      "kind": "fixed"
-    },
-    {
-      "id": "pick-white",
-      "slot": 1,
-      "text": "This blank needs a white phrase card.",
-      "scene": "submit",
-      "kind": "fixed"
-    },
-    {
-      "id": "pick-green",
-      "slot": 1,
-      "text": "This blank needs a green item card.",
-      "scene": "submit",
-      "kind": "fixed"
-    },
-    {
       "id": "pick-any",
       "slot": 1,
       "text": "Pick any card from your hand. Make it count.",
@@ -247,20 +227,6 @@ module.exports={
       "id": "waiting-one",
       "slot": 1,
       "text": "Just one more answer to go.",
-      "scene": "submit",
-      "kind": "fixed"
-    },
-    {
-      "id": "waiting-host",
-      "slot": 1,
-      "text": "We're waiting for the host to continue.",
-      "scene": "submit",
-      "kind": "fixed"
-    },
-    {
-      "id": "not-enough",
-      "slot": 1,
-      "text": "We need at least two answers before we can reveal them.",
       "scene": "submit",
       "kind": "fixed"
     },
@@ -407,35 +373,35 @@ module.exports={
     {
       "id": "round-win",
       "slot": 1,
-      "text": "We have a winner. Fifty pounds.",
+      "text": "We have a winner. Try to contain your excitement.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "round-win-alt",
       "slot": 1,
-      "text": "That's the winning answer. Fifty imaginary quid. What a way to make a living.",
+      "text": "That's the winning answer. Imaginary money incoming. What a way to make a living.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "round-win-2",
       "slot": 1,
-      "text": "The votes are in. Fifty pounds to the winner.",
+      "text": "The votes are in. The cash goes to the winner.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "round-win-3",
       "slot": 1,
-      "text": "Fifty quid for that. The world's gone mad.",
+      "text": "Money. For that. The world's gone mad.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "tie",
       "slot": 1,
-      "text": "It's a tie. The winners share the fifty-pound prize.",
+      "text": "It's a tie. The winners share the prize.",
       "scene": "result",
       "kind": "fixed"
     },
@@ -456,21 +422,21 @@ module.exports={
     {
       "id": "sweep",
       "slot": 1,
-      "text": "A clean sweep. Every other player voted for that answer. Seventy-five pounds.",
+      "text": "A clean sweep. Every other player voted for that answer. That earns a bonus.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "sweep-alt",
       "slot": 1,
-      "text": "Unanimous, apart from the author. That's a twenty-five-pound bonus.",
+      "text": "Unanimous, apart from the author. Have a bonus on top.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "sweep-2",
       "slot": 1,
-      "text": "Every other player voted for that. Bloody hell. A clean sweep and a hundred and fifty pounds.",
+      "text": "Every other player voted for that. Bloody hell. A clean sweep.",
       "scene": "result",
       "kind": "fixed"
     },
@@ -498,21 +464,21 @@ module.exports={
     {
       "id": "sweep-star",
       "slot": 1,
-      "text": "A clean sweep and a star. One hundred and fifty pounds. That's as good as it gets.",
+      "text": "A clean sweep and a star. That's as good as it gets.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "sweep-star-alt",
       "slot": 1,
-      "text": "Every other vote and a successful star. One hundred and fifty imaginary pounds in one round.",
+      "text": "Every other vote and a successful star. Doubled, with a bonus on top.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "sweep-star-2",
       "slot": 1,
-      "text": "A hundred and fifty quid for that. Fucking hell. A clean sweep and a successful star.",
+      "text": "Fucking hell. A clean sweep and a successful star.",
       "scene": "result",
       "kind": "fixed"
     },
@@ -643,37 +609,9 @@ module.exports={
       "kind": "fixed"
     },
     {
-      "id": "pause",
-      "slot": 1,
-      "text": "We're paused. Have a moment.",
-      "scene": "control",
-      "kind": "fixed"
-    },
-    {
       "id": "resume",
       "slot": 1,
       "text": "Right. Back to it.",
-      "scene": "control",
-      "kind": "fixed"
-    },
-    {
-      "id": "abort",
-      "slot": 1,
-      "text": "We'll leave it there. This unfinished game won't count towards the records.",
-      "scene": "control",
-      "kind": "fixed"
-    },
-    {
-      "id": "connection",
-      "slot": 1,
-      "text": "We're waiting for a device to reconnect.",
-      "scene": "control",
-      "kind": "fixed"
-    },
-    {
-      "id": "audio-fallback",
-      "slot": 1,
-      "text": "Follow the instructions on the screen.",
       "scene": "control",
       "kind": "fixed"
     },
@@ -778,28 +716,28 @@ module.exports={
     {
       "id": "star-sole",
       "slot": 1,
-      "text": "A winning star. One hundred pounds. Bloody good timing.",
+      "text": "A winning star. Double money. Bloody good timing.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "star-sole-alt",
       "slot": 1,
-      "text": "Fifty quid doubled. One hundred pounds for that little masterpiece.",
+      "text": "Doubled, thanks to a star. For that little masterpiece.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "star-sole-2",
       "slot": 1,
-      "text": "One hundred pounds. Someone had the balls to use a star.",
+      "text": "Double money. Someone had the balls to use a star.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "tie-star-many",
       "slot": 1,
-      "text": "Joint winners. The fifty-pound base prize is shared, and any winning stars double their own shares.",
+      "text": "Joint winners. The prize is shared, and any winning stars double their own shares.",
       "scene": "result",
       "kind": "fixed"
     },
@@ -977,6 +915,419 @@ module.exports={
       "scene": "result",
       "kind": "fixed",
       "text": "And that is our winning answer."
+    },
+    {
+      "id": "intro-named-2",
+      "slot": 1,
+      "scene": "intro",
+      "kind": "fixed",
+      "text": "I'm {{voice1}}. Welcome to Cards of Stupidity, where good taste comes to die."
+    },
+    {
+      "id": "intro-christmas-2",
+      "slot": 1,
+      "scene": "intro",
+      "kind": "fixed",
+      "text": "I'm {{voice1}}. This is Cards of Stupidity, the Christmas edition. Tinsel, filth and regret."
+    },
+    {
+      "id": "opening-short-2",
+      "slot": 1,
+      "scene": "intro",
+      "kind": "fixed",
+      "text": "{{voice1}} again. You came back. Christ. Cards of Stupidity."
+    },
+    {
+      "id": "howto-offer-1",
+      "slot": 1,
+      "scene": "howto",
+      "kind": "fixed",
+      "text": "It's a simple game, but simple people need help. Need to learn how to play?"
+    },
+    {
+      "id": "howto-offer-2",
+      "slot": 1,
+      "scene": "howto",
+      "kind": "fixed",
+      "text": "For fuck's sake. I just want to get on with it. Do you lot need to know how to play?"
+    },
+    {
+      "id": "howto-offer-3",
+      "slot": 1,
+      "scene": "howto",
+      "kind": "fixed",
+      "text": "Before we start. Does anyone need the rules explained slowly, with pictures?"
+    },
+    {
+      "id": "howto-offer-4",
+      "slot": 1,
+      "scene": "howto",
+      "kind": "fixed",
+      "text": "Quick question. Do any of you actually know how this works?"
+    },
+    {
+      "id": "howto-offer-name-a",
+      "slot": 1,
+      "scene": "howto",
+      "kind": "fixed",
+      "text": "If you sad lot want to learn how to play, tell"
+    },
+    {
+      "id": "howto-offer-name-b",
+      "slot": 1,
+      "scene": "howto",
+      "kind": "fixed",
+      "text": "to press their button."
+    },
+    {
+      "id": "howto-offer-name-b-2",
+      "slot": 1,
+      "scene": "howto",
+      "kind": "fixed",
+      "text": "to press yes. Or no. I really don't mind."
+    },
+    {
+      "id": "howto-yes",
+      "slot": 1,
+      "scene": "howto",
+      "kind": "fixed",
+      "text": "Fine. Pay attention, because I'm only doing this once."
+    },
+    {
+      "id": "howto-yes-2",
+      "slot": 1,
+      "scene": "howto",
+      "kind": "fixed",
+      "text": "Right. The idiot's guide it is."
+    },
+    {
+      "id": "howto-yes-3",
+      "slot": 1,
+      "scene": "howto",
+      "kind": "fixed",
+      "text": "Of course you do. Gather round."
+    },
+    {
+      "id": "howto-no",
+      "slot": 1,
+      "scene": "howto",
+      "kind": "fixed",
+      "text": "Thank Christ for that. Let's get on with it."
+    },
+    {
+      "id": "howto-no-2",
+      "slot": 1,
+      "scene": "howto",
+      "kind": "fixed",
+      "text": "Good. You'll pick it up. Or you won't. Either way, I'm not bothered."
+    },
+    {
+      "id": "howto-no-3",
+      "slot": 1,
+      "scene": "howto",
+      "kind": "fixed",
+      "text": "No lessons. Confidence. Misplaced, probably."
+    },
+    {
+      "id": "howto-timeout",
+      "slot": 1,
+      "scene": "howto",
+      "kind": "fixed",
+      "text": "No answer. I'll take that as a no."
+    },
+    {
+      "id": "howto-timeout-2",
+      "slot": 1,
+      "scene": "howto",
+      "kind": "fixed",
+      "text": "Nobody pressed anything. Typical. Let's just play."
+    },
+    {
+      "id": "howto-1",
+      "slot": 1,
+      "scene": "howto",
+      "kind": "fixed",
+      "text": "Every round there's a question with one or two blanks. Fill them with cards from your hand. Any colour fits any blank."
+    },
+    {
+      "id": "howto-2",
+      "slot": 1,
+      "scene": "howto",
+      "kind": "fixed",
+      "text": "You've got a minute to lock in. The answers go up on the TV with nobody's name on them, so you can deny everything."
+    },
+    {
+      "id": "howto-3",
+      "slot": 1,
+      "scene": "howto",
+      "kind": "fixed",
+      "text": "Then vote for the funniest answer that isn't yours. Most votes takes the round's money. Win every other vote and that's a clean sweep, with a bonus on top."
+    },
+    {
+      "id": "howto-4",
+      "slot": 1,
+      "scene": "howto",
+      "kind": "fixed",
+      "text": "You've each got three secret stars. Stick one on an answer you're proud of. If it wins, your money doubles. If it loses, tough."
+    },
+    {
+      "id": "howto-own",
+      "slot": 1,
+      "scene": "howto",
+      "kind": "fixed",
+      "text": "Tonight you can also write your own answer instead of using a card. It only pays half, and I will judge you for it."
+    },
+    {
+      "id": "howto-5",
+      "slot": 1,
+      "scene": "howto",
+      "kind": "fixed",
+      "text": "After each round you can trade up to two cards. Most money at the end wins, then there are awards for the deserving and the depraved."
+    },
+    {
+      "id": "howto-done",
+      "slot": 1,
+      "scene": "howto",
+      "kind": "fixed",
+      "text": "That's it. It's not exactly chess."
+    },
+    {
+      "id": "howto-done-2",
+      "slot": 1,
+      "scene": "howto",
+      "kind": "fixed",
+      "text": "Lesson over. Try to keep up."
+    },
+    {
+      "id": "round-first-2",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "First question. Let's find out how low you'll go."
+    },
+    {
+      "id": "round-final-2",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "Final question. Last chance to be disgusting for money."
+    },
+    {
+      "id": "round-target-2",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "Someone's nearly at the target. Somebody stop them."
+    },
+    {
+      "id": "round-close-2",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "It's tight at the top. Unbearably tight."
+    },
+    {
+      "id": "round-next-9",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "Right. Here's another one for you."
+    },
+    {
+      "id": "round-next-10",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "Next question. Lower the bar."
+    },
+    {
+      "id": "pick-own",
+      "slot": 1,
+      "scene": "submit",
+      "kind": "fixed",
+      "text": "And if your cards are rubbish, you can write your own. Half the money, though."
+    },
+    {
+      "id": "pick-own-2",
+      "slot": 1,
+      "scene": "submit",
+      "kind": "fixed",
+      "text": "Can't find anything funny? Write your own. I'll be judging."
+    },
+    {
+      "id": "waiting-2",
+      "slot": 1,
+      "scene": "submit",
+      "kind": "fixed",
+      "text": "Some of you are still thinking. I can tell. It's painful to watch."
+    },
+    {
+      "id": "waiting-one-2",
+      "slot": 1,
+      "scene": "submit",
+      "kind": "fixed",
+      "text": "One person still deciding. No pressure. Everyone's just staring at you."
+    },
+    {
+      "id": "reveal-start-2",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Answers are in. Let's see what you've done."
+    },
+    {
+      "id": "reveal-next-5",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Brace yourselves."
+    },
+    {
+      "id": "reveal-next-6",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Oh, here we go."
+    },
+    {
+      "id": "reveal-last-2",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Last one. Make it a good one."
+    },
+    {
+      "id": "own-1",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Fucking hell. This person couldn't be arsed to use the cards they had."
+    },
+    {
+      "id": "own-2",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Making up your own answers now. Well, I don't really care, to be honest."
+    },
+    {
+      "id": "own-3",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "A hand-written answer. Half the money, all of the shame."
+    },
+    {
+      "id": "own-4",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Someone's gone off script. Let's see if it was worth it."
+    },
+    {
+      "id": "vote-five-2",
+      "slot": 1,
+      "scene": "vote",
+      "kind": "fixed",
+      "text": "Five seconds. Hurry up."
+    },
+    {
+      "id": "vote-all-2",
+      "slot": 1,
+      "scene": "vote",
+      "kind": "fixed",
+      "text": "That's everyone. Let's count them."
+    },
+    {
+      "id": "own-win",
+      "slot": 1,
+      "scene": "result",
+      "kind": "fixed",
+      "text": "And it was hand-written. Half money for being a rebel."
+    },
+    {
+      "id": "own-win-2",
+      "slot": 1,
+      "scene": "result",
+      "kind": "fixed",
+      "text": "A made-up answer won. Half the cash. Rules are rules."
+    },
+    {
+      "id": "result-lead-2",
+      "slot": 1,
+      "scene": "result",
+      "kind": "fixed",
+      "text": "We've got a new leader. God help us."
+    },
+    {
+      "id": "result-close-2",
+      "slot": 1,
+      "scene": "result",
+      "kind": "fixed",
+      "text": "Not much in it at the top."
+    },
+    {
+      "id": "lucky",
+      "slot": 1,
+      "scene": "result",
+      "kind": "fixed",
+      "text": "Hang on. Bloody hell. Someone's found a Mystery Box."
+    },
+    {
+      "id": "lucky-2",
+      "slot": 1,
+      "scene": "result",
+      "kind": "fixed",
+      "text": "Well, would you look at that. A Mystery Box. Don't spend it all at once."
+    },
+    {
+      "id": "lucky-prefix",
+      "slot": 1,
+      "scene": "result",
+      "kind": "fixed",
+      "text": "Hang on. Bloody hell. A Mystery Box for"
+    },
+    {
+      "id": "lucky-suffix",
+      "slot": 1,
+      "scene": "result",
+      "kind": "fixed",
+      "text": "Somebody's had a lucky night."
+    },
+    {
+      "id": "refresh-ready-2",
+      "slot": 1,
+      "scene": "refresh",
+      "kind": "fixed",
+      "text": "Everyone's sorted. On we go."
+    },
+    {
+      "id": "refresh-wait-2",
+      "slot": 1,
+      "scene": "refresh",
+      "kind": "fixed",
+      "text": "Ten seconds. Keep it or swap it."
+    },
+    {
+      "id": "resume-2",
+      "slot": 1,
+      "scene": "control",
+      "kind": "fixed",
+      "text": "And we're back. Unfortunately."
+    },
+    {
+      "id": "champion-2",
+      "slot": 1,
+      "scene": "close",
+      "kind": "fixed",
+      "text": "The winner. Somehow. Take your trophy and your shame."
+    },
+    {
+      "id": "close-2",
+      "slot": 1,
+      "scene": "close",
+      "kind": "fixed",
+      "text": "That's your lot. Go home, wash your mouths out. Cards of Stupidity."
     }
   ],
   "exchanges": [],
@@ -993,7 +1344,13 @@ module.exports={
       ],
       "notes": "Only the standalone name is eligible for synthesis during loading. Use outcome-specific generic dialogue when unavailable; never concatenate arbitrary generated templates."
     },
-    {"id":"award-generic","slot":1,"text":"And now, another award for tonight's questionable achievements.","scene":"close","kind":"fixed"}
+    {
+      "id": "award-generic",
+      "slot": 1,
+      "text": "And now, another award for tonight's questionable achievements.",
+      "scene": "close",
+      "kind": "fixed"
+    }
   ],
   "runtime": {
     "mode": "prepared-only",
