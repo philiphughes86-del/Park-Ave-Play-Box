@@ -22,6 +22,16 @@ function fitCount(hand,slots,threshold=2,cap=Infinity){
  let n=0;if(slots.length===1){for(const c of hand)if(match(c,slots[0])&&++n>=cap)return n;return n;}
  for(let i=0;i<hand.length;i++)if(match(hand[i],slots[0]))for(let j=0;j<hand.length;j++)if(i!==j&&(slots[0]!==slots[1]||j>i)&&match(hand[j],slots[1])&&++n>=cap)return n;return n;
 }
+// Typed answers are read by Jack (17 Dec family feedback: they often sounded poor). Text-to-speech spells out
+// shouted words and stumbles on symbols, emoji and stretched letters, so the spoken copy is tidied; the
+// subtitle keeps exactly what the player typed.
+function ownSpeech(text){
+ let t=String(text||'').normalize('NFC').replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu,' ').replace(/&/g,' and ').replace(/\+/g,' plus ').replace(/@/g,' at ').replace(/%/g,' percent').replace(/#/g,' number ').replace(/[_*~^`|<>{}\[\]\\]/g,' ');
+ const letters=t.replace(/[^\p{L}]/gu,'');if(letters.length>3&&letters===letters.toUpperCase())t=t.toLowerCase();// a fully shouted answer
+ t=t.replace(/\b\p{Lu}{5,}\b/gu,w=>w.toLowerCase());// long shouted words; short ones (NHS, BBC) stay acronyms
+ t=t.replace(/(\p{L})\1{2,}/gu,'$1$1').replace(/([!?.,])\1+/g,'$1').replace(/\s+/g,' ').trim();
+ return /[\p{L}\p{N}]/u.test(t)?t:String(text||'').trim();
+}
 // Rando's judgement (17 Dec family feedback): score each legal pick against the question's slot grammar,
 // its theme and its tone, then choose among the better options with some human-like unpredictability.
 // It only ever looks at the question and its own hand.
@@ -102,9 +112,13 @@ const REACTIONS={laugh:'😂',fire:'🔥',cringe:'😬',grim:'🤢'};
  function nameLoadingTick(){const p=nameProgress();if((!p?.active&&now()>=g.loadingMinimum)||now()>=g.loadingUntil){beginIntro();return;}g.deadline=now()+ms(250);}
  function setPhase(phase,duration=0){g.phase=phase;g.serial++;g.deadline=duration?now()+ms(duration):0;g.nudgeAt=0;}
  function revealDuration(e){return Math.max(4000,Math.min(14000,(g.question+' '+e.cards.map(c=>c.text).join(' ')).split(/\s+/).length*340+1800));}
- function revealParts(e){const fragments=g.question.split(/____/),parts=[];for(let k=0;k<fragments.length;k++){const frag=fragments[k].trim();if(/[\p{L}\p{N}]/u.test(frag))parts.push(frag);if(e.cards[k])parts.push(e.cards[k].text);}return parts;}
- function revealNext(force=false){const upcoming=g.entries[g.revealCount];if(!force&&g.phase==='reveal'&&upcoming?.own&&g.prepared&&g.settings.voice&&!choosePrepared(revealParts(upcoming))){g.ownWait||=now()+ms(8000);if(now()<g.ownWait){g.deadline=now()+ms(1000);return;}}g.ownWait=0;if(g.revealCount>=g.entries.length){if(g.prepared){setPhase('votePrompt');const text=chooseLine(['vote-open','vote-open-alt','vote-open-2','vote-open-3']);const duration=cue('cosVote',text,true);g.deadline=now()+ms(Math.max(1200,Math.min(10000,duration?duration+300:text.split(/\s+/).length*300+300)));}else{openVote();cue('cosVote','Time to vote! Choose your favourite answer on your phone.',true);}return;}g.revealCount++;setPhase('reveal',revealDuration(g.entries[g.revealCount-1]));const e=g.entries[g.revealCount-1];const text=fillBlanks(g.question,e.cards,(c,t)=>t);if(g.prepared){const parts=revealParts(e);const k=g.revealCount,n=g.entries.length,pre=[];if(k===1)pre.push(chooseLine(g.closedBy==='host'?['reveal-start-partial']:['reveal-start','reveal-start-alt','reveal-start-2','reveal-first']));else if(k===n&&n>2&&Math.random()<.6)pre.push(chooseLine(['reveal-last','reveal-last-2']));else if(Math.random()<.3)pre.push(chooseLine(['reveal-next','reveal-next-2','reveal-next-3','reveal-next-4','reveal-next-5','reveal-next-6']));if(e.own)pre.push(chooseLine(['own-1','own-2','own-3','own-4']));const lead=pre.filter(Boolean);let duration;
-   if(!g.settings.voice||choosePrepared([...lead,...parts]))duration=cue('cosFlip',[...lead,text].join(' '),true,[...lead,...parts]);
+ function revealParts(e){const fragments=g.question.split(/____/),parts=[];for(let k=0;k<fragments.length;k++){const frag=fragments[k].trim();if(/[\p{L}\p{N}]/u.test(frag))parts.push(frag);if(e.cards[k])parts.push(e.cards[k].type==='own'?ownSpeech(e.cards[k].text):e.cards[k].text);}return parts;}
+ // Written answers are also voiced as one whole sentence, so Jack's delivery flows instead of a stitched-in fragment.
+ function ownSentence(e){return fillBlanks(g.question,e.cards,(c,t)=>c.type==='own'?ownSpeech(t):t);}
+ function revealNext(force=false){const upcoming=g.entries[g.revealCount];if(!force&&g.phase==='reveal'&&upcoming?.own&&g.prepared&&g.settings.voice&&!choosePrepared([ownSentence(upcoming)])&&!choosePrepared(revealParts(upcoming))){g.ownWait||=now()+ms(8000);if(now()<g.ownWait){g.deadline=now()+ms(1000);return;}}g.ownWait=0;if(g.revealCount>=g.entries.length){if(g.prepared){setPhase('votePrompt');const text=chooseLine(['vote-open','vote-open-alt','vote-open-2','vote-open-3']);const duration=cue('cosVote',text,true);g.deadline=now()+ms(Math.max(1200,Math.min(10000,duration?duration+300:text.split(/\s+/).length*300+300)));}else{openVote();cue('cosVote','Time to vote! Choose your favourite answer on your phone.',true);}return;}g.revealCount++;setPhase('reveal',revealDuration(g.entries[g.revealCount-1]));const e=g.entries[g.revealCount-1];const text=fillBlanks(g.question,e.cards,(c,t)=>t);if(g.prepared){const parts=revealParts(e);const k=g.revealCount,n=g.entries.length,pre=[];if(k===1)pre.push(chooseLine(g.closedBy==='host'?['reveal-start-partial']:['reveal-start','reveal-start-alt','reveal-start-2','reveal-first']));else if(k===n&&n>2&&Math.random()<.6)pre.push(chooseLine(['reveal-last','reveal-last-2']));else if(Math.random()<.3)pre.push(chooseLine(['reveal-next','reveal-next-2','reveal-next-3','reveal-next-4','reveal-next-5','reveal-next-6']));if(e.own)pre.push(chooseLine(['own-1','own-2','own-3','own-4']));const lead=pre.filter(Boolean);let duration;
+   const whole=e.own&&g.settings.voice?ownSentence(e):null;
+   if(whole&&choosePrepared([...lead,whole]))duration=cue('cosFlip',[...lead,text].join(' '),true,[...lead,whole]);
+   else if(!g.settings.voice||choosePrepared([...lead,...parts]))duration=cue('cosFlip',[...lead,text].join(' '),true,[...lead,...parts]);
    else if(choosePrepared(parts))duration=cue('cosFlip',text,true,parts);
    else if(e.own&&choosePrepared([...lead,scriptText('reveal-visual')].filter(Boolean)))duration=cue('cosFlip',[...lead,scriptText('reveal-visual')].join(' '),true,[...lead,scriptText('reveal-visual')]);
    else duration=cue('cosFlip',text,true,parts,true);
@@ -173,7 +187,7 @@ const REACTIONS={laugh:'😂',fire:'🔥',cringe:'😬',grim:'🤢'};
   const names=value&&typeof value.names==='object'&&value.names?value.names:{};
   const cards=selection.map(x=>{if(OWN.includes(x))return {id:x,text:ownTexts[x],type:'own'};const c=pool(ids).find(c=>c.id===x);if(!c.wild)return c;const who=player(names[x]);if(!who)fail('Choose which player this card names.');return {...c,text:who.name,named:who.id};});
   const p=player(id);if(starCard!==null){if((!Number.isInteger(starCard)&&!['own','own2'].includes(starCard))||!selection.includes(starCard)||p.stars<=0)fail('Choose a played card and an available star.');p.stars--;}
-  g.submissions[key]={owners:ids.slice(),cards,starChoices:{[id]:starCard},own:ownCount>0};if(g.prepared&&g.settings.voice){for(const c of cards)prepareContent(c.text,c.type==='own'?110:100);for(const frag of g.question.split(/____/).map(s=>s.trim()))if(/[\p{L}\p{N}]/u.test(frag))prepareContent(frag,99);}
+  g.submissions[key]={owners:ids.slice(),cards,starChoices:{[id]:starCard},own:ownCount>0};if(g.prepared&&g.settings.voice){if(ownCount)prepareContent(fillBlanks(g.question,cards,(c,t)=>c.type==='own'?ownSpeech(t):t),115);for(const c of cards)prepareContent(c.type==='own'?ownSpeech(c.text):c.text,c.type==='own'?110:100);for(const frag of g.question.split(/____/).map(s=>s.trim()))if(/[\p{L}\p{N}]/u.test(frag))prepareContent(frag,99);}
   cardActivity(p,'played',cards.filter(c=>c.type!=='own').map(baseCard));cue('cosPlay');maybeReveal();
  }
  function submissionReady(ids){return !!g.submissions[ids[0]];}
@@ -347,6 +361,6 @@ if(typeof module==='object'&&module.exports){
  const {randomBytes}=require('node:crypto');
  // Missing or invalid private file: the public demo deck plays, and the reason is reported once.
  function loadCardsPacks(file,{read=f=>require('node:fs').readFileSync(f,'utf8'),log=()=>{}}={}){try{const bank=cardsBankFrom(JSON.parse(read(file)));if(bank)return {bank,source:'private'};log('Cards private pack is incomplete; using the demo deck.');}catch(e){if(e?.code!=='ENOENT')log('Cards private pack could not be read; using the demo deck.');}return {bank:demoBank,source:'demo'};}
- module.exports={randoChoice,randoScore,answerKind,cardFits:fits,summarizeCards,cardsVoiceContent,cardsContentAudit,createCardsUsage,loadCardsPacks,cardsBankFrom,demoCardsBank:demoBank,createCardsEngine:options=>createCardsEngine({...options,bank:options?.bank||demoBank,idFactory:()=>randomBytes(12).toString('hex')})};
+ module.exports={ownSpeech,randoChoice,randoScore,answerKind,cardFits:fits,summarizeCards,cardsVoiceContent,cardsContentAudit,createCardsUsage,loadCardsPacks,cardsBankFrom,demoCardsBank:demoBank,createCardsEngine:options=>createCardsEngine({...options,bank:options?.bank||demoBank,idFactory:()=>randomBytes(12).toString('hex')})};
 }else {root.createDemoCardsEngine=options=>createCardsEngine({...options,bank:demoBank});root.summarizeCards=summarizeCards;}
 })(typeof globalThis!=='undefined'?globalThis:this);
