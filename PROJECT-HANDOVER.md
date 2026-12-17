@@ -1029,3 +1029,6 @@ Checks: local preflight passed after one obsolete guide-wording assertion was re
 
 ### 17 December — interface 0.26.21: personal settings moved to Party management
 Phil's request: My Bloobie is for cosmetics only. The keyboard (QWERTY / ABC / Device) and vibration settings now sit together in a "Personal settings" panel in the ☰ Party management menu, both in the lobby and in game, for every player. They were removed from the My Bloobie page and from the lobby footer chips. The browser test checks that My Bloobie has no keyboard panel and that a change made in the menu applies to the name editor.
+
+### 17 December — Survey Says 1.5.19: How to Play fills the TV
+Phil saw the How to Play guide in a narrow centre column on the TV. Cause: the guide illustrations at a fixed 2.1× zoom made the slide taller than 900px (the steal slide was 1416px). The TV fit then scaled the whole stage down to about 61%. Fix: the slide is locked to the 1600×900 stage. A hidden 1px image's onload runs `surveyFitHowTo`, which steps the illustration zoom down from 2.1 (minimum 1) until the slide fits, and records `data-howto-zoom`. The steal slide shows its three ideas side by side. New browser test: every guide slide is 1600×900, and its natural height is at most 900. Rules 9 and schema 1 are unchanged.
