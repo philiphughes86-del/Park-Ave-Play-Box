@@ -1,4 +1,4 @@
-# Park Ave Play Box — Game Build Standard v2.2
+# Park Ave Play Box — Game Build Standard v2.3
 
 **Purpose:** Every game has its own identity and mechanics, but feels like a natural part of one family games night. This is the mandatory design, implementation and sign-off checklist for new games and the retrospective review standard for existing games. Use UK English and family-friendly content.
 
@@ -125,6 +125,10 @@ Choose a suitable full-content size based on expected consumption and replay fre
 - [ ] Return to lobby and replay work without stale timers, speech, state or inappropriate crowns/markers.
 - [ ] Reuse the shared avatar, controller, lobby, networking, settings, stats and presentation components where practical; avoid game-specific forks of platform code.
 - [ ] Real multiplayer: authoritative shared room/game state, separate TV and player devices, unique player identities and role permissions, server-validated actions, secret information kept private, reconnect/rejoin and late/duplicate inputs handled. Private household access; do not put production question/answer banks, family data or secrets in public source. Local simulation is not evidence of real multiplayer.
+
+## Ready to Release gate
+
+Use [docs/READY-TO-RELEASE.md](docs/READY-TO-RELEASE.md) as the per-game evidence record and simulation/physical test plan for publication. Complete its pack inventory, independent draw order, UK age suitability, optional 18+ separation, earnings per human minute, reachable voice variants, mode/count matrix, TV/phone fit, settings, current guide and short presenter overview. The proposed £25 per human player per active minute is a comparison point, not an approved scoring change or release threshold. Preserve game rules until a measured balance issue is reviewed. Release approval still requires the physical multiplayer and shared deployment gates below.
 
 ## 4. Test and sign off
 
