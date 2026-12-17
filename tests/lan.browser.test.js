@@ -1306,3 +1306,30 @@ test('Adventure How to Play: TV asks after the welcome, host phone answers, worl
   await tv.close();await ctx.close();
  }
 });
+test('Sheep TV fits every phase with eight long names, How to Play and final results at four TV sizes',{timeout:540000},async t=>{
+  let clock=Date.now();const room=createRoom(()=>clock,{fast:false}),server=createServer(room,{voice:{available:false,progress:()=>({active:false}),close(){}}});
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});
+  t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close?.();});
+  const problems=[],seen=new Set();
+  const host=room.join({role:'host',name:'Bartholomew-Longname'}),display=room.join({role:'tv',name:'TV'}),players=['Christopher','Anastasia','Maximilian','Gwendolyn','Alexandria','Fitzgerald','Montgomery'].map(name=>room.join({role:'player',name}));
+  room.action(host.token,{type:'game',value:'sheep'});
+  const tv=await browser.newPage({viewport:{width:1920,height:1080},reducedMotion:'reduce'});tv.on('pageerror',e=>problems.push('pageerror '+e.message));
+  await tv.addInitScript(token=>sessionStorage.setItem('pav-lan-tv-session',token),display.token);await tv.goto('http://127.0.0.1:'+server.address().port+'/tv');await tv.locator('#main>.party-stage').waitFor();
+  room.action(host.token,{type:'matchStart',value:{pack:'demo',voice:false,answerSeconds:20,autoAdvance:true}});
+  const cmd=(who,type,value)=>{const m=room.state(who.token).match;room.action(who.token,{type:'matchCommand',value:{type,value,matchId:m.id,serial:m.serial,phase:m.phase}});};
+  async function fit(label){for(const [width,height] of [[1280,720],[1920,1080],[2560,1440],[3840,2160]]){await tv.setViewportSize({width,height});await tv.waitForTimeout(250);
+    const d=await tv.evaluate(()=>{const s=document.querySelector('#main>*');if(!s)return {missing:true};const r=s.getBoundingClientRect(),out=[];for(const el of s.querySelectorAll('*')){const b=el.getBoundingClientRect();if(!b.width||!b.height||getComputedStyle(el).visibility==='hidden')continue;if(b.bottom>r.bottom+1||b.right>r.right+1||b.left<r.left-1||b.top<r.top-1)out.push(el.tagName+'.'+String(el.className?.baseVal??el.className).slice(0,30));}return {out:out.slice(0,4),docW:document.documentElement.scrollWidth,docH:document.documentElement.scrollHeight,stageH:s.scrollHeight,clientH:s.clientHeight};});
+    if(d.missing||d.out.length||d.docW>width+1||d.docH>height+1||d.stageH>d.clientH+1)problems.push(label+' '+width+'x'+height+' '+JSON.stringify(d));}
+    await tv.setViewportSize({width:1920,height:1080});}
+  for(let i=0;i<2000;i++){const m=room.state(display.token).match;if(!m&&!room.state(display.token).winner)break;
+    let label=m?m.phase:'winner';if(m?.phase==='howTo')label+=(m.html.match(/HOW TO PLAY · (\d)/)||[])[1]||'-line';
+    if(['answer','roundtable','result','ready','locked','sheepWalk'].includes(label))label=(m.split?'split ':'open ')+label;if(m?.done)label='done';
+    if(!seen.has(label)&&label!=='loading'){seen.add(label);await tv.waitForTimeout(300);await fit(label);}
+    if(m?.phase==='howOffer')cmd(host,'howTo',true);
+    if(m?.phase==='answer'){const q=m.choices?.length?m.choices:null;for(const [k,p] of [host,...players].entries()){if(room.state(p.token).match.actionWindow){try{cmd(p,'sheepSubmit',q?q[k%q.length]:['Red','Blue','Green','A very long answer typed by somebody'][k%4]);}catch{}}}}
+    if(m?.done)break;
+    clock+=700;await tv.waitForTimeout(20);}
+  for(const label of ['intro','howOffer','howTo1','howTo5','roundIntro','open answer','open roundtable','split answer','split result','awards','done'])assert(seen.has(label),'did not reach '+label+' · '+[...seen].join(', '));
+  assert.deepEqual(problems,[]);
+  assert.match(await tv.locator('#main').innerText(),/FINAL RESULTS/i);
+});

@@ -104,3 +104,18 @@ Approved fictional payout rules: full matches only, human contestants receive £
 CI 50020028618: previous Adventure swipe repair passed shared browser suite, but preflight failed an obsolete exact-text catchphrase assertion; now validates any context-matched prepared suspense variant and its assigned speaker, retaining independent reveal, suspense SFX and canonical answer assertions. Added actual engine/ceremony/summary test and 420 payout calculation scenarios (7 counts × 5 scores × 3 finale values × bot on/off × early on/off), plus expanded shared browser viewport fixture for final TV and phone. Local targeted payout tests and 12/12 repeated opening dialogue checks passed. Re-ran 4,200 full private-pack virtual-clock matches plus all 240 edge matches; all reconciled. Standard 4–6 players average £413/£392/£385, winners £479/£446/£443, other £348/£339/£328; estimated 21 minutes. Mock narration and no physical devices. Exact build CI and real-screen/audio check pending. See docs/SURVEY-RELEASE-AUDIT.md for updated matrix. User should generate only five newly authored clips when build passes.
 
 CI correction: exact run 50022307085 preflight found two already-existing Survey experience fixtures that still asserted pre-top-up totals (£101/£48 and £54/£54 draw). Replaced these with independent raw share, participation, winner margin and final cash assertions while preserving safe-skip, team reveal and farewell checks. Both corrected targeted tests passed locally. No production or version change. Exact replacement workflow pending.
+
+## Don't Be A Sheep — release pass 1.2.0 (17 December)
+
+| Item | Evidence | Status |
+|---|---|---|
+| Answer rejections | Fuzzy plurals/typos/articles plus accept-unlisted pens; 0 label conflicts across both private packs | Done, needs family play |
+| How to Play | Offer after welcome, 5 TV slides, host-only answer, timeout, skip | Done |
+| Rich's lines | No money mentions, random variants, 36 lines to voice | Done, voicing pending |
+| Golden Fleece | 1 in 10 matches, demo never rolls | Done |
+| Reactions and Most liked | Contestant-only, toggles, own not counted | Done |
+| Final results and Glory | Survey-style table, reconciled breakdown, Sheep Glory tiles and news | Done |
+| TV fit | Browser test, every phase, 8 players, four TV sizes | Done |
+| Private content | 275 questions after the new supplement; delivered outside Git | Install pending |
+| Phone screens | Separate redesign thread later | Not in this pass |
+| Final playthrough | Phil's family game | Pending |

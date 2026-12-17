@@ -2,18 +2,42 @@
 (function(root){const m={
   "id": "sheep",
   "title": "Don't Be a Sheep!",
-  "version": "3.3",
+  "version": "3.4",
   "presenter": "Rich",
   "role": "Game Surveyor",
   "lines": [
-    {"id":"goldenFleece","slot":1,"scene":"result","kind":"fixed","text":"Golden Fleece! A member of the winning flock has found a free Mystery Box! Time to open it!"},
-    {"id":"goldenFleecePrefix","slot":1,"scene":"result","kind":"fixed","text":"Golden Fleece!"},
-    {"id":"goldenFleeceSuffix","slot":1,"scene":"result","kind":"fixed","text":"has found a free Mystery Box! Time to open it!"},
-    {"id":"splitHolding","slot":1,"scene":"reveal","kind":"fixed","text":"Let's see where the flock goes!"},
+    {
+      "id": "goldenFleece",
+      "slot": 1,
+      "scene": "result",
+      "kind": "fixed",
+      "text": "Golden Fleece! A member of the winning flock has found a free Mystery Box! Time to open it!"
+    },
+    {
+      "id": "goldenFleecePrefix",
+      "slot": 1,
+      "scene": "result",
+      "kind": "fixed",
+      "text": "Golden Fleece!"
+    },
+    {
+      "id": "goldenFleeceSuffix",
+      "slot": 1,
+      "scene": "result",
+      "kind": "fixed",
+      "text": "has found a free Mystery Box! Time to open it!"
+    },
+    {
+      "id": "splitHolding",
+      "slot": 1,
+      "scene": "reveal",
+      "kind": "fixed",
+      "text": "Let's see where the flock goes!"
+    },
     {
       "id": "welcome",
       "slot": 1,
-      "text": "I'm Rich, your game surveyor. Welcome to Don't Be a Sheep. Tonight, independent thought is a financial liability. A troubling premise, but an excellent game.",
+      "text": "Good evening. I'm Rich, your game surveyor, and this is Don't Be a Sheep.",
       "scene": "intro",
       "kind": "fixed"
     },
@@ -74,7 +98,7 @@
       "kind": "fixed"
     },
     {
-      "id": "round2",
+      "id": "round-9",
       "slot": 1,
       "text": "Great minds may think alike. Our evidence remains inconclusive.",
       "scene": "round",
@@ -83,14 +107,14 @@
     {
       "id": "special",
       "slot": 1,
-      "text": "Split the Flock. A temporary suspension of the Sheep's financial restrictions. Even the Sheep may earn fifty pounds in the winning group.",
+      "text": "Split the Flock. A temporary suspension of the Sheep's financial restrictions. Even the Sheep may earn cash in the winning group.",
       "scene": "special",
       "kind": "fixed"
     },
     {
       "id": "special-2",
       "slot": 1,
-      "text": "A special round. The Sheep is eligible for the hundred pound reward. Consider it an experimental adjustment to the methodology.",
+      "text": "A special round. The Sheep is eligible for the reward. Consider it an experimental adjustment to the methodology.",
       "scene": "special",
       "kind": "fixed"
     },
@@ -132,22 +156,22 @@
     {
       "id": "missing",
       "slot": 1,
-      "text": "Each missing or invalid answer incurs a fifty pound deduction. The methodology does not accommodate blank spaces.",
+      "text": "Missing or invalid answers incur a deduction. The methodology does not accommodate blank spaces.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "missing-2",
       "slot": 1,
-      "text": "A fifty pound penalty per missing or invalid answer. Participation was, after all, a fairly central component.",
+      "text": "A penalty for each missing or invalid answer. Participation was, after all, a fairly central component.",
       "scene": "result",
       "kind": "fixed"
     },
     {
-      "id": "timeout",
+      "id": "missing-3",
       "slot": 1,
       "text": "No response. A remarkable contribution to the literature on silence.",
-      "scene": "reveal",
+      "scene": "result",
       "kind": "fixed"
     },
     {
@@ -258,21 +282,21 @@
     {
       "id": "winner",
       "slot": 1,
-      "text": "Each eligible member of the winning group receives fifty pounds. Financial rewards for intellectual conformity.",
+      "text": "Each eligible member of the winning group gets paid. Financial rewards for intellectual conformity.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "winner-2",
       "slot": 1,
-      "text": "Fifty pounds for each eligible winner. A modest subsidy for thinking alike.",
+      "text": "Cash for each eligible winner. A modest subsidy for thinking alike.",
       "scene": "result",
       "kind": "fixed"
     },
     {
       "id": "winner-3",
       "slot": 1,
-      "text": "Fifty pounds each for the eligible winners. The treasury endorses your predictability.",
+      "text": "The eligible winners are paid. The treasury endorses your predictability.",
       "scene": "result",
       "kind": "fixed"
     },
@@ -302,34 +326,6 @@
       "slot": 1,
       "text": "A narrow margin at the top. Things have become unexpectedly competitive.",
       "scene": "result",
-      "kind": "fixed"
-    },
-    {
-      "id": "review",
-      "slot": 1,
-      "text": "The host has amended the ruling. The cash has been recalculated. A rare triumph for peer review.",
-      "scene": "review",
-      "kind": "fixed"
-    },
-    {
-      "id": "review-2",
-      "slot": 1,
-      "text": "The ruling is revised and the ledger corrected. I shall update the footnotes.",
-      "scene": "review",
-      "kind": "fixed"
-    },
-    {
-      "id": "uphold",
-      "slot": 1,
-      "text": "The original ruling stands. The methodology survives another interrogation.",
-      "scene": "review",
-      "kind": "fixed"
-    },
-    {
-      "id": "uphold-2",
-      "slot": 1,
-      "text": "The host has upheld the decision. We may return to our extremely important research.",
-      "scene": "review",
       "kind": "fixed"
     },
     {
@@ -375,10 +371,10 @@
       "kind": "fixed"
     },
     {
-      "id": "signature",
+      "id": "reaction-7",
       "slot": 1,
       "text": "Fascinating. Statistically questionable, but fascinating.",
-      "scene": "result",
+      "scene": "reveal",
       "kind": "fixed"
     },
     {
@@ -427,6 +423,181 @@
       "id": "reaction-6",
       "slot": 1,
       "text": "I see.",
+      "scene": "reveal",
+      "kind": "fixed"
+    },
+    {
+      "id": "welcome-2",
+      "slot": 1,
+      "text": "Welcome to Don't Be a Sheep. I'm Rich, and tonight we study the herd instinct.",
+      "scene": "intro",
+      "kind": "fixed"
+    },
+    {
+      "id": "welcome-3",
+      "slot": 1,
+      "text": "I'm Rich, your game surveyor. Welcome to Don't Be a Sheep, where originality is gently discouraged.",
+      "scene": "intro",
+      "kind": "fixed"
+    },
+    {
+      "id": "howto-offer",
+      "slot": 1,
+      "text": "Before we begin, does the room require a briefing on the methodology? Our host will decide.",
+      "scene": "intro",
+      "kind": "fixed"
+    },
+    {
+      "id": "howto-offer-2",
+      "slot": 1,
+      "text": "A brief question for our host. Shall I explain the rules, or are we all seasoned conformists?",
+      "scene": "intro",
+      "kind": "fixed"
+    },
+    {
+      "id": "howto-offer-3",
+      "slot": 1,
+      "text": "Now, a procedural matter. Host, do we need a quick explanation of how this works?",
+      "scene": "intro",
+      "kind": "fixed"
+    },
+    {
+      "id": "howto-yes",
+      "slot": 1,
+      "text": "Very good. A short briefing, then.",
+      "scene": "intro",
+      "kind": "fixed"
+    },
+    {
+      "id": "howto-yes-2",
+      "slot": 1,
+      "text": "Splendid. Do pay attention. There may be a test. There is, in fact, a test.",
+      "scene": "intro",
+      "kind": "fixed"
+    },
+    {
+      "id": "howto-no",
+      "slot": 1,
+      "text": "No briefing required. Remarkable confidence.",
+      "scene": "intro",
+      "kind": "fixed"
+    },
+    {
+      "id": "howto-no-2",
+      "slot": 1,
+      "text": "Straight in, then. I admire the recklessness.",
+      "scene": "intro",
+      "kind": "fixed"
+    },
+    {
+      "id": "howto-timeout",
+      "slot": 1,
+      "text": "No decision from the host. I shall take that as a no.",
+      "scene": "intro",
+      "kind": "fixed"
+    },
+    {
+      "id": "howto-1",
+      "slot": 1,
+      "text": "Each round, I ask a question. Type your answer on your phone. Think like everyone else, not like yourself.",
+      "scene": "intro",
+      "kind": "fixed"
+    },
+    {
+      "id": "howto-2",
+      "slot": 1,
+      "text": "The largest single group earns cash, as long as at least two of you agree. If the largest groups tie, nobody earns.",
+      "scene": "intro",
+      "kind": "fixed"
+    },
+    {
+      "id": "howto-3",
+      "slot": 1,
+      "text": "Give the only lonely answer and you become the Sheep. The Sheep earns nothing in an ordinary round. A blank answer costs you, and may make you the Sheep anyway.",
+      "scene": "intro",
+      "kind": "fixed"
+    },
+    {
+      "id": "howto-4",
+      "slot": 1,
+      "text": "Split the Flock rounds give you fixed choices. In those rounds, even the Sheep can earn.",
+      "scene": "intro",
+      "kind": "fixed"
+    },
+    {
+      "id": "howto-5",
+      "slot": 1,
+      "text": "After ten rounds, the richest players reach the podium, and there are awards too. Whoever finishes as the Sheep misses out on the podium.",
+      "scene": "intro",
+      "kind": "fixed"
+    },
+    {
+      "id": "howto-done",
+      "slot": 1,
+      "text": "That concludes the briefing. Let the experiment begin.",
+      "scene": "intro",
+      "kind": "fixed"
+    },
+    {
+      "id": "howto-done-2",
+      "slot": 1,
+      "text": "Methodology explained. Pencils at the ready.",
+      "scene": "intro",
+      "kind": "fixed"
+    },
+    {
+      "id": "final-2",
+      "slot": 1,
+      "text": "The last question. Choose your company carefully.",
+      "scene": "round",
+      "kind": "fixed"
+    },
+    {
+      "id": "final-3",
+      "slot": 1,
+      "text": "Final round. The Sheep is still available for adoption.",
+      "scene": "round",
+      "kind": "fixed"
+    },
+    {
+      "id": "holding-2",
+      "slot": 1,
+      "text": "Answers are in. Let us see who followed the herd.",
+      "scene": "reveal",
+      "kind": "fixed"
+    },
+    {
+      "id": "holding-3",
+      "slot": 1,
+      "text": "Submissions closed. Time to count the sheep.",
+      "scene": "reveal",
+      "kind": "fixed"
+    },
+    {
+      "id": "splitHolding-2",
+      "slot": 1,
+      "text": "The flock must choose. Let us see where everyone wanders.",
+      "scene": "reveal",
+      "kind": "fixed"
+    },
+    {
+      "id": "unlisted",
+      "slot": 1,
+      "text": "That one is not in my survey. Bold.",
+      "scene": "reveal",
+      "kind": "fixed"
+    },
+    {
+      "id": "unlisted-2",
+      "slot": 1,
+      "text": "An answer of your own invention. I shall make a note.",
+      "scene": "reveal",
+      "kind": "fixed"
+    },
+    {
+      "id": "unlisted-3",
+      "slot": 1,
+      "text": "Off the list entirely. The flock may not follow.",
       "scene": "reveal",
       "kind": "fixed"
     }
