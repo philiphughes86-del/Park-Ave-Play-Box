@@ -119,3 +119,19 @@ CI correction: exact run 50022307085 preflight found two already-existing Survey
 | Private content | 275 questions after the new supplement; delivered outside Git | Install pending |
 | Phone screens | Separate redesign thread later | Not in this pass |
 | Final playthrough | Phil's family game | Pending |
+
+## Fortune Wheel — release pass 0.9.5 (18 December)
+Full record: [FORTUNE-WHEEL-RELEASE-AUDIT.md](FORTUNE-WHEEL-RELEASE-AUDIT.md). **Conditional GO for a family test release, not Final.**
+
+| Item | Evidence | Status |
+|---|---|---|
+| Counts and modes | 2,600 seeded matches (2–8 solo, 3–8 teams, short/long), all finished, reconciled and restored mid-match | Done (simulated) |
+| Final results | Shared podium + Fortune cash table (points, points cash, prize cash, awards, total; teams grouped Red/Teal) | Done |
+| Awards | Shared gold award panel while Ann & Deb present each award | Done |
+| How to Play | Shared `.pav-howto` offer and four slides on the TV | Done |
+| Settings | Game / Players / Show tabs | Done |
+| TV fit | Browser test at four TV sizes, 8 long names | Done |
+| Earnings | Solo non-winners average £84–£309, 10th percentile £0 from 4 players | Decision with Phil |
+| Voice | New/changed Ann & Deb lines | Generate in Voice Studio |
+| Glory and Mystery Box cosmetic | Development gate on | Turn on at release |
+| Final playthrough | Phil's family game on the real TV and phones | Pending |

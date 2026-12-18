@@ -58,10 +58,10 @@
 .fwr-tv .fwr-v+.fwr-v{border-left:calc(1 * var(--u)) solid #ffffff22;padding-left:calc(8 * var(--u))}
 .fwr-tv .fwr-pod.on{background:linear-gradient(140deg,#ffe39c,#d99b3c);border:calc(2 * var(--u)) solid #fff1c4;box-shadow:0 0 calc(28 * var(--u)) #f1c96f88;color:#2b1408}
 .fwr-tv .fwr-pod.on .fwr-v small,.fwr-tv .fwr-pod.on .fwr-n small{color:#6b3a14}.fwr-tv .fwr-pod.on .fwr-v b{color:#2b1408}.fwr-tv .fwr-pod.on .fwr-v+.fwr-v{border-color:#2b140833}
-.fwr-tv .fwr-capline{margin:0;font-size:calc(21 * var(--u));font-weight:800;max-width:calc(1100 * var(--u));text-shadow:0 2px 6px #0008}
+.fwr-tv .fwr-capline{margin:0;font-size:calc(18 * var(--u));line-height:1.2;font-weight:800;max-width:calc(1224 * var(--u));text-shadow:0 2px 6px #0008;position:relative;z-index:2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .fwr-tv .fwr-capline b{color:var(--fwr-gold);margin-right:.4em}
 .fwr-tv .fwr-notice{font-size:calc(16 * var(--u));padding:calc(7 * var(--u)) calc(22 * var(--u));border-width:calc(2 * var(--u))}
-.fwr-tv .fwr-dock{position:absolute;left:0;right:0;bottom:0;height:calc(323 * var(--u));overflow:hidden;z-index:1;width:auto;margin:0}
+.fwr-tv .fwr-dock{position:absolute;left:0;right:0;bottom:0;height:calc(306 * var(--u));overflow:hidden;z-index:1;width:auto;margin:0}
 .fwr-tv .fwr-dock .fwr-wheel-svg{width:calc(1216 * var(--u));height:auto}
 .fwr-tv .fwr-dock .fwr-call{font-size:calc(22 * var(--u));padding:calc(8 * var(--u)) calc(26 * var(--u));border-width:calc(2 * var(--u));bottom:calc(22 * var(--u))}
 .fwr-tv .fwr-stage{position:absolute;left:0;right:0;bottom:calc(44 * var(--u));display:flex;justify-content:center;align-items:center;gap:calc(28 * var(--u));z-index:1}
@@ -233,3 +233,37 @@ body:has(.pav-shared-pause) .fw-splash-rays{animation-play-state:paused}
 .fwr-tv .fwr-prize-copy small{font-size:calc(13 * var(--u));color:var(--fw-round-accent,#ffdb8b);font-weight:800;letter-spacing:.12em}
 .fwr-tv .fwr-prize-copy h1{margin:0;line-height:1.1;color:var(--fw-round-accent,#ffdb8b);font-size:calc(29 * var(--u));font-weight:900}
 .fwr-tv .fwr-prize-copy p{margin:0;line-height:1.35;font-size:calc(18 * var(--u));color:#fff9eb;max-width:calc(1080 * var(--u))}
+/* Ready-to-release pass: shared How to Play (.pav-howto) on the Fortune Wheel TV. The shared layout is drawn on a 1600×900 canvas;
+   --h maps one canvas pixel into this stage's own units so it scales with the TV exactly like the rest of the Fortune Wheel screen. */
+.fwr-tv .fwr-howto{--h:calc(var(--u) * .8);position:absolute;inset:auto;left:50%;top:50%;width:calc(1600 * var(--h));height:calc(900 * var(--h));transform:translate(-50%,-50%);z-index:2}
+.fwr-tv .fwr-howto>*{position:absolute;margin:0}
+.fwr-tv .fwr-howto .pav-howto-logo{left:calc(40 * var(--h));top:calc(22 * var(--h));width:calc(250 * var(--h));height:calc(96 * var(--h))}
+.fwr-tv .fwr-howto .pav-howto-logo>*,.fwr-tv .fwr-howto .pav-howto-logo img{max-width:calc(250 * var(--h));max-height:calc(96 * var(--h))}
+.fwr-tv .fwr-howto .fwr-wordmark{font-size:calc(34 * var(--h))}
+.fwr-tv .fwr-howto .pav-howto-pill{top:calc(34 * var(--h));border-width:calc(3 * var(--h));padding:calc(11 * var(--h)) calc(32 * var(--h));font-size:calc(21 * var(--h));background:#2a0d18}
+.fwr-tv .fwr-howto .pav-howto-title{left:calc(80 * var(--h));right:calc(80 * var(--h));top:calc(118 * var(--h));font-size:calc(66 * var(--h))!important}
+.fwr-tv .fwr-howto[data-kind=offer] .pav-howto-title{top:calc(220 * var(--h));font-size:calc(92 * var(--h))!important}
+.fwr-tv .fwr-howto .pav-howto-sub{top:calc(340 * var(--h));font-size:calc(32 * var(--h))!important}
+.fwr-tv .fwr-howto .pav-howto-choice{top:calc(420 * var(--h));gap:calc(28 * var(--h))}
+.fwr-tv .fwr-howto .pav-howto-choice span{width:calc(240 * var(--h));padding:calc(20 * var(--h)) 0;border-radius:calc(24 * var(--h));font-size:calc(44 * var(--h))}
+.fwr-tv .fwr-howto .pav-howto-choice .yes{box-shadow:0 calc(8 * var(--h)) 0 #0d5a2f}.fwr-tv .fwr-howto .pav-howto-choice .no{box-shadow:0 calc(8 * var(--h)) 0 #6e1220}
+.fwr-tv .fwr-howto .pav-howto-art{left:calc(110 * var(--h));top:calc(226 * var(--h));width:calc(640 * var(--h));height:calc(460 * var(--h));border-radius:calc(36 * var(--h));border-width:calc(3 * var(--h));overflow:hidden}
+.fwr-tv .fwr-howto .pav-howto-points{left:calc(800 * var(--h));right:calc(100 * var(--h));top:calc(236 * var(--h));height:calc(450 * var(--h));gap:calc(24 * var(--h))}
+.fwr-tv .fwr-howto .pav-howto-points li{padding-left:calc(78 * var(--h));font-size:calc(29 * var(--h));min-height:calc(56 * var(--h))}
+.fwr-tv .fwr-howto .pav-howto-points li::before{width:calc(56 * var(--h));height:calc(56 * var(--h));font-size:calc(28 * var(--h))}
+.fwr-tv .fwr-howto .pav-howto-dots{top:calc(712 * var(--h));gap:calc(14 * var(--h))}
+.fwr-tv .fwr-howto .pav-howto-dots span{width:calc(16 * var(--h));height:calc(16 * var(--h))}.fwr-tv .fwr-howto .pav-howto-dots span.active{width:calc(44 * var(--h))}
+.fwr-tv .fwr-howto-caption{left:calc(140 * var(--h));right:calc(140 * var(--h));bottom:calc(30 * var(--h));min-height:calc(96 * var(--h));display:flex;align-items:center;gap:calc(16 * var(--h));padding:calc(12 * var(--h)) calc(28 * var(--h));border-radius:calc(28 * var(--h));background:#1a0710e6;border:calc(2 * var(--h)) solid #e9b94966;font-size:calc(28 * var(--h));line-height:1.22;text-align:left;color:#fff}
+.fwr-tv .fwr-howto-caption b{color:#ffe08a;flex:none}
+.fwr-tv .fwr-howto-wheel{width:calc(420 * var(--h));height:calc(420 * var(--h));display:grid;place-items:center}
+.fwr-tv .fwr-howto-wheel svg{width:100%;height:100%}
+.fwr-tv .fwr-howto-badge{display:flex;flex-direction:column;align-items:center;gap:calc(8 * var(--h));padding:calc(28 * var(--h)) calc(44 * var(--h));border-radius:calc(28 * var(--h));background:linear-gradient(180deg,#f7d983,#c9932f);color:#3a1a00;text-align:center}
+.fwr-tv .fwr-howto-badge small{font-size:calc(20 * var(--h));font-weight:900;letter-spacing:.16em}
+.fwr-tv .fwr-howto-badge b{font-size:calc(96 * var(--h));font-weight:900;line-height:1}
+.fwr-tv .fwr-howto-badge span{font-size:calc(22 * var(--h));font-weight:800}
+.fwr-tv .fwr-howto-tiles{position:relative;display:flex;flex-direction:column;align-items:center;gap:calc(12 * var(--h));padding:calc(40 * var(--h)) calc(30 * var(--h)) calc(30 * var(--h));border:calc(3 * var(--h)) solid var(--fwr-gold,#e9b949);border-radius:calc(24 * var(--h));background:#2a0d18}
+.fwr-tv .fwr-howto-tiles .fwr-cat{position:absolute;top:calc(-20 * var(--h));left:50%;transform:translateX(-50%);white-space:nowrap;font-size:calc(18 * var(--h))}
+.fwr-tv .fwr-howto-tiles div{display:flex;gap:calc(8 * var(--h))}
+.fwr-tv .fwr-howto-tiles i{width:calc(58 * var(--h));height:calc(72 * var(--h));border-radius:calc(8 * var(--h));background:linear-gradient(#fff8e6,#f1dfb6);box-shadow:inset 0 2px 0 #fff,0 calc(5 * var(--h)) 0 #a8794a;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:calc(40 * var(--h));color:#2a0d18}
+.fwr-tv .fwr-howto-tiles i.on{background:linear-gradient(#ffffff,#e9e2d0)}
+.fwr-tv .fwr-howto .pav-howto-art>.fwr-howto-tiles{position:relative!important}

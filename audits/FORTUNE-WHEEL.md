@@ -74,3 +74,6 @@ User TV screenshot showed the Classic Solve badge covering the Mystery Box headi
 
 ### v0.9.4 CI follow-up
 Run 50338508871: six of seven jobs passed; other-games browser job failed before layout assertions because locally installed Wheel.png was absent from the GitHub checkout (ENOENT). The new browser test uses self-contained image fixtures for the locally installed main logo and presenters, retaining the actual checked-in Classic Solve badge and every viewport/overlap assertion. No runtime/gameplay/version changes. Exact follow-up CI pending.
+
+## v0.9.5 — ready-to-release pass (Claude)
+Decision moves from NO-GO to **conditional GO for a family test release** (not Final). TV final results now use the shared podium and a Fortune cash table, each award shows on the shared gold award panel while Ann & Deb present it, and the TV How to Play uses the shared `.pav-howto` layout. Play format moved to the Players settings tab. The choose-phase caption no longer touches the wheel pointer. New `dev-tools/fortune-wheel-release-audit.cjs`: 2,600 seeded matches all completed, reconciled and survived a mid-match restore. Evidence and the earnings matrix: docs/FORTUNE-WHEEL-RELEASE-AUDIT.md. No rules, dialogue or save change.

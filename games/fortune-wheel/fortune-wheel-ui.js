@@ -40,7 +40,7 @@
 
  function wheel(s,m,opts={}){
   if(typeof opts==='boolean')opts={phone:opts};
-  const R=300,phone=!!opts.phone,top=-R-16,height=16+R*(phone?.56:.5);
+  const R=300,phone=!!opts.phone,top=-R-16,height=opts.full?2*R+32:16+R*(phone?.56:.5);
   const last=s.lastSpin,idx=last?.index??0,rest=m.phase==='intro'&&s.introStage==='prize'?geo.rest(s.wheel,s.prizeIndex,0):last?geo.rest(s.wheel,idx,last.offset):geo.rest(s.wheel,7,0),
    previous=last?.previous==null?rest:geo.rest(s.wheel,last.previous,last.previousOffset),stop=previous+1800+((rest-previous+360)%360),
    spinMs=s.spin?.durationMs||2800,serverNow=opts.serverNow??Date.now(),
@@ -78,8 +78,24 @@
  function solvedBy(s,m){const c=String(m.caption||'');return s.players.find(p=>c.startsWith(p.name+' solved')||c.startsWith(sideName(p)+' solved'))||null;}
 
  function quickSubmissions(s){return (s.quickAnswers||[]).length?'<div class="fw-quick-submissions">'+s.quickAnswers.slice(-4).map(a=>'<div class="'+(a.correct?'correct':'wrong')+'"><small>'+esc(a.name)+'</small><b>'+esc(a.text)+'</b><span>'+ (a.correct?'✓':'✕')+'</span></div>').join('')+'</div>':'';}
+ // Shared How to Play layout (TV redesign pass 4): logo, gold pill, title, then Yes/No badges or a picture card, four numbered points and progress dots.
+ const HOWTO=[
+  {title:'The puzzle board',art:'board',points:['Every puzzle has a category above the board.','Each blank tile is a letter waiting to be revealed.','Used letters are shown under the board.','Solve the whole phrase to win the puzzle.']},
+  {title:'Quick Fire',art:'buzz',points:['Letters appear one at a time.','Buzz in on your phone as soon as you know it.','Each player or team gets one chance to solve.','A correct solve banks 750 points.']},
+  {title:'Your turn',art:'wheel',points:['Spin, then pick a consonant: score the wedge for every match.','Buy a vowel from your round points.','Solve to bank your round points plus 500.','Bankrupt loses unbanked points. Lose Turn passes play.']},
+  {title:'Points and cash',art:'cash',points:['Ten Fortune Points turn into £1 at the end.','Mystery Box cash goes straight into your bank.','Team points and cash are shared between teammates.','The leader plays the Fortune Finale for 1,500 more points.']}];
+ function howtoArt(kind,s,m,ctx){if(kind==='wheel')return '<div class="fwr-howto-wheel">'+wheel(s,m,{serverNow:ctx.serverNow,full:true})+'</div>';
+  if(kind==='buzz')return '<div class="fwr-howto-badge"><small>QUICK FIRE</small><b>BUZZ IN!</b></div>';
+  if(kind==='cash')return '<div class="fwr-howto-badge"><small>AT THE END</small><b>10 = £1</b><span>Fortune Points to Play Box cash</span></div>';
+  return '<div class="fwr-howto-tiles"><span class="fwr-cat">A PHRASE</span>'+['F_RTUNE','WH__L'].map(w=>'<div>'+[...w].map(c=>'<i class="'+(c==='_'?'':'on')+'">'+(c==='_'?'':c)+'</i>').join('')+'</div>').join('')+'</div>';}
+ function howto(m,ctx={}){const s=m.wheelGame,cue=m.cues?.at(-1),text=cue?.text||m.caption||'',offer=s.introStage==='offer',n=Math.max(1,Math.min(4,Number(s.introGuide)||1)),slide=HOWTO[n-1];
+  const logo='<div class="pav-howto-logo">'+(ctx.logo||'<span class="fwr-wordmark">FORTUNE<br>WHEEL</span>')+'</div>';
+  const body=offer?'<div class="pav-howto-pill">HOW TO PLAY?</div><h1 class="pav-howto-title">Need the rules explained?</h1><p class="pav-howto-sub">The host decides on their phone.</p><div class="pav-howto-choice"><span class="yes">✓ Yes</span><span class="no">✕ No</span></div>'
+   :'<div class="pav-howto-pill">HOW TO PLAY · '+n+' / 4</div><h1 class="pav-howto-title">'+esc(slide.title)+'</h1><div class="pav-howto-art">'+howtoArt(slide.art,s,m,ctx)+'</div><ol class="pav-howto-points">'+slide.points.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol><div class="pav-howto-dots">'+HOWTO.map((_,i)=>'<span class="'+(i+1===n?'active':'')+'"></span>').join('')+'</div>';
+  return '<section class="fwr-howto pav-howto" data-kind="'+(offer?'offer':'slide')+'" data-game="fortunewheel">'+logo+body+(text?'<p class="fwr-howto-caption">'+(cue?.speaker?'<b>'+esc(cue.speaker)+'</b>':'')+esc(text)+'</p>':'')+'</section>';}
  function tv(m,ctx={}){const s=m.wheelGame,avatar=ctx.avatar||(()=>''),cue=m.cues?.at(-1),speaker=s.speaker||'',text=cue?.text||m.caption||'';
   const head='<header class="fwr-head">'+((m.phase!=='intro'&&roundLogo(m,true))||ctx.logo||'<span class="fwr-wordmark">FORTUNE<br>WHEEL</span>')+'<span class="fwr-pill">'+pill(s,m)+'</span>'+(m.phase==='intro'?'<span aria-hidden="true"></span>':'<span class="fwr-timer">⏱ <span class="fw-clock" data-clock></span></span>')+'</header>';
+  if(m.phase==='intro'&&['offer','guide'].includes(s.introStage))return howto(m,ctx);
   if(m.phase==='intro'&&['round','finale','lineup'].includes(s.introStage))return roundSplash(m);
   if(m.phase==='intro'&&s.introStage==='prize'){const presenter=ctx.presenter||(()=>''),name=s.prizeTag==='BOX'?'Mystery Box':s.prizeTag==='DOUBLE UP'?'Double Up':'Bankrupt Shield';return '<section class="fwr-prize-panel">'+head+'<div class="fwr-prize-hosts">'+presenter('Ann')+roundLogo(m)+presenter('Deb')+'</div><div class="fwr-prize-copy"><small>TONIGHT’S PRIZE CARDS</small><h1>'+esc(name)+' · '+pts(s.wheel[s.prizeIndex])+' points</h1><p>'+esc(text)+'</p></div></section><div class="fw-wheel-dock fwr-dock fwr-prize-dock">'+wheel(s,m,{serverNow:ctx.serverNow})+'</div>';}
   if(m.phase==='intro')return '<div class="fwr-flow">'+head+(ctx.intro||'')+'</div>';
@@ -122,6 +138,6 @@
   if(m.phase==='choose'){const canVowel=me.roundCash>=s.vowelCost&&[...VOWELS].some(c=>!s.used.includes(c));return team+top+scoreStrip(me)+b+(s.onlyVowelsRemain?'<p class="fwr-notice" role="status">Only vowels remain! Buy a vowel or solve the puzzle.</p>':'')+'<div class="fwr-btns two">'+btn('Buy a vowel · '+pts(s.vowelCost),'dark','data-fw-mode="vowel"',!canVowel)+btn('Solve','gold','data-fw-mode="solve"')+'</div>'+(s.rewardNotice?'<p class="fwr-hint">'+esc(s.rewardNotice)+'</p>':'')+'<div class="fwr-flex"></div>';}
   return team+top+b+'<p class="fwr-hint">'+esc(m.caption)+'</p>';}
 
- const api={wheel,board,usedRow,pods,notice,wheelVisible,tv,controls,solvedBy,valueFill,roundThemes,roundBrand,roundBrandAttrs,roundLogo,lineup,roundSplash};
+ const api={howto,HOWTO,wheel,board,usedRow,pods,notice,wheelVisible,tv,controls,solvedBy,valueFill,roundThemes,roundBrand,roundBrandAttrs,roundLogo,lineup,roundSplash};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.PAPBFortuneUI=api;
 })(typeof globalThis==='object'?globalThis:this);
