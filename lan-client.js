@@ -1000,6 +1000,8 @@ function hostSetupRemote(g){
   window.winnerAction=action=>{if(role==='host'&&state?.winner)setupCommand('winnerAction',{action,matchId:state.winner.id});};
   let surveyResultView='results',surveyResultMatch=null;
   window.surveyResultPage=page=>{if(role==='tv'||!['fortunes','avalie','stupidity','sheep','fortunewheel'].includes(state?.winner?.gameId)||!state.winner.shown||!['results','leaderboard','awards','lobby'].includes(page)||page==='lobby'&&role==='host')return;surveyResultView=page;drawSharedWinner(state.match,state.winner);paintBloobies();};
+  // Future release: Fortune-specific family records use the same shared Glory renderer.
+  if(typeof window.gloryRecordDefs==='function'){const baseGloryRecordDefs=window.gloryRecordDefs;window.gloryRecordDefs=scope=>{const base=baseGloryRecordDefs(scope);return scope!=='fortunewheel'?base:[...base,...[['solved','Puzzles solved'],['spins','Wheel spins'],['hits','Letters found'],['vowels','Vowels bought'],['banked','Points banked'],['tagsWon','Prizes claimed'],['bonusWon','Finales won'],['bankrupts','Bankruptcies'],['bestHit','Biggest letter haul'],['bestMatchPoints','Best match points'],['awards','Awards won']].map(([key,label])=>[key,label,p=>p.fortune?.[key]??null,v=>Number(v).toLocaleString('en-GB'),false,true])];};}
   function drawSharedWinner(m,summary){if(surveyResultMatch!==summary.id){surveyResultMatch=summary.id;surveyResultView='results';}if(role==='host'&&surveyResultView==='lobby')surveyResultView='results';
     document.querySelector('.pav-shared-pause')?.remove();
     for(let i=0;i<2;i++)$('main').style.setProperty('--survey-team-'+i,teamColourHex(summary.teamColours?.[i]||(i?'yellow':'purple')));

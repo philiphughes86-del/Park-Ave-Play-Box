@@ -2048,7 +2048,7 @@ module.exports={
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "Spin for consonants or buy a vowel for two hundred and fifty round points. Solve on your turn to bank your points plus five hundred.",
+      "text": "Time for Classic! Take turns spinning for consonants, buy a vowel for two hundred and fifty round points if you can afford it, or solve on your turn.",
       "group": "round-classic"
     },
     {
@@ -2770,14 +2770,14 @@ module.exports={
       "slot": 1,
       "scene": "category",
       "kind": "fixed",
-      "text": "Your category is at school."
+      "text": "Your category is school life."
     },
     {
       "id": "category-11-deb",
       "slot": 2,
       "scene": "category",
       "kind": "fixed",
-      "text": "We're looking for at school."
+      "text": "Think of something you might find at school."
     },
     {
       "id": "category-12",
