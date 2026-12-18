@@ -1269,7 +1269,7 @@ Source: `design/family-playtest-feedback-2026-12-17.md` §1.
   - New browser test: "Wizarding Hard trials fit small portrait and landscape phones…". Sample sheet: `/mnt/project-files/wizarding-redesign/wizarding-trials-hard-fit.png`.
 
 ### 18 December — Child profile for Avalie (LAN server 1.0.149 / interface 0.26.41 / Bloobies 2.4.2)
-- Phil asked for Avalie's profile (`86c4d973ecc64f543ef23f9680756dea`) to be a child profile. Rules live in `family-profiles.js` and match the durable profile ID, not the name; add more child IDs there.
+- Phil asked for Avalie's profile (`86c4d973ecc64f543ef23f9680756dea`) to be a child profile. Rules live in `family-roles.js` (renamed from family-profiles.js in 1.0.152: the updater skips any filename containing "profiles") and match the durable profile ID, not the name; add more child IDs there.
 - **Mystery Boxes**: paid boxes cost her £750 instead of £1,000 (Phil considered £500; review after she has played more). `mystery.open/view` take an optional per-profile cost; everyone else is unchanged. The phone button now shows the real price.
 - **Hosting**: she only hosts when no other non-child player is connected. If she joins an empty party she hosts; the moment an adult joins or reconnects, hosting moves to them. Host election prefers adults. Manual transfer (phone or Control Centre) to her is refused while an adult is online.
 - **Cards of Stupidity**: hidden from the game library (TV and phones) while she hosts; the server refuses selecting or starting it, and clears it if hosting falls back to her. Her own Glory never shows the Cards tab or champion card (her all-games totals are unchanged).
@@ -1277,6 +1277,6 @@ Source: `design/family-playtest-feedback-2026-12-17.md` §1.
 - Tests: `tests/child-profile.test.js` (in preflight) and browser "Lobby child profile…". The existing browser test "host PC, TV and two phone browsers…" fails in the cloud container with or without this change (headless setViewportSize on a fullscreen window); CI result is the reference.
 
 ### 18 December — Cards quick start without the 18+ tick (LAN server 1.0.151 / interface 0.26.44)
-- Phil: when no child profile (family-profiles.js) is connected, Cards of Stupidity starts without the "all players are 18 or over" tick, and Start game on the setup menu goes straight into the match instead of opening settings first. The tick is hidden and pre-ticked in that case; the server treats the match as adult-confirmed.
+- Phil: when no child profile (family-roles.js) is connected, Cards of Stupidity starts without the "all players are 18 or over" tick, and Start game on the setup menu goes straight into the match instead of opening settings first. The tick is hidden and pre-ticked in that case; the server treats the match as adult-confirmed.
 - When a child profile is connected (online), the old behaviour stays: the tick is shown, Start game opens settings until it is ticked, and the server refuses to start without it. Snapshot carries `childPresent`.
 - Tests: "Cards of Stupidity needs the 18+ tick only while a child profile is connected" (tests/child-profile.test.js) and browser "Lobby Cards Start game goes straight into the match…".
