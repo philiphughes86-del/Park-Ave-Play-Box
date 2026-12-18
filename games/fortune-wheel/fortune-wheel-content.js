@@ -24,7 +24,7 @@ function loadFortunePacks(filename=path.join(__dirname,'../..','fortune-wheel-pr
 function createFortuneDeck(packs=[],usageFile=null,rng=Math.random){
  const all=packs||[];let used={main:[],finale:[]};
  if(usageFile&&fs.existsSync(usageFile)){try{const data=JSON.parse(fs.readFileSync(usageFile,'utf8'));for(const k of ['main','finale'])if(Array.isArray(data[k]))used[k]=[...new Set(data[k].filter(x=>typeof x==='string'))];}catch{}}
- const summary=()=>[...all.map(p=>({id:p.id,label:p.label,main:p.main.length,finale:p.finale.length})),{id:'demo',label:'Demo · repeatable test puzzles',main:5,finale:2}];
+ const summary=()=>[...all.map(p=>({id:p.id,label:p.label,main:p.main.length,finale:p.finale.length})),{id:'demo',label:'Demo · repeatable test puzzles',main:7,finale:2}];
  function prepare(id,count,includeFinale){
   if(id==='demo'||!id)return null;
   const pack=all.find(p=>p.id===id);if(!pack)throw Object.assign(Error('That private Fortune Wheel pack is not installed.'),{status:400});

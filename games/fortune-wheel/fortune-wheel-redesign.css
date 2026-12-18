@@ -1,0 +1,40 @@
+/* Scope all new styles to Fortune Wheel. Load AFTER legacy wheel rules. */
+.fw-live.fw-redesign{--fw-gold:#efc97b;--fw-ink:#391521;color:#fff4dd;background:radial-gradient(ellipse at 23% 0%,#811c35 0,transparent 42%),radial-gradient(ellipse at 91% 0%,#55152b 0,transparent 38%),linear-gradient(160deg,#351321,#170b14);gap:clamp(4px,.8vh,12px)}
+.fw-redesign .fw-redesign-board{position:relative;display:grid;justify-items:center;gap:0;flex:none;min-width:0}
+.fw-redesign .fw-category{position:relative;z-index:1;margin-bottom:-9px;background:linear-gradient(#f8db9d,#d5a14f);color:#351321;border:1px solid #ffdf9d;border-radius:12px;padding:5px 24px;font-weight:900;letter-spacing:.06em}
+.fw-redesign .fw-puzzle{box-sizing:border-box;width:100%;padding:clamp(12px,1.5vw,28px) clamp(6px,1.5vw,25px);background:linear-gradient(150deg,#53182a,#38101c);border:2px solid #e5b964;border-radius:clamp(12px,1.7vw,24px);box-shadow:inset 0 0 0 2px #f0c77833,0 7px 14px #10070b50;gap:clamp(5px,1.8vw,29px)}
+.fw-redesign .fw-word{gap:clamp(2px,.4vw,6px);max-width:100%}
+.fw-redesign .fw-word i,.fw-redesign .fw-word i.blank{background:linear-gradient(#fff7e6,#f2d6a1);color:#3d1722;border:1px solid #e0ba79;border-radius:clamp(4px,.6vw,10px);box-shadow:inset 0 2px 0 #fff8,0 4px 0 #b68c55;aspect-ratio:1/1.15;font-weight:900}
+.fw-redesign .fw-word i.punctuation{background:none;border:none;box-shadow:none;color:#fff1ce;width:.5em}
+.fw-redesign.fw-tv .fw-word i{width:min(clamp(20px,4vw,78px),calc(82vw / max(var(--fw-longest,1),10)));height:auto;font-size:clamp(18px,3.3vw,61px)}
+.fw-redesign.fw-tv .fw-tv-body{flex:1;justify-content:flex-start;min-height:0}
+.fw-redesign .fw-redesign-scores{grid-template-columns:repeat(min(4,var(--fw-player-count)),minmax(0,1fr));align-items:stretch;gap:clamp(4px,1vw,16px)}
+.fw-redesign .fw-redesign-scores>div{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:6px;min-width:0;background:#421626;border:1px solid #9f4f60;border-radius:16px;padding:clamp(5px,.9vw,14px);color:#ffefd0;box-shadow:0 2px 8px #15080f66}
+.fw-redesign .fw-redesign-scores>div.active{background:linear-gradient(140deg,#ffdda0,#c98f3c);color:#391521;border:2px solid #ffeab2;box-shadow:0 0 24px #eac47966}
+.fw-redesign .fw-redesign-scores>div.active strong,.fw-redesign .fw-redesign-scores>div.active small{color:#391521}
+.fw-redesign .fw-redesign-scores .fw-score-bank,.fw-redesign .fw-redesign-scores .fw-score-round{display:grid;gap:2px;text-align:right}
+.fw-redesign .fw-redesign-scores .fw-score-round{border-left:1px solid currentColor;padding-left:5px}
+.fw-redesign .fw-redesign-scores small{text-transform:uppercase;font-size:clamp(9px,.85vw,15px)}
+.fw-redesign .fw-redesign-scores b{font-size:clamp(12px,1.5vw,25px);overflow-wrap:anywhere}
+.fw-redesign .fw-redesign-avatar{display:flex;align-items:center;max-width:80px;flex-wrap:wrap}
+.fw-redesign .fw-redesign-avatar svg{width:clamp(22px,3vw,48px);height:auto}
+.fw-redesign.fw-tv .fw-wheel-dock{width:95vw;margin-inline:auto;height:clamp(160px,39dvh,620px);margin-top:auto;flex:none}
+.fw-redesign .fw-redesign-wheel svg{width:100%;height:100%;max-width:none;max-height:none;overflow:hidden}
+.fw-redesign .fw-rule-notice{border:1px solid #f2d18e;color:#fff4dc;background:#175956;border-radius:10px;font-weight:800;padding:7px;text-align:center}
+.fw-redesign .fw-clock{border:1px solid #56adab;border-radius:14px;padding:4px 10px;background:#13524f;color:#fff4d8}
+.fw-redesign.fw-phone .fw-head .fw-logo-wrap{display:none}
+.fw-redesign.fw-phone .fw-puzzle{padding:13px 5px 7px;gap:5px}
+.fw-redesign.fw-phone .fw-category{font-size:11px;padding:4px 14px;margin-bottom:-8px}
+.fw-redesign.fw-phone .fw-word i{width:min(23px,calc(83vw / max(var(--fw-longest,1),12)));height:auto;font-size:16px}
+.fw-redesign.fw-phone .fw-banks{border:1px solid #9b4f60;background:#391520}
+.fw-redesign.fw-phone .fw-actions .btn{background:linear-gradient(#f9df9d,#d3a351);color:#371821;box-shadow:0 3px 0 #83521f;border:1px solid #f5d08a}
+.fw-redesign.fw-phone .fw-actions .btn:disabled{opacity:.45;box-shadow:none}
+.fw-redesign.fw-phone .fw-letters .btn{background:linear-gradient(#fff4df,#ebcca0);color:#381a24}
+.fw-redesign.fw-phone .fw-solve .field{background:#fff4df;color:#381a24}
+.fw-redesign.fw-phone .fw-caption{font-size:12px}
+@media(max-height:700px){.fw-redesign.fw-tv .fw-wheel-dock{height:36dvh}.fw-redesign.fw-tv .fw-puzzle{padding:12px 6px}.fw-redesign.fw-tv .fw-word i{width:min(4vw,calc(25dvh / 3),calc(82vw / max(var(--fw-longest,1),10)));font-size:min(3vw,5dvh)}}
+@media(max-width:700px){.fw-redesign .fw-redesign-scores{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fw-redesign .fw-choose-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fw-redesign.fw-phone .fw-vowels .btn{min-height:54px;font-size:24px}
+.fw-redesign.fw-phone .fw-letters .btn{min-height:44px}
+.fw-redesign.fw-phone .fw-wait{display:grid;gap:8px;align-content:center}
