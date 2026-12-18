@@ -45,6 +45,8 @@ const avatars = ['🦊','🐼','🦁','🐸','🐱','🐵','🐨','🐙','🐶',
 const emotes = new Set(['👏','😂','❤️','🔥','🙌','😮','🎉','👍','👎','😡','jump','wave','dance','cheer','laugh','shock','bow','spin']);
 const developmentGame=require('./glory').developmentGame;
 const games = ['fortunes','avalie','sheep','fortunewheel','wizardingworld','journey','bomb','undercover','above','bingo','traitors','lyrics','marble','bluff','ranking','draw','lost','escape','auction','press','one','chase','pointless','quiz','couples','reaction','musicbingo','stupidity'];
+// Match launch and lobby setup must agree; dialogue availability is independent of playability.
+const playableGames=Object.freeze(['fortunes','stupidity','avalie','sheep','fortunewheel','wizardingworld','lost']);
 function fail(message,status=400){throw Object.assign(new Error(message),{status});}
 function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=null, packUsageFile=null, fortunePacks=[], fortuneUsageFile=null, lostPacks=[], lostUsageFile=null, sessionFile=null, diagnostics=null, studio=createStudio(),sheepPaths={},cardsBank=demoCardsBank,cardsTimers=null}={}){
   const members = new Map();
@@ -340,7 +342,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
       if(voiceBank?.batchActive())fail('Finish or stop the Voice Builder batch before starting a game.',409);
       if(m.role!=='host')fail('Only the party host can start.',403);
       if(isChild(m)&&ADULT_GAMES.includes(selectedGame))fail('That game is not available while a child profile is hosting.',403);
-      if(!['fortunes','stupidity','avalie','sheep','fortunewheel','wizardingworld','lost'].includes(selectedGame))fail('Choose a playable game first.');
+      if(!playableGames.includes(selectedGame))fail('Choose a playable game first.');
       if(selectedGame==='lost'){if(![...members.values()].some(x=>x.role==='tv'&&x.online))fail('Lost in Translation needs the TV screen connected.',409);if(roster().some(p=>p.contestant&&p.online&&p.bot))fail('Lost in Translation needs human judges. Remove the test bots first.',409);}
       if(engine.active())fail('A match is already running.',409);
       if(selectedGame==='wizardingworld'&&setupContestants().length<2)fail('Add at least one test bot or another wizard (2–8 contestants).',409);
@@ -377,7 +379,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
     }else if(type==='setupFocus'){
       if(!setup||setup.screen!=='menu'||!Number.isInteger(value)||value<0||value>3)fail('Invalid menu selection.');setup.menuIndex=value;
     }else if(type==='setup'){
-      if(!lobbyDialogue[selectedGame])fail('Choose a playable game first.');
+      if(!playableGames.includes(selectedGame))fail('Choose a playable game first.');
       if(value===null){setup=null;guidePage=null;guideEpoch++;ready.clear();}
       else {if(!value||!(['menu','settings'].includes(value.screen)||selectedGame==='avalie'&&value.screen==='world')||value.game!==selectedGame)fail('Invalid setup screen.');
         const rows=value.rows===undefined?(setup?.rows||[]):value.rows;

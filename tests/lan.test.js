@@ -770,6 +770,14 @@ test('Lost in Translation starts as a development game with TV-only clue, privat
   assert.throws(()=>room.action(h.token,{type:'matchStart',value:{pack:'demo'}}),/human judges/);
   room.action(h.token,{type:'bots',value:0});
   assert.deepEqual(room.state(h.token).lostPacks.map(p=>p.id),['demo']);
+  // Exercise the same shared setup/guide/readiness route as the phone lobby.
+  room.action(h.token,{type:'setup',value:{game:'lost',screen:'menu'}});
+  assert.equal(room.state(tv.token).setup.game,'lost');assert.equal(room.state(h.token).setup.canStart,false);
+  assert.throws(()=>room.action(h.token,{type:'matchStart',value:{pack:'demo'}}),/Waiting for all contestants/);
+  for(let page=0;page<4;page++){room.action(h.token,{type:'guide',value:page});assert.equal(room.state(tv.token).guidePage,page);}
+  room.action(h.token,{type:'guide',value:null});
+  for(const player of [a,b,c])room.action(player.token,{type:'ready',value:true});
+  assert.equal(room.state(h.token).setup.canStart,true);
   room.action(h.token,{type:'matchStart',value:{pack:'demo',seconds:60,rounds:2}});
   const view=t=>room.state(t.token).match,cmd=(t,type)=>{const m=view(t);return room.action(t.token,{type:'matchCommand',value:{type,matchId:m.id,serial:m.serial,phase:m.phase}});};
   assert.equal(view(tv).gameId,'lost');assert.equal(view(tv).phase,'ready');
