@@ -146,3 +146,19 @@ test('Double Up placement can reach every eligible numeric wedge including jackp
   assert.ok(seen.has(0));
  }
 });
+test('hosted opening presents actual round lineup and finale in order, then a branded sunbeam round splash',()=>{
+ let now=1;const engine=createFortuneWheel({fast:true,now:()=>now,rng:()=>.3});engine.start(p,{rounds:5,voice:false,bonus:true,testPresentation:true});const s=engine.testState(),ids=[...s.plan,'finale'],seen=[];
+ for(let i=0;i<50;i++){
+  now+=100;engine.tick();const v=engine.view(p[0],true);if(v.wheelGame.canOffer)engine.command(p[0],{matchId:v.id,phase:v.phase,serial:v.serial,type:'fwHowTo',value:false});
+  const w=engine.view(tv,true);if(w.phase==='intro'&&w.wheelGame.introStage==='lineup'){
+   const html=UI.tv(w);assert.match(html,/fw-splash-rays/);assert.match(html,/TONIGHT’S ROUNDS/);assert.doesNotMatch(html,/data-clock|fwr-timer/);
+   assert.deepEqual([...html.matchAll(/src="\/assets\/wheel\/rounds\/(\w+)\.webp"/g)].map(x=>x[1]),ids);
+   if(w.wheelGame.previewIndex>=0){seen.push(w.wheelGame.previewIndex);assert.match(html,new RegExp('data-fw-lineup-index="'+w.wheelGame.previewIndex+'" aria-current="step"'));assert.ok(w.cues.at(-1)?.speaker);}
+   assert.ok(s.puzzles.every(q=>!JSON.stringify(w).includes(q[1])));
+   if(w.wheelGame.previewIndex===2){const d=engine.checkpoint();engine.restore(d);assert.equal(engine.view(tv,true).wheelGame.previewIndex,2);}
+  }
+  if(w.phase==='intro'&&w.wheelGame.introStage==='round'){const html=UI.tv(w);assert.match(html,/fw-splash-rays/);assert.match(html,/ROUND 1 OF 7/);assert.match(html,/quick\.webp/);assert.doesNotMatch(html,/fwr-timer/);break;}
+ }
+ assert.deepEqual(seen,ids.map((_,i)=>i));
+ const finale={phase:'intro',caption:'Finale time!',wheelGame:{introStage:'finale',roundType:'dash',round:7,rounds:7}};assert.match(UI.tv(finale),/THE GRAND FINALE/);assert.match(UI.tv(finale),/finale\.webp/);
+});

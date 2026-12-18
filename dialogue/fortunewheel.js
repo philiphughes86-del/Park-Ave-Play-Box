@@ -2,7 +2,7 @@
 module.exports={
   "id": "fortunewheel",
   "title": "Fortune Wheel",
-  "version": "1.1",
+  "version": "1.2",
   "lines": [
     {
       "id": "welcome",
@@ -3422,6 +3422,13 @@ module.exports={
       "scene": "round",
       "kind": "fixed",
       "text": "The Double Up card goes on this randomly chosen points segment. Land on it and that wedge doubles for the rest of the puzzle."
+    },
+    {
+      "id": "lineup-opening",
+      "slot": 2,
+      "scene": "intro",
+      "kind": "fixed",
+      "text": "Now, let's take a look at tonight's rounds! Here's what we've got lined up for you."
     }
   ],
   "exchanges": [

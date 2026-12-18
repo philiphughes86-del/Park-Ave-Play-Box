@@ -60,3 +60,8 @@ Validation: 30 targeted tests passed; 1,000 seeded bot matches completed with no
 ## v0.9.2 — fully random Double Up
 Classic and applicable specials choose the Double Up wedge uniformly among all available numeric wedges, including jackpot and low values. No Bankrupt, Lose Turn, Category, or overlapping prize cards. Other prize placement is unchanged; first Classic announcements retain the existing staged placement and display the actual wedge value. One general fixed placement voice line replaces the two value-specific ones. Rules version bumped; start a fresh match. Targeted regressions include 1,200 seeded placements across Classic, Mystery and High Stakes.
 31 targeted tests passed, including all numeric wedges reachable over 1,200 seeded placements. Exact CI and physical check pending.
+
+
+## v0.9.3 — opening round preview and gameshow splash
+After contestant introductions, Ann and Deb unveil the actual selected tonight's lineup (five/seven main rounds plus Finale), using the existing original badges and existing round-name dialogue with one new introductory cue. Each logo highlights in order, and round/finale introductions use a full-screen palette-matched rotating sunbeam background, large badge and subtitle, with no gameplay timer. Portrait phones get a compact lineup; existing category, prize placement, board, wheel and controls unchanged. Reduced-motion and shared pause respected. No rules/schema change. Physical TV and phone visuals/voice generation pending.
+32 targeted tests passed, including seven-round actual lineup order, Finale artwork, checkpoint during the preview, and no answer leaks or timer markup during the splash. Full LAN CI and physical visuals pending.

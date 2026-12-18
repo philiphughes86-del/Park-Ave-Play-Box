@@ -30,7 +30,10 @@
   return Object.hasOwn(roundThemes,id)?{id,...roundThemes[id]}:null;
  }
  function roundBrandAttrs(m){const b=roundBrand(m);return b?' data-fw-theme="'+b.id+'" style="--fw-round-accent:'+b.accent+';--fw-round-glow:'+b.glow+';--fw-round-deep:'+b.deep+'"':'';}
- function roundLogo(m,compact=false){const b=roundBrand(m);if(!b)return '';return '<span class="fw-round-brand'+(compact?' compact':'')+'"><img src="/assets/wheel/rounds/'+b.id+'.webp" alt="'+esc(b.name)+'" draggable="false" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden class="fw-round-fallback">'+esc(b.name)+'</span></span>';}
+ function roundLogoFor(id,compact=false){const b=roundThemes[id];if(!b)return '';return '<span class="fw-round-brand'+(compact?' compact':'')+'"><img src="/assets/wheel/rounds/'+id+'.webp" alt="'+esc(b.name)+'" draggable="false" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden class="fw-round-fallback">'+esc(b.name)+'</span></span>';}
+ function roundLogo(m,compact=false){return roundLogoFor(roundBrand(m)?.id,compact);}
+ function lineup(m){const s=m.wheelGame,plan=[...s.plan,...(m.settings?.bonus?[{id:'finale',name:'Fortune Finale'}]:[])];return '<div class="fw-lineup-grid" style="--fw-lineup-cols:'+ (plan.length>6?4:3)+'" aria-label="Tonight’s rounds in order">'+plan.map((r,i)=>'<div class="fw-lineup-card'+(s.previewIndex===i?' active':'')+'" data-fw-lineup-index="'+i+'"'+(s.previewIndex===i?' aria-current="step"':'')+'><small>'+(r.id==='finale'?'FINALE':'ROUND '+(i+1))+'</small>'+roundLogoFor(r.id)+'</div>').join('')+'</div>';}
+ function roundSplash(m){const s=m.wheelGame,finale=s.introStage==='finale',preview=s.introStage==='lineup',cue=m.cues?.at(-1),caption=cue?.text||m.caption||'';return '<section class="fw-round-splash'+(preview?' fw-lineup-splash':'')+'" role="status"><div class="fw-splash-rays" aria-hidden="true"></div><header class="fw-splash-kicker">'+(preview?'TONIGHT’S ROUNDS':finale?'THE GRAND FINALE':'ROUND '+(s.round+1)+' OF '+s.rounds)+'</header>'+(preview?lineup(m):'<div class="fw-splash-logo">'+roundLogo(m)+'</div>')+'<p class="fw-splash-caption">'+(s.speaker?'<b>'+esc(s.speaker)+'</b> ':'')+esc(caption)+'</p></section>';}
 
 
  function wheelVisible(s,m,isTV){if(['quick','quickSolve','bankSolve','bonusPick','bonus','bonusEnd','intro','dashLetter','dashSolve','roundEnd','done'].includes(m.phase)||s.roundType==='dash')return false;if(isTV)return true;return (m.phase==='choose'&&!s.onlyVowelsRemain&&!!m.actionWindow)||(m.phase==='spin'&&m.playerIndex===s.turn);}
@@ -77,6 +80,7 @@
  function quickSubmissions(s){return (s.quickAnswers||[]).length?'<div class="fw-quick-submissions">'+s.quickAnswers.slice(-4).map(a=>'<div class="'+(a.correct?'correct':'wrong')+'"><small>'+esc(a.name)+'</small><b>'+esc(a.text)+'</b><span>'+ (a.correct?'✓':'✕')+'</span></div>').join('')+'</div>':'';}
  function tv(m,ctx={}){const s=m.wheelGame,avatar=ctx.avatar||(()=>''),cue=m.cues?.at(-1),speaker=s.speaker||'',text=cue?.text||m.caption||'';
   const head='<header class="fwr-head">'+((m.phase!=='intro'&&roundLogo(m,true))||ctx.logo||'<span class="fwr-wordmark">FORTUNE<br>WHEEL</span>')+'<span class="fwr-pill">'+pill(s,m)+'</span>'+(m.phase==='intro'?'<span aria-hidden="true"></span>':'<span class="fwr-timer">⏱ <span class="fw-clock" data-clock></span></span>')+'</header>';
+  if(m.phase==='intro'&&['round','finale','lineup'].includes(s.introStage))return roundSplash(m);
   if(m.phase==='intro')return '<div class="fwr-flow">'+head+(ctx.intro||'')+'</div>'+(s.introStage==='prize'?'<div class="fw-wheel-dock fwr-dock fwr-prize-dock">'+wheel(s,m,{serverNow:ctx.serverNow})+'</div>':'');
   let stage='';const note=notice(s,m);
   if(wheelVisible(s,m,true))stage='<div class="fw-wheel-dock fwr-dock'+(m.phase==='spin'?' rolling':'')+'">'+wheel(s,m,{serverNow:ctx.serverNow})+'</div>';
@@ -117,6 +121,6 @@
   if(m.phase==='choose'){const canVowel=me.roundCash>=s.vowelCost&&[...VOWELS].some(c=>!s.used.includes(c));return team+top+scoreStrip(me)+b+(s.onlyVowelsRemain?'<p class="fwr-notice" role="status">Only vowels remain! Buy a vowel or solve the puzzle.</p>':'')+'<div class="fwr-btns two">'+btn('Buy a vowel · '+pts(s.vowelCost),'dark','data-fw-mode="vowel"',!canVowel)+btn('Solve','gold','data-fw-mode="solve"')+'</div>'+(s.rewardNotice?'<p class="fwr-hint">'+esc(s.rewardNotice)+'</p>':'')+'<div class="fwr-flex"></div>';}
   return team+top+b+'<p class="fwr-hint">'+esc(m.caption)+'</p>';}
 
- const api={wheel,board,usedRow,pods,notice,wheelVisible,tv,controls,solvedBy,valueFill,roundThemes,roundBrand,roundBrandAttrs,roundLogo};
+ const api={wheel,board,usedRow,pods,notice,wheelVisible,tv,controls,solvedBy,valueFill,roundThemes,roundBrand,roundBrandAttrs,roundLogo,lineup,roundSplash};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.PAPBFortuneUI=api;
 })(typeof globalThis==='object'?globalThis:this);
