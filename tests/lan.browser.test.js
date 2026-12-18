@@ -490,6 +490,31 @@ test('Survey Says TV worst-case scenes and portrait player input fit the viewpor
  assert.deepEqual(errors,[]);
 });
 
+test('Survey Says fuller TV: white question card, readable board tiles, full-width presenter caption and 28 steal suggestions fit with 4, 6 and 8 players',async t=>{
+ const browser=await chromium.launch({headless:true});t.after(()=>browser.close());
+ const page=await browser.newPage({viewport:{width:1920,height:1080}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(require('node:url').pathToFileURL(require('node:path').join(__dirname,'..','index.html')).href);
+ await page.evaluate(()=>{role='host';joined=true;selectedGame=0;lobbyView='tv';viewMode='tv';tab='lobby';bots=7;render();});
+ const check=async label=>{await page.waitForTimeout(120);const d=await page.evaluate(()=>{const st=document.querySelector('#main>.stage-show'),r=st.getBoundingClientRect(),k=Number(st.dataset.fitScale)||1,out=[];for(const el of st.querySelectorAll('*')){const b=el.getBoundingClientRect();if(!b.width||!b.height)continue;if(b.bottom>r.bottom+1||b.right>r.right+1||b.left<r.left-1||b.top<r.top-1)out.push(String(el.className?.baseVal??el.className).slice(0,30));}
+  const cap=st.querySelector('.survey-presenter')?.getBoundingClientRect(),lay=st.querySelector('.stage-layout').getBoundingClientRect(),q=st.querySelector('.stage-center>.question,.face-question'),words=[...st.querySelectorAll('.answer.open .answerword')].map(e=>parseFloat(getComputedStyle(e).fontSize)),tiles=[...st.querySelectorAll('.answer-columns .answer')].map(e=>e.getBoundingClientRect().height/k),sug=[...st.querySelectorAll('.survey-all-suggestions .suggestionrow')].map(e=>{const b=e.getBoundingClientRect(),s=e.querySelector('strong');return {h:b.height/k,px:parseFloat(getComputedStyle(s).fontSize),clipped:s.scrollHeight>s.clientHeight+2&&getComputedStyle(s).webkitLineClamp==='none'};}),names=[...st.querySelectorAll('.railplayer>span')].map(e=>e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+3);
+  return {out:out.slice(0,4),capBelow:!!cap&&cap.top>=lay.bottom-1,capWide:!!cap&&cap.width/k>=1100,speaker:st.querySelector('.survey-caption-speaker')?.textContent,qBg:q&&getComputedStyle(q).backgroundColor,qPx:q&&parseFloat(getComputedStyle(q).fontSize),words,tiles,sug,names};});
+  assert.deepEqual(d.out,[],label+' overflows stage');assert.ok(d.capBelow&&d.capWide,label+' caption is a full-width bar under the board '+JSON.stringify(d));assert.ok(/JERRY|JANINE/.test(d.speaker||''),label+' caption names the presenter');
+  assert.equal(d.qBg,'rgb(255, 255, 255)',label+' white question card');assert.ok(d.qPx>=24,label+' question readable '+d.qPx);
+  assert.ok(d.words.every(px=>px>=24),label+' open answers readable '+d.words);assert.ok(d.tiles.every(h=>h>=36),label+' tiles tall enough '+d.tiles.map(Math.round));
+  assert.ok(d.sug.every(x=>x.h>=44&&x.px>=14),label+' suggestions readable '+JSON.stringify(d.sug.slice(0,2)));assert.ok(d.names.every(Boolean),label+' rail names do not overflow');
+  await tvShot(page,'survey-fuller-'+label);};
+ for(const N of [4,6,8]){
+  await page.evaluate(N=>{const names=['Bartholomew-Longname','Christopher','Anastasia','Maximilian','Gwendolyn','Alexandria','Fitzgerald','Montgomery'];const roster=Array.from({length:N},(_,i)=>({name:names[i],avatar:avatars[i],team:i%2,bot:false}));beginMatch({...defaults,pacing:false,voice:false,sound:false,animations:false},roster,null);game.autoBots=false;stopClocks();viewMode='tv';render();newRound();stopClocks();game.phase='buzz';game.boardVisible=false;game.questionVisible=true;game.message='Name something people eat for breakfast.';renderGame();},N);
+  await check(N+'p face-off');
+  await page.evaluate(()=>{game.questions[0]={q:'Name something people eat for breakfast.',a:[['Cereal',32],['Toast',20],['Eggs',14],['Porridge',12],['Bacon',9],['Fruit',7]].map(x=>[...x,''])};game.phase='play';game.team=0;game.actor=0;game.opened=[0,4,5];game.boardVisible=true;game.strikes=1;game.activeSubmission=null;game.message='Fruit! Our survey says seven people. Over to you.';renderGame();});
+  await check(N+'p six-answer board');
+  await page.evaluate(()=>{game.questions[0]={q:'A deliberately long synthetic question for checking the layout on television screens and the readability of the question and answers from a distance.',a:Array.from({length:10},(_,i)=>['Synthetic answer '+i+' with extra words',20-i*2,''])};game.opened=[0,1,2,3,4,5,6,7,8];game.strikes=2;game.activeSubmission={actor:0,value:'Long submitted answer for testing the size of the board and subtitle panel',status:'correct',canonical:'Synthetic answer'};game.message='A longer presenter caption should stay readable and must not be clipped even when the board has ten possible answers.';renderGame();});
+  await check(N+'p ten-answer board');
+  for(const n of [28,12,3]){await page.evaluate(n=>{game.phase='steal';game.actor=1;game.team=0;game.conferenceStage='suggest';game.suggestions=Array.from({length:n},(_,i)=>({value:'Synthetic suggestion '+i+' with more words for the rotation check',key:'x'+i,authors:[1,3]}));renderGame();},n);
+   await check(N+'p '+n+' steal suggestions');}
+ }
+ assert.deepEqual(errors,[]);
+});
 test('Survey Says TV and phone keep every chosen team colour even when a stale frame is patched',async t=>{
  const room=createRoom(Date.now,{fast:true}),server=createServer(room);
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});
