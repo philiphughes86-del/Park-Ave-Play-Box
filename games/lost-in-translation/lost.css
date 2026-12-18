@@ -1,0 +1,58 @@
+/* Match body only. Shared console owns chrome, font, party controls and safe-area fit. */
+.lit-stage{--lit-coral:#ff736d;--lit-blue:#32c9e7;--lit-gold:#ffda69;box-sizing:border-box;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:clamp(8px,1.3vmin,18px);min-width:0;width:100%;height:100%;padding:clamp(10px,2.5vmin,40px);color:#fff;background:radial-gradient(ellipse at 10% 10%,#25255e 0,#10142e 55%,#101726 100%);border-radius:20px;font-family:inherit;text-align:center;overflow:hidden}
+.lit-head{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;min-width:0;text-align:left}.lit-logo{display:block;width:min(100%,280px);max-height:90px;object-fit:contain;object-position:left}.lit-wordmark{font-size:clamp(20px,3vw,44px);color:var(--lit-gold)}.lit-round{font-size:clamp(12px,1.8vw,26px);white-space:nowrap;color:#dbe8ff}.lit-timer{border:2px solid #ffdf77;background:#292944;color:var(--lit-gold);padding:8px 15px;border-radius:16px;font-size:clamp(24px,3.5vw,58px);font-weight:900;font-variant-numeric:tabular-nums}
+.lit-scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.lit-team{display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;padding:10px 16px;background:#232846;border:2px solid #414968;border-radius:16px;min-width:0}.lit-team-0.lit-active{border-color:var(--lit-coral)}.lit-team-1.lit-active{border-color:var(--lit-blue)}.lit-team strong{font-size:clamp(14px,2vw,32px)}.lit-team em{font-style:normal;color:var(--lit-gold);font-size:clamp(18px,3vw,48px);font-weight:900;white-space:nowrap}.lit-members{display:flex;flex-wrap:wrap;gap:4px}.lit-members>span{display:flex;align-items:center;gap:4px;min-width:0}.lit-members small{font-size:clamp(10px,1vw,18px);overflow-wrap:anywhere}.lit-members svg{width:30px;height:30px}
+.lit-main{display:grid;align-content:center;justify-items:center;min-height:0;min-width:0;gap:10px}.lit-main h1{font-size:clamp(24px,4.5vw,80px);margin:0;line-height:1.1}.lit-main p{font-size:clamp(14px,2vw,28px);margin:8px}.lit-play,.lit-guide{display:grid;gap:12px;width:100%;max-width:1250px;min-width:0}.lit-clue,.lit-answer{background:#f3f7ff;color:#161c3a;border:3px solid #8bddf4;box-shadow:0 7px 0 #293c73;border-radius:22px;padding:clamp(14px,4vmin,54px);font-size:clamp(24px,5.6vw,100px);font-weight:900;line-height:1.13;overflow-wrap:anywhere;text-wrap:balance}.lit-answer{background:#18214a;color:#fff;border-color:#ffdc75;display:grid;gap:8px}.lit-answer small{font-size:14px;color:#ffdc75}.lit-answer strong{font-size:clamp(23px,4vw,68px)}.lit-context,.lit-judge-status,.lit-caption{color:#d6e1ff;font-size:clamp(14px,1.7vw,30px)}.lit-ready{display:flex;align-items:center;justify-content:center;gap:24px}.lit-host{max-width:28%;max-height:28vh;object-fit:contain}.lit-result{display:grid;gap:8px}.lit-result strong{font-size:clamp(64px,9vw,140px);color:var(--lit-gold)}.lit-result span{font-size:clamp(15px,2vw,30px)}.lit-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}.lit-btn{min-height:48px;min-width:100px;border-radius:14px;padding:12px 22px;background:#155b80;color:white;border:2px solid #5fe1f6;box-shadow:0 4px 0 #102c50;font:inherit;font-weight:800;cursor:pointer}.lit-btn[data-lit-action=lostGotIt]{background:#166b55;border-color:#79f4bd}.lit-btn:disabled{opacity:.5;cursor:default}.lit-btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.lit-tv{max-height:100dvh;min-height:0}.lit-phone{height:100%;border-radius:14px;padding:10px;gap:9px}.lit-phone .lit-head{gap:6px}.lit-phone .lit-logo{max-height:58px;max-width:140px}.lit-phone .lit-team{padding:7px;gap:3px}.lit-phone .lit-members{display:none}.lit-phone .lit-clue{font-size:clamp(25px,7vw,38px);padding:18px 9px}.lit-phone .lit-answer{padding:15px 8px}.lit-phone .lit-answer strong{font-size:clamp(24px,7vw,36px)}.lit-phone .lit-actions .lit-btn{flex:1;min-height:56px;font-size:20px}.lit-phone .lit-guide .lit-clue{font-size:21px}.lit-phone .lit-ready{flex-direction:column;gap:5px}.lit-phone .lit-host{max-width:44%;max-height:120px}
+@media(max-height:650px) and (max-width:550px){.lit-phone .lit-head img{max-height:42px}.lit-phone .lit-host{display:none}.lit-phone .lit-stage{gap:5px}.lit-phone .lit-clue,.lit-phone .lit-answer{padding:10px}}
+
+/* 18 December design direction: sky blue + soft coral, deep ink console.
+   Shared app remains responsible for player Bloobie/name, menu and party bar. */
+.lit-stage{
+ --lit-coral:#ff858a;--lit-blue:#75d4ff;--lit-gold:#ffda69;--lit-accent:var(--lit-blue);
+ --lit-ink:#0c1928;--lit-paper:#f0f8ff;
+ background:radial-gradient(ellipse at 12% 0%,#285c7c88,transparent 60%),radial-gradient(ellipse at 95% 7%,#a94b5680,transparent 55%),linear-gradient(155deg,#132b40,#0b1524 70%);
+ border-radius:0;color:#f5faff;
+}
+.lit-stage.lit-local-0{--lit-accent:var(--lit-coral)}
+.lit-stage.lit-local-1{--lit-accent:var(--lit-blue)}
+.lit-team{background:#0e2033d9;border:1px solid #38516a;box-shadow:none}
+.lit-team-0 strong,.lit-team-0 em,.lit-identity.lit-team-0{color:var(--lit-coral)}
+.lit-team-1 strong,.lit-team-1 em,.lit-identity.lit-team-1{color:var(--lit-blue)}
+.lit-team.lit-active{box-shadow:inset 0 0 18px #ffffff0d}
+.lit-timer{border:1px solid var(--lit-blue);background:#0b1b2c;color:#f4fbff;border-radius:16px}
+.lit-clue,.lit-answer{display:grid;gap:8px;background:linear-gradient(170deg,#fff,#e4f3ff);color:var(--lit-ink);border:2px solid #a7deff;box-shadow:0 4px 0 #315571;border-radius:16px}
+.lit-clue small,.lit-answer small{font-size:clamp(11px,1.4vw,22px);color:#315670;text-transform:uppercase;letter-spacing:.07em}
+.lit-clue strong{font:inherit}
+.lit-answer{background:linear-gradient(170deg,#fff4f3,#ffd7db);border-color:#ff9299;box-shadow:0 4px 0 #863b4e}
+.lit-answer small{color:#833144}
+.lit-answer strong{color:#3c1b2b}
+.lit-context,.lit-judge-status,.lit-caption{color:#c6deed}
+.lit-judge-status{justify-self:center;border:1px solid #40617b;border-radius:999px;padding:6px 14px;font-weight:700;background:#0d2032}
+.lit-btn{border:1px solid #9fdfff;background:linear-gradient(#94e2ff,#50b5e3);color:#09243a;box-shadow:0 4px 0 #256185;border-radius:12px}
+.lit-btn[data-lit-action=lostGotIt]{background:linear-gradient(#a9edc8,#62c895);border-color:#adf7cc;color:#0b3326;box-shadow:0 4px 0 #2e7955}
+.lit-btn[data-lit-action=lostPass]{background:linear-gradient(#ffb3b6,#f37983);border-color:#ffc5c5;color:#471b25;box-shadow:0 4px 0 #a34253}
+.lit-btn:disabled{opacity:.6;box-shadow:none}
+.lit-phone{grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:10px;padding:10px 12px}
+.lit-phone .lit-head{grid-template-columns:minmax(0,1fr) auto auto;gap:7px}
+.lit-phone-status{display:grid;min-width:0;gap:3px}
+.lit-identity{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+.lit-phone-status strong{font-size:16px;line-height:1.1}
+.lit-phone .lit-round{font-size:12px;white-space:normal;text-align:right}
+.lit-phone .lit-timer{font-size:23px;padding:8px 10px;min-width:55px;text-align:center}
+.lit-phone .lit-team{padding:9px;align-items:center}
+.lit-phone .lit-team strong{font-size:12px}
+.lit-phone .lit-team em{font-size:18px}
+.lit-phone .lit-main{width:100%;align-content:center}
+.lit-phone .lit-clue,.lit-phone .lit-answer{padding:24px 12px;min-height:110px;align-content:center}
+.lit-phone .lit-actions{width:100%;align-self:end}
+.lit-phone .lit-actions .lit-btn{min-width:0;min-height:54px;font-size:18px}
+.lit-phone .lit-caption{font-size:13px;margin:0}
+.lit-phone .lit-result strong{color:var(--lit-accent)}
+@media(max-height:500px) and (orientation:landscape){
+ .lit-phone{grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr) auto;gap:6px;padding:8px}
+ .lit-phone .lit-head{grid-column:1/-1}.lit-phone .lit-scores{grid-column:1/-1}
+ .lit-phone .lit-main{grid-column:1;align-content:center}.lit-phone .lit-actions{grid-column:2;align-self:center}
+ .lit-phone .lit-caption{grid-column:2}.lit-phone .lit-clue,.lit-phone .lit-answer{min-height:0;padding:10px;font-size:24px}.lit-phone .lit-answer strong{font-size:24px}
+ .lit-phone .lit-host{display:none}.lit-phone .lit-main h1{font-size:22px}.lit-phone .lit-main p{font-size:13px;margin:2px}
+}

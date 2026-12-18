@@ -13,6 +13,7 @@ const suites=[
  ['tests/cards-audit.cjs'],
  ['tests/adventure-audit.cjs'],
  ['--test','tests/sheep-lan.test.js'],
+ ['--test','games/lost-in-translation/lost.test.cjs'],
  ['--test','avatars/cosmetics.test.cjs','avatars/big-100-patterns.test.cjs','avatars/big-100-emotes.test.cjs'],
  ['--test','tests/lan.test.js','tests/experience.test.js','tests/child-profile.test.js','tests/voice-studio.test.js','launcher.test.js','tests/adventure-lan.test.js','tests/game-save.test.js','tests/dice-bluff-lan.test.js']
 ];

@@ -761,3 +761,31 @@ test('Wizarding Shadow Step Mastered lets one later teacher activate a key once 
 test('Glory Wizarding records spells learned, spells mastered and the most mastered spell',()=>{const {buildGlory}=require('../glory');const mk=(name,stats)=>({id:name,name,bot:false,stats}),r=ps=>({gameId:'wizardingworld',gloryEligible:true,contentMode:'full',players:ps,winnerIds:[ps[0].id]});const g=buildGlory([r([mk('Phil',{spells:3,spellsMastered:2,mastered_ward:1,mastered_focus:1}),mk('Jo',{spells:2,spellsMastered:1,mastered_ward:1})]),r([mk('Phil',{spells:2})])]).games.wizardingworld;const phil=g.players.find(p=>p.name==='Phil');assert.equal(phil.wizarding.spells,5);assert.equal(phil.wizarding.spellsMastered,2);assert.ok(g.news.some(l=>/Most mastered spell: Protego · mastered 2 times/.test(l)));assert.ok(g.news.some(l=>/most spells mastered: 2/.test(l)));});
 test('Wizarding Mystery Tiles are one use, and castle shifts move every tile and refill up to the limit',()=>{const E=require('../games/wizarding/wizarding-engine'),g=E.create([{name:'A',house:0},{name:'B',house:1}],()=>.42,{shiftMode:'full'}),total=g.beanLocations.length,p=E.active(g),id=g.beanLocations[0],tile=g.nodes[id],from=tile.links.find(x=>g.nodes[x].type==='corridor'&&!g.nodes[x].bean);p.loc=from;p.discovered=[0];assert.ok(E.roll(g,1));assert.ok(E.moveTo(g,id));assert.equal(g.result.kind,'mysteryChoice');assert.equal(g.beanLocations.length,total-1);assert.equal(g.nodes[id].bean,false);const before=new Set(g.beanLocations);g.result=null;g.phase='move';for(const q of g.players)q.loc=E.hallId;assert.ok(E.shift(g));assert.equal(g.beanLocations.length,total,'refilled to the limit');assert.ok(g.beanLocations.filter(x=>!before.has(x)).length>=total/2,'tiles move on a castle shift');const s=E.create([{name:'A',house:0},{name:'B',house:1}],()=>.42);s.parallelBeans=[];const t=s.beanLocations[0];s.players[0].loc=s.nodes[t].links.find(x=>!s.nodes[x].bean&&s.nodes[x].type==='corridor');s.players[0].discovered=[0];E.roll(s,1);E.moveTo(s,t);assert.ok(s.beanLocations.includes(t),'simultaneous rounds keep the tile until the round ends');E.settleBeanTiles(s);assert.ok(!s.beanLocations.includes(t));});
 test('Wizarding Dining Hall doors are real spaces: the corridor outside is one move and the door is the next',()=>{const E=require('../games/wizarding/wizarding-engine'),g=E.create([{name:'A',house:0},{name:'B',house:1}],()=>.42),door=g.nodes['hd:10,14'];assert.ok(door.hallApproach&&door.hallDoor);assert.deepEqual(door.links.slice().sort(),['c:9,14','hall:centre'].sort());assert.ok(!g.nodes['c:9,14'].hallApproach);assert.deepEqual(g.nodes[E.hallId].links.slice().sort(),['hd:10,14','hd:18,14'].sort());});
+test('Lost in Translation starts as a development game with TV-only clue, private judge answers and no Glory',()=>{
+  const room=createRoom(Date.now,{fast:true}),h=room.join({role:'host',name:'Host'}),a=room.join({role:'player',name:'Ada'}),b=room.join({role:'player',name:'Bo'}),c=room.join({role:'player',name:'Cy'});
+  room.action(h.token,{type:'game',value:'lost'});
+  assert.throws(()=>room.action(h.token,{type:'matchStart',value:{pack:'demo'}}),/needs the TV/);
+  const tv=room.join({role:'tv',name:'TV'});
+  room.action(h.token,{type:'bots',value:1});
+  assert.throws(()=>room.action(h.token,{type:'matchStart',value:{pack:'demo'}}),/human judges/);
+  room.action(h.token,{type:'bots',value:0});
+  assert.deepEqual(room.state(h.token).lostPacks.map(p=>p.id),['demo']);
+  room.action(h.token,{type:'matchStart',value:{pack:'demo',seconds:60,rounds:2}});
+  const view=t=>room.state(t.token).match,cmd=(t,type)=>{const m=view(t);return room.action(t.token,{type:'matchCommand',value:{type,matchId:m.id,serial:m.serial,phase:m.phase}});};
+  assert.equal(view(tv).gameId,'lost');assert.equal(view(tv).phase,'ready');
+  cmd(h,'lostBegin');
+  const tokens=[h,a,b,c],all=tokens.map(view),t=view(tv),side=t.lost.side,decoder=t.lost.decoder.id;
+  assert.ok(t.lost.clue);assert.equal(t.lost.answer,undefined);assert.equal(JSON.stringify(room.state(tv.token)).includes('"answer"'),false);
+  const judges=tokens.filter((_,i)=>all[i].playerIndex===1-side),others=tokens.filter((_,i)=>all[i].playerIndex===side);
+  assert.equal(judges.length,2);
+  for(const o of others){assert.equal(view(o).lost.answer,undefined);}
+  for(const j of judges)assert.ok(view(j).lost.answer);
+  assert.ok(others.some(o=>room.state(o.token).self.id===decoder));
+  cmd(judges[0],'lostGotIt');assert.equal(view(tv).lost.teams[side].correct,0);
+  cmd(judges[1],'lostGotIt');assert.equal(view(tv).lost.teams[side].correct,1);
+  room.action(h.token,{type:'partyControl',value:{matchId:view(h).id,action:'finish'}});
+  assert.equal(view(tv).done,true);
+  const winner=room.state(tv.token).winner;assert.ok(winner);assert.match(winner.title,/Team (Coral|Blue) wins!/);
+  const G=require('../glory'),fake={gameId:'lost',contentMode:'full',gloryEligible:true,winnerIds:['a'],players:[{id:'a',name:'A',stats:{winningsPence:10000}}]};
+  assert.equal(G.eligible(fake),false);
+});
