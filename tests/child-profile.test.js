@@ -49,3 +49,19 @@ test('Child profile room: wardrobe price, no hosting with adults, no Cards while
 test('Device manager lists the child profile',()=>{
  const {room,done}=childRoom(Date.now);try{const row=room.devicesAdmin().profiles.find(p=>p.id===CHILD);assert.equal(row.child,true);}finally{done();}
 });
+test('Cards of Stupidity needs the 18+ tick only while a child profile is connected',()=>{
+ const {room,done}=childRoom(Date.now);
+ try{
+  const mum=room.join({role:'player',name:'Mama'});room.join({role:'player',name:'Dad'});room.join({role:'player',name:'Gran'});
+  room.action(mum.token,{type:'game',value:'stupidity'});assert.equal(room.state(mum.token).childPresent,false);
+  room.action(mum.token,{type:'matchStart',value:{pack:'general',limit:2}});assert.equal(room.state(mum.token).match.gameId,'stupidity');
+ }finally{done();}
+ const second=childRoom(Date.now);
+ try{
+  const {room}=second,mum=room.join({role:'player',name:'Mama'});room.join({role:'player',name:'Dad'});joinChild(room);
+  assert.equal(room.state(mum.token).self.role,'host');assert.equal(room.state(mum.token).childPresent,true);
+  room.action(mum.token,{type:'game',value:'stupidity'});
+  assert.throws(()=>room.action(mum.token,{type:'matchStart',value:{pack:'general',limit:2}}),/requires confirmation/);
+  room.action(mum.token,{type:'matchStart',value:{pack:'general',limit:2,adultConfirmed:true}});assert.equal(room.state(mum.token).match.gameId,'stupidity');
+ }finally{second.done();}
+});

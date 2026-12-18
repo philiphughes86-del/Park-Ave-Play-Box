@@ -1510,3 +1510,15 @@ test('Lobby child profile: Cards leaves the library while she hosts, returns for
  const adult=await open(mum.token);const adultGlory=await adult.evaluate(()=>{const m=document.createElement('div');m.innerHTML=gloryView({all:{players:[]},games:{}},'all','cash','rankings','Mama',null,'');return [...m.querySelectorAll('[data-glory-scope]')].map(b=>b.dataset.gloryScope);});assert.ok(adultGlory.includes('stupidity'));
  assert.equal(await phone.evaluate(()=>globalThis.pavWardrobe.price),75000);assert.equal(await adult.evaluate(()=>globalThis.pavWardrobe.price),100000);
 });
+test('Lobby Cards Start game goes straight into the match when no child profile is connected',async t=>{
+ const room=createRoom(Date.now,{fast:true}),server=createServer(room);await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});
+ t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close();});
+ const h=room.join({role:'host',name:'Mama'}),others=[room.join({role:'player',name:'Dad'}),room.join({role:'player',name:'Gran'})];room.action(h.token,{type:'game',value:'stupidity'});
+ const page=await browser.newPage({viewport:{width:390,height:844}});await page.addInitScript(token=>sessionStorage.setItem('pav-lan-session',token),h.token);await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('.pav-phone-shell').waitFor();
+ await page.evaluate(()=>setupMenuAction('open'));await page.waitForFunction(()=>!!document.getElementById('cosAdult'));
+ assert.equal(await page.locator('#cosAdult').isChecked(),true);assert.equal(await page.locator('.pav-touch-setting[for="cosAdult"]:not([hidden])').count(),0,'18+ tick is not shown');
+ for(const p of others)room.action(p.token,{type:'ready',value:true});
+ // The phone learns everyone is ready on its next poll; Start game must then launch with no settings or tick.
+ for(let i=0;i<60&&!room.state(h.token).match;i++){await page.evaluate(()=>setupMenuAction('start'));await new Promise(r=>setTimeout(r,150));}
+ assert.equal(room.state(h.token).match?.gameId,'stupidity');
+});
