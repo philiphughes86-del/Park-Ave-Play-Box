@@ -32,7 +32,7 @@ test('vowel-only restriction is based on masked puzzle and enforced server-side'
 });
 test('prize overlays protect base points, claimed only on successful letter; shield is optional',()=>{
  const {state,cmd,land,setR}=setup('classic','CAT');state().tags={2:'BANKRUPT SHIELD'};land(2);assert.equal(state().spin.value,500);cmd('fwLetter','C');assert.equal(state().players[0].roundCash,500);assert.equal(state().players[0].shield,1);assert.equal(state().tags[2],undefined);
- land(1);assert.equal(state().phase,'rescue');assert.equal(state().rescue.kind,'shield');cmd('fwRescue',true);assert.equal(state().players[0].shield,0);assert.equal(state().players[0].roundCash,500);assert.equal(state().turn,0);
+ land(1);assert.equal(state().phase,'rescue');assert.equal(state().rescue.kind,'shield');cmd('fwRescue',true);assert.equal(state().players[0].shield,0);assert.equal(state().players[0].roundCash,500);assert.equal(state().turn,0);assert.equal(Object.values(state().tags).filter(t=>t==='BANKRUPT SHIELD').length,1);assert.match(state().rewardNotice,/Shield spent/);
  state().players[0].shield=1;land(23);cmd('fwRescue',false);assert.equal(state().players[0].roundCash,0);assert.equal(state().turn,1);assert.equal(state().players[0].shield,1);
 });
 test('final dash uses fixed value, no spins, one consonant then solve/pass',()=>{
@@ -45,7 +45,7 @@ test('long and short complete bot matches across 2–8 players, individual and t
  for(let seed=1;seed<=80;seed++){let now=1,r=seed;const rng=()=>((r=(Math.imul(r,1664525)+1013904223)>>>0)/4294967296),engine=createFortuneWheel({fast:true,now:()=>now,rng});
  const players=Array.from({length:2+seed%7},(_,i)=>({id:'x'+i,name:'Player '+i,online:true,contestant:true,bot:true}));
  engine.start(players,{rounds:seed%2?3:5,mode:seed%3?'individual':'teams',voice:false,bonus:true});let n=0;
- for(;n<20000&&engine.testState().phase!=='done';n++){now+=100;engine.tick();}
+ for(;n<20000&&engine.testState().phase!=='done';n++){now+=100;engine.tick();const s=engine.testState();assert.ok(Object.values(s.tags).filter(t=>t==='BOX').length+Number(s.boxClaimed)<=1);assert.ok(Object.values(s.tags).filter(t=>t==='BANKRUPT SHIELD').length+s.players.reduce((n,p)=>n+p.shield,0)<=1);}
  assert.equal(engine.testState().phase,'done','seed '+seed);assert.ok(n<20000);
  const v=engine.view(tv,true);assert.equal(v.ceremonyResult.gloryEligible,false);assert.ok(v.ceremonyResult.players.every(p=>Number.isFinite(p.stats.winningsPence)));
  }
@@ -101,15 +101,15 @@ test('alphabet wheel gives every letter equal odds, even a miss permits solve or
 test('blind category is hidden until the category wedge lands',()=>{
  const {engine,state,land}=setup('blind','CAT');assert.equal(engine.view(tv,true).wheelGame.category,'Category hidden');assert.equal(state().wheel[8],'CATEGORY');land(8);assert.equal(engine.view(tv,true).wheelGame.category,"It's a saying");assert.equal(state().turn,0);assert.notEqual(state().wheel[8],'CATEGORY');
 });
-test('stored double card is only spent by explicit double spin',()=>{
- const x=setup('classic','CAT');x.state().players[0].doubleUp=1;x.land(2);x.cmd('fwLetter','C');assert.equal(x.state().players[0].doubleUp,1);x.setR(G.sectors(x.state().wheel)[2].centre/360);x.cmd('fwDoubleSpin');x.tick();x.cmd('fwLetter','T');assert.equal(x.state().players[0].doubleUp,0);assert.equal(x.state().players[0].roundCash,1500);
+test('Double Up immediately doubles the wedge for the round without a held card or repeated multiplication',()=>{
+ const x=setup('classic','CAT');x.state().tags={2:'DOUBLE UP'};x.land(2);assert.equal(x.state().wheel[2],1000);assert.equal(x.state().spin.value,1000);assert.equal(x.state().tags[2],undefined);assert.equal(x.state().doubledWedges[2],true);x.cmd('fwLetter','C');assert.equal(x.state().players[0].roundCash,1000);assert.throws(()=>x.cmd('fwDoubleSpin'),/unavailable/);x.land(2);assert.equal(x.state().spin.value,1000);x.cmd('fwLetter','T');assert.equal(x.state().players[0].roundCash,2000);
 });
 test('intro TV never mounts gameplay timer',()=>{
  const e=createFortuneWheel({fast:true});e.start(p,{rounds:3,voice:false});assert.equal(e.view(tv,true).phase,'intro');assert.doesNotMatch(UI.tv(e.view(tv,true)),/fwr-timer|data-clock/);
 });
 
 test('classic prize cards are placed on distinct numbered wedges; Mystery Box lands directly into bank',()=>{
- let now=1,r=.4;const engine=createFortuneWheel({fast:true,now:()=>now,rng:()=>r});engine.start(p,{rounds:3,voice:false});const s=engine.testState();for(let i=0;i<20&&s.phase==='intro';i++){now+=100;engine.tick()}s.phase='roundEnd';s.deadline=now;s.actionAt=now;now+=100;engine.tick();assert.equal(s.round,1);assert.equal(s.prizePlacements.length,3);assert.equal(new Set(s.prizePlacements.map(x=>x.index)).size,3);const box=s.prizePlacements.find(x=>x.tag==='BOX');assert.equal(s.tags[box.index],'BOX');const actor=p[s.turn];r=G.sectors(s.wheel)[box.index].centre/360;const v=engine.view(actor,true);engine.command(actor,{matchId:v.id,phase:v.phase,serial:v.serial,type:'fwSpin'});now+=100;engine.tick();assert.equal(s.phase,'letter');assert.equal(s.players[s.turn].cash,1000);assert.equal(s.tags[box.index],undefined);assert.match(s.rewardNotice,/1,000/);
+ let now=1,r=.4;const engine=createFortuneWheel({fast:true,now:()=>now,rng:()=>r});engine.start(p,{rounds:3,voice:false});const s=engine.testState();for(let i=0;i<20&&s.phase==='intro';i++){now+=100;engine.tick()}s.phase='roundEnd';s.deadline=now;s.actionAt=now;now+=100;engine.tick();assert.equal(s.round,1);assert.equal(s.prizePlacements.length,3);assert.equal(new Set(s.prizePlacements.map(x=>x.index)).size,3);const box=s.prizePlacements.find(x=>x.tag==='BOX');assert.equal(s.tags[box.index],'BOX');const actor=p[s.turn];r=G.sectors(s.wheel)[box.index].centre/360;const v=engine.view(actor,true);engine.command(actor,{matchId:v.id,phase:v.phase,serial:v.serial,type:'fwSpin'});now+=100;engine.tick();assert.equal(s.phase,'letter');assert.equal(s.players[s.turn].cash,0);assert.ok([50,100,150,200,250,300,500].includes(s.players[s.turn].prizePence/100));assert.equal(s.tags[box.index],undefined);assert.match(s.rewardNotice,/banked cash/);assert.equal(s.boxClaimed,true);
 });
 test('Mystery Box 5% reward claims only on landing, and never silently grants practice rewards',()=>{
  let receipts=0;const x=setup('classic','CAT',{grantTreasureBox:()=>{receipts++;return true}});x.state().tags={2:'BOX'};x.setR(G.sectors(x.state().wheel)[2].centre/360);x.cmd('fwSpin');x.setR(.049);x.tick();assert.equal(receipts,1);assert.equal(x.state().players[0].boxes,1);assert.match(x.state().rewardNotice,/won a Bloobie Mystery Box/);
@@ -119,4 +119,11 @@ test('prize introduction stages place visible cards with no gameplay clock',()=>
  let now=1;const engine=createFortuneWheel({fast:true,now:()=>now,rng:()=>.4});engine.start(p,{rounds:3,voice:false,testPresentation:true});
  for(let i=0;i<30;i++){now+=100;engine.tick();const v=engine.view(p[0],true);if(v.wheelGame.canOffer)engine.command(p[0],{matchId:v.id,phase:v.phase,serial:v.serial,type:'fwHowTo',value:false});if(engine.testState().phase==='quick')break;}
  const s=engine.testState();s.phase='roundEnd';s.deadline=now;s.actionAt=now;let shown=[];for(let i=0;i<30;i++){now+=100;engine.tick();const v=engine.view(tv,true);if(v.wheelGame.introStage==='prize'){shown.push(v.wheelGame.prizeTag);const html=UI.tv(v);assert.match(html,/fwr-prize-card/);assert.doesNotMatch(html,/fwr-timer/);assert.equal(v.wheelGame.tags[v.wheelGame.prizeIndex],v.wheelGame.prizeTag)}if(v.phase==='choose')break;}assert.deepEqual(shown,['BOX','DOUBLE UP','BANKRUPT SHIELD']);
+});
+test('cash prize is independent of puzzle score and bankruptcy, and awarded at most once',()=>{
+ const x=setup('classic','CAT');x.state().tags={2:'BOX'};x.setR(G.sectors(x.state().wheel)[2].centre/360);x.cmd('fwSpin');x.setR(.7);x.tick();const p0=x.state().players[0];const reward=p0.prizePence;assert.ok(reward>=5000);assert.equal(p0.cash,0);x.cmd('fwLetter','C');x.land(1);assert.equal(p0.roundCash,0);assert.equal(p0.prizePence,reward);assert.equal(x.state().boxClaimed,true);const checkpoint=x.engine.checkpoint();assert.equal(checkpoint.boxClaimed,true);x.engine.restore(checkpoint);assert.equal(x.state().players[0].prizePence,reward);
+});
+test('ten points per pound and prize cash split across a team, without changing the points leaderboard',()=>{
+ const {pointsToPence}=require('../games/fortune-wheel/fortune-wheel-lan');assert.equal(pointsToPence(5400),54000);
+ let now=1;const engine=createFortuneWheel({fast:true,now:()=>now,rng:()=>.4});engine.start(p,{rounds:3,mode:'teams',voice:false});const s=engine.testState();s.players[0].cash=5400;s.players[0].prizePence=15000;s.players[1].cash=5500;let v=engine.view(p[0],true);engine.command(p[0],{matchId:v.id,type:'finishEarly'});const r=engine.view(tv,true).ceremonyResult;assert.equal(r.teamWinner,1);assert.equal(r.players.filter(p=>p.team===0).reduce((n,p)=>n+p.stats.winningsPence-p.stats.awardBonusPence,0),69000);assert.ok(r.players.filter(p=>p.team===0).every(p=>p.stats.prizePence===7500&&p.stats.pointCashPence===27000));
 });

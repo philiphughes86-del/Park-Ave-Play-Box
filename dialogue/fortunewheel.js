@@ -2,7 +2,7 @@
 module.exports={
   "id": "fortunewheel",
   "title": "Fortune Wheel",
-  "version": "0.9",
+  "version": "1.0",
   "lines": [
     {
       "id": "welcome",
@@ -261,7 +261,7 @@ module.exports={
       "slot": 1,
       "scene": "done",
       "kind": "fixed",
-      "text": "That's Fortune Wheel! One hundred Fortune Points become one pound of cash."
+      "text": "That's Fortune Wheel! Ten Fortune Points become one pound of cash, plus any cash prizes you banked."
     },
     {
       "id": "deb-intro",
@@ -1899,7 +1899,7 @@ module.exports={
       "slot": 1,
       "scene": "play",
       "kind": "fixed",
-      "text": "Double Up! Use that card before a later spin to double the points per letter.",
+      "text": "Double Up! This wedge is now worth twice as much.",
       "group": "tag-double-up"
     },
     {
@@ -1907,7 +1907,7 @@ module.exports={
       "slot": 1,
       "scene": "play",
       "kind": "fixed",
-      "text": "You've picked up Double Up.",
+      "text": "Double Up! This wedge is now worth twice as much.",
       "group": "tag-double-up"
     },
     {
@@ -1915,7 +1915,7 @@ module.exports={
       "slot": 2,
       "scene": "play",
       "kind": "fixed",
-      "text": "Double Up! Use that card before a later spin to double the points per letter.",
+      "text": "Double Up! This wedge is now worth twice as much.",
       "group": "tag-double-up"
     },
     {
@@ -1923,7 +1923,7 @@ module.exports={
       "slot": 2,
       "scene": "play",
       "kind": "fixed",
-      "text": "Look at that! Double Up!",
+      "text": "Double Up! This wedge is now worth twice as much.",
       "group": "tag-double-up"
     },
     {
@@ -2436,7 +2436,7 @@ module.exports={
       "slot": 1,
       "scene": "guide",
       "kind": "fixed",
-      "text": "Collect helpers to use later in the game. One hundred Fortune Points become one pound at the end."
+      "text": "Cash prizes go straight into your Play Box bank. Ten Fortune Points turn into one pound at the end. Team winnings are shared."
     },
     {
       "id": "classic-bankrupt",
@@ -3175,7 +3175,7 @@ module.exports={
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "Find a matching consonant to collect a Double Up card. Keep it until you want to activate it before a later spin; it doubles the points for all matching letters on that spin."
+      "text": "Double Up! This segment is now worth twice as many points for every matching consonant, for the rest of this puzzle."
     },
     {
       "id": "explain-double-up-again-ann",
@@ -3183,7 +3183,7 @@ module.exports={
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "A Double Up card! Find a letter and save it for a big spin."
+      "text": "Double points! That wedge stays doubled until the puzzle ends."
     },
     {
       "id": "explain-double-up-first-deb",
@@ -3191,7 +3191,7 @@ module.exports={
       "slot": 2,
       "scene": "round",
       "kind": "fixed",
-      "text": "Find a matching consonant to collect a Double Up card. Keep it until you want to activate it before a later spin; it doubles the points for all matching letters on that spin."
+      "text": "Double Up! This segment is now worth twice as many points for every matching consonant, for the rest of this puzzle."
     },
     {
       "id": "explain-double-up-again-deb",
@@ -3199,7 +3199,7 @@ module.exports={
       "slot": 2,
       "scene": "round",
       "kind": "fixed",
-      "text": "A Double Up card! Find a letter and save it for a big spin."
+      "text": "Double points! That wedge stays doubled until the puzzle ends."
     },
     {
       "id": "explain-golden-ticket-first-ann",
@@ -3271,7 +3271,7 @@ module.exports={
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "Find a matching consonant to claim a Bankrupt Shield. Keep it until you land on Bankrupt, then choose whether to use it to protect your round points and keep playing."
+      "text": "Find a matching consonant to collect the shield. It protects your round points and turn from one bankrupt. Once spent, it goes back onto the wheel."
     },
     {
       "id": "explain-bankrupt-shield-again-ann",
@@ -3287,7 +3287,7 @@ module.exports={
       "slot": 2,
       "scene": "round",
       "kind": "fixed",
-      "text": "Find a matching consonant to claim a Bankrupt Shield. Keep it until you land on Bankrupt, then choose whether to use it to protect your round points and keep playing."
+      "text": "Find a matching consonant to collect the shield. It protects your round points and turn from one bankrupt. Once spent, it goes back onto the wheel."
     },
     {
       "id": "explain-bankrupt-shield-again-deb",
@@ -3312,13 +3312,6 @@ module.exports={
       "text": "No new letters that time. You still get a chance to solve."
     },
     {
-      "id": "double-activated",
-      "slot": 1,
-      "scene": "round",
-      "kind": "fixed",
-      "text": "Double Up activated! Make that spin count."
-    },
-    {
       "id": "treasure-found",
       "slot": 2,
       "scene": "round",
@@ -3330,49 +3323,112 @@ module.exports={
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "Tonight’s Mystery Box goes on the 350 points segment. Land on it for a cash prize or a five percent chance at a real Bloobie Mystery Box."
+      "text": "Tonight’s Mystery Box goes on the 350 points segment. Land on it for fifty to five hundred pounds of banked cash, or a five percent chance at a Bloobie Mystery Box."
     },
     {
       "id": "place-box-500",
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "Tonight’s Mystery Box goes on the 500 points segment. Land on it for a cash prize or a five percent chance at a real Bloobie Mystery Box."
+      "text": "Tonight’s Mystery Box goes on the 500 points segment. Land on it for fifty to five hundred pounds of banked cash, or a five percent chance at a Bloobie Mystery Box."
     },
     {
       "id": "place-double-up-550",
       "slot": 2,
       "scene": "round",
       "kind": "fixed",
-      "text": "The Double Up card goes on the 550 points segment. Find a matching consonant to collect it and use it before a later spin."
+      "text": "The Double Up card goes on the 550 points segment. Land on it and that wedge doubles for the rest of the puzzle."
     },
     {
       "id": "place-double-up-750",
       "slot": 2,
       "scene": "round",
       "kind": "fixed",
-      "text": "The Double Up card goes on the 750 points segment. Find a matching consonant to collect it and use it before a later spin."
+      "text": "The Double Up card goes on the 750 points segment. Land on it and that wedge doubles for the rest of the puzzle."
     },
     {
       "id": "place-bankrupt-shield-700",
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "I’m putting our Bankrupt Shield on the 700 points segment. Find a matching consonant to earn protection against a future bankrupt."
+      "text": "I’m putting our Bankrupt Shield on the 700 points segment. Find a matching consonant to earn one use of the shield."
     },
     {
       "id": "place-bankrupt-shield-1000",
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "I’m putting our Bankrupt Shield on the 1000 points segment. Find a matching consonant to earn protection against a future bankrupt."
+      "text": "I’m putting our Bankrupt Shield on the 1000 points segment. Find a matching consonant to earn one use of the shield."
     },
     {
-      "id": "treasure-cash",
+      "id": "treasure-cash-50",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "You've won 50 pounds in Play Box cash! Straight into the bank, safe from bankruptcy."
+    },
+    {
+      "id": "treasure-cash-100",
       "slot": 2,
       "scene": "round",
       "kind": "fixed",
-      "text": "A thousand bonus points, straight into your bank! That is ten pounds of Play Box cash."
+      "text": "You've won 100 pounds in Play Box cash! Straight into the bank, safe from bankruptcy."
+    },
+    {
+      "id": "treasure-cash-150",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "You've won 150 pounds in Play Box cash! Straight into the bank, safe from bankruptcy."
+    },
+    {
+      "id": "treasure-cash-200",
+      "slot": 2,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "You've won 200 pounds in Play Box cash! Straight into the bank, safe from bankruptcy."
+    },
+    {
+      "id": "treasure-cash-250",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "You've won 250 pounds in Play Box cash! Straight into the bank, safe from bankruptcy."
+    },
+    {
+      "id": "treasure-cash-300",
+      "slot": 2,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "You've won 300 pounds in Play Box cash! Straight into the bank, safe from bankruptcy."
+    },
+    {
+      "id": "treasure-cash-500",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "You've won 500 pounds in Play Box cash! Straight into the bank, safe from bankruptcy."
+    },
+    {
+      "id": "shield-replaced",
+      "slot": 2,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "Shield spent! Your points are safe, and we're putting the shield straight back onto the wheel."
+    },
+    {
+      "id": "box-return",
+      "slot": 2,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "Tonight's prize is still up for grabs. Let's put the Mystery Box back on the wheel!"
+    },
+    {
+      "id": "shield-return",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "The Bankrupt Shield is back on the wheel, ready for someone to claim."
     }
   ],
   "exchanges": [
