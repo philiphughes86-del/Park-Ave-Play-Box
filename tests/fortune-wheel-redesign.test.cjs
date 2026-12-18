@@ -56,7 +56,7 @@ test('checkpoint restores repeated quick round, same geometry and current phase'
 });
 test('renderer includes 24 dynamic wedges, prize card labels, hidden tile and correct state',()=>{
  const {engine,state}=setup('classic');const v=engine.view(p[0],true);state().tags={2:'FREE SPIN'};const w=engine.view(p[0],true).wheelGame;
- const svg=UI.wheel(w,v,true);assert.match(svg,/FREE/);assert.match(svg,/SPIN/);assert.match(svg,/fw-rotor/);assert.match(UI.board(w),/blank/);assert.equal((svg.match(/ A140 140/g)||[]).length,24);
+ const svg=UI.wheel(w,v,true);assert.match(svg,/FREE/);assert.match(svg,/SPIN/);assert.match(svg,/fw-rotor/);assert.match(UI.board(w),/blank/);assert.equal((svg.match(/A300 300 0 0 1/g)||[]).length,24);assert.match(svg,/fill="#1d7f86"/);
 });
 
 test('tag not consumed on a missed consonant; stale and wrong-side inputs rejected',()=>{

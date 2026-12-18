@@ -30,7 +30,7 @@ function createFortuneDeck(packs=[],usageFile=null,rng=Math.random){
   const pack=all.find(p=>p.id===id);if(!pack)throw Object.assign(Error('That private Fortune Wheel pack is not installed.'),{status:400});
   const next={main:used.main.slice(),finale:used.finale.slice()};
   const pick=(kind,n)=>{
-   const pool=pack[kind],picked=[],categories=new Set();if(pool.length<n)throw Error('Not enough puzzles in selected pack.');
+   const pool=pack[kind],picked=[],categories=new Set();if(pool.length<n)throw Object.assign(Error('This pack has fewer than '+n+' '+(kind==='main'?'puzzles':'finale puzzles')+'. Choose the shorter game or another pack.'),{status:400});
    while(picked.length<n){
     let available=pool.filter(q=>!next[kind].includes(q.id)&&!picked.some(p=>p.id===q.id));
     if(!available.length){const scope=new Set(pool.map(q=>q.id));next[kind]=next[kind].filter(id=>!scope.has(id)).concat(picked.map(p=>p.id));available=pool.filter(q=>!picked.some(p=>p.id===q.id));}

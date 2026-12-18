@@ -2,6 +2,8 @@
 18 Dec 2026 · branch fortune-wheel-redesign · base multiplayer-lan 9a3cdb0da78b16167c221f2a585119551dd250a3
 
 ## Status
+18 Dec 2026: merged into multiplayer-lan as Fortune Wheel 0.7.0 with Claude's server integration and the approved house-style screens (see PROJECT-HANDOVER.md). The ChatGPT draft UI described below was replaced by the new fortune-wheel-ui.js.
+
 Prototype, NOT Final. Phil approved original burgundy/gold/teal TV concept, 95%-width bottom wheel, more natural game progression, bonus tags and endgame notice. Phone mock layout approved broadly; use actual current shared phone shell and tactile controls. Separate branch by request to protect Claude's ongoing LAN work. No shared entry points, version registry, private pack, Glory, voice recordings or other games modified. New engine and UI must be integrated together; don't cherry-pick engine alone into LAN.
 
 ## Implemented title-specific files
