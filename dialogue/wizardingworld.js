@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "4.8",
+  "version": "4.9",
   "lines": [
     {
       "id": "opening-feature-rewards",
@@ -507,6 +507,118 @@ module.exports={
       "scene": "milestone",
       "kind": "fixed",
       "text": "Patience pays off. Your teacher is very proud of that mastery."
+    },
+    {
+      "id": "teacher-4",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Professor Twinklebury will teach you Charming Insight. Follow the glowing orb with your wand, and do not cross your trail."
+    },
+    {
+      "id": "master-offer-4",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Do you wish to stay and master Charming Insight with Professor Twinklebury? Or you can continue your journey through the castle."
+    },
+    {
+      "id": "teacher-5",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Professor Stoutshield will teach you Protego. Follow the glowing orb with your wand, and do not cross your trail."
+    },
+    {
+      "id": "master-offer-5",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Do you wish to stay and master Protego with Professor Stoutshield? Or you can continue your journey through the castle."
+    },
+    {
+      "id": "teacher-6",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Professor Duskwhistle will teach you Shadow Step. Follow the glowing orb with your wand, and do not cross your trail."
+    },
+    {
+      "id": "master-offer-6",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Do you wish to stay and master Shadow Step with Professor Duskwhistle? Or you can continue your journey through the castle."
+    },
+    {
+      "id": "teacher-7",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Professor Shiftwell will teach you Secret Passage. Follow the glowing orb with your wand, and do not cross your trail."
+    },
+    {
+      "id": "master-offer-7",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Do you wish to stay and master Secret Passage with Professor Shiftwell? Or you can continue your journey through the castle."
+    },
+    {
+      "id": "teacher-8",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Professor Starglass will teach you Precise Cast. Follow the glowing orb with your wand, and do not cross your trail."
+    },
+    {
+      "id": "master-offer-8",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Do you wish to stay and master Precise Cast with Professor Starglass? Or you can continue your journey through the castle."
+    },
+    {
+      "id": "teacher-9",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Professor Glimmerwick will teach you Wand Mastery. Follow the glowing orb with your wand, and do not cross your trail."
+    },
+    {
+      "id": "master-offer-9",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Do you wish to stay and master Wand Mastery with Professor Glimmerwick? Or you can continue your journey through the castle."
+    },
+    {
+      "id": "teacher-11",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Professor Mossbottom will teach you Nature’s Bounty. Follow the glowing orb with your wand, and do not cross your trail."
+    },
+    {
+      "id": "master-offer-11",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Do you wish to stay and master Nature’s Bounty with Professor Mossbottom? Or you can continue your journey through the castle."
+    },
+    {
+      "id": "master-start",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Steady hands now. Follow every orb, and never cross your glowing trail."
+    },
+    {
+      "id": "master-start-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "A true master never rushes. Follow each orb as it appears."
     },
     {
       "id": "floo-v3",
