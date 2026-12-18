@@ -1,0 +1,73 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {createFortuneWheel,WHEEL,DEMO,matchPlan,puzzleCountForRounds}=require('../games/fortune-wheel/fortune-wheel-lan');
+const G=require('../games/fortune-wheel/fortune-wheel-geometry'),UI=require('../games/fortune-wheel/fortune-wheel-ui');
+const p=[1,2,3,4].map(i=>({id:'p'+i,name:'Player '+i,online:true,contestant:true,role:i===1?'host':'player'})),tv={id:'tv',role:'tv'};
+function setup(type='classic',answer='A PIECE OF CAKE'){
+ let now=1000,r=.4;const engine=createFortuneWheel({fast:true,now:()=>now,rng:()=>r});
+ engine.start(p,{rounds:3,voice:false,bonus:false,testPlan:[type]},{id:'fixture',label:'Fixture',main:[["It's a saying",answer]]});
+ const tick=(n=100)=>{now+=n;engine.tick()},state=()=>engine.testState();
+ for(let j=0;j<20&&state().phase==='intro';j++)tick();
+ const cmd=(type,value,actor=p[0])=>{const v=engine.view(actor,true);return engine.command(actor,{matchId:v.id,phase:v.phase,serial:v.serial,type,value})};
+ const land=(i)=>{r=G.sectors(state().wheel)[i].centre/360;cmd('fwSpin');tick();};
+ return {engine,state,cmd,land,tick,setR:x=>r=x};
+}
+test('24 weighted sectors, thin strips flank jackpot, every centre/edge renders correct pointer',()=>{
+ assert.equal(WHEEL.length,24);assert.equal(WHEEL[0],2500);assert.equal(WHEEL[1],'BANKRUPT');assert.equal(WHEEL[23],'BANKRUPT');
+ const a=G.sectors();assert.ok(Math.abs(a.reduce((n,s)=>n+s.width,0)-360)<1e-8);assert.equal(a[1].width,5);assert.equal(a[23].width,5);
+ for(const s of a){assert.equal(G.select(WHEEL,()=>s.centre/360).index,s.index);assert.ok(Math.abs(G.rest(WHEEL,s.index,0)+s.centre-360)<1e-8)}
+ const count=Array(24).fill(0);for(let i=0;i<36000;i++)count[G.select(WHEEL,()=>i/36000).index]++;
+ assert.ok(Math.abs(count[1]-500)<=1);assert.ok(count[0]>3*count[1]);
+});
+test('short and long plan, no shuffle, seven distinct demo fixtures',()=>{
+ assert.deepEqual(matchPlan(3),['quick','classic','mystery','dash']);
+ assert.deepEqual(matchPlan(5),['quick','classic','treasure','quick','mystery','stakes','dash']);
+ assert.equal(puzzleCountForRounds(3),4);assert.equal(puzzleCountForRounds(5),7);assert.equal(DEMO.length,7);
+});
+test('vowel-only restriction is based on masked puzzle and enforced server-side',()=>{
+ const {engine,state,cmd,land}=setup('classic','CAT');state().used=['C','T'];state().players[0].roundCash=500;
+ const v=engine.view(p[0],true);assert.equal(v.wheelGame.onlyVowelsRemain,true);assert.equal(v.wheelGame.masked,'C_T');assert.equal(UI.wheelVisible(v.wheelGame,v,false),false);
+ assert.throws(()=>cmd('fwSpin'),/Only vowels remain/);assert.equal(state().phase,'choose');
+ cmd('fwVowel','A');assert.equal(state().phase,'roundEnd');
+});
+test('prize overlays protect base points, claimed only on successful letter; shield is optional',()=>{
+ const {state,cmd,land,setR}=setup('treasure','CAT');state().tags={2:'BANKRUPT SHIELD'};land(2);assert.equal(state().spin.value,500);cmd('fwLetter','C');assert.equal(state().players[0].roundCash,500);assert.equal(state().players[0].shield,1);assert.equal(state().tags[2],undefined);
+ land(1);assert.equal(state().phase,'rescue');assert.equal(state().rescue.kind,'shield');cmd('fwRescue',true);assert.equal(state().players[0].shield,0);assert.equal(state().players[0].roundCash,500);assert.equal(state().turn,0);
+ state().players[0].shield=1;land(23);cmd('fwRescue',false);assert.equal(state().players[0].roundCash,0);assert.equal(state().turn,1);assert.equal(state().players[0].shield,1);
+});
+test('final dash uses fixed value, no spins, one consonant then solve/pass',()=>{
+ const {engine,state,cmd}=setup('dash','CAT');assert.equal(state().phase,'dashLetter');const price=state().dashValue;assert.ok(price>0);
+ assert.throws(()=>cmd('fwSpin'),/unavailable/);cmd('fwLetter','C');assert.equal(state().players[0].roundCash,price);assert.equal(state().phase,'dashSolve');
+ assert.throws(()=>cmd('fwLetter','T'),/unavailable/);cmd('fwDashPass');assert.equal(state().turn,1);assert.equal(state().phase,'dashLetter');
+ cmd('fwLetter','T',p[1]);assert.equal(state().phase,'dashSolve');cmd('fwSolve','CAT',p[1]);assert.equal(state().phase,'roundEnd');
+});
+test('long and short complete bot matches across 2–8 players, individual and team',()=>{
+ for(let seed=1;seed<=80;seed++){let now=1,r=seed;const rng=()=>((r=(Math.imul(r,1664525)+1013904223)>>>0)/4294967296),engine=createFortuneWheel({fast:true,now:()=>now,rng});
+ const players=Array.from({length:2+seed%7},(_,i)=>({id:'x'+i,name:'Player '+i,online:true,contestant:true,bot:true}));
+ engine.start(players,{rounds:seed%2?3:5,mode:seed%3?'individual':'teams',voice:false,bonus:true});let n=0;
+ for(;n<20000&&engine.testState().phase!=='done';n++){now+=100;engine.tick();}
+ assert.equal(engine.testState().phase,'done','seed '+seed);assert.ok(n<20000);
+ const v=engine.view(tv,true);assert.equal(v.ceremonyResult.gloryEligible,false);assert.ok(v.ceremonyResult.players.every(p=>Number.isFinite(p.stats.winningsPence)));
+ }
+});
+test('checkpoint restores repeated quick round, same geometry and current phase',()=>{
+ let t=0;const e=createFortuneWheel({fast:true,now:()=>t,rng:()=>.4});e.start(p,{rounds:5,voice:false});
+ const d=e.checkpoint();const e2=createFortuneWheel({fast:true,now:()=>t,rng:()=>.4});e2.restore(d);assert.deepEqual(e2.testState().plan,matchPlan(5));assert.equal(e2.testState().phase,'intro');
+});
+test('renderer includes 24 dynamic wedges, prize card labels, hidden tile and correct state',()=>{
+ const {engine,state}=setup('classic');const v=engine.view(p[0],true);state().tags={2:'FREE SPIN'};const w=engine.view(p[0],true).wheelGame;
+ const svg=UI.wheel(w,v,true);assert.match(svg,/FREE/);assert.match(svg,/SPIN/);assert.match(svg,/fw-rotor/);assert.match(UI.board(w),/blank/);assert.equal((svg.match(/ A140 140/g)||[]).length,24);
+});
+
+test('tag not consumed on a missed consonant; stale and wrong-side inputs rejected',()=>{
+ const {engine,state,cmd,land}=setup('mystery','CAT');state().tags={2:'BONUS'};land(2);const before=engine.view(p[0],true);assert.throws(()=>cmd('fwLetter','C',p[1]),/turn has changed/);cmd('fwLetter','Z');assert.equal(state().tags[2],'BONUS');assert.equal(state().turn,1);assert.throws(()=>engine.command(p[0],{matchId:before.id,phase:before.phase,serial:before.serial,type:'fwLetter',value:'C'}),/turn has changed/);
+});
+test('private pack requires exact updated draw length; older 12-wedge saves reject',()=>{
+ const engine=createFortuneWheel({fast:true});assert.throws(()=>engine.start(p,{rounds:5,bonus:false},{id:'test',label:'Test',main:DEMO.slice(0,5)}),/Invalid private puzzle draw/);assert.equal(engine.active(),false);
+ engine.start(p,{rounds:3,bonus:false});const d=engine.checkpoint();d.wheel=d.wheel.slice(0,12);const e2=createFortuneWheel({fast:true});assert.throws(()=>e2.restore(d),/Invalid Fortune Wheel save/);
+});
+test('phone controls use explicit shield and dash actions, no spin on waiting players',()=>{
+ const {engine,state}=setup('dash');let v=engine.view(p[0],true),html=UI.controls(v);assert.match(html,/points per letter/);assert.match(html,/data-fw-act="fwLetter"/);assert.doesNotMatch(html,/fwSpin/);assert.equal(UI.wheelVisible(v.wheelGame,v,false),false);
+ const x=setup('classic');x.state().players[0].shield=1;x.land(1);v=x.engine.view(p[0],true);html=UI.controls(v);assert.match(html,/Use your Bankrupt Shield/);assert.match(html,/Accept bankruptcy/);
+ const wait=x.engine.view(p[1],true);assert.doesNotMatch(UI.controls(wait),/data-fw-act/);
+});

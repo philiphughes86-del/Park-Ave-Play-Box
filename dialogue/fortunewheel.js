@@ -2,7 +2,7 @@
 module.exports={
   "id": "fortunewheel",
   "title": "Fortune Wheel",
-  "version": "0.6",
+  "version": "0.7",
   "lines": [
     {
       "id": "welcome",
@@ -2480,7 +2480,17 @@ module.exports={
         "intro-stakes-ann",
         "intro-stakes"
       ]
-    }
+    },
+    {"id": "intro-treasure-ann", "slot": 1, "scene": "play", "kind": "fixed", "text": "Next, the Treasure Wheel."},
+    {"id": "intro-treasure", "slot": 2, "scene": "play", "kind": "fixed", "text": "Find special rewards on the wheel and claim them with a correct letter."},
+    {"id": "round-treasure", "slot": 1, "scene": "play", "kind": "fixed", "text": "Time for the Treasure Wheel. Watch for those prize cards."},
+    {"id": "intro-dash-ann", "slot": 1, "scene": "play", "kind": "fixed", "text": "We finish with the Final Dash."},
+    {"id": "intro-dash", "slot": 2, "scene": "play", "kind": "fixed", "text": "One fixed letter value, no more spins. Choose a letter, then solve or pass."},
+    {"id": "round-dash", "slot": 1, "scene": "play", "kind": "fixed", "text": "Final Dash! The letter value is fixed. One letter, then solve or pass."},
+    {"id": "dash-solve", "slot": 2, "scene": "play", "kind": "fixed", "text": "Can you solve it now, or will you pass?"},
+    {"id": "shield-choice", "slot": 2, "scene": "play", "kind": "fixed", "text": "Bankrupt! Will you use your shield to save your points?"},
+    {"id": "shield-used", "slot": 1, "scene": "play", "kind": "fixed", "text": "Shield used. Your points are safe!"},
+    {"id": "tag-bankrupt-shield", "slot": 2, "scene": "play", "kind": "fixed", "text": "You have earned a Bankrupt Shield! Keep it for when you need it."}
   ],
   "runtime": {
     "mode": "prepared-only",
