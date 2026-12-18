@@ -2,7 +2,7 @@
 module.exports={
   "id": "fortunewheel",
   "title": "Fortune Wheel",
-  "version": "0.7",
+  "version": "0.8",
   "lines": [
     {
       "id": "welcome",
@@ -23,21 +23,21 @@ module.exports={
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "Classic Solve. Spin the wheel, find consonants and solve to bank your points."
+      "text": "Time for Classic! Take turns to spin the wheel and find consonants. Buy a vowel if you can afford it, or solve on your turn."
     },
     {
       "id": "intro-quick",
       "slot": 2,
       "scene": "intro",
       "kind": "fixed",
-      "text": "Quick Solve!"
+      "text": "Quick Fire!"
     },
     {
       "id": "round-quick",
       "slot": 2,
       "scene": "round",
       "kind": "fixed",
-      "text": "Quick Solve. Everyone can buzz in as the letters appear. Solve first for seven hundred and fifty points."
+      "text": "It's Quick Fire! Letters appear every three seconds. Buzz in as soon as you know the answer!"
     },
     {
       "id": "intro-bank",
@@ -282,7 +282,7 @@ module.exports={
       "slot": 2,
       "scene": "intro",
       "kind": "fixed",
-      "text": "And I'm Deb. Here are tonight's rounds!"
+      "text": "And I'm Deb! Tonight it's all about those letters, that wheel and a little bit of luck."
     },
     {
       "id": "intro-classic-ann",
@@ -296,7 +296,7 @@ module.exports={
       "slot": 1,
       "scene": "intro",
       "kind": "fixed",
-      "text": "Quick Solve!"
+      "text": "Quick Fire!"
     },
     {
       "id": "intro-bank-ann",
@@ -2048,7 +2048,7 @@ module.exports={
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "Spin, find consonants or buy vowels, then solve to bank your round points plus five hundred.",
+      "text": "Spin for consonants or buy a vowel for two hundred and fifty round points. Solve on your turn to bank your points plus five hundred.",
       "group": "round-classic"
     },
     {
@@ -2056,7 +2056,7 @@ module.exports={
       "slot": 2,
       "scene": "round",
       "kind": "fixed",
-      "text": "Spin for points, buy vowels if you need them, and solve for your round bank plus five hundred!",
+      "text": "You can solve instead of spinning on your turn. And don't land on Bankrupt, or your round points will go!",
       "group": "round-classic"
     },
     {
@@ -2064,7 +2064,7 @@ module.exports={
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "Letters appear automatically. Each side gets one chance to buzz and solve for seven hundred and fifty points.",
+      "text": "Quick Fire! One attempt per side. Letters appear every three seconds; buzz in and solve for seven hundred and fifty points.",
       "group": "round-quick"
     },
     {
@@ -2072,7 +2072,7 @@ module.exports={
       "slot": 2,
       "scene": "round",
       "kind": "fixed",
-      "text": "One attempt per side, pet! Buzz as the letters appear. Seven hundred and fifty points if you crack it.",
+      "text": "Quick Fire! Watch the letters appear every three seconds. Buzz in if you know it before someone else does!",
       "group": "round-quick"
     },
     {
@@ -2422,6 +2422,754 @@ module.exports={
       "scene": "intro",
       "kind": "fixed",
       "text": "Fortune Wheel!"
+    },
+    {
+      "id": "intro-treasure-ann",
+      "slot": 1,
+      "scene": "play",
+      "kind": "fixed",
+      "text": "Next, the Treasure Wheel."
+    },
+    {
+      "id": "intro-treasure",
+      "slot": 2,
+      "scene": "play",
+      "kind": "fixed",
+      "text": "Find special rewards on the wheel and claim them with a correct letter."
+    },
+    {
+      "id": "round-treasure",
+      "slot": 1,
+      "scene": "play",
+      "kind": "fixed",
+      "text": "Time for the Treasure Wheel. Watch for those prize cards."
+    },
+    {
+      "id": "intro-dash-ann",
+      "slot": 1,
+      "scene": "play",
+      "kind": "fixed",
+      "text": "We finish with the Final Dash."
+    },
+    {
+      "id": "intro-dash",
+      "slot": 2,
+      "scene": "play",
+      "kind": "fixed",
+      "text": "One fixed letter value, no more spins. Choose a letter, then solve or pass."
+    },
+    {
+      "id": "round-dash",
+      "slot": 1,
+      "scene": "play",
+      "kind": "fixed",
+      "text": "Final Dash! The letter value is fixed. One letter, then solve or pass."
+    },
+    {
+      "id": "dash-solve",
+      "slot": 2,
+      "scene": "play",
+      "kind": "fixed",
+      "text": "Can you solve it now, or will you pass?"
+    },
+    {
+      "id": "shield-choice",
+      "slot": 2,
+      "scene": "play",
+      "kind": "fixed",
+      "text": "Bankrupt! Will you use your shield to save your points?"
+    },
+    {
+      "id": "shield-used",
+      "slot": 1,
+      "scene": "play",
+      "kind": "fixed",
+      "text": "Shield used. Your points are safe!"
+    },
+    {
+      "id": "tag-bankrupt-shield",
+      "slot": 2,
+      "scene": "play",
+      "kind": "fixed",
+      "text": "You have earned a Bankrupt Shield! Keep it for when you need it."
+    },
+    {
+      "id": "howto-offer",
+      "slot": 1,
+      "scene": "intro",
+      "kind": "fixed",
+      "text": "Before we start, would you like us to explain how to play?"
+    },
+    {
+      "id": "howto-1",
+      "slot": 2,
+      "scene": "guide",
+      "kind": "fixed",
+      "text": "Look at the puzzle board. Every puzzle has a category, and the blanks are letters waiting to be revealed."
+    },
+    {
+      "id": "howto-2",
+      "slot": 1,
+      "scene": "guide",
+      "kind": "fixed",
+      "text": "In Quick Fire, buzz in when you know the whole phrase. Each side gets one chance to solve."
+    },
+    {
+      "id": "howto-3",
+      "slot": 2,
+      "scene": "guide",
+      "kind": "fixed",
+      "text": "On your turn, spin for consonants, buy vowels with round points, or solve. Bankrupt loses your unbanked points."
+    },
+    {
+      "id": "howto-4",
+      "slot": 1,
+      "scene": "guide",
+      "kind": "fixed",
+      "text": "Keep an eye on the special cards and different round rules. Ten Fortune Points become one pound at the end."
+    },
+    {
+      "id": "classic-bankrupt",
+      "slot": 2,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "And don't land on Bankrupt! Those round points will be gone."
+    },
+    {
+      "id": "joint-catchphrase-ann",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "Spin that wheel!"
+    },
+    {
+      "id": "joint-catchphrase-deb",
+      "slot": 2,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "Spin that wheel!"
+    },
+    {
+      "id": "category-spin",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "Time for a spin of the category wheel! What will it be?"
+    },
+    {
+      "id": "category-settle",
+      "slot": 2,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "That's our category. Let's see the puzzle!"
+    },
+    {
+      "id": "quick-filler-ann",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Anyone know it yet? Buzz in if you do!",
+      "group": "quick-filler"
+    },
+    {
+      "id": "quick-filler-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "It's starting to take shape. Get in before someone else does!",
+      "group": "quick-filler"
+    },
+    {
+      "id": "player-intro-ann",
+      "slot": 1,
+      "scene": "intro",
+      "kind": "fixed",
+      "text": "Our next contestant has come all the way from somewhere. We're just pleased they're here."
+    },
+    {
+      "id": "player-intro-deb",
+      "slot": 2,
+      "scene": "intro",
+      "kind": "fixed",
+      "text": "Lovely to have our next contestant with us. Good luck, you'll need it against this lot!"
+    },
+    {
+      "id": "player-intro-ann-alt",
+      "slot": 1,
+      "scene": "intro",
+      "kind": "fixed",
+      "text": "Our next player looks ready for action. Let's see if the wheel agrees."
+    },
+    {
+      "id": "player-intro-deb-alt",
+      "slot": 2,
+      "scene": "intro",
+      "kind": "fixed",
+      "text": "A big welcome to our next player! No pressure, but everyone's watching."
+    },
+    {"id":"player-intro-ann-3","slot":1,"scene":"intro","kind":"fixed","text":"Our next contestant looks very confident. That's usually how the trouble starts."},
+    {"id":"player-intro-deb-3","slot":2,"scene":"intro","kind":"fixed","text":"Let's hear it for our next contestant. We promise the wheel is mostly friendly."},
+    {"id":"player-intro-ann-4","slot":1,"scene":"intro","kind":"fixed","text":"Our next contestant is here for the glory. Or possibly just the snacks."},
+    {"id":"player-intro-deb-4","slot":2,"scene":"intro","kind":"fixed","text":"A very warm welcome to our next contestant. The letters are ready when you are."},
+    {
+      "id": "category-0",
+      "slot": 1,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "Your category is a saying."
+    },
+    {
+      "id": "category-0-deb",
+      "slot": 2,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "We're looking for a saying."
+    },
+    {
+      "id": "category-1",
+      "slot": 1,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "Your category is something you do."
+    },
+    {
+      "id": "category-1-deb",
+      "slot": 2,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "We're looking for something you do."
+    },
+    {
+      "id": "category-2",
+      "slot": 1,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "Your category is an object."
+    },
+    {
+      "id": "category-2-deb",
+      "slot": 2,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "We're looking for an object."
+    },
+    {
+      "id": "category-3",
+      "slot": 1,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "Your category is food and drink."
+    },
+    {
+      "id": "category-3-deb",
+      "slot": 2,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "We're looking for food and drink."
+    },
+    {
+      "id": "category-4",
+      "slot": 1,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "Your category is an animal."
+    },
+    {
+      "id": "category-4-deb",
+      "slot": 2,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "We're looking for an animal."
+    },
+    {
+      "id": "category-5",
+      "slot": 1,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "Your category is a place."
+    },
+    {
+      "id": "category-5-deb",
+      "slot": 2,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "We're looking for a place."
+    },
+    {
+      "id": "category-6",
+      "slot": 1,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "Your category is a job."
+    },
+    {
+      "id": "category-6-deb",
+      "slot": 2,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "We're looking for a job."
+    },
+    {
+      "id": "category-7",
+      "slot": 1,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "Your category is nature and weather."
+    },
+    {
+      "id": "category-7-deb",
+      "slot": 2,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "We're looking for nature and weather."
+    },
+    {
+      "id": "category-8",
+      "slot": 1,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "Your category is sport and games."
+    },
+    {
+      "id": "category-8-deb",
+      "slot": 2,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "We're looking for sport and games."
+    },
+    {
+      "id": "category-9",
+      "slot": 1,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "Your category is something you wear."
+    },
+    {
+      "id": "category-9-deb",
+      "slot": 2,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "We're looking for something you wear."
+    },
+    {
+      "id": "category-10",
+      "slot": 1,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "Your category is a toy or game."
+    },
+    {
+      "id": "category-10-deb",
+      "slot": 2,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "We're looking for a toy or game."
+    },
+    {
+      "id": "category-11",
+      "slot": 1,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "Your category is at school."
+    },
+    {
+      "id": "category-11-deb",
+      "slot": 2,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "We're looking for at school."
+    },
+    {
+      "id": "category-12",
+      "slot": 1,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "Your category is films."
+    },
+    {
+      "id": "category-12-deb",
+      "slot": 2,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "We're looking for films."
+    },
+    {
+      "id": "category-13",
+      "slot": 1,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "Your category is songs."
+    },
+    {
+      "id": "category-13-deb",
+      "slot": 2,
+      "scene": "category",
+      "kind": "fixed",
+      "text": "We're looking for songs."
+    },
+    {
+      "id": "first-letter-A",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is A."
+    },
+    {
+      "id": "first-letter-A-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is A."
+    },
+    {
+      "id": "first-letter-B",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is B."
+    },
+    {
+      "id": "first-letter-B-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is B."
+    },
+    {
+      "id": "first-letter-C",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is C."
+    },
+    {
+      "id": "first-letter-C-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is C."
+    },
+    {
+      "id": "first-letter-D",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is D."
+    },
+    {
+      "id": "first-letter-D-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is D."
+    },
+    {
+      "id": "first-letter-E",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is E."
+    },
+    {
+      "id": "first-letter-E-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is E."
+    },
+    {
+      "id": "first-letter-F",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is F."
+    },
+    {
+      "id": "first-letter-F-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is F."
+    },
+    {
+      "id": "first-letter-G",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is G."
+    },
+    {
+      "id": "first-letter-G-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is G."
+    },
+    {
+      "id": "first-letter-H",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is H."
+    },
+    {
+      "id": "first-letter-H-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is H."
+    },
+    {
+      "id": "first-letter-I",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is I."
+    },
+    {
+      "id": "first-letter-I-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is I."
+    },
+    {
+      "id": "first-letter-J",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is J."
+    },
+    {
+      "id": "first-letter-J-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is J."
+    },
+    {
+      "id": "first-letter-K",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is K."
+    },
+    {
+      "id": "first-letter-K-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is K."
+    },
+    {
+      "id": "first-letter-L",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is L."
+    },
+    {
+      "id": "first-letter-L-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is L."
+    },
+    {
+      "id": "first-letter-M",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is M."
+    },
+    {
+      "id": "first-letter-M-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is M."
+    },
+    {
+      "id": "first-letter-N",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is N."
+    },
+    {
+      "id": "first-letter-N-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is N."
+    },
+    {
+      "id": "first-letter-O",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is O."
+    },
+    {
+      "id": "first-letter-O-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is O."
+    },
+    {
+      "id": "first-letter-P",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is P."
+    },
+    {
+      "id": "first-letter-P-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is P."
+    },
+    {
+      "id": "first-letter-Q",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is Q."
+    },
+    {
+      "id": "first-letter-Q-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is Q."
+    },
+    {
+      "id": "first-letter-R",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is R."
+    },
+    {
+      "id": "first-letter-R-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is R."
+    },
+    {
+      "id": "first-letter-S",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is S."
+    },
+    {
+      "id": "first-letter-S-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is S."
+    },
+    {
+      "id": "first-letter-T",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is T."
+    },
+    {
+      "id": "first-letter-T-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is T."
+    },
+    {
+      "id": "first-letter-U",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is U."
+    },
+    {
+      "id": "first-letter-U-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is U."
+    },
+    {
+      "id": "first-letter-V",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is V."
+    },
+    {
+      "id": "first-letter-V-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is V."
+    },
+    {
+      "id": "first-letter-W",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is W."
+    },
+    {
+      "id": "first-letter-W-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is W."
+    },
+    {
+      "id": "first-letter-X",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is X."
+    },
+    {
+      "id": "first-letter-X-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is X."
+    },
+    {
+      "id": "first-letter-Y",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is Y."
+    },
+    {
+      "id": "first-letter-Y-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is Y."
+    },
+    {
+      "id": "first-letter-Z",
+      "slot": 1,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is Z."
+    },
+    {
+      "id": "first-letter-Z-deb",
+      "slot": 2,
+      "scene": "quick",
+      "kind": "fixed",
+      "text": "Your first letter is Z."
     }
   ],
   "exchanges": [
@@ -2481,16 +3229,13 @@ module.exports={
         "intro-stakes"
       ]
     },
-    {"id": "intro-treasure-ann", "slot": 1, "scene": "play", "kind": "fixed", "text": "Next, the Treasure Wheel."},
-    {"id": "intro-treasure", "slot": 2, "scene": "play", "kind": "fixed", "text": "Find special rewards on the wheel and claim them with a correct letter."},
-    {"id": "round-treasure", "slot": 1, "scene": "play", "kind": "fixed", "text": "Time for the Treasure Wheel. Watch for those prize cards."},
-    {"id": "intro-dash-ann", "slot": 1, "scene": "play", "kind": "fixed", "text": "We finish with the Final Dash."},
-    {"id": "intro-dash", "slot": 2, "scene": "play", "kind": "fixed", "text": "One fixed letter value, no more spins. Choose a letter, then solve or pass."},
-    {"id": "round-dash", "slot": 1, "scene": "play", "kind": "fixed", "text": "Final Dash! The letter value is fixed. One letter, then solve or pass."},
-    {"id": "dash-solve", "slot": 2, "scene": "play", "kind": "fixed", "text": "Can you solve it now, or will you pass?"},
-    {"id": "shield-choice", "slot": 2, "scene": "play", "kind": "fixed", "text": "Bankrupt! Will you use your shield to save your points?"},
-    {"id": "shield-used", "slot": 1, "scene": "play", "kind": "fixed", "text": "Shield used. Your points are safe!"},
-    {"id": "tag-bankrupt-shield", "slot": 2, "scene": "play", "kind": "fixed", "text": "You have earned a Bankrupt Shield! Keep it for when you need it."}
+    {
+      "id": "joint-catchphrase",
+      "cues": [
+        "joint-catchphrase-ann",
+        "joint-catchphrase-deb"
+      ]
+    }
   ],
   "runtime": {
     "mode": "prepared-only",

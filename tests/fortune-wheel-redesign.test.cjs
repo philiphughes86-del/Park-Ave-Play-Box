@@ -71,3 +71,6 @@ test('phone controls use explicit shield and dash actions, no spin on waiting pl
  const x=setup('classic');x.state().players[0].shield=1;x.land(1);v=x.engine.view(p[0],true);html=UI.controls(v);assert.match(html,/Use your Bankrupt Shield/);assert.match(html,/Accept bankruptcy/);
  const wait=x.engine.view(p[1],true);assert.doesNotMatch(UI.controls(wait),/data-fw-act/);
 });
+
+test('Quick Fire TV displays submitted guesses as text, including outcome',()=>{const {engine,state}=setup('quick','CAT');state().quickAnswers=[{name:'A',text:'<wrong>',correct:false},{name:'B',text:'CAT',correct:true}];const html=UI.tv(engine.view(tv,true));assert.match(html,/fw-quick-submissions/);assert.match(html,/&lt;wrong&gt;/);assert.match(html,/class="correct"/);});
+test('Fortune Glory metrics and headline formatting are ready while development matches remain excluded',()=>{const {addFortune,fortuneHeadlines,eligible}=require('../glory');const row={name:'Player'},p={id:'p',stats:{fortunePoints:700,solved:2,spins:5,hits:6,bestHit:400}},r={gameId:'fortunewheel',contentMode:'full',gloryEligible:false,awards:[{recipientIds:['p']}]};addFortune(row,r,p);assert.equal(row.fortune.solved,2);assert.equal(row.fortune.awards,1);assert.ok(fortuneHeadlines({players:[row]}).some(x=>x.includes('puzzles solved: 2')));assert.equal(eligible(r),false);});

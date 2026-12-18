@@ -1,7 +1,7 @@
 'use strict';
 // Household-local puzzle files. Only labels/counts and current masked puzzle cross LAN.
 const fs=require('node:fs'),path=require('node:path');
-const CATEGORIES=Object.freeze({"It's a saying":"A phrase","Something you do":"An activity","An object":"An everyday thing","Food and drink":"Something edible or drinkable","An animal":"A living thing","A place":"Somewhere you can go","A job":"A person at work","Nature and weather":"The natural world","Sport and games":"A pastime","Something you wear":"A personal item","A toy or game":"Something for play","At school":"School life"});
+const CATEGORIES=Object.freeze({"It's a saying":"A phrase","Something you do":"An activity","An object":"An everyday thing","Food and drink":"Something edible or drinkable","An animal":"A living thing","A place":"Somewhere you can go","A job":"A person at work","Nature and weather":"The natural world","Sport and games":"A pastime","Something you wear":"A personal item","A toy or game":"Something for play","At school":"School life","Films":"Screen entertainment","Songs":"Music"});
 const normalize=s=>String(s).toUpperCase().replace(/[^A-Z]/g,'');
 function validateFortunePacks(data){
  if(data?.version!==1||!Array.isArray(data.packs)||!data.packs.length)throw Error('Invalid Fortune Wheel private pack format.');
@@ -39,7 +39,7 @@ function createFortuneDeck(packs=[],usageFile=null,rng=Math.random){
    }
    return picked.map(q=>[q.category,q.answer]);
   };
-  return {label:pack.label,id:pack.id,main:pick('main',count),finale:includeFinale?pick('finale',1)[0]:null,commit(){used=next;if(usageFile){fs.writeFileSync(usageFile+'.tmp',JSON.stringify(used),{mode:0o600});fs.renameSync(usageFile+'.tmp',usageFile);}}};
+  return {label:pack.label,id:pack.id,categories:[...new Set(pack.main.map(q=>q.category))],main:pick('main',count),finale:includeFinale?pick('finale',1)[0]:null,commit(){used=next;if(usageFile){fs.writeFileSync(usageFile+'.tmp',JSON.stringify(used),{mode:0o600});fs.renameSync(usageFile+'.tmp',usageFile);}}};
  }
  return {summary,prepare};
 }
