@@ -1644,9 +1644,11 @@ body[data-survey-phone=yes] .ss-phone .suggestionrow strong{font-size:16px}body[
 body[data-survey-phone=yes] .ss-phone .suggestion-actions{margin-left:auto;display:flex;gap:4px}
 body[data-survey-phone=yes] .ss-phone .suggestion-actions .chip{background:#11203a!important;color:#fff!important;border:0!important}
 body[data-survey-phone=yes] .ss-phone .suggestion-actions .chip[onclick^=lockSuggestion]{background:linear-gradient(#ffe08a,#e2a83c)!important;color:#241a12!important;font-weight:900}
-.ss-answer-react button{min-height:46px!important;border-radius:14px!important;font-size:16px!important;font-weight:900!important;color:#fff!important;border:0!important}
-.ss-answer-react button[data-answer-kind=good]{background:#2f9461!important}.ss-answer-react button[data-answer-kind=bad]{background:#b8394a!important}
-.ss-answer-react button[aria-pressed=true]{outline:3px solid #ffd97a;outline-offset:-3px}
+body .pav-match-reactions .ss-answer-react{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px;width:100%}
+body .pav-match-reactions .ss-answer-react button{display:grid!important;place-items:center;gap:2px;min-height:clamp(64px,11dvh,88px)!important;border-radius:16px!important;padding:6px 2px!important;background:#16233f!important;border:1px solid #ffffff2a!important;color:#fff!important}
+body .pav-match-reactions .ss-answer-react button span{font-size:clamp(26px,8vw,36px);line-height:1}
+body .pav-match-reactions .ss-answer-react button small{display:block;font-size:12px!important;font-weight:800;color:#fff4dc;letter-spacing:.02em}
+body .pav-match-reactions .ss-answer-react button[aria-pressed=true]{outline:3px solid #ffd97a;outline-offset:-3px;background:#3a2f6a!important}
 /* Captain colour pick: big swatches. */
 .pav-opening-pick .pav-colour-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .pav-opening-pick .pav-colour-grid button{background:var(--pick)!important;color:#0009!important;border:0!important;border-radius:14px!important;min-height:clamp(48px,8.5dvh,70px);display:flex;align-items:flex-end;justify-content:center;padding:0 0 6px!important;font-size:11px!important;font-weight:900!important;text-shadow:0 1px 0 #fff6}
