@@ -1001,7 +1001,8 @@ for(const missingBase of [false,true]){
     }),missingBase);
     for(const sel of ['#tv-preview','#phone-preview']){
       assert.equal(await gallery.locator(sel+' .ww-crystal-card').isVisible(),!missingBase,missingBase?'Real missing base art falls back even when prewarm is marked ready':'Loaded base art remains visible despite missing optional textures');
-      assert.equal(await gallery.locator(sel+' .ww-bean-heart-art').isVisible(),missingBase);
+      // The fallback heart can take a frame to lay out after its display flips, so wait rather than sample once.
+      await gallery.locator(sel+' .ww-bean-heart-art').waitFor({state:missingBase?'visible':'hidden',timeout:5000});
     }
     if(missingBase)assert.equal(await gallery.locator('html.ww-crystal-ready').count(),1);
   }finally{await gallery.close();}
