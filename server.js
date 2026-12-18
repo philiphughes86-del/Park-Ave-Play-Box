@@ -425,7 +425,10 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
 function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),launcherToken=null,diagnostics=null}={}){
   let shuttingDown=false,maintenance=false;const instance=randomBytes(16).toString('hex');
   // Identify the actual browser bundle, not just the installed version label. A sleeping tab can miss the maintenance response.
-  const clientRevision=createHash('sha256');for(const file of ['index.html','lan-client.js','games/wizarding/wizarding-lan-ui.js'])clientRevision.update(fs.readFileSync(path.join(__dirname,file)));const browserRevision=clientRevision.digest('hex');
+  // Any change to a file a phone or TV page runs (lobby, game pages, dialogue, Bloobies) gives a new revision,
+  // so open phones and TVs reload themselves on their next poll after the Play Box restarts with an update.
+  const clientFiles=['index.html','lan-client.js'];for(const dir of ['games','dialogue','avatars'])(function walk(rel){for(const d of fs.readdirSync(path.join(__dirname,rel),{withFileTypes:true}).sort((x,y)=>x.name<y.name?-1:1)){const f=rel+'/'+d.name;if(d.isDirectory())walk(f);else if(/\.(?:html|js|css)$/.test(d.name)&&!/\.test\.c?js$/.test(d.name))clientFiles.push(f)}})(dir);
+  const clientRevision=createHash('sha256');for(const file of clientFiles){clientRevision.update(file+'\0');clientRevision.update(fs.readFileSync(path.join(__dirname,file)));}const browserRevision=clientRevision.digest('hex');
   const bank=createBank(room.studio,voice,{isPlaying:room.isPlaying,onChange:room.voicesChanged,contentLines:room.voiceContent});room.setVoiceBank(bank);
   // Return a polling response immediately while a cold inventory is calculated.
   // Hash local asset files off the game server thread; voice scans yield between small batches.
