@@ -1247,3 +1247,4 @@ Source: `design/family-playtest-feedback-2026-12-17.md` §1.
 - **Dialogue 4.8**: updated spell/rune/card lines, new `mastered` lines (512). How to Play (lan-client.js) updated.
 - **Saves**: Wizarding release 0.7.0, rules 59, save 50; older saves are refused.
 - **Tests**: new mastery, weave, D10/D8 restore, Shadow teacher and Runestone memory/insight tests; obsolete rune drawing tests replaced. Screenshots in /mnt/project-files/wizarding-mastery/.
+- 0.7.1 (Phil, 18 Dec): Wand Weaving shows only the start ✦ and the next glowing orb (no numbers); reached orbs fade, later orbs stay hidden. Kid-friendly wand wording: "Wand moves 1–8 / 1–10" replaces D8/D10 everywhere. Glory adds a "Most mastered spell" Wizarding headline from per-spell `mastered_<spell>` stats (rules 60, save format unchanged at 50).
