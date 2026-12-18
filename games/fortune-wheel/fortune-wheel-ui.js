@@ -81,7 +81,8 @@
  function tv(m,ctx={}){const s=m.wheelGame,avatar=ctx.avatar||(()=>''),cue=m.cues?.at(-1),speaker=s.speaker||'',text=cue?.text||m.caption||'';
   const head='<header class="fwr-head">'+((m.phase!=='intro'&&roundLogo(m,true))||ctx.logo||'<span class="fwr-wordmark">FORTUNE<br>WHEEL</span>')+'<span class="fwr-pill">'+pill(s,m)+'</span>'+(m.phase==='intro'?'<span aria-hidden="true"></span>':'<span class="fwr-timer">⏱ <span class="fw-clock" data-clock></span></span>')+'</header>';
   if(m.phase==='intro'&&['round','finale','lineup'].includes(s.introStage))return roundSplash(m);
-  if(m.phase==='intro')return '<div class="fwr-flow">'+head+(ctx.intro||'')+'</div>'+(s.introStage==='prize'?'<div class="fw-wheel-dock fwr-dock fwr-prize-dock">'+wheel(s,m,{serverNow:ctx.serverNow})+'</div>':'');
+  if(m.phase==='intro'&&s.introStage==='prize'){const presenter=ctx.presenter||(()=>''),name=s.prizeTag==='BOX'?'Mystery Box':s.prizeTag==='DOUBLE UP'?'Double Up':'Bankrupt Shield';return '<section class="fwr-prize-panel">'+head+'<div class="fwr-prize-hosts">'+presenter('Ann')+roundLogo(m)+presenter('Deb')+'</div><div class="fwr-prize-copy"><small>TONIGHT’S PRIZE CARDS</small><h1>'+esc(name)+' · '+pts(s.wheel[s.prizeIndex])+' points</h1><p>'+esc(text)+'</p></div></section><div class="fw-wheel-dock fwr-dock fwr-prize-dock">'+wheel(s,m,{serverNow:ctx.serverNow})+'</div>';}
+  if(m.phase==='intro')return '<div class="fwr-flow">'+head+(ctx.intro||'')+'</div>';
   let stage='';const note=notice(s,m);
   if(wheelVisible(s,m,true))stage='<div class="fw-wheel-dock fwr-dock'+(m.phase==='spin'?' rolling':'')+'">'+wheel(s,m,{serverNow:ctx.serverNow})+'</div>';
   else if(m.phase==='bankSolve')stage='<div class="fwr-stage"><div class="fwr-gold"><small>SPIN &amp; SOLVE · LETTER</small><b>'+esc(s.alphabetLetter)+'</b><span>'+esc(m.caption)+'</span></div></div>';

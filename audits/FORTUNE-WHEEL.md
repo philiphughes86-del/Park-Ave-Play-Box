@@ -65,3 +65,8 @@ Classic and applicable specials choose the Double Up wedge uniformly among all a
 ## v0.9.3 — opening round preview and gameshow splash
 After contestant introductions, Ann and Deb unveil the actual selected tonight's lineup (five/seven main rounds plus Finale), using the existing original badges and existing round-name dialogue with one new introductory cue. Each logo highlights in order, and round/finale introductions use a full-screen palette-matched rotating sunbeam background, large badge and subtitle, with no gameplay timer. Portrait phones get a compact lineup; existing category, prize placement, board, wheel and controls unchanged. Reduced-motion and shared pause respected. No rules/schema change. Physical TV and phone visuals/voice generation pending.
 32 targeted tests passed, including seven-round actual lineup order, Finale artwork, checkpoint during the preview, and no answer leaks or timer markup during the splash. Full LAN CI and physical visuals pending.
+
+
+## v0.9.4 — prize introduction overlap fix
+User TV screenshot showed the Classic Solve badge covering the Mystery Box heading. TV prize scene now has its own bounded stage with separate header, correctly constrained presenters/round badge and prize heading/subtitles; lower wheel dock unchanged. Phone and other scenes unchanged. Added pure markup regression and Chromium viewport test for 1280×720, 1920×1080, 2048×1016, 3840×2160 and 1176×1168. No dialogue, game rules or save schema changes. Local browser executable missing; CI browser regression and physical verification pending.
+33 targeted tests passed; browser test syntax checked, runtime measurements await CI. No local browser runtime was available for rendering.

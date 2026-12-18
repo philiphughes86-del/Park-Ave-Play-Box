@@ -194,7 +194,7 @@
 /* Intro/guide have no action timer; preserve the header grid. */
 .fwr-tv[data-fw-phase=intro] .fwr-timer{visibility:hidden!important}
 
-.fwr-tv[data-fw-phase=intro]:has(.fwr-prize-dock) .fw-show-intro{height:auto;min-height:0;max-height:48vh;overflow:hidden}.fwr-tv[data-fw-phase=intro]:has(.fwr-prize-dock) .fw-host-pair{max-height:18vh}.fwr-tv .fwr-prize-dock{pointer-events:none}
+.fwr-tv .fwr-prize-dock{pointer-events:none}
 
 /* Full-screen round identity reveal, styled to match the gameshow-family sunbeam presentation. */
 .fwr-tv .fw-round-splash{position:absolute;inset:0;display:grid;grid-template-rows:14% minmax(0,1fr) 20%;place-items:center;text-align:center;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at center,var(--fw-round-glow,#983051),var(--fw-round-deep,#391328) 62%,#130e1b 100%);padding:calc(24 * var(--u)) calc(56 * var(--u));box-sizing:border-box}
@@ -223,3 +223,13 @@
 @media(max-height:600px){.fwr-phone .fw-lineup-grid{height:110px}.fwr-phone .fw-show-intro[data-show-stage=lineup] .fw-host-pair{display:none}}
 @media(prefers-reduced-motion:reduce){.fwr-tv .fw-splash-rays,.fwr-tv .fw-splash-logo .fw-round-brand{animation:none}}
 body:has(.pav-shared-pause) .fw-splash-rays{animation-play-state:paused}
+
+/* Prize placement has a dedicated, bounded upper stage. The wheel keeps its normal dock. */
+.fwr-tv .fwr-prize-panel{position:absolute;top:0;left:50%;transform:translateX(-50%);width:calc(1280 * var(--u));height:calc(100% - 323 * var(--u) - 10 * var(--u));padding:calc(18 * var(--u)) calc(28 * var(--u)) calc(8 * var(--u));display:grid;grid-template-rows:calc(64 * var(--u)) minmax(0,1fr) auto;align-items:center;justify-items:center;gap:calc(9 * var(--u));box-sizing:border-box;z-index:2}
+.fwr-tv .fwr-prize-hosts{width:100%;height:100%;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr) minmax(0,1fr);align-items:center;justify-items:center;gap:calc(18 * var(--u))}
+.fwr-tv .fwr-prize-hosts>.fw-presenter{width:100%;height:100%;max-height:calc(116 * var(--u));min-height:0;object-fit:contain}
+.fwr-tv .fwr-prize-hosts>.fw-round-brand{height:100%;max-height:calc(144 * var(--u));width:100%;max-width:calc(290 * var(--u));min-height:0}
+.fwr-tv .fwr-prize-copy{display:grid;justify-items:center;gap:calc(6 * var(--u));text-align:center;width:100%;min-width:0}
+.fwr-tv .fwr-prize-copy small{font-size:calc(13 * var(--u));color:var(--fw-round-accent,#ffdb8b);font-weight:800;letter-spacing:.12em}
+.fwr-tv .fwr-prize-copy h1{margin:0;line-height:1.1;color:var(--fw-round-accent,#ffdb8b);font-size:calc(29 * var(--u));font-weight:900}
+.fwr-tv .fwr-prize-copy p{margin:0;line-height:1.35;font-size:calc(18 * var(--u));color:#fff9eb;max-width:calc(1080 * var(--u))}

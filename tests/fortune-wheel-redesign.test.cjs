@@ -162,3 +162,7 @@ test('hosted opening presents actual round lineup and finale in order, then a br
  assert.deepEqual(seen,ids.map((_,i)=>i));
  const finale={phase:'intro',caption:'Finale time!',wheelGame:{introStage:'finale',roundType:'dash',round:7,rounds:7}};assert.match(UI.tv(finale),/THE GRAND FINALE/);assert.match(UI.tv(finale),/finale\.webp/);
 });
+test('prize placement uses its own host and copy regions, not the generic intro stack',()=>{
+ const m={phase:'intro',caption:'Win a cash prize or Mystery Box!',wheelGame:{roundType:'classic',introStage:'prize',prizeIndex:2,prizeTag:'BOX',wheel:[...G.values],tags:{2:'BOX'}}};const html=UI.tv(m,{intro:'GENERIC INTRO',presenter:name=>'<img alt="'+name+'">'});
+ assert.match(html,/fwr-prize-panel/);assert.match(html,/fwr-prize-hosts/);assert.match(html,/fwr-prize-copy/);assert.match(html,/Mystery Box · 500 points/);assert.match(html,/fwr-prize-dock/);assert.doesNotMatch(html,/GENERIC INTRO|fwr-timer/);
+});

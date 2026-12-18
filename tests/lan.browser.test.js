@@ -1609,3 +1609,21 @@ test('Lost in Translation bot practice can reveal, score and pass from a single 
  await screen.waitForFunction(()=>/£100/.test(document.querySelector('.lit-scores')?.textContent||''));
  await Promise.all([host.waitForResponse(r=>new URL(r.url()).pathname==='/api/action'&&r.ok()),host.getByRole('button',{name:'Pass',exact:true}).click()]);assert.equal(room.state(tv.token).match.lost.turnPassed,1);
 });
+
+
+test('Fortune Wheel prize placement has separate logo, heading, subtitle and wheel regions at TV sizes',async t=>{
+ const fs=require('node:fs'),path=require('node:path'),UI=require('../games/fortune-wheel/fortune-wheel-ui'),G=require('../games/fortune-wheel/fortune-wheel-geometry');
+ const dir=path.join(__dirname,'..'),index=fs.readFileSync(path.join(dir,'index.html'),'utf8'),baseCSS=[...index.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(x=>x[1]).join('\n'),css=fs.readFileSync(path.join(dir,'games/fortune-wheel/fortune-wheel-redesign.css'),'utf8');
+ const browser=await chromium.launch({headless:true});t.after(()=>browser.close());const page=await browser.newPage();
+ const img=(name)=>'data:image/png;base64,'+fs.readFileSync(path.join(dir,'assets/wheel',name+'.png')).toString('base64');
+ const roundData='data:image/webp;base64,'+fs.readFileSync(path.join(dir,'assets/wheel/rounds/classic.webp')).toString('base64');
+ const view={phase:'intro',caption:'Tonight’s Mystery Box goes on the 500 points segment. Land on it for fifty to five hundred pounds of banked cash, or a five percent chance at a Bloobie Mystery Box.',wheelGame:{roundType:'classic',introStage:'prize',prizeTag:'BOX',prizeIndex:2,round:1,rounds:5,wheel:[...G.values],tags:{2:'BOX'}}};
+ const markup=UI.tv(view,{presenter:name=>'<img class="fw-presenter" alt="'+name+'" src="'+img(name)+'">',logo:'<img class="fw-logo" alt="Fortune Wheel" src="'+img('Wheel')+'">'}).replace('/assets/wheel/rounds/classic.webp',roundData);
+ for(const size of [{width:1280,height:720},{width:1920,height:1080},{width:2048,height:1016},{width:3840,height:2160},{width:1176,height:1168}]){
+  await page.setViewportSize(size);await page.setContent('<style>'+baseCSS+'\n'+css+'</style><body data-view="tv"><section class="fw-live fwr fwr-tv" data-fw-phase="intro" '+UI.roundBrandAttrs(view)+'>'+markup+'</section></body>');
+  await page.locator('.fwr-prize-hosts .fw-round-brand img').waitFor();
+  const logo=await page.locator('.fwr-prize-hosts .fw-round-brand').boundingBox(),hosts=await page.locator('.fwr-prize-hosts').boundingBox(),heading=await page.locator('.fwr-prize-copy h1').boundingBox(),subtitle=await page.locator('.fwr-prize-copy p').boundingBox(),dock=await page.locator('.fwr-prize-dock').boundingBox();
+  assert.ok(logo&&hosts&&heading&&subtitle&&dock);assert.ok(logo.y+logo.height<=heading.y+1,JSON.stringify({size,logo,heading}));assert.ok(hosts.y+hosts.height<=heading.y+1);assert.ok(heading.y+heading.height<=subtitle.y+1);assert.ok(subtitle.y+subtitle.height<=dock.y+1,JSON.stringify({size,subtitle,dock}));assert.ok(dock.y+dock.height>=size.height-2);
+  assert.equal(await page.locator('.fwr-timer').count(),0);
+ }
+});
