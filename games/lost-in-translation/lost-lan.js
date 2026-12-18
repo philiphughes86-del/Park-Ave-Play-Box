@@ -1,7 +1,7 @@
 'use strict';
 const {randomBytes}=require('node:crypto');
 const {createDeck}=require('./lost-content');
-const D=require('../../dialogue/losttranslation');
+const D=require('../../dialogue/lost');
 const fail=(message,status=409)=>{throw Object.assign(Error(message),{status});};
 const guide=[
  {title:'Read it aloud',body:'One decoder reads the scrambled phrase aloud. Say the real phrase when you hear it.',visual:'<div class="guide-bank">Ache Wick Cup Puff Tea</div>'},
