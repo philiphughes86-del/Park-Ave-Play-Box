@@ -3,11 +3,11 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const definitions=[
  ['launcher','Control Centre','27',['Play Box Launcher.ps1','launcher.xaml','Update Play Box.ps1','launcher-inventory.js']],
  ['server','LAN server','1.0.164',['server.js','family-roles.js','installation-paths.js','lan-client.js','lan-qr.js','launcher-server.js','dev-tools/archive-flat-layout.cjs','session-diagnostics.js','glory.js','player-identity.js','winner-results.js','pages/admin/device-manager.html']],
- ['lobby','Lobby & interface','0.26.57',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
+ ['lobby','Lobby & interface','0.26.58',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
  ['avatars','Bloobies & cosmetics','2.4.2',['avatars']],
  ['voice','Voice Studio & engine','1.0.20',['installation-paths.js','voice-studio.js','voice-bank.js','voice-engine.js','pages/admin/voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],
  ['saves','Session & game saves','1.0.38',['game-save.js','server.js']],
- ['fortunes','Survey Says!','1.5.23',['games/survey/survey-engine.js','games/survey/survey-content.js','index.html','dialogue/fortunes.js','assets/presenters']],
+ ['fortunes','Survey Says!','1.5.24',['games/survey/survey-engine.js','games/survey/survey-content.js','index.html','dialogue/fortunes.js','assets/presenters']],
  ['stupidity','Cards of Stupidity','2.8.3',['games/cards/cards-engine.js','games/cards/cards-browser.js','dialogue/stupidity.js']],
  ['sheep',"Don't Be A Sheep",'1.2.1',['games/sheep/sheep-engine.js','games/sheep/sheep-lan.js','games/sheep/sheep-content.js','games/sheep/sheep-browser.js','games/sheep/sheep-questions.js','games/sheep/sheep-shared.js','dialogue/sheep.js','assets/sheep']],
  ['wizardingworld','Wizarding World','0.7.4',['games/wizarding/wizarding-world-prototype.html','games/wizarding/wizarding-engine.js','games/wizarding/wizarding-trials.js','games/wizarding/wizarding-trials-practice.html','games/wizarding/wizarding-rewards-preview.html','games/wizarding/wizarding-lan.js','games/wizarding/wizarding-lan-ui.js','dialogue/wizardingworld.js','assets/wizarding','assets/music/Wizard_main.mp3']],
