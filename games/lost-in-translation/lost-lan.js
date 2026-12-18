@@ -24,19 +24,20 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
  function phase(name,ms=0,line=null){s.phase=name;s.serial++;const dwell=cue(line);s.deadline=ms?now()+ms+dwell:0;s.actionAt=now()+dwell;s.voiceGate=dwell>0;notify()}
  function start(players,config={}){
   if(s)fail('Lost in Translation is already running.');
-  if(!Array.isArray(players)||players.length<2||players.length>8||players.some(p=>p.bot)||new Set(players.map(p=>p.id)).size!==players.length)fail('Lost in Translation needs 2–8 human contestants.',400);
+  if(!Array.isArray(players)||players.length<2||players.length>8||players.every(p=>p.bot)||new Set(players.map(p=>p.id)).size!==players.length)fail('Lost in Translation needs 2–8 contestants, including at least one human.',400);
+  const botPractice=players.some(p=>p.bot);
   const seconds=[30,45,60,90].includes(config.seconds)?config.seconds:60;let rounds=[1,2,3,4].includes(config.rounds)?config.rounds:3;
   let ids=config.teams;if(!Array.isArray(ids))ids=[players.filter((_,i)=>i%2===0).map(p=>p.id),players.filter((_,i)=>i%2===1).map(p=>p.id)];
   if(ids.length!==2||ids.some(t=>!Array.isArray(t)||!t.length)||Math.abs(ids[0].length-ids[1].length)>1||ids.flat().length!==players.length||new Set(ids.flat()).size!==players.length||ids.flat().some(id=>!players.some(p=>p.id===id)))fail('Choose two balanced, non-empty teams of unique contestants.',400);
   rounds=Math.max(rounds,...ids.map(t=>t.length));
-  const pack=config.pack||'demo',difficulty=['mixed','1','2','3'].includes(String(config.difficulty))?String(config.difficulty):'mixed';
+  const pack=botPractice?'demo':config.pack||'demo',difficulty=['mixed','1','2','3'].includes(String(config.difficulty))?String(config.difficulty):'mixed';
   source=deck.open(pack,difficulty);
   if(source.adult&&config.adultConfirmed!==true)fail('Confirm adults-only content before starting.',403);
-  s={id:randomBytes(12).toString('hex'),phase:'ready',serial:0,side:0,round:0,decoders:[0,0],teams:ids.map((t,i)=>({id:i,name:i?'Team Blue':'Team Coral',members:t.map(id=>{const p=players.find(x=>x.id===id);return {id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,profileId:p.profileId}}),correct:0})),stats:Object.fromEntries(players.map(p=>[p.id,{decoded:0,passes:0,turns:0,fastestMs:null,bestTurn:0,confirmations:0}])),settings:{pack,contentMode:pack==='demo'?'demo':'full',seconds,rounds,difficulty,voice:config.voice!==false,music:config.music!==false,sound:config.sound!==false,showHowTo:config.showHowTo===true},card:null,votes:[],cardAt:0,turnCorrect:0,turnPassed:0,deadline:0,paused:false,remaining:0,actionAt:0,cues:[],cueSeq:0,guidePage:0,exhausted:false,completed:false};
+  s={id:randomBytes(12).toString('hex'),phase:'ready',serial:0,side:0,round:0,decoders:[0,0],teams:ids.map((t,i)=>({id:i,name:i?'Team Blue':'Team Coral',members:t.map(id=>{const p=players.find(x=>x.id===id);return {id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,profileId:p.profileId,bot:!!p.bot}}),correct:0})),stats:Object.fromEntries(players.map(p=>[p.id,{decoded:0,passes:0,turns:0,fastestMs:null,bestTurn:0,confirmations:0}])),settings:{pack,botPractice,contentMode:pack==='demo'?'demo':'full',seconds,rounds,difficulty,voice:config.voice!==false,music:config.music!==false,sound:config.sound!==false,showHowTo:config.showHowTo===true},card:null,testRevealed:false,votes:[],cardAt:0,turnCorrect:0,turnPassed:0,deadline:0,paused:false,remaining:0,actionAt:0,cues:[],cueSeq:0,guidePage:0,exhausted:false,completed:false};
   phase(s.settings.showHowTo?'guide':'ready',0,s.settings.showHowTo?'welcome-guide':'welcome');return s.id;
  }
  function pull(){
-  s.card=source.draw();s.votes=[];s.cardAt=now();s.serial++;
+  s.card=source.draw();s.testRevealed=false;s.votes=[];s.cardAt=now();s.serial++;
   if(!s.card){s.exhausted=true;endTurn();return false}
   notify();return true;
  }
@@ -57,6 +58,8 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   s.completed=completed;s.card=null;s.votes=[];s.paused=false;phase('done',0,!completed?'closing':s.teams[0].correct===s.teams[1].correct?'tie':'winner');
  }
  function tick(){if(!s||s.paused)return;if(s.voiceGate&&now()>=s.actionAt){s.voiceGate=false;notify()}if(s.phase==='play'&&now()>=s.deadline)endTurn()}
+ function correctCard(){const d=s.stats[decoder().id],elapsed=Math.max(0,now()-s.cardAt);d.decoded++;d.fastestMs=d.fastestMs===null?elapsed:Math.min(d.fastestMs,elapsed);s.teams[s.side].correct++;s.turnCorrect++;pull()}
+ function passCard(){s.turnPassed++;s.stats[decoder().id].passes++;pull()}
  function command(m,c={}){
   if(!s||c.matchId!==s.id||m.role==='tv')fail('That match has changed.',403);
   tick();
@@ -78,24 +81,32 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   if(c.type==='lostBegin'&&s.phase==='ready'&&host){beginTurn();return}
   if(c.type==='lostAdvance'&&s.phase==='turnEnd'&&host){advance();return}
   if(s.phase!=='play'||now()>=s.deadline||!s.card)fail('That turn is over.');
-  if(c.type==='lostPass'&&m.id===decoder().id){s.turnPassed++;s.stats[m.id].passes++;pull();return}
-  if(c.type==='lostGotIt'&&judges().some(p=>p.id===m.id)){
+  // Development practice can be adjudicated by the real host, never by a bot or another phone.
+  if(['lostTestReveal','lostTestCorrect','lostTestPass'].includes(c.type)){
+   if(!host||!s.settings.botPractice)fail('Host bot practice only.',403);
+   if(c.type==='lostTestReveal'){if(!s.testRevealed){s.testRevealed=true;notify()}return}
+   if(c.type==='lostTestPass'){passCard();return}
+   if(!s.testRevealed)fail('Reveal the answer first.',403);
+   correctCard();return;
+  }
+  if(c.type==='lostPass'&&m.id===decoder().id){passCard();return}
+  if(c.type==='lostGotIt'&&!(host&&s.settings.botPractice)&&judges().some(p=>p.id===m.id&&!p.bot)){
    if(s.votes.includes(m.id))return;
    s.votes.push(m.id);s.stats[m.id].confirmations++;
    if(s.votes.length===judges().length){
-    const d=s.stats[decoder().id],elapsed=Math.max(0,now()-s.cardAt);d.decoded++;d.fastestMs=d.fastestMs===null?elapsed:Math.min(d.fastestMs,elapsed);s.teams[s.side].correct++;s.turnCorrect++;pull();
+    correctCard();
    }else notify();return;
   }
   fail('Only an opposing judge can confirm; only the decoder can pass.',403);
  }
  function result(){
   const best=Math.max(...s.teams.map(t=>t.correct)),winnerIds=s.teams.filter(t=>t.correct===best).flatMap(t=>t.members.map(m=>m.id));
-  return {gameId:'lost',matchId:s.id,mode:'teams',pack:s.settings.pack,contentMode:s.settings.contentMode,gloryEligible:s.completed&&s.settings.contentMode==='full',winnerIds,teamWinner:s.teams[0].correct===s.teams[1].correct?null:(s.teams[0].correct>s.teams[1].correct?0:1),teamScores:s.teams.map(t=>t.correct),awards:[],players:s.teams.flatMap(t=>t.members.map((p,i)=>({...p,team:t.id,stats:{...s.stats[p.id],winningsPence:Math.floor(t.correct*10000/t.members.length)+(i<t.correct*10000%t.members.length?1:0)}})))};
+  return {gameId:'lost',matchId:s.id,mode:'teams',pack:s.settings.pack,contentMode:s.settings.contentMode,gloryEligible:!s.settings.botPractice&&s.completed&&s.settings.contentMode==='full',winnerIds,teamWinner:s.teams[0].correct===s.teams[1].correct?null:(s.teams[0].correct>s.teams[1].correct?0:1),teamScores:s.teams.map(t=>t.correct),awards:[],players:s.teams.flatMap(t=>t.members.map((p,i)=>({...p,team:t.id,stats:{...s.stats[p.id],winningsPence:Math.floor(t.correct*10000/t.members.length)+(i<t.correct*10000%t.members.length?1:0)}})))};
  }
  function view(m,hasTV=true){
   if(!s)return null;
-  const tv=m.role==='tv',side=s.teams.findIndex(t=>t.members.some(p=>p.id===m.id)),judge=!tv&&side===1-s.side&&s.phase==='play',isDecoder=!tv&&m.id===decoder().id&&s.phase==='play',valid=!s.paused&&now()>=s.actionAt&&s.phase==='play'&&now()<s.deadline;
-  return {id:s.id,gameId:'lost',phase:s.phase,serial:s.serial,round:s.round,done:s.phase==='done',paused:s.paused,mainScreen:tv,playerIndex:side,deadline:s.paused?0:s.deadline,remaining:s.paused?s.remaining:0,settings:{...s.settings},actionWindow:valid&&(isDecoder||judge&&!s.votes.includes(m.id))?s.id+':'+s.serial:null,cues:tv?s.cues:[],cueSeq:s.cueSeq,lost:{teams:s.teams.map(t=>({id:t.id,name:t.name,correct:t.correct,members:t.members.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie}))})),side:s.side,decoder:{id:decoder().id,name:decoder().name},clue:s.phase==='play'?s.card?.clue:null,category:s.phase==='play'?s.card?.category:null,...(judge?{answer:s.card?.answer}:{}),judge,isDecoder,voted:judge&&s.votes.includes(m.id),confirmed:s.votes.length,required:judges().length,turnCorrect:s.turnCorrect,turnPassed:s.turnPassed,host:m.role==='host',guidePage:s.guidePage,exhausted:s.exhausted,canHostAct:m.role==='host'&&!s.paused&&now()>=s.actionAt},...(s.phase==='done'?{ceremonyReady:true,ceremonyResult:result()}:{} )};
+  const tv=m.role==='tv',side=s.teams.findIndex(t=>t.members.some(p=>p.id===m.id)),judge=!tv&&side===1-s.side&&s.phase==='play',isDecoder=!tv&&m.id===decoder().id&&s.phase==='play',valid=!s.paused&&now()>=s.actionAt&&s.phase==='play'&&now()<s.deadline,testHost=m.role==='host'&&s.settings.botPractice;
+  return {id:s.id,gameId:'lost',phase:s.phase,serial:s.serial,round:s.round,done:s.phase==='done',paused:s.paused,mainScreen:tv,playerIndex:side,deadline:s.paused?0:s.deadline,remaining:s.paused?s.remaining:0,settings:{...s.settings},actionWindow:valid&&(testHost||isDecoder||judge&&!s.votes.includes(m.id))?s.id+':'+s.serial:null,cues:tv?s.cues:[],cueSeq:s.cueSeq,lost:{teams:s.teams.map(t=>({id:t.id,name:t.name,correct:t.correct,members:t.members.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,bot:p.bot}))})),side:s.side,decoder:{id:decoder().id,name:decoder().name,bot:decoder().bot},clue:s.phase==='play'?s.card?.clue:null,category:s.phase==='play'?s.card?.category:null,...((judge&&!testHost||testHost&&s.phase==='play'&&s.testRevealed)?{answer:s.card?.answer}:{}),testHost,testRevealed:testHost&&s.phase==='play'&&s.testRevealed,judge,isDecoder,voted:judge&&s.votes.includes(m.id),confirmed:s.votes.length,required:judges().length,turnCorrect:s.turnCorrect,turnPassed:s.turnPassed,host:m.role==='host',guidePage:s.guidePage,exhausted:s.exhausted,canHostAct:m.role==='host'&&!s.paused&&now()>=s.actionAt},...(s.phase==='done'?{ceremonyReady:true,ceremonyResult:result()}:{} )};
  }
  // Saves are deliberately disabled in this isolated first pass: server-only deck cursor and
  // persisted usage must be restored atomically before implementing resume.

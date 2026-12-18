@@ -766,9 +766,6 @@ test('Lost in Translation starts as a development game with TV-only clue, privat
   room.action(h.token,{type:'game',value:'lost'});
   assert.throws(()=>room.action(h.token,{type:'matchStart',value:{pack:'demo'}}),/needs the TV/);
   const tv=room.join({role:'tv',name:'TV'});
-  room.action(h.token,{type:'bots',value:1});
-  assert.throws(()=>room.action(h.token,{type:'matchStart',value:{pack:'demo'}}),/human judges/);
-  room.action(h.token,{type:'bots',value:0});
   assert.deepEqual(room.state(h.token).lostPacks.map(p=>p.id),['demo']);
   // Exercise the same shared setup/guide/readiness route as the phone lobby.
   room.action(h.token,{type:'setup',value:{game:'lost',screen:'menu'}});
@@ -796,4 +793,17 @@ test('Lost in Translation starts as a development game with TV-only clue, privat
   const winner=room.state(tv.token).winner;assert.ok(winner);assert.match(winner.title,/Team (Coral|Blue) wins!/);
   const G=require('../glory'),fake={gameId:'lost',contentMode:'full',gloryEligible:true,winnerIds:['a'],players:[{id:'a',name:'A',stats:{winningsPence:10000}}]};
   assert.equal(G.eligible(fake),false);
+});
+
+test('Lost in Translation lobby starts with one human and a bot and never leaks the practice answer to TV',()=>{
+ let now=1000;const room=createRoom(()=>now,{fast:true}),h=room.join({role:'host',name:'Host'}),tv=room.join({role:'tv',name:'TV'});
+ room.action(h.token,{type:'game',value:'lost'});room.action(h.token,{type:'bots',value:1});
+ room.action(h.token,{type:'setup',value:{game:'lost',screen:'menu'}});assert.equal(room.state(h.token).setup.canStart,true);
+ room.action(h.token,{type:'matchStart',value:{pack:'demo',rounds:1}});
+ const view=t=>room.state(t.token).match,cmd=type=>{const m=view(h);return room.action(h.token,{type:'matchCommand',value:{type,matchId:m.id,serial:m.serial,phase:m.phase}})};
+ cmd('lostBegin');assert.equal(view(h).settings.botPractice,true);assert.equal(view(h).lost.answer,undefined);
+ cmd('lostTestReveal');assert.ok(view(h).lost.answer);assert.equal(view(tv).lost.answer,undefined);
+ cmd('lostTestCorrect');assert.equal(view(tv).lost.turnCorrect,1);assert.equal(view(h).lost.answer,undefined);
+ cmd('lostTestPass');assert.equal(view(tv).lost.turnPassed,1);
+ room.action(h.token,{type:'partyControl',value:{matchId:view(h).id,action:'finish'}});assert.equal(view(tv).done,true);assert.equal(view(tv).ceremonyResult.gloryEligible,false);
 });

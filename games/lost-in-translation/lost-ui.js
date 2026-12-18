@@ -15,9 +15,9 @@
   const hostArt='<img src="/assets/lost-in-translation/sophie.webp" alt="Sheila" class="lit-host" onerror="this.hidden=true">';
   const score='<div class="lit-scores">'+g.teams.map(t=>'<article class="lit-team lit-team-'+t.id+(t.id===g.side?' lit-active':'')+'"><div><strong>'+esc(t.name)+'</strong><div class="lit-members">'+t.members.map(p=>'<span>'+art(p)+'<small>'+esc(p.name)+'</small></span>').join('')+'</div></div><em>£'+(t.correct*100).toLocaleString('en-GB')+'</em></article>').join('')+'</div>';
   const clock=m.phase==='play'?'<div class="lit-timer" data-lit-clock data-clock aria-label="Time remaining">'+(m.paused?Math.ceil(m.remaining/1000):'—')+'</div>':'';
-  const role=g.isDecoder?'Your turn':g.judge?(g.voted?'Confirmed':'Judge'):m.phase==='play'?'Listening':m.phase==='turnEnd'?'Turn complete':m.done?'Final':'Get ready';
+  const role=g.testHost&&m.phase==='play'?'Bot practice':g.isDecoder?'Your turn':g.judge?(g.voted?'Confirmed':'Judge'):m.phase==='play'?'Listening':m.phase==='turnEnd'?'Turn complete':m.done?'Final':'Get ready';
   const identity=me?'<span class="lit-identity lit-team-'+me.id+'">'+esc(me.name)+'</span>':'';
-  const header='<header class="lit-head">'+(isTV?logo:'<div class="lit-phone-status">'+identity+'<strong>'+role+'</strong></div>')+'<div class="lit-round">Round '+Math.min(m.round+1,m.settings.rounds)+' of '+m.settings.rounds+'</div>'+clock+'</header>';
+  const header='<header class="lit-head">'+(isTV?logo:'<div class="lit-phone-status">'+identity+'<strong>'+role+'</strong></div>')+'<div class="lit-round">'+(m.settings.botPractice?'Practice · ':'')+'Round '+Math.min(m.round+1,m.settings.rounds)+' of '+m.settings.rounds+'</div>'+clock+'</header>';
   let main='',actions='',caption='';
   if(m.phase==='guide'){
    const p=guide[g.guidePage]||guide[0];
@@ -31,7 +31,10 @@
   }else if(m.phase==='play'){
    const status=g.confirmed+' of '+g.required+' judges confirmed';
    main='<div class="lit-play"><div class="lit-context">'+esc(g.decoder.name)+' is decoding'+(g.category?' · '+esc(g.category):'')+'</div>';
-   if(g.judge&&!isTV){main+='<div class="lit-answer"><small>Correct answer · keep it secret</small><strong>'+esc(g.answer)+'</strong></div><div class="lit-judge-status">'+esc(status)+'</div>';actions=btn('lostGotIt',g.voted?'Confirmed ✓':'Got it!', '',locked||g.voted||!m.actionWindow)}
+   if(g.testHost&&!isTV){
+    main+='<div class="lit-clue"><small>'+(g.decoder.bot?'Simulating a bot decoder':'Read it aloud')+'</small><strong>'+esc(g.clue)+'</strong>'+(g.testRevealed?'<div class="lit-practice-answer"><small>Revealed answer</small><b>'+esc(g.answer)+'</b></div>':'')+'</div><div class="lit-judge-status">Host-controlled practice · demo cards</div>';
+    actions=(g.testRevealed?btn('lostTestCorrect','Mark correct','',locked||!m.actionWindow):btn('lostTestReveal','Reveal answer','',locked||!m.actionWindow))+btn('lostTestPass','Pass','',locked||!m.actionWindow);
+   }else if(g.judge&&!isTV){main+='<div class="lit-answer"><small>Correct answer · keep it secret</small><strong>'+esc(g.answer)+'</strong></div><div class="lit-judge-status">'+esc(status)+'</div>';actions=btn('lostGotIt',g.voted?'Confirmed ✓':'Got it!', '',locked||g.voted||!m.actionWindow)}
    else{main+='<div class="lit-clue"><small>Read it aloud</small><strong>'+esc(g.clue)+'</strong></div><div class="lit-judge-status">'+esc(status)+'</div>';if(g.isDecoder&&!isTV)actions=btn('lostPass','Pass','',locked||!m.actionWindow);else if(!isTV)caption='Listen, but don’t give hints.';}
    main+='</div>';
   }else if(m.phase==='turnEnd'){

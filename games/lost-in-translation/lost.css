@@ -61,3 +61,10 @@
 .lit-tv .lit-presented{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,18%);align-items:center;gap:clamp(12px,2vw,28px);width:100%;max-width:1450px;min-width:0}
 .lit-tv .lit-presented .lit-host{max-width:100%;max-height:28vh;justify-self:center}
 .lit-host[hidden]{display:none!important}
+
+/* Host-only practice answer stays inside the compact clue card. */
+.lit-practice-answer{display:grid;gap:4px;border-top:1px solid #9db5c9;padding-top:9px;color:#833144;min-width:0;overflow-wrap:anywhere}
+.lit-practice-answer small{font-size:12px;color:#833144}.lit-practice-answer b{font-size:clamp(17px,5vw,26px);line-height:1.1}
+.lit-btn[data-lit-action=lostTestCorrect]{background:linear-gradient(#a9edc8,#62c895);border-color:#adf7cc;color:#0b3326;box-shadow:0 4px 0 #2e7955}
+.lit-btn[data-lit-action=lostTestPass]{background:linear-gradient(#ffb3b6,#f37983);border-color:#ffc5c5;color:#471b25;box-shadow:0 4px 0 #a34253}
+.lit-phone:has(.lit-practice-answer) .lit-clue{font-size:clamp(22px,6vw,32px);padding:12px 9px;gap:6px}

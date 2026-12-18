@@ -1595,3 +1595,17 @@ test('Lost in Translation lobby badge, host controls, TV clue and private judge 
  await host.getByRole('button',{name:'Setup Game →',exact:true}).click();await screen.locator('.pav-setup-screen').waitFor();
  await judge.getByRole('button',{name:'✓ I’m ready',exact:true}).click();await host.getByRole('button',{name:'Start game',exact:true}).click();
  await host.getByRole('button',{name:'Start turn'}).click();await screen.locator('.lit-tv .lit-clue').waitFor();assert.equal(await screen.locator('.lit-answer').count(),0);const m=room.state(tv.token).match,decoderIsHost=m.lost.decoder.id===room.state(h.token).self.id,[dec,jud]=decoderIsHost?[host,judge]:[judge,host];await jud.locator('.lit-answer').waitFor();await jud.getByRole('button',{name:'Got it!'}).waitFor();await dec.getByRole('button',{name:'Pass'}).waitFor();assert.equal(await dec.locator('.lit-answer').count(),0);assert.equal(await host.locator('.pav-phone-top').count(),1);for(const size of [{width:390,height:844},{width:844,height:390}]){await jud.setViewportSize(size);await jud.waitForTimeout(150);const box=await jud.getByRole('button',{name:'Got it!'}).boundingBox();assert.ok(box&&box.y>=0&&box.y+box.height<=size.height+1,'Got it visible at '+size.width+'x'+size.height);}await jud.getByRole('button',{name:'Got it!'}).click();await screen.waitForFunction(()=>/£100/.test(document.querySelector('.lit-scores')?.textContent||''));assert.deepEqual(errors,[]);});
+
+test('Lost in Translation bot practice can reveal, score and pass from a single host phone',async t=>{
+ const room=createRoom(Date.now,{fast:true}),server=createServer(room);await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});
+ t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));});
+ const h=room.join({role:'host',name:'Phil'}),tv=room.join({role:'tv',name:'TV'});room.action(h.token,{type:'game',value:'lost'});room.action(h.token,{type:'bots',value:1});
+ const url='http://127.0.0.1:'+server.address().port,open=async(token,viewport)=>{const page=await browser.newPage({viewport});await page.addInitScript(x=>sessionStorage.setItem('pav-lan-session',x),token);await page.goto(url);return page;};
+ const host=await open(h.token,{width:360,height:640}),screen=await open(tv.token,{width:1280,height:720});
+ await host.getByRole('button',{name:'Setup Game →',exact:true}).click();await host.getByRole('button',{name:'Start game',exact:true}).click();await host.getByRole('button',{name:'Start turn',exact:true}).click();
+ await host.getByRole('button',{name:'Reveal answer',exact:true}).click();await host.locator('.lit-practice-answer').waitFor();assert.equal(await screen.locator('.lit-practice-answer').count(),0);
+ const correct=host.getByRole('button',{name:'Mark correct',exact:true});const box=await correct.boundingBox();assert.ok(box&&box.y>=0&&box.y+box.height<=641,'Mark correct visible on compact phone');
+ await correct.click();await host.getByRole('button',{name:'Reveal answer',exact:true}).waitFor();assert.equal(await host.locator('.lit-practice-answer').count(),0);
+ await screen.waitForFunction(()=>/£100/.test(document.querySelector('.lit-scores')?.textContent||''));
+ await Promise.all([host.waitForResponse(r=>new URL(r.url()).pathname==='/api/action'&&r.ok()),host.getByRole('button',{name:'Pass',exact:true}).click()]);assert.equal(room.state(tv.token).match.lost.turnPassed,1);
+});

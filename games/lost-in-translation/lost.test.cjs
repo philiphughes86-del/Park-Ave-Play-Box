@@ -18,9 +18,9 @@ test('pass, pause, full rotation, tie and cash splits',()=>{
  for(let i=0;i<2;i++){cmd(p[0],'lostBegin');advance(60000);cmd(p[0],'lostAdvance')}
  const v=a.view(tv);assert.ok(v.done);assert.deepEqual(v.ceremonyResult.winnerIds.sort(),p.map(x=>x.id).sort());assert.equal(v.ceremonyResult.gloryEligible,false);assert.equal(v.ceremonyResult.players.reduce((n,x)=>n+x.stats.winningsPence,0),20000);
 });
-test('two players, eight players get equal turns; reject bots and invalid teams',()=>{
+test('two players, eight players get equal turns; reject all-bot and invalid teams',()=>{
  for(const n of [2,8]){const players=Array.from({length:n},(_,i)=>({id:'x'+i,name:'X'+i,role:i===0?'host':'player'}));const {a,cmd,advance}=setup({rounds:1},players);assert.equal(a.view(tv).settings.rounds,n/2);cmd(players[0],'lostBegin');assert.equal(a.view(tv).lost.required,n/2);for(const m of players.filter((_,i)=>i%2===1))cmd(m,'lostGotIt');assert.equal(a.view(tv).lost.teams[0].correct,1);advance(60000)}
- assert.throws(()=>setup({},[p[0],{...p[1],bot:true}]),/human/);assert.throws(()=>setup({teams:[['p1'],['p2','p3','p4']]}),/balanced/);
+ assert.throws(()=>setup({},p.map(x=>({...x,bot:true}))),/human/);assert.throws(()=>setup({teams:[['p1'],['p2','p3','p4']]}),/balanced/);
 });
 test('private pack validates, rotates, refuses adult without consent, full draws cannot repeat',()=>{
  const fixture={version:1,packs:[{id:'adult-fixture',label:'Test',adult:true,cards:Array.from({length:12},(_,i)=>({id:'f-'+i,clue:'Kloo '+i,answer:'Solution '+i,category:'Synthetic',difficulty:1}))}]};
@@ -76,4 +76,28 @@ test('Sheila has prepared Australian presenter lines for guide, rounds and match
  assert.equal(complete.a.view(tv).cues[0].text,line('winner'));
  const tie=setup();for(let i=0;i<4;i++){tie.cmd(p[0],'lostBegin');tie.advance(60000);tie.cmd(p[0],'lostAdvance')}
  assert.equal(tie.a.view(tv).cues[0].text,line('tie'));
+});
+
+test('one human and one bot can practice both turns with a host-only reveal, scoring and pass',()=>{
+ const bot={id:'bot-0',name:'Bot 1',bot:true},players=[p[0],bot];
+ const {a,cmd,advance}=setup({pack:'private-not-installed',rounds:1},players);
+ assert.equal(a.view(tv).settings.pack,'demo');assert.equal(a.view(tv).settings.botPractice,true);
+ cmd(p[0],'lostBegin');const initial=a.view(p[0]);assert.equal(initial.lost.answer,undefined);assert.equal(initial.lost.isDecoder,true);
+ const render=actor=>{const el={innerHTML:'',querySelectorAll:()=>[]};require('./lost-ui').render(el,a.view(actor));return el.innerHTML};
+ assert.match(render(p[0]),/Reveal answer/);assert.doesNotMatch(render(tv),/data-lit-action="lostTest/);
+ assert.throws(()=>cmd(p[0],'lostTestCorrect'),/Reveal/);assert.throws(()=>cmd(p[1],'lostTestReveal'),/Host bot practice only/);
+ cmd(p[0],'lostTestReveal');const revealed=a.view(p[0]);assert.ok(revealed.lost.answer);assert.equal(a.view(tv).lost.answer,undefined);assert.match(render(p[0]),/Mark correct/);
+ cmd(p[0],'lostTestCorrect');assert.equal(a.view(tv).lost.turnCorrect,1);assert.equal(a.view(p[0]).lost.answer,undefined);
+ assert.throws(()=>a.command(p[0],{matchId:revealed.id,serial:revealed.serial,phase:revealed.phase,type:'lostTestCorrect'}),/changed/);
+ cmd(p[0],'lostTestPass');assert.equal(a.view(tv).lost.turnPassed,1);
+ advance(60000);cmd(p[0],'lostAdvance');cmd(p[0],'lostBegin');assert.equal(a.view(tv).lost.decoder.bot,true);
+ assert.equal(a.view(p[0]).lost.answer,undefined,'host judge must reveal in practice');
+ cmd(p[0],'lostTestReveal');assert.ok(a.view(p[0]).lost.answer);assert.equal(a.view(tv).lost.answer,undefined);
+ cmd(p[0],'lostTestCorrect');advance(60000);cmd(p[0],'lostAdvance');
+ const v=a.view(tv);assert.ok(v.done);assert.equal(v.ceremonyResult.gloryEligible,false);assert.deepEqual(v.ceremonyResult.teamScores,[1,1]);assert.equal(v.ceremonyResult.players.find(x=>x.id===bot.id).bot,true);
+});
+test('human-only matches never allow host test controls or leak decoder answer',()=>{
+ const {a,cmd}=setup();cmd(p[0],'lostBegin');
+ for(const type of ['lostTestReveal','lostTestCorrect','lostTestPass'])assert.throws(()=>cmd(p[0],type),/Host bot practice only/);
+ assert.equal(a.view(p[0]).lost.answer,undefined);assert.equal(a.view(p[0]).lost.testHost,false);
 });

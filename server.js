@@ -178,7 +178,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   }
   function setupContestants(){return roster().filter(p=>p.contestant&&p.online);}
   function setupTeamPicks(){const picks=setup?.teamPicks||{};return Object.fromEntries(setupContestants().filter(p=>!p.bot&&(picks[p.id]===0||picks[p.id]===1)).map(p=>[p.id,picks[p.id]]));}
-  function setupCanStart(){const ps=setupContestants();if(selectedGame==='wizardingworld'&&(ps.length<2||ps.length>8))return false;if(!ps.every(p=>p.bot||p.partyHost||ready.has(p.id)))return false;if(setup?.teamMode!=='players')return true;const picks=setupTeamPicks(),max=Math.ceil(ps.length/2);return ps.filter(p=>!p.bot).every(p=>Object.hasOwn(picks,p.id))&&[0,1].every(t=>Object.values(picks).filter(x=>x===t).length<=max);}
+  function setupCanStart(){const ps=setupContestants();if(selectedGame==='wizardingworld'&&(ps.length<2||ps.length>8))return false;if(selectedGame==='lost'&&(ps.length<2||ps.length>8||ps.every(p=>p.bot)||![...members.values()].some(x=>x.role==='tv'&&x.online)))return false;if(!ps.every(p=>p.bot||p.partyHost||ready.has(p.id)))return false;if(setup?.teamMode!=='players')return true;const picks=setupTeamPicks(),max=Math.ceil(ps.length/2);return ps.filter(p=>!p.bot).every(p=>Object.hasOwn(picks,p.id))&&[0,1].every(t=>Object.values(picks).filter(x=>x===t).length<=max);}
   function pickedLineup(){const picks=setupTeamPicks();for(const p of setupContestants().filter(p=>p.bot)){const n=[0,1].map(t=>Object.values(picks).filter(x=>x===t).length);picks[p.id]=n[0]<=n[1]?0:1;}return picks;}
   function glory(mode='demo'){
     const by=new Map();
@@ -343,7 +343,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
       if(m.role!=='host')fail('Only the party host can start.',403);
       if(isChild(m)&&ADULT_GAMES.includes(selectedGame))fail('That game is not available while a child profile is hosting.',403);
       if(!playableGames.includes(selectedGame))fail('Choose a playable game first.');
-      if(selectedGame==='lost'){if(![...members.values()].some(x=>x.role==='tv'&&x.online))fail('Lost in Translation needs the TV screen connected.',409);if(roster().some(p=>p.contestant&&p.online&&p.bot))fail('Lost in Translation needs human judges. Remove the test bots first.',409);}
+      if(selectedGame==='lost'&&![...members.values()].some(x=>x.role==='tv'&&x.online))fail('Lost in Translation needs the TV screen connected.',409);
       if(engine.active())fail('A match is already running.',409);
       if(selectedGame==='wizardingworld'&&setupContestants().length<2)fail('Add at least one test bot or another wizard (2–8 contestants).',409);
       if(setup&&!setupCanStart())fail('Waiting for all contestants to be ready and choose their teams.',409);
