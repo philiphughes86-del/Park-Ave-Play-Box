@@ -1249,6 +1249,18 @@ Source: `design/family-playtest-feedback-2026-12-17.md` §1.
 - **Tests**: new mastery, weave, D10/D8 restore, Shadow teacher and Runestone memory/insight tests; obsolete rune drawing tests replaced. Screenshots in /mnt/project-files/wizarding-mastery/.
 - 0.7.1 (Phil, 18 Dec): Wand Weaving shows only the start ✦ and the next glowing orb (no numbers); reached orbs fade, later orbs stay hidden. Kid-friendly wand wording: "Wand moves 1–8 / 1–10" replaces D8/D10 everywhere. Glory adds a "Most mastered spell" Wizarding headline from per-spell `mastered_<spell>` stats (rules 60, save format unchanged at 50).
 
+### 18 December — Wizarding 0.7.2: trial phone screens redesign (UI only; saves unaffected)
+- Phil approved `/mnt/project-files/wizarding-redesign/wizarding-trials-mockup-v2.png`. Built screens: `wizarding-trials-built-portrait.png` and `wizarding-trials-built-landscape.png` in the same folder.
+- `phoneTrial()` in `wizarding-lan-ui.js` renders the controller for all five modern trials (`modernPuzzle` delegates to it when not shared and not in a demo). The TV and spectator views (`shared=true`) are unchanged.
+- Every trial has one header (ingredient art, title, "Win the …", Attempt and difficulty chips; the Labyrinth timer is a chip plus a draining bar). The puzzle fills the middle and the main action sits in a bottom `.wwt-foot`. Clues are parchment notes with key words in bold.
+- Landscape (`max-height:560px`) splits each trial into two columns. Reactions stay centred at the bottom.
+- **Garden**: one tap now only highlights a spot (`mt:gsel`, local state). "Pick spot N" then sends `pick`.
+- **Potion**: the finish is chosen first (`mt:fin`, local). "Brew the potion" then sends `brew`. Server actions are unchanged.
+- A shared won screen (ingredient art, "X won!", Ingredient n / 4) and a "Not this time" screen replace the inline outcome on phones.
+- **After a successful lesson** (Phil, 18 Dec): the phone shows "<Spell> learned!" (Learned/Mastered cards), then Next, then "White Key obtained!" (Harold at the Hut). If the player already holds a key, it shows "White Key reserved" instead. This is driven by `p.notice` and dismissed per match notice in sessionStorage, so it never replays on reload. Ingredient trials still give no white key: Phil confirmed the 0.6.95 rule stands.
+- **Versions**: Wizarding release 0.7.2 with rules 60 and save 50 unchanged. The engine, trial and LAN files are untouched, so the save fingerprint still matches.
+- **Tests**: updated the practice, garden and Runestone browser assertions, and added "Wizarding trial phone redesign fits portrait and landscape…" (4 phone sizes, potion finish gate, learn → White Key flow, no replay). Preflight passes 339/339; all 27 Wizarding browser tests pass.
+- **Still to check on real phones**: all five trials in both orientations, and the learn → key screens in a real lesson.
 ### 18 December — Child profile for Avalie (LAN server 1.0.149 / interface 0.26.41 / Bloobies 2.4.2)
 - Phil asked for Avalie's profile (`86c4d973ecc64f543ef23f9680756dea`) to be a child profile. Rules live in `family-profiles.js` and match the durable profile ID, not the name; add more child IDs there.
 - **Mystery Boxes**: paid boxes cost her £750 instead of £1,000 (Phil considered £500; review after she has played more). `mystery.open/view` take an optional per-profile cost; everyone else is unchanged. The phone button now shows the real price.
