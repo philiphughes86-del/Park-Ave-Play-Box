@@ -289,6 +289,10 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   assert.equal(await a.locator('#modal').isVisible(),false);assert.equal(await a.locator('#main #editPlayerName').count(),0,'name editor stays tucked away until the edit button');await a.getByRole('button',{name:'Edit display name',exact:true}).click();assert.equal(await a.locator('#main #editPlayerName').isVisible(),true);
   const stableId=await a.evaluate(async()=>{const token=sessionStorage.getItem('pav-lan-session');return (await (await fetch('/api/state',{headers:{Authorization:'Bearer '+token}})).json()).self.profileId;});
   await typeOnPad(a,'editPlayerName','Alicia');await a.getByRole('button',{name:'Save name',exact:true}).click();await tv.locator('[data-voter]').filter({hasText:'Alicia'}).waitFor();
+  // The TV can receive the new name before the originating phone finishes its save and redraw.
+  // Wait for the phone's success acknowledgement before typing on the replacement keyboard.
+  await a.locator('#toast').filter({hasText:'Display name saved.'}).waitFor({state:'visible'});
+  assert.equal(await a.locator('#editPlayerName').inputValue(),'Alicia');
   await typeOnPad(a,'editPlayerName','Alice');await a.getByRole('button',{name:'Save name',exact:true}).click();await tv.locator('[data-voter]').filter({hasText:'Alice'}).waitFor();
   assert.equal(await a.evaluate(async()=>{const token=sessionStorage.getItem('pav-lan-session');return (await (await fetch('/api/state',{headers:{Authorization:'Bearer '+token}})).json()).self.profileId;}),stableId);
   await a.getByRole('button',{name:'🎮 Lobby',exact:true}).click();
