@@ -1261,3 +1261,10 @@ Source: `design/family-playtest-feedback-2026-12-17.md` §1.
 - **Versions**: Wizarding release 0.7.2 with rules 60 and save 50 unchanged. The engine, trial and LAN files are untouched, so the save fingerprint still matches.
 - **Tests**: updated the practice, garden and Runestone browser assertions, and added "Wizarding trial phone redesign fits portrait and landscape…" (4 phone sizes, potion finish gate, learn → White Key flow, no replay). Preflight passes 339/339; all 27 Wizarding browser tests pass.
 - **Still to check on real phones**: all five trials in both orientations, and the learn → key screens in a real lesson.
+### 18 December — Child profile for Avalie (LAN server 1.0.149 / interface 0.26.41 / Bloobies 2.4.2)
+- Phil asked for Avalie's profile (`86c4d973ecc64f543ef23f9680756dea`) to be a child profile. Rules live in `family-profiles.js` and match the durable profile ID, not the name; add more child IDs there.
+- **Mystery Boxes**: paid boxes cost her £750 instead of £1,000 (Phil considered £500; review after she has played more). `mystery.open/view` take an optional per-profile cost; everyone else is unchanged. The phone button now shows the real price.
+- **Hosting**: she only hosts when no other non-child player is connected. If she joins an empty party she hosts; the moment an adult joins or reconnects, hosting moves to them. Host election prefers adults. Manual transfer (phone or Control Centre) to her is refused while an adult is online.
+- **Cards of Stupidity**: hidden from the game library (TV and phones) while she hosts; the server refuses selecting or starting it, and clears it if hosting falls back to her. Her own Glory never shows the Cards tab or champion card (her all-games totals are unchanged).
+- Control Centre Player ID bank: column renamed Access, shows "Child · cheaper boxes · no host".
+- Tests: `tests/child-profile.test.js` (in preflight) and browser "Lobby child profile…". The existing browser test "host PC, TV and two phone browsers…" fails in the cloud container with or without this change (headless setViewportSize on a fullscreen window); CI result is the reference.

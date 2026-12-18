@@ -1490,3 +1490,23 @@ test('Adventure TV stays light on GPU memory at 4K in every world: small glow ca
  assert.equal(navs,navsBefore,'TV frame does not reload while idle');assert.deepEqual(churn,{big:0,hidden:0,gliding:false},'idle TV keeps a stable scene');
  assert.deepEqual(errors,[]);
 });
+test('Lobby child profile: Cards leaves the library while she hosts, returns for an adult host, never shows in her Glory; box price £750',async t=>{
+ const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),CHILD='86c4d973ecc64f543ef23f9680756dea',KEY='cd'.repeat(24);
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'papb-child-ui-')),historyFile=path.join(dir,'history.json');fs.writeFileSync(historyFile,'[]');fs.writeFileSync(historyFile+'.profiles.json',JSON.stringify({schema:1,players:[{id:CHILD,name:'avalie',key:KEY}],legacy:[]}));
+ const room=createRoom(Date.now,{fast:true,historyFile}),server=createServer(room);await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});
+ t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close();fs.rmSync(dir,{recursive:true,force:true});});
+ const base='http://127.0.0.1:'+server.address().port,kid=room.join({role:'player',name:'avalie',profileKey:KEY});assert.equal(kid.state.self.role,'host');
+ const open=async token=>{const page=await browser.newPage({viewport:{width:390,height:844}});await page.addInitScript(token=>sessionStorage.setItem('pav-lan-session',token),token);await page.goto(base);await page.locator('.pav-phone-shell').waitFor();return page;};
+ const phone=await open(kid.token),tvToken=room.join({role:'tv',name:'TV'}).token,tv=await browser.newPage({viewport:{width:1280,height:720}});await tv.addInitScript(token=>sessionStorage.setItem('pav-lan-tv-session',token),tvToken);await tv.goto(base+'/tv');
+ const tiles=page=>page.evaluate(()=>libraryTiles().match(/pav-library-tile/g).length),hasCards=page=>page.evaluate(()=>playableLobbyGames().some(g=>g[0]==='stupidity'));
+ await phone.waitForFunction(()=>globalThis.pavAdultHidden?.lobby===true);await tv.waitForFunction(()=>globalThis.pavAdultHidden?.lobby===true);
+ assert.equal(await hasCards(phone),false);assert.equal(await hasCards(tv),false);assert.equal(await tiles(tv),5);
+ await phone.getByRole('button',{name:'All games',exact:true}).click();assert.equal(await phone.locator('#dialog .pav-library-tile').filter({hasText:'Cards of Stupidity'}).count(),0);
+ // Adult joins: hosting moves over and the TV library shows Cards again; her own Glory still hides it.
+ const mum=room.join({role:'player',name:'Mama'});assert.equal(room.state(mum.token).self.role,'host');
+ await tv.waitForFunction(()=>globalThis.pavAdultHidden?.lobby===false);assert.equal(await hasCards(tv),true);assert.equal(await tiles(tv),6);
+ const glory=await phone.evaluate(()=>{const m=document.createElement('div');m.innerHTML=gloryView({all:{players:[]},games:{}},'all','cash','rankings','avalie',null,'');return [...m.querySelectorAll('[data-glory-scope]')].map(b=>b.dataset.gloryScope);});
+ assert.ok(!glory.includes('stupidity'));assert.ok(glory.includes('sheep'));
+ const adult=await open(mum.token);const adultGlory=await adult.evaluate(()=>{const m=document.createElement('div');m.innerHTML=gloryView({all:{players:[]},games:{}},'all','cash','rankings','Mama',null,'');return [...m.querySelectorAll('[data-glory-scope]')].map(b=>b.dataset.gloryScope);});assert.ok(adultGlory.includes('stupidity'));
+ assert.equal(await phone.evaluate(()=>globalThis.pavWardrobe.price),75000);assert.equal(await adult.evaluate(()=>globalThis.pavWardrobe.price),100000);
+});
