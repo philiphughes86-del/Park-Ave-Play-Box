@@ -238,7 +238,7 @@
   .cos-phone-hero h2{font-size:clamp(24px,7vw,34px);line-height:1.15;margin:0}.cos-phone-hero p{font-size:clamp(16px,4.6vw,20px);margin:0}
   .cos-big-icon{font-size:clamp(60px,20vw,104px);line-height:1}.cos-phone-hero .cos-card-back{width:min(46vw,210px)}
   .cos-phone-reveal .cos-reveal-card{font-size:clamp(22px,6.6vw,32px);line-height:1.25;padding:22px;width:100%;box-sizing:border-box}
-  .cos-react-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%}
+  .cos-react-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%}
   .cos-react-btn{min-height:clamp(64px,10dvh,92px);font-size:clamp(30px,9vw,44px);padding:0}.cos-react-btn[aria-pressed=true]{outline:3px solid #ffe38a;outline-offset:-3px;background:#5d4592}
   .cos-howto-buttons{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
   .cos-big-yes,.cos-big-no{min-height:clamp(96px,18dvh,150px);font-size:clamp(28px,9vw,44px);font-weight:900;border-radius:20px}.cos-big-yes{background:#23764b!important;color:#fff!important}.cos-big-no{background:#ab3b4c!important;color:#fff!important}
