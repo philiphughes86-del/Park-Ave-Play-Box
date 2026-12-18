@@ -334,7 +334,7 @@ function phoneTrial(w,t,act){
   const ask=t.revealing?'The chosen mushroom is revealed…':t.waiting?'Listen to Professor Mumble…':t.show?'Memorise the garden!':'Where was it hiding? One pick.';
   const bar=t.show?'<div class="wwt-bar"><i style="--from:'+Math.min(1,(t.memory||0)/5000)+';--dur:'+(t.memory||0)+'ms"></i></div>':'';
   const n=t.garden.length,cols=n>30?6:5;
-  const grid='<div class="mt-garden wwt-garden" style="--wwt-cols:'+cols+'">'+t.garden.map(q=>{const html=q.removed?'<span class="mt-empty-mushroom">✕</span>':q.art?mtMushroom(q.art):'<span class="mt-grass">✦</span>',chosen=wwtGarden===q.slot,cls='mt-mushroom'+(q.removed?' removed':'')+(q.selected||chosen?' selected':'')+(q.correct===true?' correct':q.correct===false?' incorrect':''),label='<small>'+(q.slot+1)+'</small>';return t.show||!enabled||q.removed?'<div class="'+cls+'" data-garden-slot="'+q.slot+'">'+html+label+'</div>':'<button type="button" class="'+cls+'" data-garden-slot="'+q.slot+'" aria-pressed="'+chosen+'" aria-label="Spot '+(q.slot+1)+'" data-ww-action="mt:gsel:'+q.slot+'">'+html+label+'</button>'}).join('')+'</div>';
+  const grid='<div class="mt-garden wwt-garden" style="--wwt-cols:'+cols+';--wwt-lcols:'+(n>30?9:n>20?10:7)+'">'+t.garden.map(q=>{const html=q.removed?'<span class="mt-empty-mushroom">✕</span>':q.art?mtMushroom(q.art):'<span class="mt-grass">✦</span>',chosen=wwtGarden===q.slot,cls='mt-mushroom'+(q.removed?' removed':'')+(q.selected||chosen?' selected':'')+(q.correct===true?' correct':q.correct===false?' incorrect':''),label='<small>'+(q.slot+1)+'</small>';return t.show||!enabled||q.removed?'<div class="'+cls+'" data-garden-slot="'+q.slot+'">'+html+label+'</div>':'<button type="button" class="'+cls+'" data-garden-slot="'+q.slot+'" aria-pressed="'+chosen+'" aria-label="Spot '+(q.slot+1)+'" data-ww-action="mt:gsel:'+q.slot+'">'+html+label+'</button>'}).join('')+'</div>';
   const pick=Number.isInteger(wwtGarden)&&enabled?'<button type="button" class="mt-btn wwt-btn-go" data-ww-action="mt:pick:'+wwtGarden+'">Pick spot '+(wwtGarden+1)+'</button>':'<button type="button" class="mt-btn wwt-btn-go" disabled>'+(t.show?'Watch closely…':enabled?'Tap a spot first':'Get ready…')+'</button>';
   return wrap('<div class="wwt-parch"><small>PROFESSOR\'S NOTE</small>'+wwtGardenClue(t.clue.text)+'</div><p class="wwt-ask">'+ask+'</p>'+bar,grid,pick);
  }
@@ -521,12 +521,12 @@ const wwTrialCss=`
 .ww-shell .wwt-keys .mt-btn[data-letter-clue=ash]{background:#221c27;color:#6f6576}
 /* Garden */
 .mt-kind-1.wwt .wwt-a{flex:none}
-.ww-shell .wwt-garden{flex:1 1 0;min-height:0;display:grid!important;grid-template-columns:repeat(var(--wwt-cols,5),minmax(0,1fr))!important;grid-auto-rows:minmax(0,1fr);gap:6px!important;padding:8px!important;border-radius:18px;background:radial-gradient(ellipse at 50% 30%,#4b5a2a,#1d2414 80%)!important;border:1px solid #7a8a48;align-content:stretch;width:100%!important;max-width:none!important;margin:0!important}
-.ww-shell .wwt-garden .mt-mushroom{position:relative;min-height:0;min-width:0;width:100%!important;height:100%!important;aspect-ratio:auto!important;border-radius:12px!important;display:grid!important;place-items:center;padding:0!important;background:radial-gradient(circle at 50% 70%,#3d5a2a,#24321a)!important;border:1px solid #5d7a3d!important;overflow:hidden}
-.ww-shell .wwt-garden .mt-mushroom small{position:absolute;top:2px;left:5px;font-size:9px;font-weight:900;color:#d7e8b8}
+.ww-shell .wwt-garden{flex:1 1 0;min-height:0;display:grid!important;grid-template-columns:repeat(var(--wwt-cols,5),minmax(0,1fr))!important;grid-auto-rows:minmax(0,1fr);gap:6px!important;padding:8px!important;border-radius:18px;background:radial-gradient(ellipse at 50% 30%,#5c4720,#22190b 80%)!important;border:1px solid #b8913f;align-content:stretch;width:100%!important;max-width:none!important;margin:0!important}
+.ww-shell .wwt-garden .mt-mushroom{position:relative;min-height:0;min-width:0;width:100%!important;height:100%!important;aspect-ratio:auto!important;border-radius:12px!important;display:grid!important;place-items:center;padding:0!important;background:radial-gradient(circle at 50% 65%,#6b5226,#33260f)!important;border:1px solid #c49a45!important;overflow:hidden}
+.ww-shell .wwt-garden .mt-mushroom small{position:absolute;top:2px;left:5px;font-size:9px;font-weight:900;color:#ffe6a8}
 .ww-shell .wwt-garden .mt-mushroom svg{width:86%;height:86%;max-height:100%}
-.ww-shell .wwt-garden .mt-grass{font-size:16px;color:#b9d98a;opacity:.75}
-.ww-shell .wwt-garden .mt-mushroom.selected{border:2px solid #f3d58c!important;box-shadow:0 0 14px #f3d58c99;background:radial-gradient(circle,#6b7a3a,#2c3a1e)!important}
+.ww-shell .wwt-garden .mt-grass{font-size:16px;color:#f3d58c;opacity:.8}
+.ww-shell .wwt-garden .mt-mushroom.selected{border:2px solid #fff1b8!important;box-shadow:0 0 16px #ffd76acc;background:radial-gradient(circle,#c99434,#5a3f14)!important}
 .ww-shell .wwt-garden .mt-mushroom.removed{opacity:.28}
 /* Labyrinth */
 .wwt-labyrinth .wwt-a{flex:none}
@@ -599,6 +599,26 @@ const wwTrialCss=`
 .wwt-white-key{font-size:76px;filter:grayscale(1) brightness(1.9) drop-shadow(0 0 14px #fff)}
 .wwt-bronze{border-color:#c9874a;background:#3a2414;color:#ffd9b0}
 .wwt-learn .ww-spell-levels{max-width:340px}
+@media(orientation:portrait) and (max-height:720px){
+.ww-shell .wwt{gap:6px!important;padding:8px!important}
+.wwt-a,.wwt-b{gap:6px}
+.ww-shell .wwt-foot button{min-height:44px;font-size:15px}
+.wwt-label,.wwt-runes .wwt-note{display:none}
+.ww-shell .wwt-shapes button{min-height:48px!important;padding:3px!important}.ww-shell .wwt-shapes button .mt-rune-mini{width:28px!important;height:28px!important}
+.ww-shell .wwt-colours button{padding:6px!important;gap:5px!important}.ww-shell .wwt-colours i{width:16px!important;height:16px!important}
+.ww-shell .wwt-rune-slots button{height:clamp(40px,12vw,52px)!important}
+.wwt-potion .wwt-brew .mt-cauldron{display:none}
+.wwt-recipe{overflow:auto;max-height:26dvh}.wwt-recipe ol{font-size:12px}
+.ww-shell .wwt-ings .mt-btn{min-height:38px;padding:4px 8px!important}.ww-shell .wwt-ings .mt-btn svg{width:24px!important;height:24px!important}
+.ww-shell .wwt-finish-choice .mt-btn{min-height:36px;padding:4px!important;font-size:11px}
+.ww-shell .wwt-slots b{height:26px}.wwt-slots b svg{width:24px;height:24px}
+}
+@media(orientation:portrait) and (max-height:600px){
+.wwt-head{padding:5px 8px}.wwt-ing{width:34px;height:34px}.wwt-ing .wwt-ing-art{width:28px;height:28px}.ww-shell .wwt-title h3{font-size:16px!important}.wwt-title small{display:none}
+.wwt-recipe{max-height:22dvh}
+.ww-shell .wwt-shapes button small,.ww-shell .wwt-colours button small{font-size:10px!important}
+.ww-shell .wwt-shapes button{min-height:42px!important}
+}
 /* Landscape: two columns */
 @media(orientation:landscape) and (max-height:560px){
 .ww-shell .wwt{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:10px!important;padding:8px!important}
@@ -607,14 +627,17 @@ const wwTrialCss=`
 .wwt-a{flex:none}
 .wwt-head{padding:5px 8px}.wwt-ing{width:34px;height:34px}.wwt-ing .wwt-ing-art{width:28px;height:28px}
 .ww-shell .wwt-title h3{font-size:16px!important}
+.wwt-title small{display:none}
+.wwt-head{flex-wrap:wrap;row-gap:4px}.wwt-title{min-width:120px}.wwt-chips{margin-left:auto}
 .wwt-chips{flex-direction:row}
+.wwt-chip{font-size:10px;padding:2px 7px}
 .wwt-parch{font-size:13px;padding:6px 9px}
 .ww-shell .wwt-foot button{min-height:42px;font-size:14px}
 .ww-shell .wwt-keys .mt-btn{height:clamp(30px,10dvh,44px)}
 .ww-shell .wwt-words .mt-letter{width:clamp(30px,10dvh,44px)!important;height:clamp(30px,10dvh,44px)!important}
 .mt-kind-0.wwt .wwt-b{flex:1 1 0;justify-content:center}
 .mt-kind-1.wwt{grid-template-columns:5fr 7fr}
-.ww-shell .mt-kind-1 .wwt-garden{grid-template-columns:repeat(calc(var(--wwt-cols,5) * 2),minmax(0,1fr))!important;gap:4px!important;padding:5px!important}
+.ww-shell .mt-kind-1 .wwt-garden{grid-template-columns:repeat(var(--wwt-lcols,10),minmax(0,1fr))!important;gap:4px!important;padding:5px!important}
 .wwt-labyrinth.wwt{grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
 .wwt-labyrinth .wwt-b{display:contents}
 .wwt-labyrinth .wwt-a{grid-column:2;grid-row:1}

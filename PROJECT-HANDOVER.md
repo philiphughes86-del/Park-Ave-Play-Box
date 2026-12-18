@@ -1261,6 +1261,13 @@ Source: `design/family-playtest-feedback-2026-12-17.md` §1.
 - **Versions**: Wizarding release 0.7.2 with rules 60 and save 50 unchanged. The engine, trial and LAN files are untouched, so the save fingerprint still matches.
 - **Tests**: updated the practice, garden and Runestone browser assertions, and added "Wizarding trial phone redesign fits portrait and landscape…" (4 phone sizes, potion finish gate, learn → White Key flow, no replay). Preflight passes 339/339; all 27 Wizarding browser tests pass.
 - **Still to check on real phones**: all five trials in both orientations, and the learn → key screens in a real lesson.
+- 0.7.2 follow-up (Phil, 18 Dec):
+  - The garden board and spots are now Goldbriar gold.
+  - Checked every trial on Easy, Medium and Hard at six phone sizes (390×844, 360×640, 320×568, 844×390, 740×360, 640×360). Hard is a 36-spot garden, a 7×7 maze and 7 runes.
+  - Short portrait phones (`max-height:720px` and `600px`) get compact Runes and Potion layouts: the cauldron is hidden and the recipe scrolls.
+  - The landscape header wraps its chips instead of overlapping the title. The landscape garden uses 7, 10 or 9 columns.
+  - New browser test: "Wizarding Hard trials fit small portrait and landscape phones…". Sample sheet: `/mnt/project-files/wizarding-redesign/wizarding-trials-hard-fit.png`.
+
 ### 18 December — Child profile for Avalie (LAN server 1.0.149 / interface 0.26.41 / Bloobies 2.4.2)
 - Phil asked for Avalie's profile (`86c4d973ecc64f543ef23f9680756dea`) to be a child profile. Rules live in `family-profiles.js` and match the durable profile ID, not the name; add more child IDs there.
 - **Mystery Boxes**: paid boxes cost her £750 instead of £1,000 (Phil considered £500; review after she has played more). `mystery.open/view` take an optional per-profile cost; everyone else is unchanged. The phone button now shows the real price.
