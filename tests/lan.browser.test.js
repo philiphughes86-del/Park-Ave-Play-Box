@@ -1436,6 +1436,40 @@ test('Adventure How to Play: TV asks after the welcome, host phone answers, worl
   await tv.close();await ctx.close();
  }
 });
+test('Sheep phone redesign: own answer card with keyboard and Lock on screen in portrait and landscape, Split the Flock pick then Lock, labelled reactions',{timeout:120000},async t=>{
+ // A test-owned clock: the match only moves when drive() advances it, so short phases cannot slip past.
+ let clock=Date.now();const room=createRoom(()=>clock,{fast:true}),server=createServer(room,{voice:{available:false,progress:()=>({active:false}),close(){}}});await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));});
+ const base='http://127.0.0.1:'+server.address().port,host=room.join({role:'host',name:'Phil'}),players=['Sam','Jo'].map(name=>room.join({role:'player',name}));room.action(host.token,{type:'game',value:'sheep'});
+ const open=async(token,viewport)=>{const p=await browser.newPage({viewport});await p.addInitScript(t=>sessionStorage.setItem('pav-lan-session',t),token);await p.goto(base);return p;};
+ // No TV page: nothing advances except this test, so each phase stays put until the test moves on.
+ const phone=await open(players[0].token,{width:360,height:640});await phone.waitForTimeout(500);
+ room.action(host.token,{type:'matchStart',value:{pack:'demo',voice:false,answerSeconds:90,autoAdvance:true,howToOffer:false}});
+ const act=(who,type,value)=>{for(let i=0;;i++){const m=room.state(who.token).match;try{return room.action(who.token,{type:'matchCommand',value:{type,value,matchId:m.id,serial:m.serial}});}catch(e){if(i>=5||!/Round changed/.test(e.message))throw e;}}};
+ const drive=async(done,answer=()=>true)=>{for(let i=0;i<2500;i++){const m=room.state(host.token).match;if(done(m))return m;if(m.phase==='answer'){for(const [k,p] of [host,...players].entries())if(answer(k)&&room.state(p.token).match.actionWindow){try{act(p,'sheepSubmit',m.choices?.length?room.state(p.token).match.choices[0]:'Red')}catch{}}}else{try{act(host,'sheepAck')}catch{}}clock+=300;await phone.waitForTimeout(30);}throw Error('Sheep did not reach the expected phase: '+room.state(host.token).match?.phase);};
+ const inView=async sel=>phone.locator(sel).first().evaluate(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.top>=0&&r.bottom<=innerHeight+1&&r.right<=innerWidth+1;});
+ await drive(m=>m.phase==='answer',k=>k!==1);
+ await phone.locator('.shp[data-shp=answer] #lanSheepAnswer').waitFor();assert.equal(await phone.locator('.sheep-farm').count(),0);
+ assert.ok(await inView('.shp .pav-answer-keyboard'));assert.ok(await inView('.shp-lock-btn'));
+ const order=await phone.evaluate(()=>['#lanSheepAnswer','.shp .pav-answer-keyboard','.shp-lock-btn'].map(s=>document.querySelector(s).getBoundingClientRect().top));assert.ok(order[0]<order[1]&&order[1]<order[2],JSON.stringify(order));
+ await phone.setViewportSize({width:640,height:360});await phone.waitForTimeout(200);
+ const land=await phone.evaluate(()=>{const k=document.querySelector('.shp .pav-answer-keyboard').getBoundingClientRect(),q=document.querySelector('.shp-question').getBoundingClientRect();return k.left>q.right-2;});assert.ok(land,'keyboard sits beside the question in landscape');
+ assert.ok(await inView('.shp-lock-btn'));assert.ok(await inView('#lanSheepAnswer'));
+ await phone.setViewportSize({width:360,height:640});
+ await phone.locator('#lanSheepAnswer').click();for(const k of ['R','E','D'])await phone.locator('.pav-answer-keyboard button[data-pav-letter="'+k+'"]').click();
+ await phone.locator('.shp-lock-btn').click();await phone.locator('.shp[data-shp=locked]').waitFor();assert.match(await phone.locator('.shp-card.answer').textContent(),/Red/i);
+ act(players[1],'sheepSubmit','Blue');
+ await drive(m=>m.phase==='roundtable'&&!m.split);await phone.locator('.shp[data-shp=react] .sheep-react-btn').first().waitFor();
+ assert.deepEqual(await phone.locator('.sheep-react-btn small').allTextContents(),['Funny','Nice one','Yikes','So sheep']);
+ await drive(m=>m.phase==='answer'&&m.split);
+ await phone.locator('.shp[data-shp=split] .shp-choice').first().waitFor();assert.ok(await phone.locator('#lanSheepLock').isDisabled());
+ const pick=phone.locator('.shp-choice').nth(1),label=await pick.getAttribute('data-label');await pick.click();
+ assert.equal(await pick.getAttribute('aria-pressed'),'true');assert.equal(await phone.locator('#lanSheepLock').textContent(),'🔒 Lock “'+label+'”');
+ act(players[1],'sheepSubmit',room.state(players[1].token).match.choices[0]);await phone.waitForTimeout(400);
+ assert.equal(await phone.locator('.shp-choice').nth(1).getAttribute('aria-pressed'),'true','pick survives a redraw when someone else locks in');
+ assert.ok(await inView('#lanSheepLock'));await phone.locator('#lanSheepLock').click();await phone.locator('.shp[data-shp=locked]').waitFor();
+ const s=room.state(host.token);assert.ok(s.match);
+});
+
 test('Sheep TV fits every phase with eight long names, How to Play and final results at four TV sizes',{timeout:540000},async t=>{
   let clock=Date.now();const room=createRoom(()=>clock,{fast:false}),server=createServer(room,{voice:{available:false,progress:()=>({active:false}),close(){}}});
   await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});

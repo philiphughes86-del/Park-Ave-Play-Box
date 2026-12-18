@@ -115,7 +115,7 @@ test('farm art follows row capacity, including compact tied and leading groups',
 test('Sheep suspense walk delays disclosure on every screen and remains pausable',()=>{
  let t=0;const ps=Array.from({length:3},(_,i)=>({id:'p'+i,name:'P'+i,avatar:'colour:red',online:true,contestant:true})),host={id:'p0',role:'host'},tv={id:'tv',role:'tv'},phone={id:'p1',role:'player'},game=createSheepLan({now:()=>t,fast:true});
  game.start(ps,{voice:false,animations:true});const cmd=(a,type,value)=>{const v=game.view(a,true);game.command(a,{matchId:v.id,serial:v.serial,type,value},true);};const step=()=>{t+=100000;game.tick()};const until=phase=>{for(let i=0;i<50&&game.testState().phase!==phase;i++)step();assert.equal(game.testState().phase,phase);};until('answer');const q=game.testState().engine.questions[0],a=q.answers[0].label,b=q.answers[1].label;
- cmd(host,'sheepSubmit',a);cmd(phone,'sheepSubmit',a);cmd({id:'p2',role:'player'},'sheepSubmit',b);until('sheepWalk');assert.equal(game.view(tv,true).walk.playerIndex,0);assert.ok(!game.view(tv,true).html.includes(' says… '));assert.ok(!game.view(phone,true).html.includes(' says… '));cmd(tv,'sheepAck');assert.equal(game.view(tv,true).phase,'sheepWalk');cmd(host,'sheepPause');step();assert.equal(game.view(tv,true).phase,'sheepWalk');cmd(host,'sheepPause');step();assert.equal(game.view(tv,true).phase,'roundtable');assert.ok(game.view(tv,true).html.includes('P0 says… '+a));assert.equal(game.view(tv,true).html.split('P0 says… '+a).length,2);assert.ok(game.view(phone,true).html.includes('P0 says… <strong>'+a));until('ready');game.stop();
+ cmd(host,'sheepSubmit',a);cmd(phone,'sheepSubmit',a);cmd({id:'p2',role:'player'},'sheepSubmit',b);until('sheepWalk');assert.equal(game.view(tv,true).walk.playerIndex,0);assert.ok(!game.view(tv,true).html.includes(' says… '));assert.ok(!game.view(phone,true).html.includes(' says… '));cmd(tv,'sheepAck');assert.equal(game.view(tv,true).phase,'sheepWalk');cmd(host,'sheepPause');step();assert.equal(game.view(tv,true).phase,'sheepWalk');cmd(host,'sheepPause');step();assert.equal(game.view(tv,true).phase,'roundtable');assert.ok(game.view(tv,true).html.includes('P0 says… '+a));assert.equal(game.view(tv,true).html.split('P0 says… '+a).length,2);assert.ok(game.view(phone,true).html.includes('P0 SAYS…</small><b>'+a+'</b>'));assert.match(game.view(phone,true).html,/data-shp="react"/);until('ready');game.stop();
 });
 
 test('eight players progress from question one through question two with no audio acknowledgements',()=>{
@@ -137,7 +137,7 @@ test('decisive final walk lasts 8.5 seconds, remains concealed and cannot be sho
  until('sheepWalk');assert.equal(game.view(tv,true).walk.duration,2200);tick(2200);assert.equal(game.view(tv,true).phase,'roundtable');until('sheepWalk');assert.equal(game.view(tv,true).walk.duration,2200);tick(2200);until('sheepWalk');
  const v=game.view(tv,true);assert.equal(v.walk.playerIndex,2);assert.equal(v.walk.suspense,true);assert.equal(v.walk.duration,8500);assert.equal(v.walk.remaining,8500);
  tick(4000);cmd(tv,'sheepAck');assert.equal(game.view(tv,true).phase,'sheepWalk');assert.ok(game.view(tv,true).html.includes('P2 says…'));assert.ok(!game.view(tv,true).html.includes('P2 says… '+b));assert.ok(!game.view(phone,true).html.includes('P2 says'));
- cmd(host,'sheepPause');tick(10000);assert.equal(game.view(tv,true).walk.remaining,4500);cmd(host,'sheepPause');tick(4499);assert.equal(game.view(tv,true).phase,'sheepWalk');tick(1);assert.equal(game.view(tv,true).phase,'roundtable');assert.ok(game.view(tv,true).html.includes('P2 says'));assert.ok(game.view(phone,true).html.includes('P2 says'));game.stop();
+ cmd(host,'sheepPause');tick(10000);assert.equal(game.view(tv,true).walk.remaining,4500);cmd(host,'sheepPause');tick(4499);assert.equal(game.view(tv,true).phase,'sheepWalk');tick(1);assert.equal(game.view(tv,true).phase,'roundtable');assert.ok(game.view(tv,true).html.includes('P2 says'));assert.ok(game.view(phone,true).html.includes('P2 SAYS…'));game.stop();
 });
 
 test('fixed ten-round demo advances automatically and presents awards before final results',()=>{
@@ -220,4 +220,42 @@ test('Sheep result record carries the cash breakdown used by the final results t
  f.until('done');const r=f.results[0];for(const p of r.players){const s=p.stats;assert.equal(s.winningsPence,s.roundPence-s.penaltyPence+s.podiumPence+s.awardBonusPence,p.id);assert.equal(s.finalSheep,p.rank===null);}
  const {summaryFor}=require('../winner-results');const sum=summaryFor({done:true,gameId:'sheep',id:r.matchId},[r]);for(const p of sum.players){const s=r.players.find(x=>x.id===p.id).stats;assert.deepEqual(p.breakdown,{rounds:s.roundPence,penalties:s.penaltyPence,podium:s.podiumPence,awards:s.awardBonusPence});assert.equal(p.finalSheep,s.finalSheep);}
  assert.match(f.game.view(sheepTv,true).html,/Final results/);
+});
+
+test('Sheep phone redesign: phones get their own cards (waiting stats, answer with lock-in Bloobies, locked answer, personal result, final board) and the host keeps a control strip, while the TV keeps the farm',()=>{
+ const f=sheepFixture(),p1={id:'p1',role:'player'},p2={id:'p2',role:'player'},html=a=>f.game.view(a,true).html;
+ f.game.start(f.ps,{voice:false,howToOffer:false});f.until('intro');
+ for(const a of [sheepHost,p1]){assert.match(html(a),/class="shp" data-shp="wait"/);assert.match(html(a),/shp-stats/);assert.doesNotMatch(html(a),/sheep-farm|Watch the TV\./);}
+ assert.match(html(sheepTv),/sheep-farm/);assert.doesNotMatch(html(sheepTv),/class="shp"/);
+ assert.match(html(sheepHost),/class="shp-host"[\s\S]*sheepPause[\s\S]*sheepAdvance[\s\S]*lanSheepAbort/);assert.doesNotMatch(html(p1),/class="shp-host"/);
+ f.until('answer');const q=f.game.testState().engine.questions[0];
+ assert.match(html(p1),/data-shp="answer"/);assert.match(html(p1),/id="lanSheepAnswer"/);assert.match(html(p1),/shp-question[\s\S]*THINK LIKE THE FLOCK/);assert.match(html(p1),/data-clock/);
+ assert.equal((html(p1).match(/class="shp-lock"/g)||[]).length,3);
+ f.cmd(sheepHost,'sheepSubmit',q.answers[0].label);
+ assert.match(html(p1),/class="shp-lock done" data-shp-locked="true"/);
+ assert.match(html(sheepHost),/data-shp="locked"[\s\S]*YOUR ANSWER<\/small><b>/);assert.match(html(sheepHost),/Waiting for 2 more…/);
+ f.cmd(p1,'sheepSubmit',q.answers[0].label);f.cmd(p2,'sheepSubmit',q.answers[1].label);
+ f.until('result');
+ assert.match(html(sheepHost),/data-shp="result"[\s\S]*You(?:'|&#39;|&#x27;)re in the winning flock![\s\S]*\+£50/);
+ assert.match(html(p2),/You hold the Sheep[\s\S]*only lonely answer/);assert.doesNotMatch(html(p2),/shp-cash/);
+ assert.match(html(p1),/P2 holds the Sheep/);
+ f.until('ready');assert.match(html(sheepHost),/sheep-next-round/);assert.doesNotMatch(html(p1),/sheep-next-round/);
+ f.cmd(sheepHost,'finishEarly');
+ assert.match(html(p1),/data-shp="final"[\s\S]*shp-board/);assert.match(html(p1),/class="me"><i>\d<\/i><span>P1 \(you\)/);assert.match(html(p2),/Final Sheep/);assert.doesNotMatch(html(sheepHost),/class="shp-host"/);
+ f.game.stop();
+});
+
+test('Sheep phone split round: big choices with a separate Lock, and four labelled reactions at the round table',()=>{
+ const f=sheepFixture(),p1={id:'p1',role:'player'},html=a=>f.game.view(a,true).html;
+ f.game.start(f.ps,{voice:false,howToOffer:false,pack:'demo-full'});f.until('answer');
+ const q=f.game.testState().engine.questions[0];for(let i=0;i<3;i++)f.cmd(i?{id:'p'+i,role:'player'}:sheepHost,'sheepSubmit',q.answers[i?1:0].label);
+ f.until('roundtable');const h=html(p1);assert.match(h,/data-shp="react"/);
+ for(const label of ['Funny','Nice one','Yikes','So sheep'])assert.ok(h.includes('<small>'+label+'</small>'),label);
+ while(f.game.testState().engine.questions[f.game.testState().engine.round].type!=='choice'){
+  if(f.game.testState().phase==='answer'){const r=f.game.testState().engine.questions[f.game.testState().engine.round];for(let i=0;i<3;i++)f.cmd(i?{id:'p'+i,role:'player'}:sheepHost,'sheepSubmit',r.answers[0].label);}
+  else f.tick();
+ }
+ f.until('answer');const s=html(p1);assert.match(s,/data-shp="split"/);assert.match(s,/SPLIT THE FLOCK/);assert.match(s,/Biggest group earns £50 each/);
+ assert.ok((s.match(/class="shp-choice"/g)||[]).length>=2);assert.match(s,/id="lanSheepLock" disabled/);assert.match(s,/onclick="lanSheepPick\(this\)"/);
+ f.game.stop();
 });

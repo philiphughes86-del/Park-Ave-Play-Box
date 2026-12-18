@@ -731,7 +731,9 @@ function createSheepLan({
           e +
           "'})\">" +
           e +
-          "</button>",
+          "<small>" +
+          REACTION_LABELS[e] +
+          "</small></button>",
       ).join("") +
       "</div>"
     );
@@ -787,6 +789,334 @@ function createSheepLan({
       );
     return "<p>" + (m.phase === "howOffer" ? "The host is deciding about How to Play. " : "") + "Watch the TV.</p>";
   }
+  // Phone controller (any phone that is not the main screen): one full-height card per moment, no mirrored farm.
+  const REACTION_LABELS = { "😂": "Funny", "👏": "Nice one", "😬": "Yikes", "🐑": "So sheep" };
+  function phoneClock() {
+    return Math.max(0, Math.ceil(((m.paused ? now() + m.remaining : m.deadline) - now()) / 1000));
+  }
+  function phoneBloobie(y, cls = "") {
+    return '<div class="shp-bloobie' + (cls ? " " + cls : "") + '">' + (g().sheep === y.id ? sheepCharacter(y) : avatar.render(y)) + "</div>";
+  }
+  function phoneLocks(s, me) {
+    return (
+      '<div class="shp-locks" aria-label="Who has locked in">' +
+      s.players
+        .map((y) => {
+          const done = Object.hasOwn(s.answers, y.id);
+          return (
+            '<span class="shp-lock' +
+            (done ? " done" : "") +
+            '" data-shp-locked="' +
+            done +
+            '">' +
+            avatar.render(y) +
+            (done ? '<i aria-hidden="true">✓</i>' : "") +
+            "<small>" +
+            esc(y.id === me?.id ? "You" : y.name) +
+            "</small></span>"
+          );
+        })
+        .join("") +
+      "</div>"
+    );
+  }
+  function phoneStats(x) {
+    return (
+      '<div class="shp-stats"><div><small>CASH</small><b>' +
+      cash(x.cash) +
+      "</b></div><div><small>ROUNDS WON</small><b>" +
+      (x.roundWins || 0) +
+      "</b></div><div><small>SHEEP</small><b>" +
+      (x.sheepTimes || 0) +
+      " 🐑</b></div></div>"
+    );
+  }
+  function phoneRich() {
+    return m.settings.subtitles && m.caption
+      ? '<div class="shp-rich"><span class="shp-rich-face" aria-hidden="true">🎩<img src="assets/sheep/presenter.png" alt="" onerror="this.remove()"></span><p><small>RICH</small>' +
+          esc(m.caption) +
+          "</p></div>"
+      : "";
+  }
+  function phoneQuestion(eyebrow, extra = "") {
+    return '<div class="shp-question"><small>' + esc(eyebrow) + "</small><h2>" + esc(q().prompt) + "</h2>" + extra + "</div>";
+  }
+  function phoneView(actor, x, host) {
+    const s = g(),
+      phase = m.phase,
+      special = q().type === "choice",
+      round = s.round + 1,
+      total = s.questions.length,
+      early = ["loading", "intro", "howOffer", "howTo"].includes(phase),
+      done = ["finish", "awards", "done"].includes(phase);
+    let kind = "wait",
+      pill = early ? "GET READY" : done ? "FINAL" : "ROUND " + round,
+      body = "";
+    const wait = (head, sub, opts = {}) =>
+      '<div class="shp-wait">' +
+      (opts.top || "") +
+      (x ? phoneBloobie(x, "big") : "") +
+      "<h2>" +
+      esc(head) +
+      "</h2>" +
+      (sub ? "<p>" + esc(sub) + "</p>" : "") +
+      (opts.after || "") +
+      "</div>" +
+      (x && opts.stats !== false ? phoneStats(x) : "") +
+      (opts.rich === false ? "" : phoneRich());
+    if (phase === "howOffer" || phase === "howTo") {
+      const h = m.howTo || {},
+        pages = guidePages();
+      if (host && phase === "howOffer") {
+        kind = "howto";
+        body =
+          '<div class="shp-wait">' +
+          (x ? phoneBloobie(x, "big") : "") +
+          "<h2>Need the rules explained?</h2><p>Everyone's waiting on you. Rich will run through How to Play on the TV.</p></div>" +
+          '<div class="shp-foot sheep-howto-phone"><div class="sheep-big-btns"><button class="btn secondary" onclick="lanSheepCommand(\'howTo\',false)">No, skip</button><button class="btn" onclick="lanSheepCommand(\'howTo\',true)">Yes, explain</button></div><p class="shp-note">No answer in <b data-clock>' +
+          phoneClock() +
+          "s</b> means no.</p></div>";
+      } else if (host && phase === "howTo" && h.index >= 0) {
+        kind = "howto";
+        const page = pages[h.index];
+        body =
+          '<div class="shp-wait"><small class="shp-eyebrow">HOW TO PLAY · ' +
+          (h.index + 1) +
+          " / " +
+          pages.length +
+          "</small><h2>" +
+          esc(page.title) +
+          "</h2><p>" +
+          esc(page.body) +
+          '</p></div><div class="shp-foot sheep-howto-phone"><div class="sheep-big-btns"><button class="btn secondary" onclick="lanSheepCommand(\'howToSkip\')">Skip guide</button><button class="btn" onclick="lanSheepCommand(\'sheepAdvance\')">Next</button></div></div>';
+      } else if (phase === "howTo" && h.index >= 0) {
+        const page = pages[h.index];
+        body = wait(page.title, page.body, { top: '<small class="shp-eyebrow">HOW TO PLAY · ' + (h.index + 1) + " / " + pages.length + "</small>", rich: false });
+      } else body = wait(phase === "howOffer" ? "The host is deciding…" : "Straight to round 1", phase === "howOffer" ? "Do we need How to Play? The host chooses on their phone." : "Eyes on the TV.");
+    } else if (phase === "loading") body = wait("Rounding up the flock…", "The game is loading on the TV.", { rich: false });
+    else if (phase === "intro") body = wait("Welcome to the flock!", "Think like everyone else. Don't be the odd one out.");
+    else if (phase === "roundIntro" || phase === "question")
+      body =
+        (phase === "question" ? phoneQuestion(special ? "SPLIT THE FLOCK" : "ROUND " + round + " · GET READY") : "") +
+        wait(phase === "roundIntro" ? "Round " + round + (special ? ": Split the Flock" : "") : "Get ready to answer…", phase === "roundIntro" ? "Eyes on the TV. Your phone wakes up when it's your turn to answer." : "Answers open in a moment.", { rich: phase === "roundIntro" });
+    else if (phase === "answer" && x && !Object.hasOwn(s.answers, x.id)) {
+      kind = special ? "split" : "answer";
+      const chips =
+        '<div class="shp-chips"><span class="shp-chip time">⏳ <b data-clock>' +
+        phoneClock() +
+        's</b></span><span class="shp-chip gold">' +
+        (special ? "Biggest group earns £50 each" : "Most popular answer wins") +
+        "</span></div>";
+      body = phoneQuestion(special ? "SPLIT THE FLOCK" : "THINK LIKE THE FLOCK", chips) + phoneLocks(s, x);
+      if (special)
+        body +=
+          '<div class="shp-choices sheep-split-choices" style="--choice-count:' +
+          q().answers.length +
+          '">' +
+          q()
+            .answers.map(
+              (a, i) =>
+                '<button class="shp-choice" data-sheep-choice="' +
+                i +
+                '" data-label="' +
+                esc(a.label) +
+                '" aria-pressed="false" onclick="lanSheepPick(this)">' +
+                esc(a.label) +
+                "</button>",
+            )
+            .join("") +
+          '</div><div class="shp-foot"><button class="btn shp-lock-btn" id="lanSheepLock" disabled onclick="lanSheepLockPick()">Pick an answer</button></div>';
+      else
+        body +=
+          '<form class="shp-form" onsubmit="event.preventDefault();lanSheepSubmit()"><input class="field" id="lanSheepAnswer" maxlength="100" autocomplete="off" placeholder="Your answer" aria-label="Your answer"><button class="btn shp-lock-btn" type="submit">🔒 Lock answer</button></form>' +
+          (s.invalid[x.id] ? '<p class="shp-note bad">“' + esc(s.attempts[x.id] || "") + "” wasn't recognised. Try again.</p>" : "") +
+          '<p class="shp-note">' +
+          (s.acceptUnlisted ? "Any answer counts. No answer: −£25." : "No valid answer: −£25.") +
+          "</p>";
+    } else if (phase === "answer" || phase === "locked") {
+      kind = "locked";
+      pill = "LOCKED IN";
+      const waiting = s.players.filter((y) => !Object.hasOwn(s.answers, y.id)).length,
+        mine = x ? s.answers[x.id] : null;
+      body =
+        phoneQuestion("ROUND " + round) +
+        (x
+          ? '<div class="shp-card answer"><small>YOUR ANSWER</small><b>' + esc(mine || "No answer") + "</b></div>"
+          : "") +
+        '<p class="shp-status">' +
+        (phase === "locked" ? "Answers are in. Rich is counting the flock…" : waiting ? "Waiting for " + waiting + " more…" : "Everyone's in!") +
+        "</p>" +
+        phoneLocks(s, x);
+    } else if (phase === "sheepWalk") {
+      const y = revealOrder(s)[m.revealed];
+      body = wait(y.name + " is choosing a pen…", "Watch the TV to see who followed the herd.", { rich: false });
+    } else if (phase === "roundtable") {
+      kind = "react";
+      pill = "REACT!";
+      const y = revealOrder(s)[m.revealed - 1],
+        answer = s.answers[y.id] || "No valid answer";
+      body =
+        '<small class="shp-eyebrow">ROUND ' +
+        round +
+        " · ROUND TABLE</small>" +
+        '<div class="shp-card says">' +
+        avatar.render(y) +
+        "<small>" +
+        esc(x && y.id === x.id ? "YOU SAID…" : y.name.toUpperCase() + " SAYS…") +
+        "</small><b>" +
+        esc(answer) +
+        "</b></div>";
+      if (x && !x.bot && !special) body += '<p class="shp-status">How do you feel about that answer?</p>' + reactionButtons(x);
+      body += phoneRich();
+    } else if (phase === "result" || phase === "ready") {
+      kind = "result";
+      const r = s.result,
+        won = x && r.awards[x.id] > 0,
+        missed = x && r.penalties[x.id] > 0,
+        sheep = x && s.sheep === x.id,
+        top = r.groups[0],
+        winners = top && top.players.length >= 2 && top.players.length > (r.groups[1]?.players.length || 0);
+      let burst = "🐑",
+        head,
+        amount = "",
+        text,
+        cls = "";
+      const others = winners && x ? top.players.filter((id) => id !== x.id).map(name) : [],
+        list = (a) => (a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a.at(-1) : a[0] || "");
+      if (!x) {
+        head = "Round " + round + " complete";
+        text = winners ? "“" + top.answer + "” was the most popular answer." : "No single most popular answer this time.";
+      } else if (won) {
+        head = "You're in the winning flock!";
+        amount = "+" + cash(r.awards[x.id]);
+        text = "“" + top.answer + "” was the most popular answer." + (others.length ? " " + list(others) + " earned it too." : "");
+      } else if (sheep) {
+        cls = "bad";
+        head = "You hold the Sheep";
+        text = missed
+          ? "No answer costs £25 and takes the Sheep. Pass it on before round " + total + ", or you'll miss the podium."
+          : r.previous === x.id
+            ? "Nobody else stood alone, so the Sheep stays with you. Pass it on before round " + total + ", or you'll miss the podium."
+            : "“" + (s.answers[x.id] || "") + "” was the only lonely answer, so you take the Sheep" + (special ? "." : " and earn nothing this round.") + " Pass it on before round " + total + ", or you'll miss the podium.";
+        if (missed) amount = "−" + cash(r.penalties[x.id]);
+      } else if (missed) {
+        cls = "bad";
+        burst = "⏳";
+        head = "No answer this time";
+        amount = "−" + cash(r.penalties[x.id]);
+        text = "A blank answer costs £25.";
+      } else {
+        burst = "🌾";
+        head = "Not this time";
+        text = winners ? "“" + top.answer + "” was the most popular answer." : "There was no single most popular answer this round.";
+      }
+      body =
+        '<div class="shp-result ' +
+        cls +
+        '"><div class="shp-burst">' +
+        burst +
+        "</div><h2>" +
+        esc(head) +
+        "</h2>" +
+        (amount ? '<div class="shp-cash' + (amount[0] === "−" ? " bad" : "") + '">' + amount + "</div>" : "") +
+        "<p>" +
+        esc(text) +
+        "</p>" +
+        (s.sheep && !sheep ? '<div class="shp-chips"><span class="shp-chip">🐑 ' + esc(name(s.sheep)) + " holds the Sheep</span></div>" : "") +
+        (m.reviewNote ? '<p class="shp-note">' + esc(m.reviewNote) + "</p>" : "") +
+        "</div>";
+      if (phase === "ready")
+        body +=
+          '<p class="shp-status">' +
+          (m.settings.autoAdvance ? (m.deadline ? "Next round in <b data-clock>" + phoneClock() + "s</b>" : "Next round coming up…") : "Waiting for the host…") +
+          "</p>" +
+          (host
+            ? '<div class="shp-foot"><button class="btn sheep-next-round" onclick="lanSheepCommand(\'sheepAdvance\')" ' +
+              (m.paused ? "disabled" : "") +
+              ">" +
+              (round === total ? "Final results" : "Next round →") +
+              "</button></div>"
+            : "");
+    } else if (phase === "awards") {
+      const a = getAwards()[m.awardIndex];
+      body = wait(a.title, a.recipients.join(" & ") + " · +" + cash(a.bonusPence) + " each", {
+        top: '<small class="shp-eyebrow">AWARD ' + (m.awardIndex + 1) + " / " + getAwards().length + '</small><div class="shp-burst">' + esc(a.icon) + "</div>",
+      });
+    } else if (done) {
+      kind = "final";
+      const rows = s.final
+          .map((f) => ({ ...f, sum: f.total + (phase === "done" ? awardCash(f.id) : 0) }))
+          .sort((a, b) => (a.rank === null) - (b.rank === null) || b.sum - a.sum),
+        me = x && rows.find((f) => f.id === x.id),
+        mine = phase === "done" && x ? getAwards().filter((a) => a.recipients.includes(x.name)) : [];
+      body =
+        '<div class="shp-result">' +
+        (x ? phoneBloobie(x, "big") : "") +
+        "<h2>" +
+        (me ? (me.rank === null ? "Final Sheep 🐑" : ["", "1st", "2nd", "3rd"][me.rank] ? ["", "1st", "2nd", "3rd"][me.rank] + " place" : me.rank + "th place") : "Final results") +
+        "</h2>" +
+        (me ? '<div class="shp-cash">' + cash(me.sum) + "</div>" : "") +
+        (mine.length ? '<div class="shp-chips">' + mine.map((a) => '<span class="shp-chip gold">' + esc(a.icon + " " + a.title) + " +" + cash(a.bonusPence) + "</span>").join("") + "</div>" : "") +
+        '</div><div class="shp-board">' +
+        rows
+          .map(
+            (f) =>
+              '<div class="' +
+              (x && f.id === x.id ? "me" : "") +
+              '"><i>' +
+              (f.rank === null ? "🐑" : f.rank) +
+              "</i><span>" +
+              esc(f.name) +
+              (x && f.id === x.id ? " (you)" : "") +
+              "</span><em>" +
+              cash(f.sum) +
+              "</em></div>",
+          )
+          .join("") +
+        "</div>";
+    } else body = wait("Eyes on the TV", "");
+    const dots =
+      early || done
+        ? ""
+        : '<span class="shp-dots" aria-label="Round ' +
+          round +
+          " of " +
+          total +
+          '">' +
+          s.questions.map((_, i) => '<i class="' + (i < s.round ? "past" : i === s.round ? "now" : "") + '"></i>').join("") +
+          "</span>";
+    const strip =
+      host && phase !== "done"
+        ? '<div class="shp-host"><small>HOST CONTROLS</small><div><button class="chip" onclick="lanSheepCommand(\'sheepPause\')">' +
+          (m.paused ? "▶ Resume" : "Ⅱ Pause") +
+          '</button><button class="chip gold" ' +
+          (m.paused ? "disabled" : "") +
+          " onclick=\"lanSheepCommand('sheepAdvance')\">" +
+          (phase === "answer" ? "Close answers" : phase === "ready" ? (round === total ? "Final results" : "Next round") : "Continue ▶") +
+          '</button><button class="chip" onclick="lanSheepAbort()">End game</button></div></div>'
+        : "";
+    return (
+      '<div class="shp" data-shp="' +
+      kind +
+      '" data-shp-host="' +
+      (host ? "yes" : "no") +
+      '"><div class="shp-top"><span class="shp-round">' +
+      (early ? "GET READY · " + total + " ROUNDS" : done ? "MATCH COMPLETE" : "ROUND " + round + " / " + total) +
+      "</span>" +
+      dots +
+      '<span class="shp-pill' +
+      (host ? " host" : "") +
+      '">' +
+      (host ? "HOST · " : "") +
+      pill +
+      "</span></div>" +
+      '<div class="shp-body">' +
+      body +
+      "</div>" +
+      strip +
+      "</div>"
+    );
+  }
   function render(actor, hasTV) {
     const s = g(),
       x = p(actor.id),
@@ -830,7 +1160,8 @@ function createSheepLan({
             .join("") +
           "</div>"
         : '<form onsubmit="event.preventDefault();lanSheepSubmit()"><input class="field" id="lanSheepAnswer" maxlength="100" autocomplete="off" placeholder="Your answer"><button class="btn" type="submit">Lock answer</button></form><p class="small muted">' + (s.acceptUnlisted ? "Any answer counts, even one that is not on Rich's list. No answer: −£25." : "No valid answer: −£25. Retry an unrecognised answer.") + "</p>");
-    if (["howOffer", "howTo"].includes(phase)) html += howToMarkup(main, host);
+    if (!main) html += phoneView(actor, x, host);
+    else if (["howOffer", "howTo"].includes(phase)) html += howToMarkup(main, host);
     else if (phase === "awards") {
       const a = getAwards()[m.awardIndex];
       html +=
@@ -942,29 +1273,10 @@ function createSheepLan({
       if (actor.role === "tv" && farmScene)
         html +=
           '<div class="sheep-commentary-host" aria-label="Rich"><span aria-hidden="true">R</span><img src="assets/sheep/presenter.png" alt="Rich" onerror="this.hidden=true"></div>';
-    } else {
-      html += "<h2>" + (x ? (s.sheep === x.id ? sheepCharacter(x) + " " + esc(x.name) : label(x)) : "Party host") + "</h2>";
-      if (x) html += "<p>" + cash(x.cash) + "</p>";
-      if (phase === "answer" && x && !Object.hasOwn(s.answers, x.id)) html += form();
-      else if (phase === "answer" && x) html += "<p>✓ Answer locked. Watch the TV.</p>";
-      else if (phase === "sheepWalk") html += "<p>" + esc(revealOrder(s)[m.revealed].name) + " is choosing a pen… Watch the TV.</p>";
-      else if (phase === "roundtable") {
-        const y = revealOrder(s)[m.revealed - 1];
-        html += "<p>" + esc(y.name) + " says… <strong>" + esc(s.answers[y.id] || "No valid answer") + "</strong></p>";
-        if (x && !x.bot && !special) html += reactionButtons(x);
-      } else if (phase === "ready")
-        html +=
-          "<p>Round complete. " +
-          (m.settings.autoAdvance ? "Next round automatically." : "Waiting for the host.") +
-          "</p>" +
-          (m.deadline
-            ? "<p data-clock>" + Math.max(0, Math.ceil(((m.paused ? now() + m.remaining : m.deadline) - now()) / 1000)) + "s</p>"
-            : "");
-      else html += "<p>Watch the TV.</p>";
     }
     if (host) {
       if (phase === "answer" && main && x && !Object.hasOwn(s.answers, x.id)) html += form();
-      if (phase === "ready")
+      if (phase === "ready" && main)
         html +=
           '<button class="btn sheep-next-round" onclick="lanSheepCommand(\'sheepAdvance\')" ' +
           (m.paused ? "disabled" : "") +
