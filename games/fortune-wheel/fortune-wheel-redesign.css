@@ -190,3 +190,8 @@
 .fwr-tv .fw-host-pair:has(.fw-round-brand){gap:calc(20 * var(--u))}
 .fwr-phone .fw-host-pair .fw-round-brand{width:min(46vw,185px);height:clamp(75px,18dvh,150px)}
 @media(max-height:600px){.fwr-phone .fw-host-pair .fw-round-brand{height:70px}}
+
+/* Intro/guide have no action timer; preserve the header grid. */
+.fwr-tv[data-fw-phase=intro] .fwr-timer{visibility:hidden!important}
+
+.fwr-tv[data-fw-phase=intro]:has(.fwr-prize-dock) .fw-show-intro{height:auto;min-height:0;max-height:48vh;overflow:hidden}.fwr-tv[data-fw-phase=intro]:has(.fwr-prize-dock) .fw-host-pair{max-height:18vh}.fwr-tv .fwr-prize-dock{pointer-events:none}

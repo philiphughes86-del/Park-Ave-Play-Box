@@ -3,8 +3,8 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const {createFortuneWheel,WHEEL,DEMO,matchPlan,puzzleCountForRounds}=require('../games/fortune-wheel/fortune-wheel-lan');
 const G=require('../games/fortune-wheel/fortune-wheel-geometry'),UI=require('../games/fortune-wheel/fortune-wheel-ui');
 const p=[1,2,3,4].map(i=>({id:'p'+i,name:'Player '+i,online:true,contestant:true,role:i===1?'host':'player'})),tv={id:'tv',role:'tv'};
-function setup(type='classic',answer='A PIECE OF CAKE'){
- let now=1000,r=.4;const engine=createFortuneWheel({fast:true,now:()=>now,rng:()=>r});
+function setup(type='classic',answer='A PIECE OF CAKE',options={}){
+ let now=1000,r=.4;const engine=createFortuneWheel({fast:true,now:()=>now,rng:()=>r,...options});
  engine.start(p,{rounds:3,voice:false,bonus:false,testPlan:[type]},{id:'fixture',label:'Fixture',main:[["It's a saying",answer]]});
  const tick=(n=100)=>{now+=n;engine.tick()},state=()=>engine.testState();
  for(let j=0;j<20&&state().phase==='intro';j++)tick();
@@ -19,10 +19,10 @@ test('24 weighted sectors, thin strips flank jackpot, every centre/edge renders 
  const count=Array(24).fill(0);for(let i=0;i<36000;i++)count[G.select(WHEEL,()=>i/36000).index]++;
  assert.ok(Math.abs(count[1]-500)<=1);assert.ok(count[0]>3*count[1]);
 });
-test('short and long plan, no shuffle, seven distinct demo fixtures',()=>{
- assert.deepEqual(matchPlan(3),['quick','classic','mystery','dash']);
- assert.deepEqual(matchPlan(5),['quick','classic','treasure','quick','mystery','stakes','dash']);
- assert.equal(puzzleCountForRounds(3),4);assert.equal(puzzleCountForRounds(5),7);assert.equal(DEMO.length,7);
+test('short and long plan, stable structure and rotating specials',()=>{
+ const a=matchPlan(3,()=>.4),b=matchPlan(5,()=>.4);assert.deepEqual(a.slice(0,2),['quick','classic']);assert.notEqual(a[2],a[3]);assert.equal(a[4],'dash');
+ assert.deepEqual(b.slice(0,3),a.slice(0,3));assert.equal(b[3],'quick');assert.equal(b[4],'classic');assert.equal(b[6],'dash');assert.notEqual(b[2],b[5]);
+ assert.equal(puzzleCountForRounds(3),5);assert.equal(puzzleCountForRounds(5),7);assert.equal(DEMO.length,7);
 });
 test('vowel-only restriction is based on masked puzzle and enforced server-side',()=>{
  const {engine,state,cmd,land}=setup('classic','CAT');state().used=['C','T'];state().players[0].roundCash=500;
@@ -31,7 +31,7 @@ test('vowel-only restriction is based on masked puzzle and enforced server-side'
  cmd('fwVowel','A');assert.equal(state().phase,'roundEnd');
 });
 test('prize overlays protect base points, claimed only on successful letter; shield is optional',()=>{
- const {state,cmd,land,setR}=setup('treasure','CAT');state().tags={2:'BANKRUPT SHIELD'};land(2);assert.equal(state().spin.value,500);cmd('fwLetter','C');assert.equal(state().players[0].roundCash,500);assert.equal(state().players[0].shield,1);assert.equal(state().tags[2],undefined);
+ const {state,cmd,land,setR}=setup('classic','CAT');state().tags={2:'BANKRUPT SHIELD'};land(2);assert.equal(state().spin.value,500);cmd('fwLetter','C');assert.equal(state().players[0].roundCash,500);assert.equal(state().players[0].shield,1);assert.equal(state().tags[2],undefined);
  land(1);assert.equal(state().phase,'rescue');assert.equal(state().rescue.kind,'shield');cmd('fwRescue',true);assert.equal(state().players[0].shield,0);assert.equal(state().players[0].roundCash,500);assert.equal(state().turn,0);
  state().players[0].shield=1;land(23);cmd('fwRescue',false);assert.equal(state().players[0].roundCash,0);assert.equal(state().turn,1);assert.equal(state().players[0].shield,1);
 });
@@ -52,7 +52,7 @@ test('long and short complete bot matches across 2–8 players, individual and t
 });
 test('checkpoint restores repeated quick round, same geometry and current phase',()=>{
  let t=0;const e=createFortuneWheel({fast:true,now:()=>t,rng:()=>.4});e.start(p,{rounds:5,voice:false});
- const d=e.checkpoint();const e2=createFortuneWheel({fast:true,now:()=>t,rng:()=>.4});e2.restore(d);assert.deepEqual(e2.testState().plan,matchPlan(5));assert.equal(e2.testState().phase,'intro');
+ const d=e.checkpoint();const e2=createFortuneWheel({fast:true,now:()=>t,rng:()=>.4});e2.restore(d);assert.deepEqual(e2.testState().plan,d.plan);assert.equal(e2.testState().phase,'intro');
 });
 test('renderer includes 24 dynamic wedges, prize card labels, hidden tile and correct state',()=>{
  const {engine,state}=setup('classic');const v=engine.view(p[0],true);state().tags={2:'FREE SPIN'};const w=engine.view(p[0],true).wheelGame;
@@ -90,4 +90,33 @@ test('all round identities and Finale have an original shipped WebP, clear names
  assert.equal(UI.roundBrand({phase:'intro',wheelGame:{roundType:'dash',introStage:'finale'}}).id,'finale');
  assert.equal(UI.roundBrand({phase:'intro',wheelGame:{roundType:'mystery',introStage:'categorySpin'}}).id,'mystery');
  const {engine}=setup('classic');assert.match(UI.tv(engine.view(tv,true)),/assets\/wheel\/rounds\/classic\.webp/);
+});
+
+test('alphabet wheel gives every letter equal odds, even a miss permits solve or pass',()=>{
+ const {state,cmd,land,engine}=setup('bank','CAT');assert.equal(state().wheel.join(''),'ABCDEFGHIJKLMNOPQRSTUVWXYZ');assert.ok(G.sectors(state().wheel).every(s=>Math.abs(s.width-360/26)<1e-8));
+ land(0);assert.equal(state().phase,'bankSolve');assert.equal(state().alphabetLetter,'A');assert.equal(state().players[0].roundCash,500);assert.match(UI.controls(engine.view(p[0],true)),/fwBankPass/);cmd('fwBankPass');assert.equal(state().turn,1);
+ const z=G.sectors(state().wheel)[25].centre/360; // equal sector chance; miss path checked independently
+ const x=setup('bank','CAT');x.land(25);assert.equal(x.state().phase,'bankSolve');assert.equal(x.state().players[0].roundCash,0);x.cmd('fwSolve','CAT');assert.equal(x.state().phase,'roundEnd');
+});
+test('blind category is hidden until the category wedge lands',()=>{
+ const {engine,state,land}=setup('blind','CAT');assert.equal(engine.view(tv,true).wheelGame.category,'Category hidden');assert.equal(state().wheel[8],'CATEGORY');land(8);assert.equal(engine.view(tv,true).wheelGame.category,"It's a saying");assert.equal(state().turn,0);assert.notEqual(state().wheel[8],'CATEGORY');
+});
+test('stored double card is only spent by explicit double spin',()=>{
+ const x=setup('classic','CAT');x.state().players[0].doubleUp=1;x.land(2);x.cmd('fwLetter','C');assert.equal(x.state().players[0].doubleUp,1);x.setR(G.sectors(x.state().wheel)[2].centre/360);x.cmd('fwDoubleSpin');x.tick();x.cmd('fwLetter','T');assert.equal(x.state().players[0].doubleUp,0);assert.equal(x.state().players[0].roundCash,1500);
+});
+test('intro TV never mounts gameplay timer',()=>{
+ const e=createFortuneWheel({fast:true});e.start(p,{rounds:3,voice:false});assert.equal(e.view(tv,true).phase,'intro');assert.doesNotMatch(UI.tv(e.view(tv,true)),/fwr-timer|data-clock/);
+});
+
+test('classic prize cards are placed on distinct numbered wedges; Mystery Box lands directly into bank',()=>{
+ let now=1,r=.4;const engine=createFortuneWheel({fast:true,now:()=>now,rng:()=>r});engine.start(p,{rounds:3,voice:false});const s=engine.testState();for(let i=0;i<20&&s.phase==='intro';i++){now+=100;engine.tick()}s.phase='roundEnd';s.deadline=now;s.actionAt=now;now+=100;engine.tick();assert.equal(s.round,1);assert.equal(s.prizePlacements.length,3);assert.equal(new Set(s.prizePlacements.map(x=>x.index)).size,3);const box=s.prizePlacements.find(x=>x.tag==='BOX');assert.equal(s.tags[box.index],'BOX');const actor=p[s.turn];r=G.sectors(s.wheel)[box.index].centre/360;const v=engine.view(actor,true);engine.command(actor,{matchId:v.id,phase:v.phase,serial:v.serial,type:'fwSpin'});now+=100;engine.tick();assert.equal(s.phase,'letter');assert.equal(s.players[s.turn].cash,1000);assert.equal(s.tags[box.index],undefined);assert.match(s.rewardNotice,/1,000/);
+});
+test('Mystery Box 5% reward claims only on landing, and never silently grants practice rewards',()=>{
+ let receipts=0;const x=setup('classic','CAT',{grantTreasureBox:()=>{receipts++;return true}});x.state().tags={2:'BOX'};x.setR(G.sectors(x.state().wheel)[2].centre/360);x.cmd('fwSpin');x.setR(.049);x.tick();assert.equal(receipts,1);assert.equal(x.state().players[0].boxes,1);assert.match(x.state().rewardNotice,/won a Bloobie Mystery Box/);
+ const y=setup('classic','CAT',{grantTreasureBox:()=>{receipts++;return true}});y.state().settings.contentMode='demo';y.state().tags={2:'BOX'};y.setR(G.sectors(y.state().wheel)[2].centre/360);y.cmd('fwSpin');y.setR(.049);y.tick();assert.equal(receipts,1);assert.match(y.state().rewardNotice,/Test play/);
+});
+test('prize introduction stages place visible cards with no gameplay clock',()=>{
+ let now=1;const engine=createFortuneWheel({fast:true,now:()=>now,rng:()=>.4});engine.start(p,{rounds:3,voice:false,testPresentation:true});
+ for(let i=0;i<30;i++){now+=100;engine.tick();const v=engine.view(p[0],true);if(v.wheelGame.canOffer)engine.command(p[0],{matchId:v.id,phase:v.phase,serial:v.serial,type:'fwHowTo',value:false});if(engine.testState().phase==='quick')break;}
+ const s=engine.testState();s.phase='roundEnd';s.deadline=now;s.actionAt=now;let shown=[];for(let i=0;i<30;i++){now+=100;engine.tick();const v=engine.view(tv,true);if(v.wheelGame.introStage==='prize'){shown.push(v.wheelGame.prizeTag);const html=UI.tv(v);assert.match(html,/fwr-prize-card/);assert.doesNotMatch(html,/fwr-timer/);assert.equal(v.wheelGame.tags[v.wheelGame.prizeIndex],v.wheelGame.prizeTag)}if(v.phase==='choose')break;}assert.deepEqual(shown,['BOX','DOUBLE UP','BANKRUPT SHIELD']);
 });

@@ -2,7 +2,7 @@
 module.exports={
   "id": "fortunewheel",
   "title": "Fortune Wheel",
-  "version": "0.8",
+  "version": "0.9",
   "lines": [
     {
       "id": "welcome",
@@ -51,7 +51,7 @@ module.exports={
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "Spin and Solve. Bank and pass if you fancy playing it safe, or risk another spin."
+      "text": "Spin and Solve! Spin the alphabet wheel. Each letter has the same chance. You get five hundred points for each new matching letter, then solve or pass."
     },
     {
       "id": "intro-double",
@@ -82,20 +82,6 @@ module.exports={
       "text": "Mystery Wheel. Find the special tags and claim them with a correct consonant."
     },
     {
-      "id": "intro-rush",
-      "slot": 2,
-      "scene": "intro",
-      "kind": "fixed",
-      "text": "Letter Rush!"
-    },
-    {
-      "id": "round-rush",
-      "slot": 2,
-      "scene": "round",
-      "kind": "fixed",
-      "text": "Letter Rush. You've got twelve seconds per action. No hanging about!"
-    },
-    {
       "id": "intro-blind",
       "slot": 2,
       "scene": "intro",
@@ -107,7 +93,7 @@ module.exports={
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "Blind Fortune. Start with a broad clue; the precise category appears as more letters are revealed."
+      "text": "Blind Fortune! The category is hidden. Land on the Category wedge to reveal it and spin again."
     },
     {
       "id": "intro-stakes",
@@ -226,7 +212,7 @@ module.exports={
       "slot": 1,
       "scene": "turn",
       "kind": "fixed",
-      "text": "Keep your points or gamble for five thousand. What'll it be?"
+      "text": "Keep your points or take the gamble? What'll it be?"
     },
     {
       "id": "quick-resume",
@@ -275,7 +261,7 @@ module.exports={
       "slot": 1,
       "scene": "done",
       "kind": "fixed",
-      "text": "That's Fortune Wheel! Ten Fortune Points become one pound of cash."
+      "text": "That's Fortune Wheel! One hundred Fortune Points become one pound of cash."
     },
     {
       "id": "deb-intro",
@@ -318,13 +304,6 @@ module.exports={
       "scene": "intro",
       "kind": "fixed",
       "text": "Mystery Wheel!"
-    },
-    {
-      "id": "intro-rush-ann",
-      "slot": 1,
-      "scene": "intro",
-      "kind": "fixed",
-      "text": "Letter Rush!"
     },
     {
       "id": "intro-blind-ann",
@@ -1884,38 +1863,6 @@ module.exports={
       "group": "quick-miss"
     },
     {
-      "id": "tag-box-v1-1",
-      "slot": 1,
-      "scene": "play",
-      "kind": "fixed",
-      "text": "You've claimed the mystery box tag.",
-      "group": "tag-box"
-    },
-    {
-      "id": "tag-box-v1-2",
-      "slot": 1,
-      "scene": "play",
-      "kind": "fixed",
-      "text": "The box is yours for this match.",
-      "group": "tag-box"
-    },
-    {
-      "id": "tag-box-v2-1",
-      "slot": 2,
-      "scene": "play",
-      "kind": "fixed",
-      "text": "Ooh, a mystery box!",
-      "group": "tag-box"
-    },
-    {
-      "id": "tag-box-v2-2",
-      "slot": 2,
-      "scene": "play",
-      "kind": "fixed",
-      "text": "Lovely! A box off the wheel!",
-      "group": "tag-box"
-    },
-    {
       "id": "tag-free-spin-v1-1",
       "slot": 1,
       "scene": "play",
@@ -1952,7 +1899,7 @@ module.exports={
       "slot": 1,
       "scene": "play",
       "kind": "fixed",
-      "text": "Double Up! Your next scoring consonant earns double.",
+      "text": "Double Up! Use that card before a later spin to double the points per letter.",
       "group": "tag-double-up"
     },
     {
@@ -1968,7 +1915,7 @@ module.exports={
       "slot": 2,
       "scene": "play",
       "kind": "fixed",
-      "text": "Ooh, double the next hit!",
+      "text": "Double Up! Use that card before a later spin to double the points per letter.",
       "group": "tag-double-up"
     },
     {
@@ -2080,7 +2027,7 @@ module.exports={
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "You may bank your round points and pass, or keep risking the wheel. Solve for the puzzle bonus.",
+      "text": "One spin, one letter, one chance to solve! Even a letter that finds nothing gives you the chance to guess.",
       "group": "round-bank"
     },
     {
@@ -2088,7 +2035,7 @@ module.exports={
       "slot": 2,
       "scene": "round",
       "kind": "fixed",
-      "text": "Bank and pass if you're nervous, or spin again. Solve the puzzle to add five hundred.",
+      "text": "The wheel picks a letter from A to Z. Five hundred per new match. Now solve or pass!",
       "group": "round-bank"
     },
     {
@@ -2124,27 +2071,11 @@ module.exports={
       "group": "round-mystery"
     },
     {
-      "id": "round-rush-extra-ann",
-      "slot": 1,
-      "scene": "round",
-      "kind": "fixed",
-      "text": "Each action gives you at most twelve seconds. Spin, choose a letter or solve quickly.",
-      "group": "round-rush"
-    },
-    {
-      "id": "round-rush-extra-deb",
-      "slot": 2,
-      "scene": "round",
-      "kind": "fixed",
-      "text": "Howay, twelve seconds per action at most! No time for a cup of tea!",
-      "group": "round-rush"
-    },
-    {
       "id": "round-blind-extra-ann",
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "We start with a broad clue. Reveal letters to unlock the precise category, then solve.",
+      "text": "No category clue this time. Land on the Category wedge to reveal it.",
       "group": "round-blind"
     },
     {
@@ -2152,7 +2083,7 @@ module.exports={
       "slot": 2,
       "scene": "round",
       "kind": "fixed",
-      "text": "Start with a broad clue, pet. More letters will unlock the proper category.",
+      "text": "That category stays hidden until somebody spins the Category wedge!",
       "group": "round-blind"
     },
     {
@@ -2424,27 +2355,6 @@ module.exports={
       "text": "Fortune Wheel!"
     },
     {
-      "id": "intro-treasure-ann",
-      "slot": 1,
-      "scene": "play",
-      "kind": "fixed",
-      "text": "Next, the Treasure Wheel."
-    },
-    {
-      "id": "intro-treasure",
-      "slot": 2,
-      "scene": "play",
-      "kind": "fixed",
-      "text": "Find special rewards on the wheel and claim them with a correct letter."
-    },
-    {
-      "id": "round-treasure",
-      "slot": 1,
-      "scene": "play",
-      "kind": "fixed",
-      "text": "Time for the Treasure Wheel. Watch for those prize cards."
-    },
-    {
       "id": "intro-dash-ann",
       "slot": 1,
       "scene": "play",
@@ -2491,7 +2401,7 @@ module.exports={
       "slot": 2,
       "scene": "play",
       "kind": "fixed",
-      "text": "You have earned a Bankrupt Shield! Keep it for when you need it."
+      "text": "You've earned a Bankrupt Shield! Save it for a later round or use it next time you land on Bankrupt."
     },
     {
       "id": "howto-offer",
@@ -2526,7 +2436,7 @@ module.exports={
       "slot": 1,
       "scene": "guide",
       "kind": "fixed",
-      "text": "Keep an eye on the special cards and different round rules. Ten Fortune Points become one pound at the end."
+      "text": "Collect helpers to use later in the game. One hundred Fortune Points become one pound at the end."
     },
     {
       "id": "classic-bankrupt",
@@ -2607,10 +2517,34 @@ module.exports={
       "kind": "fixed",
       "text": "A big welcome to our next player! No pressure, but everyone's watching."
     },
-    {"id":"player-intro-ann-3","slot":1,"scene":"intro","kind":"fixed","text":"Our next contestant looks very confident. That's usually how the trouble starts."},
-    {"id":"player-intro-deb-3","slot":2,"scene":"intro","kind":"fixed","text":"Let's hear it for our next contestant. We promise the wheel is mostly friendly."},
-    {"id":"player-intro-ann-4","slot":1,"scene":"intro","kind":"fixed","text":"Our next contestant is here for the glory. Or possibly just the snacks."},
-    {"id":"player-intro-deb-4","slot":2,"scene":"intro","kind":"fixed","text":"A very warm welcome to our next contestant. The letters are ready when you are."},
+    {
+      "id": "player-intro-ann-3",
+      "slot": 1,
+      "scene": "intro",
+      "kind": "fixed",
+      "text": "Our next contestant looks very confident. That's usually how the trouble starts."
+    },
+    {
+      "id": "player-intro-deb-3",
+      "slot": 2,
+      "scene": "intro",
+      "kind": "fixed",
+      "text": "Let's hear it for our next contestant. We promise the wheel is mostly friendly."
+    },
+    {
+      "id": "player-intro-ann-4",
+      "slot": 1,
+      "scene": "intro",
+      "kind": "fixed",
+      "text": "Our next contestant is here for the glory. Or possibly just the snacks."
+    },
+    {
+      "id": "player-intro-deb-4",
+      "slot": 2,
+      "scene": "intro",
+      "kind": "fixed",
+      "text": "A very warm welcome to our next contestant. The letters are ready when you are."
+    },
     {
       "id": "category-0",
       "slot": 1,
@@ -3170,6 +3104,275 @@ module.exports={
       "scene": "quick",
       "kind": "fixed",
       "text": "Your first letter is Z."
+    },
+    {
+      "id": "explain-gamble-first-ann",
+      "group": "explain-gamble-first",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "You've landed on Gamble. Find a matching consonant to claim it, then choose to keep your round points, or risk them for five thousand extra points. You've got a forty percent chance of winning; otherwise you lose your round points."
+    },
+    {
+      "id": "explain-gamble-again-ann",
+      "group": "explain-gamble-again",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "Another gamble! Find a letter, then decide whether to risk those points."
+    },
+    {
+      "id": "explain-gamble-first-deb",
+      "group": "explain-gamble-first",
+      "slot": 2,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "You've landed on Gamble. Find a matching consonant to claim it, then choose to keep your round points, or risk them for five thousand extra points. You've got a forty percent chance of winning; otherwise you lose your round points."
+    },
+    {
+      "id": "explain-gamble-again-deb",
+      "group": "explain-gamble-again",
+      "slot": 2,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "Another gamble! Find a letter, then decide whether to risk those points."
+    },
+    {
+      "id": "explain-free-spin-first-ann",
+      "group": "explain-free-spin-first",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "Find a matching consonant and you'll earn a Free Spin. You can save it for any later missed guess or Lose a Turn, then choose to keep your turn."
+    },
+    {
+      "id": "explain-free-spin-again-ann",
+      "group": "explain-free-spin-again",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "A Free Spin! Find a consonant to claim it."
+    },
+    {
+      "id": "explain-free-spin-first-deb",
+      "group": "explain-free-spin-first",
+      "slot": 2,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "Find a matching consonant and you'll earn a Free Spin. You can save it for any later missed guess or Lose a Turn, then choose to keep your turn."
+    },
+    {
+      "id": "explain-free-spin-again-deb",
+      "group": "explain-free-spin-again",
+      "slot": 2,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "A Free Spin! Find a consonant to claim it."
+    },
+    {
+      "id": "explain-double-up-first-ann",
+      "group": "explain-double-up-first",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "Find a matching consonant to collect a Double Up card. Keep it until you want to activate it before a later spin; it doubles the points for all matching letters on that spin."
+    },
+    {
+      "id": "explain-double-up-again-ann",
+      "group": "explain-double-up-again",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "A Double Up card! Find a letter and save it for a big spin."
+    },
+    {
+      "id": "explain-double-up-first-deb",
+      "group": "explain-double-up-first",
+      "slot": 2,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "Find a matching consonant to collect a Double Up card. Keep it until you want to activate it before a later spin; it doubles the points for all matching letters on that spin."
+    },
+    {
+      "id": "explain-double-up-again-deb",
+      "group": "explain-double-up-again",
+      "slot": 2,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "A Double Up card! Find a letter and save it for a big spin."
+    },
+    {
+      "id": "explain-golden-ticket-first-ann",
+      "group": "explain-golden-ticket-first",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "Find a matching consonant to collect a Golden Ticket. If you qualify for the Finale, each ticket adds a thousand points to your potential prize, up to two tickets."
+    },
+    {
+      "id": "explain-golden-ticket-again-ann",
+      "group": "explain-golden-ticket-again",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "Another Golden Ticket! Find a matching consonant to claim it."
+    },
+    {
+      "id": "explain-golden-ticket-first-deb",
+      "group": "explain-golden-ticket-first",
+      "slot": 2,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "Find a matching consonant to collect a Golden Ticket. If you qualify for the Finale, each ticket adds a thousand points to your potential prize, up to two tickets."
+    },
+    {
+      "id": "explain-golden-ticket-again-deb",
+      "group": "explain-golden-ticket-again",
+      "slot": 2,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "Another Golden Ticket! Find a matching consonant to claim it."
+    },
+    {
+      "id": "explain-bonus-first-ann",
+      "group": "explain-bonus-first",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "That's a bonus wedge! Find a matching consonant and you'll add a thousand extra points to your round total."
+    },
+    {
+      "id": "explain-bonus-again-ann",
+      "group": "explain-bonus-again",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "A thousand-point bonus if you find a matching consonant!"
+    },
+    {
+      "id": "explain-bonus-first-deb",
+      "group": "explain-bonus-first",
+      "slot": 2,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "That's a bonus wedge! Find a matching consonant and you'll add a thousand extra points to your round total."
+    },
+    {
+      "id": "explain-bonus-again-deb",
+      "group": "explain-bonus-again",
+      "slot": 2,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "A thousand-point bonus if you find a matching consonant!"
+    },
+    {
+      "id": "explain-bankrupt-shield-first-ann",
+      "group": "explain-bankrupt-shield-first",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "Find a matching consonant to claim a Bankrupt Shield. Keep it until you land on Bankrupt, then choose whether to use it to protect your round points and keep playing."
+    },
+    {
+      "id": "explain-bankrupt-shield-again-ann",
+      "group": "explain-bankrupt-shield-again",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "A shield! Find a letter to claim it and save it for Bankrupt."
+    },
+    {
+      "id": "explain-bankrupt-shield-first-deb",
+      "group": "explain-bankrupt-shield-first",
+      "slot": 2,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "Find a matching consonant to claim a Bankrupt Shield. Keep it until you land on Bankrupt, then choose whether to use it to protect your round points and keep playing."
+    },
+    {
+      "id": "explain-bankrupt-shield-again-deb",
+      "group": "explain-bankrupt-shield-again",
+      "slot": 2,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "A shield! Find a letter to claim it and save it for Bankrupt."
+    },
+    {
+      "id": "alphabet-hit",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "There's your letter! Now, can you solve it?"
+    },
+    {
+      "id": "alphabet-miss",
+      "slot": 2,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "No new letters that time. You still get a chance to solve."
+    },
+    {
+      "id": "double-activated",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "Double Up activated! Make that spin count."
+    },
+    {
+      "id": "treasure-found",
+      "slot": 2,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "A Mystery Box discovery! Lovely stuff!"
+    },
+    {
+      "id": "place-box-350",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "Tonight’s Mystery Box goes on the 350 points segment. Land on it for a cash prize or a five percent chance at a real Bloobie Mystery Box."
+    },
+    {
+      "id": "place-box-500",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "Tonight’s Mystery Box goes on the 500 points segment. Land on it for a cash prize or a five percent chance at a real Bloobie Mystery Box."
+    },
+    {
+      "id": "place-double-up-550",
+      "slot": 2,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "The Double Up card goes on the 550 points segment. Find a matching consonant to collect it and use it before a later spin."
+    },
+    {
+      "id": "place-double-up-750",
+      "slot": 2,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "The Double Up card goes on the 750 points segment. Find a matching consonant to collect it and use it before a later spin."
+    },
+    {
+      "id": "place-bankrupt-shield-700",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "I’m putting our Bankrupt Shield on the 700 points segment. Find a matching consonant to earn protection against a future bankrupt."
+    },
+    {
+      "id": "place-bankrupt-shield-1000",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "I’m putting our Bankrupt Shield on the 1000 points segment. Find a matching consonant to earn protection against a future bankrupt."
+    },
+    {
+      "id": "treasure-cash",
+      "slot": 2,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "A thousand bonus points, straight into your bank! That is ten pounds of Play Box cash."
     }
   ],
   "exchanges": [
@@ -3206,13 +3409,6 @@ module.exports={
       "cues": [
         "intro-mystery-ann",
         "intro-mystery"
-      ]
-    },
-    {
-      "id": "joint-rush",
-      "cues": [
-        "intro-rush-ann",
-        "intro-rush"
       ]
     },
     {
