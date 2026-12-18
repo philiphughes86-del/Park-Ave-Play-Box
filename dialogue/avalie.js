@@ -2,11 +2,11 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "4.16",
+  "version": "4.17",
   "lines": [
 {"id":"v73-howto-special-classic","slot":1,"scene":"howto-special-classic","kind":"fixed","text":"Here's a secret! If the crystal ball shows a six, you win a jackpot bonus too. Lucky you!"},
 {"id":"v73-howto-special-demon","slot":1,"scene":"howto-special-demon","kind":"fixed","text":"Only in Demon Hunters! If your first three reels all show the same number, that's a jackpot! Ka-ching!"},
-{"id":"v73-howto-special-capybara","slot":1,"scene":"howto-special-capybara","kind":"fixed","text":"Only in Capybara Paradise! Every spin warms up the Sunshine Meter. When it reaches thirty degrees, you win the watermelon, or a Sunshine Card if it's already yours. And Welly Boots keep you safe from one mudslide!"},
+{"id":"v73-howto-special-capybara","slot":1,"scene":"howto-special-capybara","kind":"fixed","text":"Only in Capybara Paradise! Every spin adds its number to the Sunshine Meter. When it reaches thirty degrees, you win the watermelon, or a Sunshine Card if it's already yours. And Welly Boots keep you safe from one mudslide!"},
 {"id":"v73-howto-special-unicorn","slot":1,"scene":"howto-special-unicorn","kind":"fixed","text":"Only in Pineapple Sponge! When you brush up a treasure chest, you get to choose: a Patty Card to help you, or a Chum Card to prank a friend. And a six wins a jackpot bonus!"},
 {"id":"v73-howto-special-duck","slot":1,"scene":"howto-special-duck","kind":"fixed","text":"Only in Duck Splash! Every third round, a giant whirlpool swaps the ducks at the front with the ducks at the back. Everyone else gets a bonus!"},
 {"id":"v73-howto-special-bloobie-duck","slot":1,"scene":"howto-special-bloobie-duck","kind":"fixed","text":"Only in Duck Splash! Every third round, a giant whirlpool swaps the players at the front with the players at the back. Everyone else gets a bonus!"},

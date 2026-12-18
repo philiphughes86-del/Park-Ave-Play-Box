@@ -1432,6 +1432,7 @@ test('Adventure How to Play: TV asks after the welcome, host phone answers, worl
   assert.equal(room.state(d.token).match.howTo.phase,'done');
   await tvFrame.locator('.starter-show').waitFor({timeout:20000});
   await until(()=>!room.state(d.token).match?.gate,'intro gate released',60000);
+  await phoneFrame.locator('#controller:not(.av-howto-mode)').waitFor({state:'attached',timeout:20000});
   assert.deepEqual(errors,[]);
   await tv.close();await ctx.close();
  }
