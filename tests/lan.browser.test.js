@@ -1387,3 +1387,36 @@ test('Sheep TV fits every phase with eight long names, How to Play and final res
   assert.deepEqual(problems,[]);
   assert.match(await tv.locator('#main').innerText(),/FINAL RESULTS/i);
 });
+test('Adventure TV stays light on GPU memory at 4K in every world: small glow canvases, no idle glide layer, no reloads',async t=>{
+ const room=createRoom(Date.now,{fast:true}),server=createServer(room,{voice:{available:false,progress:()=>({active:false}),close(){}}});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});
+ t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));});
+ const base='http://127.0.0.1:'+server.address().port,page=await browser.newPage({viewport:{width:3840,height:2160}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ for(const board of ['classic','demon','capybara','unicorn','duck']){
+  await page.goto(base+'/adventure-preview.html?board='+board);await page.locator('#boardMove').waitFor({state:'attached'});await page.waitForTimeout(1200);
+  const r=await page.evaluate(()=>{const st=document.getElementById('stage'),c=[...st.querySelectorAll('.av-ambient-canvas')],flow=st.querySelector('.av-flow'),big=[];
+   for(const el of st.querySelectorAll('*'))for(const ps of ['::before','::after']){const cs=getComputedStyle(el,ps);if(cs.content!=='none'&&cs.display!=='none'&&(cs.animationName!=='none'||cs.willChange!=='auto')&&(parseFloat(cs.width)>innerWidth*1.3||parseFloat(cs.height)>innerHeight*1.3))big.push(el.id||el.className+ps)}
+   for(const ps of ['::before','::after']){const cs=getComputedStyle(st,ps);if(cs.content!=='none'&&cs.display!=='none')big.push('stage'+ps)}
+   return {canvases:c.map(x=>[x.width,x.height]),animated:c.every(x=>getComputedStyle(x).animationName==='adventureAmbient'),big,flowH:getComputedStyle(flow).display==='none'?null:flow.getBoundingClientRect().height/st.getBoundingClientRect().height,gliding:document.getElementById('boardMove').classList.contains('av-gliding'),idleTransform:document.getElementById('boardMove').style.transform}});
+  assert.equal(r.canvases.length,2,board);assert.ok(r.canvases.every(([w,h])=>w<=1200&&h<=1200&&w>0&&h>0),board+': glow canvases stay small '+JSON.stringify(r.canvases));assert.ok(r.animated,board+': glows still rotate');
+  assert.deepEqual(r.big,[],board+': no oversized animated pseudo layers');if(r.flowH!==null)assert.ok(Math.abs(r.flowH-1)<.01,board+': Classic flow layer is one screen tall');
+  assert.equal(r.gliding,false,board+': idle board holds no glide layer');
+  // A glide promotes the layer, then it settles back into the tiles.
+  const settled=await page.evaluate(async()=>{const mv=document.getElementById('boardMove');PAPBAdventureShiftBoard(12,-8);const during=mv.classList.contains('av-gliding');await new Promise(r=>setTimeout(r,700));return {during,after:mv.classList.contains('av-gliding'),transform:mv.style.transform}});
+  assert.deepEqual(settled,{during:true,after:false,transform:''},board);
+ }
+ // Real LAN TV: an idle roll phase must not reload the frame or rebuild the board between polls.
+ const h=room.join({role:'player',name:'Host'}),p=room.join({role:'player',name:'Phil'}),d=room.join({role:'tv',name:'Display'});
+ room.action(h.token,{type:'game',value:'avalie'});room.action(h.token,{type:'matchStart',value:{board:'duck',showGuide:false,voice:false,howToOffer:false}});
+ const tv=await browser.newPage({viewport:{width:3840,height:2160}});tv.on('pageerror',e=>errors.push(e.message));let navs=0;tv.on('framenavigated',f=>{if(f!==tv.mainFrame())navs++});
+ await tv.addInitScript(token=>sessionStorage.setItem('pav-lan-tv-session',token),d.token);await tv.goto(base+'/tv');
+ const until=async(test,label,ms=60000)=>{const end=Date.now()+ms;while(!test()){if(Date.now()>end)throw Error('Timed out: '+label);await new Promise(r=>setTimeout(r,100))}};
+ await until(()=>room.state(d.token).match.gate?.charactersReady,'characters ready');let m=room.state(h.token).match;room.action(h.token,{type:'matchCommand',value:{type:'adventureSkipIntro',match:m.id}});
+ await until(()=>{m=room.state(d.token).match;return !m.gate&&m.adventure.phase==='roll'},'roll phase');await tv.waitForTimeout(2500);
+ const frame=tv.frames().find(f=>f.url().includes('adventure-preview.html'));const navsBefore=navs;
+ await frame.evaluate(()=>{window.__churn={big:0,hidden:0};new MutationObserver(l=>{for(const r of l){if(r.type==='childList')for(const n of r.removedNodes){if(n.nodeType===1&&n.querySelectorAll('*').length>40)window.__churn.big++}else if(r.attributeName==='hidden')window.__churn.hidden++}}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']})});
+ await tv.waitForTimeout(4000);
+ const churn=await frame.evaluate(()=>({...window.__churn,gliding:document.getElementById('boardMove').classList.contains('av-gliding')}));
+ assert.equal(navs,navsBefore,'TV frame does not reload while idle');assert.deepEqual(churn,{big:0,hidden:0,gliding:false},'idle TV keeps a stable scene');
+ assert.deepEqual(errors,[]);
+});
