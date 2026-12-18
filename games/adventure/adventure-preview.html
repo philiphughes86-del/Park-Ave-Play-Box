@@ -888,6 +888,33 @@ html.av-embedded-player body.lan-adventure-frame #shell.playermode #controller#c
 html.av-embedded-player body.lan-adventure-frame #shell.playermode #controller#controller.av-howto-mode>.remote-note{display:block!important;flex:none!important;font-size:12px!important;opacity:.8;margin:0!important;text-align:center}
 html.av-embedded-player body.lan-adventure-frame #shell.playermode #controller#controller.av-howto-mode>.personal-progress,html.av-embedded-player body.lan-adventure-frame #shell.playermode #controller#controller.av-howto-mode>.effect,html.av-embedded-player body.lan-adventure-frame #shell.playermode #controller#controller.av-howto-mode>#raceLadder,html.av-embedded-player body.lan-adventure-frame #shell.playermode #controller#controller.av-howto-mode>.phone-spinner{display:none!important}
 @media(orientation:landscape){html.av-embedded-player body.lan-adventure-frame #shell.playermode #controller#controller.av-howto-mode[data-howto-role="host"]>.actions{flex-direction:row!important;width:min(100%,620px)!important}html.av-embedded-player body.lan-adventure-frame #shell.playermode #controller#controller.av-howto-mode[data-howto-role="host"]>.actions button{flex:1 1 0!important}}
+
+/* TV redesign: shared How to Play layout (same as index.html .pav-howto, in canvas units: 1px of the 1600px TV = .0625cqw). */
+.tv-overlay.av-howto-overlay{background:rgba(9,7,25,.9)}
+.av-howto-ask.pav-howto{position:absolute!important;inset:0;max-width:none!important;width:auto!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;display:block;animation:none}
+.ag-stage.av-howto{padding:0!important}
+.ag-stage.av-howto>.pav-howto{position:absolute;inset:0}
+.pav-howto{color:#fff;text-align:center}
+.pav-howto>*{position:absolute;margin:0}
+.pav-howto-logo{left:2.5cqw;top:1.4cqw;width:15.6cqw;height:6cqw;display:flex;align-items:center}
+.pav-howto-logo img,.pav-howto-logo>*{max-width:15.6cqw!important;max-height:6cqw!important;width:auto!important;height:auto!important;object-fit:contain}
+.pav-howto-pill{left:50%;top:2.1cqw;transform:translateX(-50%);display:block!important;border:.19cqw solid #e9b949;border-radius:999px;padding:.69cqw 2cqw;font-size:1.3cqw;font-weight:800;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;background:#0000002e}
+.pav-howto-title{left:5cqw;right:5cqw;top:7.4cqw;font-size:4.1cqw!important;font-weight:900;line-height:1.05;color:#ffe08a}
+.pav-howto[data-kind=offer] .pav-howto-title{top:13.75cqw;font-size:5.75cqw!important}
+.pav-howto-sub{left:0;right:0;top:21.25cqw;font-size:2cqw!important;opacity:.9;color:#fff!important}
+.pav-howto-choice{left:0;right:0;top:26.25cqw;display:flex;justify-content:center;gap:1.75cqw}
+.pav-howto-choice>*{width:15cqw;padding:1.25cqw 0!important;border-radius:1.5cqw!important;font-size:2.75cqw!important;font-weight:900;color:#fff!important;border:0!important;min-height:0!important}
+.pav-howto-choice .yes{background:#1f9a55!important;box-shadow:0 .5cqw 0 #0d5a2f}
+.pav-howto-choice .no{background:#c8283c!important;box-shadow:0 .5cqw 0 #6e1220}
+.pav-howto .av-howto-timer{left:35%;width:30%;top:36cqw}
+.pav-howto-art{left:6.9cqw;top:14.1cqw;width:40cqw;height:28.75cqw;border-radius:2.25cqw;background:linear-gradient(180deg,#ffffff1f,#ffffff08);border:.19cqw solid #e9b94988;box-shadow:0 0 5cqw #e9b94933;display:flex;align-items:center;justify-content:center;padding:1.5cqw;overflow:hidden}
+.pav-howto-points{left:50cqw;right:6.25cqw;top:14.75cqw;height:28.1cqw;list-style:none;padding:0!important;display:flex;flex-direction:column;justify-content:center;gap:1.5cqw;text-align:left;counter-reset:pavhow}
+.pav-howto-points li{position:relative;padding-left:4.9cqw;font-size:1.8cqw;font-weight:700;line-height:1.25;counter-increment:pavhow;min-height:3.5cqw;display:flex;align-items:center}
+.pav-howto-points li::before{content:counter(pavhow);position:absolute;left:0;top:50%;transform:translateY(-50%);width:3.5cqw;height:3.5cqw;border-radius:50%;background:#e9b949;color:#2a1a00;font-size:1.9cqw;font-weight:900;display:grid;place-items:center}
+.pav-howto-points[data-long=yes] li{font-size:1.5cqw}
+.pav-howto-dots{left:0;right:0;top:44.5cqw;display:flex;justify-content:center;gap:.9cqw}
+.pav-howto-dots span{width:1cqw;height:1cqw;border-radius:999px;background:#ffffff40}
+.pav-howto-dots span.active{width:2.75cqw;background:#e9b949}
 </style>
 </head><body>
 <main id="shell" class="shell hostmode">
@@ -2075,8 +2102,10 @@ function howToSlides(){
  return list;
 }
 function howToPhase(){return lanMatch?.howTo?.phase||null}
+function howToPoints(text){const parts=String(text||'').split(/(?<=[.!?])\s+(?=[A-Z0-9£“"'])/).map(x=>x.trim()).filter(Boolean);if(parts.length>4)parts.splice(3,parts.length-3,parts.slice(3).join(' '));return parts;}
+// TV redesign: the shared How to Play layout (logo, pill, title, Yes/No or picture + numbered points, dots) used by every game.
 function howToAskMarkup(hostHere){
- return '<div class="av-themed-event av-howto-ask">'+avLogoMarkup(boardKey,'av-howto-ask-logo')+'<h2>Want to learn how to play?</h2><p>'+(hostHere?'Choose Yes or No.':'The host chooses on their phone.')+'</p>'+(hostHere?'<div class="av-howto-buttons"><button class="primary" data-howto="yes">Yes, show us!</button><button class="quiet" data-howto="no">No, let’s play</button></div>':'<div class="av-howto-phone">📱 Yes or No?</div>')+'<div class="av-howto-timer"><i></i></div></div>';
+ return '<div class="av-themed-event av-howto-ask pav-howto" data-kind="offer"><div class="pav-howto-logo">'+avLogoMarkup(boardKey,'av-howto-ask-logo')+'</div><div class="pav-howto-pill">HOW TO PLAY?</div><h2 class="pav-howto-title">Need the rules explained?</h2><p class="pav-howto-sub">'+(hostHere?'Choose Yes or No.':'The host chooses on their phone.')+'</p>'+(hostHere?'<div class="av-howto-buttons pav-howto-choice"><button class="primary yes" data-howto="yes">Yes, show us!</button><button class="quiet no" data-howto="no">No, let’s play</button></div>':'<div class="pav-howto-choice" aria-hidden="true"><span class="yes">✓ Yes</span><span class="no">✕ No</span></div>')+'<div class="av-howto-timer"><i></i></div></div>';
 }
 let howToShowing=false;
 async function playHowTo(e){howToShowing=true;try{await playHowToSlides(e)}finally{howToShowing=false}}
@@ -2086,7 +2115,7 @@ async function playHowToSlides(e){
  for(let i=0;i<slides.length;i++){
   const s=slides[i];await waitAdventureResume();if(stopped())break;
   stage.classList.add('av-howto');stage.style.setProperty('--ag-art',"url('"+worldArtworkPath(boardKey)+"')");
-  stage.innerHTML='<div class="ag-top"><span>'+safe(A.boards[boardKey].name.toUpperCase())+' · HOW TO PLAY</span><span>'+(i+1)+' / '+slides.length+'</span></div><h2>'+safe(s.title)+'</h2><div class="ag-visual'+(s.demo?' av-howto-demo-slot':'')+'">'+s.visual+'</div><p>'+safe(s.body)+'</p><div class="ag-dots">'+slides.map((_,j)=>'<span class="'+(j===i?'active':'')+'"></span>').join('')+'</div>';
+  stage.innerHTML='<div class="pav-howto" data-kind="slide"><div class="pav-howto-logo">'+avLogoMarkup(boardKey,'av-howto-logo')+'</div><div class="ag-top pav-howto-pill">'+safe(A.boards[boardKey].name.toUpperCase())+' · HOW TO PLAY · '+(i+1)+' / '+slides.length+'</div><h2 class="pav-howto-title">'+safe(s.title)+'</h2><div class="pav-howto-art ag-visual'+(s.demo?' av-howto-demo-slot':'')+'">'+s.visual+'</div><ol class="pav-howto-points"'+(String(s.body||'').length>300?' data-long="yes"':'')+'>'+howToPoints(s.body).map(x=>'<li>'+safe(x)+'</li>').join('')+'</ol><div class="pav-howto-dots">'+slides.map((_,j)=>'<span class="'+(j===i?'active':'')+'"></span>').join('')+'</div></div>';
   stage.hidden=false;
   const bloobScene='howto-'+s.key+'-bloobie',line=s.silent?'':cue(lanMatch?.settings?.useBloobies&&dialogue.lines.some(l=>l.scene===bloobScene+'-'+boardKey)?bloobScene:'howto-'+s.key);
   await Promise.all([comment(line,4200),sleep(s.silent?6500:4200)]);if(stopped())break;
