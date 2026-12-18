@@ -36,3 +36,16 @@ test('voice-ready gate announces availability once and prevents premature host s
  assert.throws(()=>a.command(p[0],{matchId:v.id,serial:v.serial,phase:v.phase,type:'lostBegin'}),/changed/);
  const before=changes;t+=800;a.tick();assert.equal(changes,before+1);assert.equal(a.view(p[0]).lost.canHostAct,true);a.tick();assert.equal(changes,before+1);
 });
+
+test('phone role headings and private answer rendering; shared TV retains logo',()=>{
+ const {a,cmd}=setup();cmd(p[0],'lostBegin');
+ const {render}=require('./lost-ui');
+ const html=actor=>{const el={innerHTML:'',querySelectorAll:()=>[]};render(el,a.view(actor));return el.innerHTML};
+ const decoder=html(p[0]),judge=html(p[1]),spectator=html(p[2]),screen=html(tv);
+ assert.match(decoder,/Your turn/);assert.match(decoder,/lit-local-0/);assert.match(decoder,/data-lit-action="lostPass"/);
+ assert.match(judge,/lit-local-1/);assert.match(judge,/Correct answer · keep it secret/);assert.match(judge,/data-lit-action="lostGotIt"/);
+ assert.match(spectator,/Listening/);assert.doesNotMatch(spectator,/data-lit-action="lostPass"/);
+ for(const markup of [decoder,spectator,screen])assert.ok(!markup.includes(a.view(p[1]).lost.answer));
+ assert.doesNotMatch(decoder,/class="lit-logo"/);assert.match(screen,/class="lit-logo"/);
+ cmd(p[1],'lostGotIt');assert.match(html(p[1]),/Confirmed ✓/);
+});
