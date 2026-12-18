@@ -1,9 +1,9 @@
 'use strict';
-// Child profiles (family-profiles.js): cheaper Mystery Boxes, host only when alone,
+// Child profiles (family-roles.js): cheaper Mystery Boxes, host only when alone,
 // Cards of Stupidity hidden while she hosts and from her own leaderboards.
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
-const {createRoom}=require('../server'),{childProfile}=require('../family-profiles');
+const {createRoom}=require('../server'),{childProfile}=require('../family-roles');
 const CHILD='86c4d973ecc64f543ef23f9680756dea',KEY='ab'.repeat(24);
 function childRoom(clock){
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'papb-child-')),historyFile=path.join(dir,'history.json');

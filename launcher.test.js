@@ -107,3 +107,12 @@ test('phone updates are opt-in, developer-only, cancellable, and cannot stop an 
  id=(await (await action(h.token,'queue')).json()).launcherUpdate.request.id;room.action(h.token,{type:'game',value:'fortunes'});room.action(h.token,{type:'matchStart',value:{length:'quick',pacing:false,voice:false,sound:false}});assert.equal((await stop(id)).status,409);
  assert.equal((await control('0')).status,200);assert.equal(room.updateInfo().request,null);assert.equal((await action(h.token,'queue')).status,403);
 });
+
+test('Every file the server loads survives the updater ZIP filter (a skipped file makes the staged startup test fail and the update loop)',()=>{const fs=require('node:fs'),path=require('node:path');
+ const ps=fs.readFileSync(path.join(__dirname,'Update Play Box.ps1'),'utf8');
+ // Mirror of Allowed() in Update Play Box.ps1; the regexes below are checked against the script so they stay in step.
+ const privateRe='(?i)(private|history|pack-usage|profiles|statistics|player-data|savegame|secrets|credential)';assert.ok(ps.includes("$relative -match '"+privateRe+"'"),'updater private-name filter changed: update this test');
+ const allowed=rel=>{if(!/^[A-Za-z0-9_. ()&/-]+$/.test(rel)||/(^|\/)\.{1,2}(\/|$)/.test(rel))return false;const parts=rel.split('/');if(['voice','data'].includes(parts[0]))return false;if(parts.length>1&&!['dialogue','games','assets','avatars','cosmetics','dev-tools'].includes(parts[0]))return false;if(/(private|history|pack-usage|profiles|statistics|player-data|savegame|secrets|credential)/i.test(rel))return false;return parts.length===1?/\.(js|cjs|mjs|html|css|ps1|bat|xaml|py)$/i.test(rel):/\.(js|cjs|mjs|html|css|json|png|jpg|jpeg|webp|svg|ico|wav|mp3|ogg|woff2|txt|md)$/i.test(rel)};
+ const seen=new Set(),todo=['server.js','launcher-server.js','launcher-inventory.js'];
+ while(todo.length){const rel=todo.pop();if(seen.has(rel))continue;seen.add(rel);const src=fs.readFileSync(path.join(__dirname,rel),'utf8');for(const m of src.matchAll(/require\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g)){let r=path.posix.normalize(path.posix.join(path.posix.dirname(rel),m[1]));if(!/\.(c?js|json)$/.test(r))r+='.js';if(fs.existsSync(path.join(__dirname,r)))todo.push(r)}}
+ const skipped=[...seen].filter(r=>!allowed(r));assert.deepEqual(skipped,[],'updater would skip: '+skipped.join(', '));assert.ok(seen.has('family-roles.js'));});

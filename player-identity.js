@@ -2,7 +2,7 @@
 const fs=require('node:fs'),{randomBytes}=require('node:crypto');
 const {eligible,nameKey}=require('./glory');
 const boxes=require('./avatars/cosmetics').mystery;
-const {childProfile}=require('./family-profiles');
+const {childProfile}=require('./family-roles');
 const id=()=>randomBytes(16).toString('hex'),secret=()=>randomBytes(24).toString('hex');
 function fail(message,status=409){throw Object.assign(Error(message),{status});}
 function createIdentity(file,history=[]){

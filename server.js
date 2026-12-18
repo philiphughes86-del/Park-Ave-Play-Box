@@ -30,7 +30,7 @@ const {joinOptions,qrMatrix}=require('./lan-qr');
 const {buildGlory}=require('./glory');
 const {summaryFor}=require('./winner-results');
 const {createIdentity}=require('./player-identity');
-const {childProfile,ADULT_GAMES}=require('./family-profiles');
+const {childProfile,ADULT_GAMES}=require('./family-roles');
 const {createCardsEngine,summarizeCards,cardsVoiceContent,createCardsUsage,loadCardsPacks,demoCardsBank}=require('./games/cards/cards-engine');
 const cardsDialogue=require('./dialogue/stupidity');
 const {voices,defaultVoices}=require('./voice-engine');
@@ -114,7 +114,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   }
   restoreHandover();
   const HOST_GRACE=45000;
-  // Child profiles (family-profiles.js) only host when no other player is connected.
+  // Child profiles (family-roles.js) only host when no other player is connected.
   const isChild=m=>!!m&&m.role!=='tv'&&!!childProfile(identities.canonical(m.profileId));
   const boxPriceFor=m=>childProfile(identities.canonical(m?.profileId))?.boxPrice;
   const childHosting=()=>isChild([...members.values()].find(x=>x.role==='host'));
