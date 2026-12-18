@@ -1615,7 +1615,9 @@ test('Fortune Wheel prize placement has separate logo, heading, subtitle and whe
  const fs=require('node:fs'),path=require('node:path'),UI=require('../games/fortune-wheel/fortune-wheel-ui'),G=require('../games/fortune-wheel/fortune-wheel-geometry');
  const dir=path.join(__dirname,'..'),index=fs.readFileSync(path.join(dir,'index.html'),'utf8'),baseCSS=[...index.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(x=>x[1]).join('\n'),css=fs.readFileSync(path.join(dir,'games/fortune-wheel/fortune-wheel-redesign.css'),'utf8');
  const browser=await chromium.launch({headless:true});t.after(()=>browser.close());const page=await browser.newPage();
- const img=(name)=>'data:image/png;base64,'+fs.readFileSync(path.join(dir,'assets/wheel',name+'.png')).toString('base64');
+ // The main logo and presenter portraits are locally installed artwork, not CI assets.
+ // Exercise real image sizing using self-contained fixture images; keep the shipped round badge.
+ const img=(name)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+(name==='Wheel'?'280 200':'200 280')+'"><rect width="100%" height="100%" rx="20" fill="#a35d39"/></svg>');
  const roundData='data:image/webp;base64,'+fs.readFileSync(path.join(dir,'assets/wheel/rounds/classic.webp')).toString('base64');
  const view={phase:'intro',caption:'Tonight’s Mystery Box goes on the 500 points segment. Land on it for fifty to five hundred pounds of banked cash, or a five percent chance at a Bloobie Mystery Box.',wheelGame:{roundType:'classic',introStage:'prize',prizeTag:'BOX',prizeIndex:2,round:1,rounds:5,wheel:[...G.values],tags:{2:'BOX'}}};
  const markup=UI.tv(view,{presenter:name=>'<img class="fw-presenter" alt="'+name+'" src="'+img(name)+'">',logo:'<img class="fw-logo" alt="Fortune Wheel" src="'+img('Wheel')+'">'}).replace('/assets/wheel/rounds/classic.webp',roundData);

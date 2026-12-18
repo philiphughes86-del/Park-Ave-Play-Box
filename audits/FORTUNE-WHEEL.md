@@ -70,3 +70,7 @@ After contestant introductions, Ann and Deb unveil the actual selected tonight's
 ## v0.9.4 — prize introduction overlap fix
 User TV screenshot showed the Classic Solve badge covering the Mystery Box heading. TV prize scene now has its own bounded stage with separate header, correctly constrained presenters/round badge and prize heading/subtitles; lower wheel dock unchanged. Phone and other scenes unchanged. Added pure markup regression and Chromium viewport test for 1280×720, 1920×1080, 2048×1016, 3840×2160 and 1176×1168. No dialogue, game rules or save schema changes. Local browser executable missing; CI browser regression and physical verification pending.
 33 targeted tests passed; browser test syntax checked, runtime measurements await CI. No local browser runtime was available for rendering.
+
+
+### v0.9.4 CI follow-up
+Run 50338508871: six of seven jobs passed; other-games browser job failed before layout assertions because locally installed Wheel.png was absent from the GitHub checkout (ENOENT). The new browser test uses self-contained image fixtures for the locally installed main logo and presenters, retaining the actual checked-in Classic Solve badge and every viewport/overlap assertion. No runtime/gameplay/version changes. Exact follow-up CI pending.
