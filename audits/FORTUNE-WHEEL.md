@@ -35,3 +35,6 @@
 5. **Readiness sign-off:** full preflight, exact head CI, 10-minute game stress logs and human playthrough. Only then remove prototype label and publish Final.
 
 Priority choices: Lost in Translation is game seven, wife's original card game ahead of Memory Machine; Bingo parked, Dice Bluff deprioritised. This audit is intended for Claude's next Wheel development pass and is not a final release sign-off.
+
+## 18 December 2026 — v0.8.2 Round identities
+11 original, transparent WebP badges shipped in assets/wheel/rounds/ (10 engine round types plus Fortune Finale). Round intro uses the artwork alongside Ann and Deb, the active TV header uses its compact variant, and TV/controller round backgrounds and neutral round labels adopt the palette. Main lobby, wheel geometry/segment colours, puzzle board, team colours, scoring, narration and save rules/schema are unchanged. Text fallback for missing images; restricted, cacheable local routes. Alternate round badges cover engine-supported variants without changing the short/long rotation. Local targeted suite: 21 pass including 80 bot simulations, exact badge coverage and WebP header checks. Visual TV/phone acceptance and exact CI are pending after publication.

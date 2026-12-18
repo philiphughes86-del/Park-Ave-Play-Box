@@ -74,3 +74,20 @@ test('phone controls use explicit shield and dash actions, no spin on waiting pl
 
 test('Quick Fire TV displays submitted guesses as text, including outcome',()=>{const {engine,state}=setup('quick','CAT');state().quickAnswers=[{name:'A',text:'<wrong>',correct:false},{name:'B',text:'CAT',correct:true}];const html=UI.tv(engine.view(tv,true));assert.match(html,/fw-quick-submissions/);assert.match(html,/&lt;wrong&gt;/);assert.match(html,/class="correct"/);});
 test('Fortune Glory metrics and headline formatting are ready while development matches remain excluded',()=>{const {addFortune,fortuneHeadlines,eligible}=require('../glory');const row={name:'Player'},p={id:'p',stats:{fortunePoints:700,solved:2,spins:5,hits:6,bestHit:400}},r={gameId:'fortunewheel',contentMode:'full',gloryEligible:false,awards:[{recipientIds:['p']}]};addFortune(row,r,p);assert.equal(row.fortune.solved,2);assert.equal(row.fortune.awards,1);assert.ok(fortuneHeadlines({players:[row]}).some(x=>x.includes('puzzles solved: 2')));assert.equal(eligible(r),false);});
+
+test('all round identities and Finale have an original shipped WebP, clear names and safe fallback',()=>{
+ const fs=require('node:fs'),path=require('node:path'),{ROUND_TYPES}=require('../games/fortune-wheel/fortune-wheel-lan');
+ assert.deepEqual(Object.keys(UI.roundThemes).sort(),[...ROUND_TYPES.map(r=>r.id),'finale'].sort());
+ for(const [id,theme] of Object.entries(UI.roundThemes)){
+  const m={phase:id==='finale'?'bonus':'choose',wheelGame:{roundType:id}};
+  assert.equal(UI.roundBrand(m).id,id);assert.match(UI.roundBrandAttrs(m),new RegExp('data-fw-theme="'+id+'"'));
+  assert.ok(UI.roundLogo(m).includes('/assets/wheel/rounds/'+id+'.webp'));assert.match(UI.roundLogo(m),/onerror=/);
+  const bytes=fs.readFileSync(path.join(__dirname,'../assets/wheel/rounds',id+'.webp'));assert.equal(bytes.subarray(0,4).toString(),'RIFF');assert.equal(bytes.subarray(8,12).toString(),'WEBP');assert.ok(bytes.length<150000);
+  assert.match(theme.accent,/^#[0-9a-f]{6}$/i);
+ }
+ const opening={phase:'intro',wheelGame:{roundType:'quick',introStage:'opening'}};
+ assert.equal(UI.roundBrand(opening),null);assert.equal(UI.roundLogo(opening),'');
+ assert.equal(UI.roundBrand({phase:'intro',wheelGame:{roundType:'dash',introStage:'finale'}}).id,'finale');
+ assert.equal(UI.roundBrand({phase:'intro',wheelGame:{roundType:'mystery',introStage:'categorySpin'}}).id,'mystery');
+ const {engine}=setup('classic');assert.match(UI.tv(engine.view(tv,true)),/assets\/wheel\/rounds\/classic\.webp/);
+});

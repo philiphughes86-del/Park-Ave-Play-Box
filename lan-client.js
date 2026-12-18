@@ -1174,7 +1174,7 @@ function hostSetupRemote(g){
 
   let fwMode='main',fwModeKey='',fwPick='',fwLastCash={},fwCashMatch='';
   function fwLocalKey(m){return m.id+':'+m.phase+':'+m.round+':'+m.wheelGame.turn;}
-  function fwIntro(m){const s=m.wheelGame,stage=s.introStage,round=s.plan[s.round]?.name||'Fortune Wheel',caption=m.cues?.at(-1)?.text||m.caption||'',tv=role==='tv'||m.mainScreen&&m.playerIndex<0;let body='';
+  function fwIntro(m){const s=m.wheelGame,stage=s.introStage,round=s.plan[s.round]?.name||'Fortune Wheel',caption=m.cues?.at(-1)?.text||m.caption||'',tv=role==='tv'||m.mainScreen&&m.playerIndex<0,brand=window.PAPBFortuneUI.roundLogo(m);let body='';
     if(stage==='offer')body='<h1>Need the rules explained?</h1><p>Ann &amp; Deb can take you through the game.</p>'+(role==='host'?'<div class="fw-show-choices"><button class="fwr-btn" data-fw-act="fwHowTo" data-fw-value="false" '+(s.canOffer?'':'disabled')+'>No, skip</button><button class="fwr-btn gold" data-fw-act="fwHowTo" data-fw-value="true" '+(s.canOffer?'':'disabled')+'>Yes, explain</button></div>':'<p>Waiting for the host to choose.</p>');
     else if(stage==='guide')body='<small>HOW TO PLAY · '+s.introGuide+' / 4</small><h1>How to play</h1><p>'+esc(caption)+'</p>';
     else if(stage==='player'){const player=s.players.flatMap(p=>p.members||[p]).find(p=>p.id===s.introPlayer?.id);body='<small>MEET THE CONTESTANTS</small><div class="fw-show-avatar">'+(player?avatarMarkup(player):'')+'</div><h1>'+esc(s.introPlayer?.name||'')+'</h1><p>'+esc(caption)+'</p>';}
@@ -1182,7 +1182,7 @@ function hostSetupRemote(g){
     else if(stage==='category')body='<small>YOUR CATEGORY</small><h1>'+esc(s.introCategory)+'</h1><p>'+esc(caption)+'</p>';
     else if(stage==='round'||stage==='finale')body='<small>'+ (stage==='finale'?'THE FINAL CHALLENGE':'PUZZLE '+(s.round+1)+' OF '+s.rounds)+'</small><h1>'+esc(stage==='finale'?'Fortune Finale':round)+'</h1><p>'+esc(caption)+'</p>';
     else body='<h1>ANN &amp; DEB</h1><p>'+esc(caption||'Welcome to Fortune Wheel!')+'</p>';
-    return '<div class="fw-loading fw-show-intro" data-show-stage="'+esc(stage||'opening')+'"><div class="fw-host-pair">'+fwPresenter('Ann')+fortuneWheelLogo()+fwPresenter('Deb')+'</div><div class="fw-show-body">'+body+'</div></div>';}
+    return '<div class="fw-loading fw-show-intro" data-show-stage="'+esc(stage||'opening')+'"><div class="fw-host-pair">'+fwPresenter('Ann')+(brand||fortuneWheelLogo())+fwPresenter('Deb')+'</div><div class="fw-show-body">'+body+'</div></div>';}
   function fwBind(root){if(root.dataset.fwBound)return;root.dataset.fwBound='yes';
     root.addEventListener('click',e=>{const m=state?.match;if(m?.gameId!=='fortunewheel'||!e.target.closest('.fwr'))return;const el=e.target.closest('[data-fw-mode],[data-fw-pick],[data-fw-act]');if(!el||el.disabled)return;e.preventDefault();
       if(el.dataset.fwMode){fwDraft=$('fwSolution')?.value||fwDraft;fwMode=el.dataset.fwMode;if(fwMode==='main')fwPick='';drawFortuneWheel(m);if(fwMode==='solve')setTimeout(()=>$('fwSolution')?.focus?.({preventScroll:true}),0);return;}
@@ -1194,11 +1194,11 @@ function hostSetupRemote(g){
     if(fwCashMatch!==m.id){fwCashMatch=m.id;fwLastCash={};}if(!['roundEnd','bonusEnd'].includes(m.phase))fwLastCash=Object.fromEntries(s.players.map((p,i)=>[i,p.cash]));
     document.body.dataset.game='yes';document.body.dataset.screen='game';document.body.dataset.view=viewMode;document.body.dataset.pavLanTv=role==='tv'?'yes':'no';document.body.dataset.surveyTv='no';document.body.dataset.surveyPhone='no';document.body.dataset.cosTv='no';delete document.body.dataset.surveyTeam;$('nav').innerHTML='';$('previewbar').innerHTML='';
     const avatar=p=>avatarMarkup(p),serverNow=Date.now()-clockOffset,tvLayout=role==='tv'||m.mainScreen&&m.playerIndex<0;fwBind(root);
-    if(tvLayout){root.innerHTML='<section class="fw-live fwr fwr-tv" data-fw-phase="'+esc(m.phase)+'">'+UI.tv(m,{avatar,logo:fortuneWheelLogo('compact'),serverNow,intro:fwIntro(m)})+'</section>';mountMatchConsole(m);refreshClock();return;}
+    if(tvLayout){root.innerHTML='<section class="fw-live fwr fwr-tv" data-fw-phase="'+esc(m.phase)+'"'+UI.roundBrandAttrs(m)+'>'+UI.tv(m,{avatar,logo:fortuneWheelLogo('compact'),serverNow,intro:fwIntro(m)})+'</section>';mountMatchConsole(m);refreshClock();return;}
     const w=UI.solvedBy(s,m),wi=w?s.players.indexOf(w):-1,gain=w&&fwLastCash[wi]!=null?w.cash-fwLastCash[wi]:0;
     const showWheel=fwMode==='main'&&UI.wheelVisible(s,m,false),canSpin=m.phase==='choose'&&!!m.actionWindow&&!offline&&!s.onlyVowelsRemain;
     const dock=showWheel?'<div class="fw-wheel-dock fwr fwr-phone-dock'+(m.phase==='spin'?' rolling':'')+'">'+(m.phase==='choose'?'<button class="fw-spin-touch" data-fw-spin '+(!canSpin?'disabled':'')+' aria-label="Spin the wheel">'+UI.wheel(s,m,{phone:true,serverNow})+'</button>':UI.wheel(s,m,{phone:true,serverNow}))+'</div>':'';
-    root.innerHTML='<section class="fw-live fwr fwr-phone" data-fw-phase="'+esc(m.phase)+'" data-fw-local="'+(m.actionWindow?fwMode:'main')+'">'+(m.phase==='intro'?fwIntro(m):UI.controls(m,{mode:fwMode,pick:fwPick,draft:fwDraft,offline,avatar,gain}))+'</section>'+dock;
+    root.innerHTML='<section class="fw-live fwr fwr-phone" data-fw-phase="'+esc(m.phase)+'" data-fw-local="'+(m.actionWindow?fwMode:'main')+'"'+UI.roundBrandAttrs(m)+'>'+(m.phase==='intro'?fwIntro(m):UI.controls(m,{mode:fwMode,pick:fwPick,draft:fwDraft,offline,avatar,gain}))+'</section>'+dock;
     mountMatchConsole(m.mainScreen?{...m,mainScreen:false}:m);surveyScreenLayout();const spin=root.querySelector('[data-fw-spin]');if(spin){let x=null,y=null,fired=false;const sendSpin=()=>{if(fired||spin.disabled)return;fired=true;spin.disabled=true;fwAct('fwSpin').catch(()=>{});};spin.addEventListener('pointerdown',e=>{x=e.clientX;y=e.clientY;spin.setPointerCapture?.(e.pointerId)});spin.addEventListener('pointerup',e=>{if(x!==null&&Math.hypot(e.clientX-x,e.clientY-y)>20)sendSpin();x=null;y=null});spin.addEventListener('click',sendSpin)}
     refreshClock();
   }

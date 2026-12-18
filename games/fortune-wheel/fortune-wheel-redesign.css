@@ -174,3 +174,19 @@
 .fwr-tv[data-fw-phase=quick] .fwr-stage:has(.fw-quick-submissions),.fwr-tv[data-fw-phase=quickSolve] .fwr-stage:has(.fw-quick-submissions),.fwr-tv[data-fw-phase=roundEnd] .fwr-stage:has(.fw-quick-submissions){flex-direction:column;gap:calc(4 * var(--u))}
 .fwr-tv .fw-quick-submissions{width:90%;margin-top:0}.fw-quick-submissions>div{max-width:45%}
 @media(prefers-reduced-motion:reduce){.fw-cat-wheel{animation:none;transform:rotate(var(--cat-turn))}}
+
+/* Round-specific identities: preserve board, wheel, prize values, team accents and action layouts. */
+.fwr[data-fw-theme]{--fw-round-accent:#f1c96f;--fw-round-glow:#9b2647;--fw-round-deep:#4a1426}
+.fw-live.fwr.fwr-tv[data-fw-theme]{background:radial-gradient(ellipse at 20% -10%,var(--fw-round-glow) 0,transparent 46%),radial-gradient(ellipse at 85% -10%,color-mix(in srgb,var(--fw-round-glow) 65%,#171019) 0,transparent 40%),linear-gradient(170deg,var(--fw-round-deep),#180c15)}
+.fw-live.fwr.fwr-phone[data-fw-theme]{background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--fw-round-glow) 74%,transparent),transparent 52%),linear-gradient(170deg,var(--fw-round-deep),#180c15)}
+.fwr[data-fw-theme] .fwr-pill,.fwr[data-fw-theme] .fwr-lbl:not(.teal){border-color:var(--fw-round-accent);color:var(--fw-round-accent);background:color-mix(in srgb,var(--fw-round-deep) 80%,#140c15)}
+.fwr[data-fw-theme] .fw-show-body h1,.fwr[data-fw-theme] .fw-show-body small{color:var(--fw-round-accent)}
+.fw-round-brand{display:inline-flex;justify-content:center;align-items:center;flex:0 1 auto;min-width:0;max-width:100%;width:clamp(120px,26vw,390px);height:clamp(90px,24vh,275px)}
+.fw-round-brand img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 5px 10px #0007)}
+.fw-round-brand img[hidden],.fw-round-fallback[hidden]{display:none!important}
+.fw-round-fallback{font-weight:900;color:var(--fw-round-accent,#f1c96f);text-transform:uppercase;text-align:center}
+.fwr-tv .fwr-head .fw-round-brand.compact{height:calc(64 * var(--u));width:calc(124 * var(--u));max-width:calc(190 * var(--u))}
+.fwr-tv .fw-host-pair .fw-round-brand{width:calc(340 * var(--u));height:calc(225 * var(--u))}
+.fwr-tv .fw-host-pair:has(.fw-round-brand){gap:calc(20 * var(--u))}
+.fwr-phone .fw-host-pair .fw-round-brand{width:min(46vw,185px);height:clamp(75px,18dvh,150px)}
+@media(max-height:600px){.fwr-phone .fw-host-pair .fw-round-brand{height:70px}}

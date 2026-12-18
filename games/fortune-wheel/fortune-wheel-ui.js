@@ -11,6 +11,28 @@
  const tagLabel={'FREE SPIN':'FREE SPIN','BANKRUPT SHIELD':'SHIELD','GOLDEN TICKET':'TICKET','DOUBLE UP':'×2','BONUS':'BONUS','BOX':'BOX','GAMBLE':'GAMBLE'};
  const roundName=s=>s.plan?.[Math.min(s.round,s.plan.length-1)]?.name||'Fortune Wheel';
  const sideName=p=>p?.activeMember||p?.name||'';
+ // Original round badges and fixed palettes. The wheel values, timers and team colours are independent.
+ const roundThemes=Object.freeze({
+  quick:{name:'Quick Fire',accent:'#ffab4d',glow:'#b83814',deep:'#411808'},
+  classic:{name:'Classic Solve',accent:'#f6c96e',glow:'#9b2647',deep:'#4a1426'},
+  treasure:{name:'Treasure Wheel',accent:'#82e5a7',glow:'#18754a',deep:'#0c3825'},
+  mystery:{name:'Mystery Wheel',accent:'#d4a0ff',glow:'#6233a4',deep:'#2d164c'},
+  stakes:{name:'High Stakes',accent:'#ff8f80',glow:'#aa1f30',deep:'#420e20'},
+  dash:{name:'Final Dash',accent:'#8fd4ff',glow:'#2358ae',deep:'#102d58'},
+  bank:{name:'Spin & Solve',accent:'#82e8df',glow:'#16797d',deep:'#103d45'},
+  double:{name:'Double Trouble',accent:'#ffb77b',glow:'#812a85',deep:'#401542'},
+  rush:{name:'Letter Rush',accent:'#c6ee7d',glow:'#4c7f24',deep:'#243b13'},
+  blind:{name:'Blind Fortune',accent:'#a9acff',glow:'#383d8a',deep:'#1a1d45'},
+  finale:{name:'Fortune Finale',accent:'#ffdd8c',glow:'#886022',deep:'#251b0d'}
+ });
+ function roundBrand(m){const s=m.wheelGame;if(!s)return null;const stage=s.introStage;
+  if(m.phase==='intro'&&!['round','category','categorySpin','finale'].includes(stage))return null;
+  const id=stage==='finale'&&m.phase==='intro'||['bonusPick','bonus','bonusEnd'].includes(m.phase)?'finale':s.roundType;
+  return Object.hasOwn(roundThemes,id)?{id,...roundThemes[id]}:null;
+ }
+ function roundBrandAttrs(m){const b=roundBrand(m);return b?' data-fw-theme="'+b.id+'" style="--fw-round-accent:'+b.accent+';--fw-round-glow:'+b.glow+';--fw-round-deep:'+b.deep+'"':'';}
+ function roundLogo(m,compact=false){const b=roundBrand(m);if(!b)return '';return '<span class="fw-round-brand'+(compact?' compact':'')+'"><img src="/assets/wheel/rounds/'+b.id+'.webp" alt="'+esc(b.name)+'" draggable="false" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden class="fw-round-fallback">'+esc(b.name)+'</span></span>';}
+
 
  function wheelVisible(s,m,isTV){if(['quick','quickSolve','bonusPick','bonus','bonusEnd','intro','dashLetter','dashSolve','roundEnd','done'].includes(m.phase)||s.roundType==='dash')return false;if(isTV)return true;return (m.phase==='choose'&&!s.onlyVowelsRemain&&!!m.actionWindow)||(m.phase==='spin'&&m.playerIndex===s.turn);}
 
@@ -55,7 +77,7 @@
 
  function quickSubmissions(s){return (s.quickAnswers||[]).length?'<div class="fw-quick-submissions">'+s.quickAnswers.slice(-4).map(a=>'<div class="'+(a.correct?'correct':'wrong')+'"><small>'+esc(a.name)+'</small><b>'+esc(a.text)+'</b><span>'+ (a.correct?'✓':'✕')+'</span></div>').join('')+'</div>':'';}
  function tv(m,ctx={}){const s=m.wheelGame,avatar=ctx.avatar||(()=>''),cue=m.cues?.at(-1),speaker=s.speaker||'',text=cue?.text||m.caption||'';
-  const head='<header class="fwr-head">'+(ctx.logo||'<span class="fwr-wordmark">FORTUNE<br>WHEEL</span>')+'<span class="fwr-pill">'+pill(s,m)+'</span><span class="fwr-timer">⏱ <span class="fw-clock" data-clock></span></span></header>';
+  const head='<header class="fwr-head">'+((m.phase!=='intro'&&roundLogo(m,true))||ctx.logo||'<span class="fwr-wordmark">FORTUNE<br>WHEEL</span>')+'<span class="fwr-pill">'+pill(s,m)+'</span><span class="fwr-timer">⏱ <span class="fw-clock" data-clock></span></span></header>';
   if(m.phase==='intro')return '<div class="fwr-flow">'+head+(ctx.intro||'')+'</div>';
   let stage='';const note=notice(s,m);
   if(wheelVisible(s,m,true))stage='<div class="fw-wheel-dock fwr-dock'+(m.phase==='spin'?' rolling':'')+'">'+wheel(s,m,{serverNow:ctx.serverNow})+'</div>';
@@ -93,6 +115,6 @@
   if(m.phase==='choose'){const canVowel=me.roundCash>=s.vowelCost&&[...VOWELS].some(c=>!s.used.includes(c));return team+top+scoreStrip(me)+b+(s.onlyVowelsRemain?'<p class="fwr-notice" role="status">Only vowels remain! Buy a vowel or solve the puzzle.</p>':'')+'<div class="fwr-btns two">'+btn('Buy a vowel · '+pts(s.vowelCost),'dark','data-fw-mode="vowel"',!canVowel)+btn('Solve','gold','data-fw-mode="solve"')+'</div>'+(s.roundType==='bank'?act('Bank & pass','dark wide','fwBank',undefined,!me.roundCash):'')+'<div class="fwr-flex"></div>';}
   return team+top+b+'<p class="fwr-hint">'+esc(m.caption)+'</p>';}
 
- const api={wheel,board,usedRow,pods,notice,wheelVisible,tv,controls,solvedBy,valueFill};
+ const api={wheel,board,usedRow,pods,notice,wheelVisible,tv,controls,solvedBy,valueFill,roundThemes,roundBrand,roundBrandAttrs,roundLogo};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.PAPBFortuneUI=api;
 })(typeof globalThis==='object'?globalThis:this);
