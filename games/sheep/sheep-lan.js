@@ -1175,7 +1175,13 @@ function createSheepLan({
         esc(a.title) +
         "</h1><h2>" +
         esc(a.recipients.join(" & ")) +
-        '</h2><div class="sheep-award-cash">+' +
+        '</h2><div class="sheep-award-recipients">' +
+        (a.recipientIds || [])
+          .map((id) => g().players.find((p) => p.id === id))
+          .filter(Boolean)
+          .map((y) => "<div>" + avatar.render(y) + "<strong>" + esc(y.name) + "</strong></div>")
+          .join("") +
+        '</div><div class="sheep-award-cash">+' +
         cash(a.bonusPence) +
         " each</div><p>" +
         esc(a.value + a.unit) +

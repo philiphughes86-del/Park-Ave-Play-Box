@@ -5,6 +5,8 @@ const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {createRoom,createServer}=require('../server');
 // Optional manual review: PAPB_SHOTS=<dir> saves a 1920×1080 screenshot of each measured TV scene.
+// Shared award scene: every recipient Bloobie, name and prize pill must sit inside the glowing ::before panel.
+async function awardPanelProblems(page){return page.evaluate(()=>{const st=document.querySelector('#main>.cos-award-stage,#main .sheep-award-stage');if(!st)return [];const r=st.getBoundingClientRect(),cs=getComputedStyle(st,'::before');if(cs.content==='none')return ['no panel'];const sc=r.width/st.offsetWidth,top=r.top+parseFloat(cs.top)*sc,bottom=r.bottom-parseFloat(cs.bottom)*sc,out=[];const kids=[...st.querySelectorAll('.cos-award-recipients>div,.sheep-award-recipients>div,.cos-award-prize,.sheep-award-cash')];if(!kids.length)out.push('no recipients or prize');for(const el of kids){const b=el.getBoundingClientRect();if(b.width&&(b.top<top-1||b.bottom>bottom+1))out.push(String(el.className||el.textContent).slice(0,30)+' '+Math.round(b.top)+'-'+Math.round(b.bottom)+' outside '+Math.round(top)+'-'+Math.round(bottom));}if(!st.querySelector('.cos-award-recipients svg,.sheep-award-recipients svg'))out.push('no recipient Bloobie');return out;});}
 async function tvShot(page,label){if(!process.env.PAPB_SHOTS)return;require('node:fs').mkdirSync(process.env.PAPB_SHOTS,{recursive:true});await page.screenshot({path:require('node:path').join(process.env.PAPB_SHOTS,label.replace(/[^a-z0-9-]+/gi,'_')+'.png')});}
 test('TV recovers from a renderer error on the same room revision without rejoining',async t=>{
   const room=createRoom(Date.now,{fast:true}),server=createServer(room);
@@ -1168,6 +1170,7 @@ for(const CARDS_COUNT of [8,3])test('Cards TV fits one fixed 1600x900 canvas in 
    await tv.waitForFunction(({width,height})=>{const s=document.querySelector('#main>.cos-tv-stage');return !!s&&innerWidth===width&&Math.abs(Number(s.dataset.fitScale)-Math.min(width/1600,height/900))<.0015;},{width,height},{timeout:5000}).catch(()=>{});
    const d=await tv.evaluate(()=>{const s=document.querySelector('#main>.cos-tv-stage');if(!s)return {missing:true};const r=s.getBoundingClientRect(),out=[];for(const el of s.querySelectorAll('*')){const b=el.getBoundingClientRect();if(!b.width||!b.height)continue;if(b.bottom>r.bottom+1||b.right>r.right+1||b.left<r.left-1||b.top<r.top-1)out.push(String(el.className||el.tagName).slice(0,40));}return {fitHeight:s.dataset.fitHeight,scale:s.dataset.fitScale,out:out.slice(0,4),docW:document.documentElement.scrollWidth,docH:document.documentElement.scrollHeight};});
    if(d.missing||d.fitHeight!=='900'||d.out.length||d.docW>width+1||d.docH>height+1)problems.push(label+' '+width+'×'+height+' '+JSON.stringify(d));
+   if(width===1920&&label==='awards')for(const x of await awardPanelProblems(tv))problems.push('award panel '+x);
    if(width===1920)await tvShot(tv,'cards-'+CARDS_COUNT+'-'+label);
   }
  }
@@ -1496,7 +1499,7 @@ test('Sheep TV fits every phase with eight long names, How to Play and final res
   const cmd=(who,type,value)=>{const m=room.state(who.token).match;room.action(who.token,{type:'matchCommand',value:{type,value,matchId:m.id,serial:m.serial,phase:m.phase}});};
   async function fit(label){for(const [width,height] of [[1280,720],[1920,1080],[2560,1440],[3840,2160]]){await tv.setViewportSize({width,height});await tv.waitForTimeout(250);
     const d=await tv.evaluate(()=>{const s=document.querySelector('#main>*');if(!s)return {missing:true};const r=s.getBoundingClientRect(),out=[];for(const el of s.querySelectorAll('*')){const b=el.getBoundingClientRect();if(!b.width||!b.height||getComputedStyle(el).visibility==='hidden')continue;if(b.bottom>r.bottom+1||b.right>r.right+1||b.left<r.left-1||b.top<r.top-1)out.push(el.tagName+'.'+String(el.className?.baseVal??el.className).slice(0,30));}return {out:out.slice(0,4),docW:document.documentElement.scrollWidth,docH:document.documentElement.scrollHeight,stageH:s.scrollHeight,clientH:s.clientHeight};});
-    if(d.missing||d.out.length||d.docW>width+1||d.docH>height+1||d.stageH>d.clientH+1)problems.push(label+' '+width+'x'+height+' '+JSON.stringify(d));if(width===1920)await tvShot(tv,'sheep-'+label);}
+    if(d.missing||d.out.length||d.docW>width+1||d.docH>height+1||d.stageH>d.clientH+1)problems.push(label+' '+width+'x'+height+' '+JSON.stringify(d));if(width===1920&&label==='awards')for(const x of await awardPanelProblems(tv))problems.push('award panel '+x);if(width===1920)await tvShot(tv,'sheep-'+label);}
     await tv.setViewportSize({width:1920,height:1080});}
   for(let i=0;i<2000;i++){const m=room.state(display.token).match;if(!m&&!room.state(display.token).winner)break;
     let label=m?m.phase:'winner';if(m?.phase==='howTo')label+=(m.html.match(/HOW TO PLAY · (\d)/)||[])[1]||'-line';
