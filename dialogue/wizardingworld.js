@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "4.7",
+  "version": "4.8",
   "lines": [
     {
       "id": "opening-feature-rewards",
@@ -16,7 +16,7 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Learn permanent spells in the classrooms. They activate automatically when needed. Check the Magic tab to see your abilities."
+      "text": "Learn spells in the classrooms. Stay with the teacher for another turn to master a spell and make it stronger. Check the Magic tab to see your abilities."
     },
     {
       "id": "opening-feature-network",
@@ -65,7 +65,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Splendid! Another spell mastered. Use that magic wisely."
+      "text": "Splendid! Another spell learned. Stay with the teacher next turn if you wish to master it."
     },
     {
       "id": "trialSuccess",
@@ -485,7 +485,28 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "A spell mastered! Take any unactivated key to Harold at the Hut."
+      "text": "A spell learned! Take any unactivated key to Harold at the Hut."
+    },
+    {
+      "id": "mastered",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Spell mastered! That magic now works at full strength."
+    },
+    {
+      "id": "mastered-v1",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Gold-star wand work. A mastered spell is a mighty thing."
+    },
+    {
+      "id": "mastered-v2",
+      "slot": 1,
+      "scene": "milestone",
+      "kind": "fixed",
+      "text": "Patience pays off. Your teacher is very proud of that mastery."
     },
     {
       "id": "floo-v3",
@@ -926,14 +947,14 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Welcome to the Runestone Trial. Watch the runes and remember their order."
+      "text": "Welcome to the Runestone Trial. Watch the coloured runes and remember their order."
     },
     {
       "id": "trial3-v2",
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Study the runestones carefully. Can you repeat their sequence?"
+      "text": "Study the runes and their colours carefully. Can you repeat the whole sequence?"
     },
     {
       "id": "shiftDetail-v1",
@@ -2137,7 +2158,7 @@ module.exports={
       "slot": 1,
       "scene": "trial",
       "kind": "fixed",
-      "text": "You've come here looking for the Moonstone. To take it, you must use your wand to match the patterns presented to you."
+      "text": "You've come here looking for the Moonstone. To take it, remember the runes, their shapes and their colours, then repeat the whole sequence."
     },
     {
       "id": "modern-trial-4",
@@ -2431,7 +2452,7 @@ module.exports={
       "slot": 1,
       "scene": "reveal",
       "kind": "fixed",
-      "text": "Spellweaver! One extra movement with one or two spells, and two extra movements with three spells."
+      "text": "Spellweaver! One extra movement on every roll, and one more try if a mastery lesson goes wrong."
     },
     {
       "id": "card-hearthkeeper",
@@ -2445,7 +2466,7 @@ module.exports={
       "slot": 1,
       "scene": "reveal",
       "kind": "fixed",
-      "text": "Keykeeper! Gain five extra movements on your next roll after activating a white key at the Hut."
+      "text": "Keykeeper! Gain two extra movements on your next roll after activating a white key at the Hut."
     },
     {
       "id": "card-trialcharm",
@@ -2466,7 +2487,7 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Visit a classroom to learn a permanent spell by tracing its pattern. Each learned spell earns one white key."
+      "text": "Visit a classroom and weave the glowing orbs with your wand to learn a spell. Each learned spell earns one white key."
     },
     {
       "id": "opening-objective-3",
@@ -2648,7 +2669,7 @@ module.exports={
       "slot": 1,
       "scene": "gameplay",
       "kind": "fixed",
-      "text": "Ah, Nature’s Bounty! Why choose one reward when you can have both?"
+      "text": "Ah, Nature’s Bounty! Peek at the bean before you choose your reward."
     },
     {
       "id": "phoenix-first",
