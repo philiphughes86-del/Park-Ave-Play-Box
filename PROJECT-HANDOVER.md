@@ -1248,3 +1248,11 @@ Source: `design/family-playtest-feedback-2026-12-17.md` §1.
 - **Saves**: Wizarding release 0.7.0, rules 59, save 50; older saves are refused.
 - **Tests**: new mastery, weave, D10/D8 restore, Shadow teacher and Runestone memory/insight tests; obsolete rune drawing tests replaced. Screenshots in /mnt/project-files/wizarding-mastery/.
 - 0.7.1 (Phil, 18 Dec): Wand Weaving shows only the start ✦ and the next glowing orb (no numbers); reached orbs fade, later orbs stay hidden. Kid-friendly wand wording: "Wand moves 1–8 / 1–10" replaces D8/D10 everywhere. Glory adds a "Most mastered spell" Wizarding headline from per-spell `mastered_<spell>` stats (rules 60, save format unchanged at 50).
+
+### 18 December — Child profile for Avalie (LAN server 1.0.149 / interface 0.26.41 / Bloobies 2.4.2)
+- Phil asked for Avalie's profile (`86c4d973ecc64f543ef23f9680756dea`) to be a child profile. Rules live in `family-profiles.js` and match the durable profile ID, not the name; add more child IDs there.
+- **Mystery Boxes**: paid boxes cost her £750 instead of £1,000 (Phil considered £500; review after she has played more). `mystery.open/view` take an optional per-profile cost; everyone else is unchanged. The phone button now shows the real price.
+- **Hosting**: she only hosts when no other non-child player is connected. If she joins an empty party she hosts; the moment an adult joins or reconnects, hosting moves to them. Host election prefers adults. Manual transfer (phone or Control Centre) to her is refused while an adult is online.
+- **Cards of Stupidity**: hidden from the game library (TV and phones) while she hosts; the server refuses selecting or starting it, and clears it if hosting falls back to her. Her own Glory never shows the Cards tab or champion card (her all-games totals are unchanged).
+- Control Centre Player ID bank: column renamed Access, shows "Child · cheaper boxes · no host".
+- Tests: `tests/child-profile.test.js` (in preflight) and browser "Lobby child profile…". The existing browser test "host PC, TV and two phone browsers…" fails in the cloud container with or without this change (headless setViewportSize on a fullscreen window); CI result is the reference.
