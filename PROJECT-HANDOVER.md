@@ -1267,6 +1267,7 @@ Source: `design/family-playtest-feedback-2026-12-17.md` §1.
   - Short portrait phones (`max-height:720px` and `600px`) get compact Runes and Potion layouts: the cauldron is hidden and the recipe scrolls.
   - The landscape header wraps its chips instead of overlapping the title. The landscape garden uses 7, 10 or 9 columns.
   - New browser test: "Wizarding Hard trials fit small portrait and landscape phones…". Sample sheet: `/mnt/project-files/wizarding-redesign/wizarding-trials-hard-fit.png`.
+
 ### 18 December — Child profile for Avalie (LAN server 1.0.149 / interface 0.26.41 / Bloobies 2.4.2)
 - Phil asked for Avalie's profile (`86c4d973ecc64f543ef23f9680756dea`) to be a child profile. Rules live in `family-profiles.js` and match the durable profile ID, not the name; add more child IDs there.
 - **Mystery Boxes**: paid boxes cost her £750 instead of £1,000 (Phil considered £500; review after she has played more). `mystery.open/view` take an optional per-profile cost; everyone else is unchanged. The phone button now shows the real price.
