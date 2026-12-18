@@ -12,6 +12,7 @@
   if(!m?.lost)return;
   const g=m.lost,me=g.teams[m.playerIndex],isTV=m.mainScreen,locked=m.paused||opts.offline,canHost=g.canHostAct&&!locked,art=opts.avatarMarkup||(()=>''),team=g.teams[g.side];
   const logo='<img class="lit-logo" src="/assets/lost-in-translation/logo.webp" alt="Lost in Translation" onerror="this.outerHTML=\'<strong class=lit-wordmark>Lost in Translation</strong>\'">';
+  const hostArt='<img src="/assets/lost-in-translation/sophie.webp" alt="Sheila" class="lit-host" onerror="this.hidden=true">';
   const score='<div class="lit-scores">'+g.teams.map(t=>'<article class="lit-team lit-team-'+t.id+(t.id===g.side?' lit-active':'')+'"><div><strong>'+esc(t.name)+'</strong><div class="lit-members">'+t.members.map(p=>'<span>'+art(p)+'<small>'+esc(p.name)+'</small></span>').join('')+'</div></div><em>£'+(t.correct*100).toLocaleString('en-GB')+'</em></article>').join('')+'</div>';
   const clock=m.phase==='play'?'<div class="lit-timer" data-lit-clock data-clock aria-label="Time remaining">'+(m.paused?Math.ceil(m.remaining/1000):'—')+'</div>':'';
   const role=g.isDecoder?'Your turn':g.judge?(g.voted?'Confirmed':'Judge'):m.phase==='play'?'Listening':m.phase==='turnEnd'?'Turn complete':m.done?'Final':'Get ready';
@@ -21,10 +22,11 @@
   if(m.phase==='guide'){
    const p=guide[g.guidePage]||guide[0];
    main='<div class="lit-guide"><h1>'+esc(p[0])+'</h1><div class="lit-clue">'+esc(p[2])+'</div><p>'+esc(p[1])+'</p></div>';
+   if(isTV)main='<div class="lit-presented">'+main+hostArt+'</div>';
    if(!isTV&&!g.host)main='<h1>How to play</h1><p>Watch the TV.</p>';
    if(g.host&&!isTV)actions=btn('lostGuide','Back','back',!canHost||g.guidePage===0)+btn('lostGuide','Next','next',!canHost)+btn('lostGuide','Skip guide','skip',!canHost);
   }else if(m.phase==='ready'){
-   main='<div class="lit-ready"><img src="/assets/lost-in-translation/sophie.webp" alt="" class="lit-host"><div><h1>'+esc(g.decoder.name)+', you’re up!</h1><p>'+esc(team.name)+' · '+m.settings.seconds+' seconds</p><p>'+ (g.host?'Start when everyone is ready.':'Get ready to listen.')+'</p></div></div>';
+   main='<div class="lit-ready">'+hostArt+'<div><h1>'+esc(g.decoder.name)+', you’re up!</h1><p>'+esc(team.name)+' · '+m.settings.seconds+' seconds</p><p>'+ (g.host?'Start when everyone is ready.':'Get ready to listen.')+'</p></div></div>';
    if(g.host&&!isTV)actions=btn('lostBegin','Start turn','',!canHost);
   }else if(m.phase==='play'){
    const status=g.confirmed+' of '+g.required+' judges confirmed';
@@ -36,10 +38,10 @@
    main='<h1>Time’s up!</h1><div class="lit-result"><strong>'+g.turnCorrect+'</strong><span>phrases decoded · £'+(g.turnCorrect*100).toLocaleString('en-GB')+'</span><small>'+g.turnPassed+' passed</small></div>';
    if(g.host&&!isTV)actions=btn('lostAdvance',g.exhausted?'Finish':'Next turn','',!canHost);
   }else if(m.done){
-   const [a,b]=g.teams;main='<h1>'+esc(a.correct===b.correct?'A draw!':(a.correct>b.correct?a.name:b.name)+' wins!')+'</h1><p>Well played, everyone.</p>';
+   const [a,b]=g.teams;main='<h1>'+esc(a.correct===b.correct?'A draw!':(a.correct>b.correct?a.name:b.name)+' wins!')+'</h1><p>Well played, everyone.</p>';if(isTV)main='<div class="lit-ready">'+hostArt+'<div>'+main+'</div></div>';
   }
   if(m.paused)caption='Game paused';
-  if(m.cues?.length&&isTV)caption=m.cues.at(-1).text;
+  if(m.cues?.length&&isTV&&!m.paused){const cue=m.cues.at(-1);caption=(cue.speaker?cue.speaker+': ':'')+cue.text;}
   el.innerHTML='<section class="lit-stage '+(isTV?'lit-tv':'lit-phone')+' lit-phase-'+esc(m.phase)+(me?' lit-local-'+me.id:'')+'">'+header+score+'<div class="lit-main">'+main+'</div>'+(actions?'<div class="lit-actions">'+actions+'</div>':'')+(caption?'<footer class="lit-caption">'+esc(caption)+'</footer>':'')+'</section>';
   el.querySelectorAll('[data-lit-action]').forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;b.disabled=true;Promise.resolve(opts.command?.(b.dataset.litAction,b.dataset.litValue)).finally(()=>{if(b.isConnected)b.disabled=false;});}));
  }

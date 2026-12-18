@@ -49,3 +49,31 @@ test('phone role headings and private answer rendering; shared TV retains logo',
  assert.doesNotMatch(decoder,/class="lit-logo"/);assert.match(screen,/class="lit-logo"/);
  cmd(p[1],'lostGotIt');assert.match(html(p[1]),/Confirmed ✓/);
 });
+
+test('Sheila has prepared Australian presenter lines for guide, rounds and match endings',()=>{
+ const manifest=require('../../dialogue/lost'),lobby=require('../../dialogue/lobby').lost;
+ assert.equal(manifest.presenter,'Sheila');
+ assert.equal(new Set(manifest.lines.map(l=>l.id)).size,manifest.lines.length);
+ assert.ok(manifest.lines.every(l=>l.slot===1&&l.kind==='fixed'&&!/Sophie/i.test(l.text)));
+ assert.equal(lobby.length,5);
+ const line=id=>manifest.lines.find(l=>l.id===id).text;
+ for(let i=1;i<=4;i++)assert.equal(lobby[i].text,line('guide-'+i));
+ let t=0;const spoken=[];const a=createLostLan({fast:true,now:()=>t,rng:()=>0,chooseVoice:(text,opts)=>{spoken.push([text,opts.slot]);return {bank:true,text,slot:1,speaker:'Imported voice sample',duration:500,voice:'test'}}});
+ a.start(p,{showHowTo:true,rounds:2});
+ const cmd=(actor,type,value)=>{const v=a.view(actor);a.command(actor,{matchId:v.id,serial:v.serial,phase:v.phase,type,value})};
+ const verify=id=>{const c=a.view(tv).cues.at(-1);assert.equal(c.text,line(id));assert.equal(c.speaker,'Sheila');assert.equal(c.bank,true);assert.deepEqual(spoken.at(-1),[line(id),1]);assert.equal(a.view(p[0]).cues.length,0)};
+ const markup=()=>{const e={innerHTML:'',querySelectorAll:()=>[]};require('./lost-ui').render(e,a.view(tv));return e.innerHTML};
+ verify('welcome-guide');assert.match(markup(),/alt="Sheila"/);assert.match(markup(),/Sheila: G/);
+ cmd(p[0],'lostGuide','next');verify('guide-2');cmd(p[0],'lostGuide','back');verify('guide-1');
+ cmd(p[0],'lostGuide','next');cmd(p[0],'lostGuide','next');verify('guide-3');cmd(p[0],'lostGuide','next');verify('guide-4');
+ cmd(p[0],'lostGuide','next');verify('ready');cmd(p[0],'lostBegin');assert.deepEqual(a.view(tv).cues,[],'no presenter talking over decoding');
+ cmd(p[1],'lostGotIt');cmd(p[3],'lostGotIt');t+=60000;a.tick();verify('round-end');
+ cmd(p[0],'lostAdvance');verify('ready-2');cmd(p[0],'lostBegin');t+=60000;a.tick();verify('round-end-none');
+ cmd(p[0],'lostAdvance');verify('ready-3');cmd(p[0],'finishEarly');verify('closing');assert.match(markup(),/alt="Sheila"/);
+ const complete=setup();assert.equal(complete.a.view(tv).cues[0].text,line('welcome'));
+ complete.cmd(p[0],'lostBegin');complete.cmd(p[1],'lostGotIt');complete.cmd(p[3],'lostGotIt');
+ for(let i=0;i<4;i++){if(i)complete.cmd(p[0],'lostBegin');complete.advance(60000);complete.cmd(p[0],'lostAdvance')}
+ assert.equal(complete.a.view(tv).cues[0].text,line('winner'));
+ const tie=setup();for(let i=0;i<4;i++){tie.cmd(p[0],'lostBegin');tie.advance(60000);tie.cmd(p[0],'lostAdvance')}
+ assert.equal(tie.a.view(tv).cues[0].text,line('tie'));
+});

@@ -18,7 +18,7 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   const line=D.lines.find(x=>x.id===id);
   if(!line){s.cues=[];return 0}
   let clip=null;if(s.settings.voice)try{clip=chooseVoice(line.text,{slot:1,fallback:[line.id]})}catch{}
-  s.cues=[{id:++s.cueSeq,text:line.text,speaker:'Sophie',slot:1,speak:true,preparedOnly:true,...(clip?.bank?clip:{bank:false})}];
+  s.cues=[{id:++s.cueSeq,text:line.text,slot:1,speak:true,preparedOnly:true,...(clip?.bank?clip:{bank:false}),speaker:D.presenter}];
   return fast||!s.settings.voice?0:Math.min(8000,clip?.bank?Math.max(600,(clip.duration||0)+150):700);
  }
  function phase(name,ms=0,line=null){s.phase=name;s.serial++;const dwell=cue(line);s.deadline=ms?now()+ms+dwell:0;s.actionAt=now()+dwell;s.voiceGate=dwell>0;notify()}
@@ -33,7 +33,7 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   source=deck.open(pack,difficulty);
   if(source.adult&&config.adultConfirmed!==true)fail('Confirm adults-only content before starting.',403);
   s={id:randomBytes(12).toString('hex'),phase:'ready',serial:0,side:0,round:0,decoders:[0,0],teams:ids.map((t,i)=>({id:i,name:i?'Team Blue':'Team Coral',members:t.map(id=>{const p=players.find(x=>x.id===id);return {id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,profileId:p.profileId}}),correct:0})),stats:Object.fromEntries(players.map(p=>[p.id,{decoded:0,passes:0,turns:0,fastestMs:null,bestTurn:0,confirmations:0}])),settings:{pack,contentMode:pack==='demo'?'demo':'full',seconds,rounds,difficulty,voice:config.voice!==false,music:config.music!==false,sound:config.sound!==false,showHowTo:config.showHowTo===true},card:null,votes:[],cardAt:0,turnCorrect:0,turnPassed:0,deadline:0,paused:false,remaining:0,actionAt:0,cues:[],cueSeq:0,guidePage:0,exhausted:false,completed:false};
-  phase(s.settings.showHowTo?'guide':'ready',0,'welcome');return s.id;
+  phase(s.settings.showHowTo?'guide':'ready',0,s.settings.showHowTo?'welcome-guide':'welcome');return s.id;
  }
  function pull(){
   s.card=source.draw();s.votes=[];s.cardAt=now();s.serial++;
@@ -45,16 +45,16 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
  }
  function endTurn(){
   const d=s.stats[decoder().id];d.bestTurn=Math.max(d.bestTurn,s.turnCorrect);s.votes=[];s.card=null;
-  phase('turnEnd',0,'round-end');
+  phase('turnEnd',0,!s.turnCorrect?'round-end-none':(s.round+s.side)%2===0?'round-end':'round-end-2');
  }
  function advance(){
   if(s.exhausted){finish(false);return}
   s.decoders[s.side]++;
   if(s.side===1){s.round++;if(s.round>=s.settings.rounds){finish(true);return}}
-  s.side=1-s.side;phase('ready',0,'ready');
+  s.side=1-s.side;phase('ready',0,['ready','ready-2','ready-3'][(s.round*2+s.side)%3]);
  }
  function finish(completed){
-  s.completed=completed;s.card=null;s.votes=[];s.paused=false;phase('done',0,s.teams[0].correct===s.teams[1].correct?'tie':'winner');
+  s.completed=completed;s.card=null;s.votes=[];s.paused=false;phase('done',0,!completed?'closing':s.teams[0].correct===s.teams[1].correct?'tie':'winner');
  }
  function tick(){if(!s||s.paused)return;if(s.voiceGate&&now()>=s.actionAt){s.voiceGate=false;notify()}if(s.phase==='play'&&now()>=s.deadline)endTurn()}
  function command(m,c={}){
