@@ -6,12 +6,12 @@ const definitions=[
  ['lobby','Lobby & interface','0.26.55',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
  ['avatars','Bloobies & cosmetics','2.4.2',['avatars']],
  ['voice','Voice Studio & engine','1.0.20',['installation-paths.js','voice-studio.js','voice-bank.js','voice-engine.js','pages/admin/voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],
- ['saves','Session & game saves','1.0.37',['game-save.js','server.js']],
+ ['saves','Session & game saves','1.0.38',['game-save.js','server.js']],
  ['fortunes','Survey Says!','1.5.23',['games/survey/survey-engine.js','games/survey/survey-content.js','index.html','dialogue/fortunes.js','assets/presenters']],
  ['stupidity','Cards of Stupidity','2.8.3',['games/cards/cards-engine.js','games/cards/cards-browser.js','dialogue/stupidity.js']],
  ['sheep',"Don't Be A Sheep",'1.2.1',['games/sheep/sheep-engine.js','games/sheep/sheep-lan.js','games/sheep/sheep-content.js','games/sheep/sheep-browser.js','games/sheep/sheep-questions.js','games/sheep/sheep-shared.js','dialogue/sheep.js','assets/sheep']],
  ['wizardingworld','Wizarding World','0.7.3',['games/wizarding/wizarding-world-prototype.html','games/wizarding/wizarding-engine.js','games/wizarding/wizarding-trials.js','games/wizarding/wizarding-trials-practice.html','games/wizarding/wizarding-rewards-preview.html','games/wizarding/wizarding-lan.js','games/wizarding/wizarding-lan-ui.js','dialogue/wizardingworld.js','assets/wizarding','assets/music/Wizard_main.mp3']],
- ['fortunewheel','Fortune Wheel (prototype)','0.9.1',['games/fortune-wheel/fortune-wheel-lan.js','games/fortune-wheel/fortune-wheel-geometry.js','games/fortune-wheel/fortune-wheel-ui.js','games/fortune-wheel/fortune-wheel-redesign.css','games/fortune-wheel/fortune-wheel-content.js','dialogue/fortunewheel.js','lan-client.js','index.html','assets/wheel','assets/music/fortune-wheel.mp3']],
+ ['fortunewheel','Fortune Wheel (prototype)','0.9.2',['games/fortune-wheel/fortune-wheel-lan.js','games/fortune-wheel/fortune-wheel-geometry.js','games/fortune-wheel/fortune-wheel-ui.js','games/fortune-wheel/fortune-wheel-redesign.css','games/fortune-wheel/fortune-wheel-content.js','dialogue/fortunewheel.js','lan-client.js','index.html','assets/wheel','assets/music/fortune-wheel.mp3']],
  ['lost','Lost in Translation (prototype)','0.1.3',['games/lost-in-translation/lost-lan.js','games/lost-in-translation/lost-content.js','games/lost-in-translation/lost-ui.js','games/lost-in-translation/lost.css','dialogue/lost.js','assets/lost-in-translation']],
  ['avalie',"Avalie's Adventure",'6.6.63',['games/adventure/adventure-preview.html','games/adventure/adventure-engine.js','games/adventure/adventure-lan.js','games/adventure/adventure-guide.js','lan-client.js','index.html','dialogue/avalie.js','assets/adventure','assets/adventure-guide.css']]
 ];

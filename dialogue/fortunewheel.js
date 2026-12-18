@@ -2,7 +2,7 @@
 module.exports={
   "id": "fortunewheel",
   "title": "Fortune Wheel",
-  "version": "1.0",
+  "version": "1.1",
   "lines": [
     {
       "id": "welcome",
@@ -3333,20 +3333,6 @@ module.exports={
       "text": "Tonight’s Mystery Box goes on the 500 points segment. Land on it for fifty to five hundred pounds of banked cash, or a five percent chance at a Bloobie Mystery Box."
     },
     {
-      "id": "place-double-up-550",
-      "slot": 2,
-      "scene": "round",
-      "kind": "fixed",
-      "text": "The Double Up card goes on the 550 points segment. Land on it and that wedge doubles for the rest of the puzzle."
-    },
-    {
-      "id": "place-double-up-750",
-      "slot": 2,
-      "scene": "round",
-      "kind": "fixed",
-      "text": "The Double Up card goes on the 750 points segment. Land on it and that wedge doubles for the rest of the puzzle."
-    },
-    {
       "id": "place-bankrupt-shield-700",
       "slot": 1,
       "scene": "round",
@@ -3429,6 +3415,13 @@ module.exports={
       "scene": "round",
       "kind": "fixed",
       "text": "The Bankrupt Shield is back on the wheel, ready for someone to claim."
+    },
+    {
+      "id": "place-double-up-random",
+      "slot": 2,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "The Double Up card goes on this randomly chosen points segment. Land on it and that wedge doubles for the rest of the puzzle."
     }
   ],
   "exchanges": [

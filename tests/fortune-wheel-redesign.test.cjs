@@ -127,3 +127,22 @@ test('ten points per pound and prize cash split across a team, without changing 
  const {pointsToPence}=require('../games/fortune-wheel/fortune-wheel-lan');assert.equal(pointsToPence(5400),54000);
  let now=1;const engine=createFortuneWheel({fast:true,now:()=>now,rng:()=>.4});engine.start(p,{rounds:3,mode:'teams',voice:false});const s=engine.testState();s.players[0].cash=5400;s.players[0].prizePence=15000;s.players[1].cash=5500;let v=engine.view(p[0],true);engine.command(p[0],{matchId:v.id,type:'finishEarly'});const r=engine.view(tv,true).ceremonyResult;assert.equal(r.teamWinner,1);assert.equal(r.players.filter(p=>p.team===0).reduce((n,p)=>n+p.stats.winningsPence-p.stats.awardBonusPence,0),69000);assert.ok(r.players.filter(p=>p.team===0).every(p=>p.stats.prizePence===7500&&p.stats.pointCashPence===27000));
 });
+test('Double Up placement can reach every eligible numeric wedge including jackpot, never a hazard or occupied space',()=>{
+ for(const roundType of ['classic','mystery','stakes']){
+  const seen=new Set(),eligible=new Set();
+  for(let seed=1;seed<=400;seed++){
+   let now=1,r=seed;const rng=()=>((r=(Math.imul(r,1664525)+1013904223)>>>0)/4294967296);
+   const engine=createFortuneWheel({fast:true,now:()=>now,rng});
+   engine.start(p,{rounds:3,voice:false,testPlan:['quick',roundType]});
+   const s=engine.testState();for(let j=0;j<20&&s.phase==='intro';j++){now+=100;engine.tick()}
+   s.phase='roundEnd';s.deadline=now;s.actionAt=now;now+=100;engine.tick();
+   const entries=Object.entries(s.tags).filter(([,tag])=>tag==='DOUBLE UP');
+   assert.equal(entries.length,1);const i=Number(entries[0][0]);assert.equal(typeof s.wheel[i],'number');
+   assert.equal(s.tags[i],'DOUBLE UP');seen.add(i);
+   s.wheel.forEach((v,i)=>{if(typeof v==='number')eligible.add(i)});
+   assert.equal(new Set(s.prizePlacements.map(x=>x.index)).size,s.prizePlacements.length);
+  }
+  assert.deepEqual([...seen].sort((a,b)=>a-b),[...eligible].sort((a,b)=>a-b),roundType);
+  assert.ok(seen.has(0));
+ }
+});
