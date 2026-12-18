@@ -232,14 +232,14 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   await stalePreview.close();
 
   await host.getByRole('button',{name:'All games',exact:true}).click();
-  assert.equal(await host.locator('#dialog .pav-library-tile').count(),6);assert.equal(await host.locator('#dialog .pav-library-tile .pav-development-badge').count(),1);assert.equal(await host.locator('#dialog .pav-library-tile').filter({hasText:'Wizarding World'}).locator('.pav-development-badge').count(),0);
+  assert.equal(await host.locator('#dialog .pav-library-tile').count(),7);assert.equal(await host.locator('#dialog .pav-library-tile .pav-development-badge').count(),2);assert.equal(await host.locator('#dialog .pav-library-tile').filter({hasText:'Wizarding World'}).locator('.pav-development-badge').count(),0);
   assert.match(await host.locator('#dialog .pav-library-tile').last().textContent(),/Cards of Stupidity.*18\+/);
   await tv.evaluate(()=>{window.__lobbyMotions=[];const original=Element.prototype.animate;Element.prototype.animate=function(frames,options){if(this.matches('.party-stage,[data-voter]'))window.__lobbyMotions.push({stage:this.matches('.party-stage'),frames,options});return original.call(this,frames,options);};});
   await host.locator('#dialog .pav-library-tile').filter({hasText:'Fortune Wheel'}).click();
   await tv.locator('#main .party-stage[data-pav-lobby-game="fortunewheel"]').waitFor();
   await host.getByRole('button',{name:'TV library',exact:true}).click();
   await tv.locator('#main .party-stage[data-pav-lobby-game="neutral"] .pav-game-library').waitFor();
-  assert.equal(await tv.locator('#main .pav-library-tile').count(),6);const library=await tv.locator('#main .pav-library-tile').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,logo:e.querySelector('[data-game-logo]')?.dataset.gameLogo,art:!!e.querySelector('.pav-library-brand img,.pav-library-brand svg')};}));assert.ok(library.every(e=>Math.abs(e.w-library[0].w)<2&&Math.abs(e.h-library[0].h)<2&&e.art),JSON.stringify(library));assert.equal(new Set(library.map(e=>e.logo)).size,6);assert.equal(new Set(library.map(e=>Math.round(e.y))).size,3);
+  assert.equal(await tv.locator('#main .pav-library-tile').count(),7);const library=await tv.locator('#main .pav-library-tile').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,logo:e.querySelector('[data-game-logo]')?.dataset.gameLogo,art:!!e.querySelector('.pav-library-brand img,.pav-library-brand svg')};}));assert.ok(library.every(e=>Math.abs(e.w-library[0].w)<2&&Math.abs(e.h-library[0].h)<2&&e.art),JSON.stringify(library));assert.equal(new Set(library.map(e=>e.logo)).size,7);assert.equal(new Set(library.map(e=>Math.round(e.y))).size,4);
   await host.getByRole('button',{name:'Next game',exact:true}).click();
   await tv.locator('#main .party-stage[data-pav-lobby-game="fortunes"]').waitFor();
   await tv.waitForFunction(()=>!document.querySelector('#main>.party-stage')?.getAnimations().some(a=>a.playState==='running'));
@@ -1541,11 +1541,11 @@ test('Lobby child profile: Cards leaves the library while she hosts, returns for
  const phone=await open(kid.token),tvToken=room.join({role:'tv',name:'TV'}).token,tv=await browser.newPage({viewport:{width:1280,height:720}});await tv.addInitScript(token=>sessionStorage.setItem('pav-lan-tv-session',token),tvToken);await tv.goto(base+'/tv');
  const tiles=page=>page.evaluate(()=>libraryTiles().match(/pav-library-tile/g).length),hasCards=page=>page.evaluate(()=>playableLobbyGames().some(g=>g[0]==='stupidity'));
  await phone.waitForFunction(()=>globalThis.pavAdultHidden?.lobby===true);await tv.waitForFunction(()=>globalThis.pavAdultHidden?.lobby===true);
- assert.equal(await hasCards(phone),false);assert.equal(await hasCards(tv),false);assert.equal(await tiles(tv),5);
+ assert.equal(await hasCards(phone),false);assert.equal(await hasCards(tv),false);assert.equal(await tiles(tv),6);
  await phone.getByRole('button',{name:'All games',exact:true}).click();assert.equal(await phone.locator('#dialog .pav-library-tile').filter({hasText:'Cards of Stupidity'}).count(),0);
  // Adult joins: hosting moves over and the TV library shows Cards again; her own Glory still hides it.
  const mum=room.join({role:'player',name:'Mama'});assert.equal(room.state(mum.token).self.role,'host');
- await tv.waitForFunction(()=>globalThis.pavAdultHidden?.lobby===false);assert.equal(await hasCards(tv),true);assert.equal(await tiles(tv),6);
+ await tv.waitForFunction(()=>globalThis.pavAdultHidden?.lobby===false);assert.equal(await hasCards(tv),true);assert.equal(await tiles(tv),7);
  const glory=await phone.evaluate(()=>{const m=document.createElement('div');m.innerHTML=gloryView({all:{players:[]},games:{}},'all','cash','rankings','avalie',null,'');return [...m.querySelectorAll('[data-glory-scope]')].map(b=>b.dataset.gloryScope);});
  assert.ok(!glory.includes('stupidity'));assert.ok(glory.includes('sheep'));
  const adult=await open(mum.token);const adultGlory=await adult.evaluate(()=>{const m=document.createElement('div');m.innerHTML=gloryView({all:{players:[]},games:{}},'all','cash','rankings','Mama',null,'');return [...m.querySelectorAll('[data-glory-scope]')].map(b=>b.dataset.gloryScope);});assert.ok(adultGlory.includes('stupidity'));
