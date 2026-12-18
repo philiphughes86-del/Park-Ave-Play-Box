@@ -1528,3 +1528,21 @@ test('Lobby Cards Start game goes straight into the match when no child profile 
  for(let i=0;i<60&&!room.state(h.token).match;i++){await page.evaluate(()=>setupMenuAction('start'));await new Promise(r=>setTimeout(r,150));}
  assert.equal(room.state(h.token).match?.gameId,'stupidity');
 });
+
+test('Survey Says phone answer reactions use the shared four-button style and record a like',async t=>{
+ const room=createRoom(Date.now,{fast:true}),server=createServer(room);
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});
+ t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close();});
+ const host=room.join({role:'host',name:'Host'}),p=room.join({role:'player',name:'Phone'});room.join({role:'tv',name:'TV'});
+ room.action(host.token,{type:'game',value:'fortunes'});room.action(host.token,{type:'matchStart',value:{pacing:false,voice:false,sound:false,length:'quick'}});
+ const c=type=>{const m=room.state(host.token).match;try{room.action(host.token,{type:'matchCommand',value:{type,matchId:m.id,serial:m.serial,phase:m.phase,round:m.round,finaleIndex:m.finaleIndex}})}catch{}};
+ for(let i=0;i<40&&room.state(host.token).match.phase!=='buzz';i++){c('beginShow');await new Promise(r=>setTimeout(r,150));}
+ const g=room.testState(),hi=g.roster.findIndex(x=>x.name==='Host');Object.assign(g,{phase:'presentation',actor:hi,presentation:{label:'ANSWER SUSPENSE',text:'Is it there?'},activeSubmission:{actor:hi,value:'Sunglasses',status:'pending',reactionId:7,visible:true,reactions:{}},deadline:0});g.serial++;
+ const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(token=>sessionStorage.setItem('pav-lan-session',token),p.token);await page.goto('http://127.0.0.1:'+server.address().port+'/');
+ await page.locator('.ss-answer-react [data-answer-kind]').first().waitFor();
+ const layout=await page.evaluate(()=>{const b=[...document.querySelectorAll('.ss-answer-react [data-answer-kind]')];return {kinds:b.map(x=>x.dataset.answerKind),labels:b.map(x=>x.querySelector('small')?.textContent),tops:b.map(x=>Math.round(x.getBoundingClientRect().top)),widths:b.map(x=>Math.round(x.getBoundingClientRect().width)),old:document.querySelectorAll('[data-answer-kind=good],[data-answer-kind=bad]').length>0};});
+ assert.deepEqual(layout.kinds,['great','funny','awkward','facepalm']);assert.deepEqual(layout.labels,['Great','Funny','Awkward','Facepalm']);assert.equal(new Set(layout.tops).size,1,'one row of four');assert.ok(layout.widths.every(w=>w>=60),JSON.stringify(layout));assert.equal(layout.old,false);
+ await page.locator('[data-answer-kind="funny"]').click();await page.waitForFunction(()=>document.querySelector('[data-answer-kind="funny"]')?.getAttribute('aria-pressed')==='true');
+ assert.equal(g.stats[hi].answerLikes,1);assert.deepEqual(errors,[]);
+});
