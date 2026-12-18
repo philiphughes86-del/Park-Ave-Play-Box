@@ -1,6 +1,9 @@
 /* LAN lobby adapter. Loaded only by server.js; the original offline demo is untouched. */
 (() => {
   'use strict';
+  // A phone browser can restore this page from its back/forward cache with the old code still running.
+  // Reload instead, so a returning player always gets the current build (the poll then checks the revision).
+  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
   // Temporarily disabled: the embedded TV can take over fullscreen and trap the host.
   // Restore only after embedded fullscreen prevention and real pointer tests pass.
   const dualViewEnabled=false;
