@@ -77,3 +77,6 @@ Run 50338508871: six of seven jobs passed; other-games browser job failed before
 
 ## v0.9.5 — ready-to-release pass (Claude)
 Decision moves from NO-GO to **conditional GO for a family test release** (not Final). TV final results now use the shared podium and a Fortune cash table, each award shows on the shared gold award panel while Ann & Deb present it, and the TV How to Play uses the shared `.pav-howto` layout. Play format moved to the Players settings tab. The choose-phase caption no longer touches the wheel pointer. New `dev-tools/fortune-wheel-release-audit.cjs`: 2,600 seeded matches all completed, reconciled and survived a mid-match restore. Evidence and the earnings matrix: docs/FORTUNE-WHEEL-RELEASE-AUDIT.md. No rules, dialogue or save change.
+
+## v0.9.6 — Survey's payout floor (Phil chose it, 19 December)
+`fortunePayouts` in the engine: £50 per extra human above two, points cash topped up to at least £300, winning side's humans at least £50 above the best losing human; prize cash and awards on top; no bonus for bots, draws (no premium) or a host's early finish. TV table and phone breakdown show it as Game bonus. Rules 13 (start a fresh match), save 10. 2,600 re-simulated matches all reconcile and respect the floor and margin. Also fixes the phone results Bloobie overlapping the player's name.

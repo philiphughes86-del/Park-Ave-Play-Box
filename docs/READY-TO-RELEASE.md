@@ -131,7 +131,7 @@ Full record: [FORTUNE-WHEEL-RELEASE-AUDIT.md](FORTUNE-WHEEL-RELEASE-AUDIT.md). *
 | How to Play | Shared `.pav-howto` offer and four slides on the TV | Done |
 | Settings | Game / Players / Show tabs | Done |
 | TV fit | Browser test at four TV sizes, 8 long names | Done |
-| Earnings | Solo non-winners average £84–£309, 10th percentile £0 from 4 players | Decision with Phil |
+| Earnings | Survey's floor applied (0.9.6): £300 minimum, £50 per extra human, winners £50 clear; 4–6 solo players now average £445–£535 | Done (simulated) |
 | Voice | New/changed Ann & Deb lines | Generate in Voice Studio |
 | Glory and Mystery Box cosmetic | Development gate on | Turn on at release |
 | Final playthrough | Phil's family game on the real TV and phones | Pending |

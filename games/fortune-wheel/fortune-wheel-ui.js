@@ -83,7 +83,7 @@
   {title:'The puzzle board',art:'board',points:['Every puzzle has a category above the board.','Each blank tile is a letter waiting to be revealed.','Used letters are shown under the board.','Solve the whole phrase to win the puzzle.']},
   {title:'Quick Fire',art:'buzz',points:['Letters appear one at a time.','Buzz in on your phone as soon as you know it.','Each player or team gets one chance to solve.','A correct solve banks 750 points.']},
   {title:'Your turn',art:'wheel',points:['Spin, then pick a consonant: score the wedge for every match.','Buy a vowel from your round points.','Solve to bank your round points plus 500.','Bankrupt loses unbanked points. Lose Turn passes play.']},
-  {title:'Points and cash',art:'cash',points:['Ten Fortune Points turn into £1 at the end.','Mystery Box cash goes straight into your bank.','Team points and cash are shared between teammates.','The leader plays the Fortune Finale for 1,500 more points.']}];
+  {title:'Points and cash',art:'cash',points:['Ten Fortune Points turn into £1 at the end.','Everyone gets at least £300 for a full game, more with more players.','Team points and cash are shared between teammates.','The leader plays the Fortune Finale for 1,500 more points.']}];
  function howtoArt(kind,s,m,ctx){if(kind==='wheel')return '<div class="fwr-howto-wheel">'+wheel(s,m,{serverNow:ctx.serverNow,full:true})+'</div>';
   if(kind==='buzz')return '<div class="fwr-howto-badge"><small>QUICK FIRE</small><b>BUZZ IN!</b></div>';
   if(kind==='cash')return '<div class="fwr-howto-badge"><small>AT THE END</small><b>10 = £1</b><span>Fortune Points to Play Box cash</span></div>';

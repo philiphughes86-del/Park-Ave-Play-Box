@@ -38,10 +38,16 @@ function runMatch({players,mode,rounds,seed,checkpointAt}){
   if(s.phase==='intro'&&s.introStage==='offer'&&!s.paused&&now>=(s.actionAt||0)+4000){howTo=delayRng()<.25;engine.command({id:'p0',role:'host'},{type:'fwHowTo',matchId:s.id,serial:s.serial,phase:'intro',value:howTo});continue;}
   if(s.deadline&&now>=s.deadline&&!['intro','spin','roundEnd','bonusEnd','quick'].includes(s.phase))timeouts++;
   now+=100;engine.tick();if(++guard>4_000_000)throw Error('Match did not finish (phase '+s.phase+')');}
- const s=engine.testState(),view=engine.view({id:'p0',role:'player'},true),result=view.ceremonyResult;
+ const s=engine.testState();
+ // Contestants were driven by the engine's bot logic; they stand in for people, so pay them as humans.
+ for(const p of s.players){p.bot=false;for(const m of p.members||[])m.bot=false;}
+ const view=engine.view({id:'p0',role:'player'},true),result=view.ceremonyResult;
  if(!result)throw Error('No ceremony result');
  // Reconciliation: personal totals, team splits, winners and awards.
- for(const p of result.players){const st=p.stats;if(st.winningsPence!==st.pointCashPence+st.prizePence+st.awardBonusPence)throw Error('Cash does not add up for '+p.id);}
+ for(const p of result.players){const st=p.stats;if(st.winningsPence!==st.pointCashPence+st.playerCountBonusPence+st.participationPence+st.winnerBonusPence+st.prizePence+st.awardBonusPence)throw Error('Cash does not add up for '+p.id);
+  const base=st.pointCashPence+st.playerCountBonusPence+st.participationPence;if(base<30000)throw Error('Below the £300 floor: '+p.id);}
+ const humans=result.players,wins=humans.filter(p=>result.winnerIds.includes(p.id)),sides=new Set(s.players.filter(p=>p.cash===Math.max(...s.players.map(x=>x.cash))).map(p=>p.id));
+ if(sides.size===1){const b=p=>p.stats.pointCashPence+p.stats.playerCountBonusPence+p.stats.participationPence;const lose=Math.max(30000,...humans.filter(p=>!result.winnerIds.includes(p.id)).map(b));for(const p of wins)if(b(p)+p.stats.winnerBonusPence<lose+5000)throw Error('Winner margin below £50');}
  for(const side of s.players){const ids=(side.members||[side]).map(m=>m.id),rows=result.players.filter(p=>ids.includes(p.id));
   const bank=rows.reduce((n,p)=>n+p.stats.pointCashPence,0),prize=rows.reduce((n,p)=>n+p.stats.prizePence,0);
   if(bank!==Math.floor(side.cash*100/10))throw Error('Point split wrong for '+side.id);if(prize!==side.prizePence)throw Error('Prize split wrong for '+side.id);}
@@ -51,7 +57,7 @@ function runMatch({players,mode,rounds,seed,checkpointAt}){
  if(!phases.bonusPick)throw Error('Fortune Finale not played');
  const minutes=(now-startAt)/60000,activeMinutes=(now-firstTurnAt)/60000;
  return {unsolvedBy,howTo,minutes,activeMinutes,unsolved,timeouts,tie:winnerSides.length>1,box:s.boxClaimed,restored,
-  players:result.players.map(p=>({won:result.winnerIds.includes(p.id),pence:p.stats.winningsPence,points:p.stats.pointCashPence,prize:p.stats.prizePence,awards:p.stats.awardBonusPence})),plan:s.plan.slice(),bonusWon:s.players.some(p=>p.bonusWon)};
+  players:result.players.map(p=>({won:result.winnerIds.includes(p.id),pence:p.stats.winningsPence,points:p.stats.pointCashPence,prize:p.stats.prizePence,awards:p.stats.awardBonusPence,floor:p.stats.playerCountBonusPence+p.stats.participationPence+p.stats.winnerBonusPence})),plan:s.plan.slice(),bonusWon:s.players.some(p=>p.bonusWon)};
 }
 
 const cells=[];for(const rounds of [3,5])for(const mode of ['individual','teams'])for(let n=mode==='teams'?3:2;n<=8;n++)cells.push({players:n,mode,rounds});
