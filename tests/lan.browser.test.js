@@ -238,7 +238,7 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   await stalePreview.close();
 
   await host.getByRole('button',{name:'All games',exact:true}).click();
-  assert.equal(await host.locator('#dialog .pav-library-tile').count(),7);assert.equal(await host.locator('#dialog .pav-library-tile .pav-development-badge').count(),2);assert.equal(await host.locator('#dialog .pav-library-tile').filter({hasText:'Wizarding World'}).locator('.pav-development-badge').count(),0);
+  assert.equal(await host.locator('#dialog .pav-library-tile').count(),7);assert.equal(await host.locator('#dialog .pav-library-tile .pav-development-badge').count(),1);assert.equal(await host.locator('#dialog .pav-library-tile').filter({hasText:'Wizarding World'}).locator('.pav-development-badge').count(),0);
   assert.match(await host.locator('#dialog .pav-library-tile').last().textContent(),/Cards of Stupidity.*18\+/);
   await tv.evaluate(()=>{window.__lobbyMotions=[];const original=Element.prototype.animate;Element.prototype.animate=function(frames,options){if(this.matches('.party-stage,[data-voter]'))window.__lobbyMotions.push({stage:this.matches('.party-stage'),frames,options});return original.call(this,frames,options);};});
   await host.locator('#dialog .pav-library-tile').filter({hasText:'Fortune Wheel'}).click();

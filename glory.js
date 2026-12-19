@@ -1,8 +1,9 @@
 'use strict';
-const gameNames={wizardingworld:'Wizarding World',fortunewheel:'Fortune Wheel',fortunes:'Survey Says!',avalie:"Avalie's Adventure",sheep:"Don't Be a Sheep!",dicebluff:'Dice Bluff',stupidity:'Cards of Stupidity'};
-const developmentGame=id=>id==='fortunewheel'||id==='lost';
+const gameNames={wizardingworld:'Wizarding World',fortunewheel:'Fortune Wheel',fortunes:'Survey Says!',avalie:"Avalie's Adventure",sheep:"Don't Be a Sheep!",dicebluff:'Dice Bluff',stupidity:'Cards of Stupidity',lost:'Lost in Translation'};
+// Preview label only (launcher status, lobby badge). Since 19 Dec every game records Glory under the same no-bot, full-content rules.
+const developmentGame=id=>id==='lost';
 const nameKey=n=>String(n||'').trim().toLowerCase();
-const eligible=r=>!developmentGame(r.gameId)&&Object.hasOwn(gameNames,r.gameId)&&r.gloryEligible!==false&&(r.gameId==='stupidity'?r.recordMode==='family':r.contentMode==='full')&&![...(r.players||[]),...(r.winningPlayers||[])].some(p=>p.bot&&!(r.gameId==='stupidity'&&r.recordMode==='family'&&r.rando===true&&p.rando===true&&p.id==='cards-rando'))&&(!['fortunes','wizardingworld'].includes(r.gameId)||r.gloryEligible===true);
+const eligible=r=>Object.hasOwn(gameNames,r.gameId)&&r.gloryEligible!==false&&(r.gameId==='stupidity'?r.recordMode==='family':r.contentMode==='full')&&![...(r.players||[]),...(r.winningPlayers||[])].some(p=>p.bot&&!(r.gameId==='stupidity'&&r.recordMode==='family'&&r.rando===true&&p.rando===true&&p.id==='cards-rando'))&&(!['fortunes','wizardingworld'].includes(r.gameId)||r.gloryEligible===true);
 const won=(r,p)=>r.gameId==='fortunes'?r.winner!==-1&&r.winner===p.team:Array.isArray(r.winnerIds)&&r.winnerIds.includes(p.id);
 const cash=p=>Number.isFinite(p.stats?.winningsPence)?Math.round(p.stats.winningsPence):0;
 const money=n=>(n/100).toLocaleString('en-GB',{style:'currency',currency:'GBP',maximumFractionDigits:n%100===0?0:2});

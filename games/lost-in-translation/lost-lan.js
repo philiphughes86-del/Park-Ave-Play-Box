@@ -9,7 +9,7 @@ const guide=[
  {title:'Keep going',body:'Try as many cards as possible in your timed turn. Pass if you get stuck. Each correct phrase earns £100 for the team.',visual:'<div class="guide-bank">60s · £100 per correct</div>'},
  {title:'Swap sides',body:'Both teams take equal turns and rotate their decoder. Team cash is split between its members. Highest score wins.',visual:'<div class="guide-bank">Team A ↔ Team B</div>'}
 ];
-function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},chooseVoice=()=>null,deck=createDeck([],null,rng)}={}){
+function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},chooseVoice=()=>null,onResult=()=>{},deck=createDeck([],null,rng)}={}){
  let s=null,source=null;
  const notify=()=>onChange(),active=()=>!!s;
  const decoder=()=>s.teams[s.side].members[s.decoders[s.side]%s.teams[s.side].members.length];
@@ -56,7 +56,10 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
  }
  function finish(completed){
   s.completed=completed;s.card=null;s.votes=[];s.paused=false;phase('done',0,!completed?'closing':s.teams[0].correct===s.teams[1].correct?'tie':'winner');
+  record();
  }
+ // Family record once per match. Glory needs a full private pack, played to the end, with no bots; a tie gives nobody a win.
+ function record(){if(s.recorded)return;s.recorded=true;const r=result();try{onResult({...r,winnerIds:r.teamWinner===null?[]:r.winnerIds,players:r.players.map(({bloobie,...p})=>p)})}catch(e){console.error('Lost in Translation result failed',e.message)}}
  function tick(){if(!s||s.paused)return;if(s.voiceGate&&now()>=s.actionAt){s.voiceGate=false;notify()}if(s.phase==='play'&&now()>=s.deadline)endTurn()}
  function correctCard(){const d=s.stats[decoder().id],elapsed=Math.max(0,now()-s.cardAt);d.decoded++;d.fastestMs=d.fastestMs===null?elapsed:Math.min(d.fastestMs,elapsed);s.teams[s.side].correct++;s.turnCorrect++;pull()}
  function passCard(){s.turnPassed++;s.stats[decoder().id].passes++;pull()}

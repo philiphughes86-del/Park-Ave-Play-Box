@@ -829,7 +829,7 @@ try{
     if($wizardRow.Status -ne 'Available' -or $wizardRow.HealthColour -ne '#81E1B0' -or $wizardRow.Voice -in @('Not yet implemented','No script','Not applicable')){throw 'Wizarding release or voice inventory incorrect'}
     $surveyRow=$script:ui.InventoryList.ItemsSource|Where-Object {$_.Name -eq 'Survey Says!'}|Select-Object -First 1
     if($surveyRow.Status -ne 'Finalised' -or $surveyRow.HealthColour -ne '#81E1B0'){throw 'Survey Says finalised status incorrect'}
-    if($wheelRow.Status -ne 'Development preview' -or $wheelRow.HealthColour -ne '#F4C779'){throw 'Fortune Wheel preview status incorrect'}
+    if($wheelRow.Status -ne 'Available' -or $wheelRow.HealthColour -ne '#81E1B0'){throw 'Fortune Wheel release status incorrect'}
     $script:ui.SystemsTab.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
     if($script:ui.InventoryList.Items.Count -ne 4 -or $script:ui.InventoryList.Columns[4].Visibility -ne 'Collapsed'){throw 'Systems inventory filter failed'}
     $script:ui.ServerTab.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))

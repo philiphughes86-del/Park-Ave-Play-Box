@@ -133,5 +133,5 @@ Full record: [FORTUNE-WHEEL-RELEASE-AUDIT.md](FORTUNE-WHEEL-RELEASE-AUDIT.md). *
 | TV fit | Browser test at four TV sizes, 8 long names | Done |
 | Earnings | Survey's floor applied (0.9.6): £300 minimum, £50 per extra human, winners £50 clear; 4–6 solo players now average £445–£535 | Done (simulated) |
 | Voice | New/changed Ann & Deb lines | Generate in Voice Studio |
-| Glory and Mystery Box cosmetic | Development gate on | Turn on at release |
+| Glory and Mystery Box cosmetic | Development gate lifted 19 Dec (0.9.7): full private packs played to the end with no bots record Glory and can win the real cosmetic | Done |
 | Final playthrough | Phil's family game on the real TV and phones | Pending |
