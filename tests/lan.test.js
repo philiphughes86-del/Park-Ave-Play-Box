@@ -823,3 +823,25 @@ test('Lost in Translation lobby starts with one human and three bots and never l
  cmd('lostTestPass');assert.equal(view(tv).lost.turnPassed,1);
  room.action(h.token,{type:'partyControl',value:{matchId:view(h).id,action:'finish'}});assert.equal(view(tv).done,true);assert.equal(view(tv).ceremonyResult.gloryEligible,false);
 });
+
+test('CHAOS! 0.1 prototype: needs the TV, starts from the shared setup, keeps hands off the TV, records a non-Glory result with a shared winner scene',()=>{
+  let t=1e6;const room=createRoom(()=>t,{fast:false}),h=room.join({role:'host',name:'Host'}),a=room.join({role:'player',name:'Ada'});
+  room.action(h.token,{type:'game',value:'chaos'});
+  assert.throws(()=>room.action(h.token,{type:'matchStart',value:{target:5}}),/needs the TV/);
+  const tv=room.join({role:'tv',name:'TV'});
+  room.action(h.token,{type:'bots',value:2});
+  room.action(h.token,{type:'setup',value:{game:'chaos',screen:'menu'}});
+  room.action(a.token,{type:'ready',value:true});
+  assert.equal(room.state(h.token).setup.canStart,true);
+  room.action(h.token,{type:'matchStart',value:{target:3,seconds:30,simulation:true}});
+  const view=x=>room.state(x.token).match;
+  assert.equal(view(tv).gameId,'chaos');assert.equal(view(tv).phase,'intro');assert.equal(view(tv).settings.target,3);
+  assert.equal(JSON.stringify(room.state(tv.token)).includes('"hand"'),false,'the TV never receives a hand');
+  assert.equal(view(a).chaos.me.hand.length,5);
+  t+=6000;assert.equal(view(h).phase,'turn');
+  for(let i=0;i<6000&&!view(tv).done;i++){t+=500;const mine=[h,a].find(x=>view(x).chaos.me?.myTurn);const v=mine&&view(mine);if(v&&v.phase==='turn')room.action(mine.token,{type:'matchCommand',value:{type:'chaosDraw',value:{},matchId:v.id,serial:v.serial,phase:v.phase}});}
+  assert.equal(view(tv).done,true);
+  const s=room.state(h.token),rec=s.results.filter(r=>r.gameId==='chaos');
+  assert.equal(rec.length,1);assert.equal(rec[0].gloryEligible,false);assert.ok(rec[0].winnerIds.length>=1);
+  assert.ok(s.winner,'shared winner scene is offered');
+});
