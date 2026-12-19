@@ -2,7 +2,7 @@
 (function(root){const m={
   "id": "sheep",
   "title": "Don't Be a Sheep!",
-  "version": "3.5",
+  "version": "3.6",
   "presenter": "Rich",
   "role": "Game Surveyor",
   "lines": [
@@ -604,7 +604,7 @@
     {
       "id": "howto-4",
       "slot": 1,
-      "text": "Special rounds change the rules. Split the Flock lets even the Sheep earn. Who in the Room asks you to pick a player. In Be the Sheep, you want to stand alone.",
+      "text": "Rounds three, six and nine are special, and even the Sheep can earn in them. Split the Flock gives fixed choices. Who in the Room asks you to pick a player. In Be the Sheep, you want to stand alone.",
       "scene": "intro",
       "kind": "fixed"
     },

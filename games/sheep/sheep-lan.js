@@ -71,7 +71,7 @@ function createSheepLan({
     roundTag = () =>
       ({
         split: "SPLIT THE FLOCK · SHEEP CAN EARN CASH",
-        room: "WHO IN THE ROOM? · PICK A PLAYER",
+        room: "WHO IN THE ROOM? · SHEEP CAN EARN CASH",
         black: "BE THE SHEEP · STAND ALONE TO WIN",
         double: "DOUBLE ROUND · £100 EACH",
       })[kindOf()] || (q().style === "pick" ? "PICK ONE · MOST POPULAR PICK WINS" : ""),
@@ -151,8 +151,8 @@ function createSheepLan({
       autoAdvance: config.autoAdvance !== false,
       acceptUnlisted: config.acceptUnlisted !== false,
       howToOffer: config.howToOffer !== false,
-      // "10" plays the fixed 10-round line-up; "race5"/"race7" end when someone without the Sheep reaches that many round wins.
-      matchLength: ["10", "race5", "race7"].includes(String(config.matchLength)) ? String(config.matchLength) : "10",
+      // "12" plays the fixed 12-round line-up; "race5"/"race7" end when someone without the Sheep reaches that many round wins.
+      matchLength: ["race5", "race7"].includes(String(config.matchLength)) ? String(config.matchLength) : "12",
     };
     const pack = config.pack ?? "demo";
     if (!["demo", "full", "demo-full"].includes(pack)) fail("Choose a valid Sheep question pack.", 400);
@@ -171,7 +171,7 @@ function createSheepLan({
       engine: matchEngine,
       contentMode: family ? "full" : "demo",
       recordMode: family ? "family" : "test",
-      packLabel: privateDraw?.label || (race ? "Demo · first to " + target : "Demo · 10 rounds"),
+      packLabel: privateDraw?.label || (race ? "Demo · first to " + target : "Demo · 12 rounds"),
       settings,
       phase: "loading",
       serial: 1,
@@ -194,7 +194,7 @@ function createSheepLan({
       reactions: Object.create(null),
       likes: Object.create(null),
       // Golden Fleece: one 10% roll per family match picks a round; it carries forward if that round pays no eligible human.
-      fleeceRound: family && luckyRandom() < 0.1 ? Math.floor(luckyRandom() * Math.min(10, questions.length)) : -1,
+      fleeceRound: family && luckyRandom() < 0.1 ? Math.floor(luckyRandom() * Math.min(12, questions.length)) : -1,
     };
     if (settings.voice)
       try {
@@ -308,7 +308,7 @@ function createSheepLan({
     const signatures = new Set(
       options.map((a) => {
         const kind = state.kinds?.[state.round],
-          r = E.resolve(ids, { ...known, [last]: a }, state.sheep, false, () => 0.5, { mode: kind === "black" ? "black" : "normal", mult: kind === "double" ? 2 : 1 });
+          r = E.resolve(ids, { ...known, [last]: a }, state.sheep, E.SPECIALS.includes(kind), () => 0.5, { mode: kind === "black" ? "black" : "normal", mult: kind === "double" ? 2 : 1 });
         return JSON.stringify([r.sheep, ids.filter((id) => r.awards[id] > 0)]);
       }),
     );

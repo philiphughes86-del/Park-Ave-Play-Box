@@ -1401,3 +1401,6 @@ Phil asked for more varied Sheep games after the Herd Mentality comparison and c
 - **Awards/Glory**: new stats `roomPicks`, `blackWins`, `doubleWins`, `raceWin` (records also carry `raceTarget`, `roundKinds`); awards Room favourite, True Black Sheep, Double trouble take up to two of the three slots when earned; Glory stats/news and Records tiles include them.
 - **Rich (dialogue 3.5)**: 12 new lines to voice — room(-2,-3), black(-2,-3), double(-2,-3), pick(-2), raceWin — and howto-1, howto-4, howto-5 changed.
 - **Known**: in a 6–8 choice round where all 8 players give no answer, the crowded "No valid answer" pen can push names past the TV edge. Normal spreads and everyone-in-one-pen fit at all four sizes.
+
+### 19 December — Don't Be A Sheep 1.3.1: 12 rounds, three specials, Sheep earns in every special (rules 8, dialogue 3.6, interface 0.26.68)
+Phil's follow-up: matches are 12 rounds with specials at rounds 3, 6 and 9 (one each of Split the Flock, Who in the Room? and Be the Sheep, in random order) and the Double finale at round 12. The Sheep can earn in every special round (`resolve` special flag is now `SPECIALS.includes(kind)`); the Double round still follows normal Sheep rules. Setup option and pack labels say 12 rounds; howto-4 (line and guide page) and guide page 5 updated, so howto-4 needs voicing again. Race mode unchanged.

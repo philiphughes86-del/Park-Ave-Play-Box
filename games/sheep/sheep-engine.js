@@ -48,12 +48,12 @@
   if(open.length<8||specials.length<2)throw Error('Not enough questions');
   return Array.from({length:10},(_,i)=>[2,6].includes(i)?specials.shift():open.shift());
  }
- // Round line-up, Fortune Wheel style: standard rounds (typed or pick-a-list), two specials drawn per match and a Double finale.
+ // Round line-up, Fortune Wheel style: 12 rounds of standard rounds (typed or pick-a-list), three specials (rounds 3, 6 and 9) and a Double finale.
  // Race matches (first to N round wins) run up to RACE_ROUNDS with a special every third round and no Double.
  const SPECIALS=['split','room','black'],RACE_ROUNDS=20;
  function planKinds({race=false,rng=Math.random,specials=SPECIALS}={}){
   const pool=specials.slice();for(let i=pool.length-1;i>0;i--){const j=Math.min(i,Math.floor(rng()*(i+1)));[pool[i],pool[j]]=[pool[j],pool[i]];}
-  if(!race)return Array.from({length:10},(_,i)=>i===2&&pool[0]?pool[0]:i===6&&pool[1]?pool[1]:i===9?'double':'standard');
+  if(!race)return Array.from({length:12},(_,i)=>i===2&&pool[0]?pool[0]:i===5&&pool[1]?pool[1]:i===8&&pool[2]?pool[2]:i===11?'double':'standard');
   return Array.from({length:RACE_ROUNDS},(_,i)=>i%3===2&&pool.length?pool[Math.floor(i/3)%pool.length]:'standard');
  }
  // pools: {open,pick,binary,multi,room}, each already in preferred order. Questions are taken from the front.
@@ -89,7 +89,7 @@
   let roundBase=null,roundRandom=0;
   function submit(id,input){if(state.phase!=='answer'||!players.some(p=>p.id===id)||Object.hasOwn(state.answers,id))return false;const question=questions[state.round];let a=matchAnswer(question,input);if(a===null&&state.acceptUnlisted&&question.type==='open'&&normal(input)){a=unlistedAnswer(question,input,Object.values(state.answers));state.unlisted[id]=true;}if(a===null){if(String(input??'').trim()){state.invalid[id]=true;state.attempts[id]=String(input).trim().slice(0,100);}return false;}delete state.invalid[id];state.attempts[id]=String(input).trim().slice(0,100);state.answers[id]=a;return true;}
   function score(r){state.sheep=r.sheep;state.result=r;for(const p of players){Object.assign(p,roundBase.players.find(x=>x.id===p.id));p.cash+=r.awards[p.id]-r.penalties[p.id];p.penaltyPence+=r.penalties[p.id];p.missedRounds+=Number(r.penalties[p.id]>0);p.roundWins+=Number(r.awards[p.id]>0);p.sheepTimes+=Number(r.sheep===p.id&&r.previous!==p.id);p.sheepRounds+=Number(r.sheep===p.id);p.majorityRounds+=Number(r.groups[0]?.players.length>=2&&r.groups[0].players.length>(r.groups[1]?.players.length||0)&&r.groups[0].players.includes(p.id));const kind=state.kinds[state.round];if(kind==='black')p.blackWins+=Number(r.awards[p.id]>0);if(kind==='double')p.doubleWins+=Number(r.awards[p.id]>0);if(kind==='room'){const own=questions[state.round].answers.find(a=>a.playerId===p.id);p.roomPicks+=own?(r.groups.find(x=>x.answer===own.label)?.players.filter(id=>id!==p.id).length||0):0;}}}
-  function reveal(){if(state.phase!=='answer')return false;roundBase={players:players.map(p=>({...p})),sheep:state.sheep};roundRandom=rng();score(resolve(players.map(p=>p.id),state.answers,roundBase.sheep,state.kinds[state.round]==='split',()=>roundRandom,ruleFor(state.round)));state.phase='reveal';return true;}
+  function reveal(){if(state.phase!=='answer')return false;roundBase={players:players.map(p=>({...p})),sheep:state.sheep};roundRandom=rng();score(resolve(players.map(p=>p.id),state.answers,roundBase.sheep,SPECIALS.includes(state.kinds[state.round]),()=>roundRandom,ruleFor(state.round)));state.phase='reveal';return true;}
   function review({corrections={},sheep='auto'}={}){
    if(state.phase!=='reveal'||!roundBase)return false;
    const ids=players.map(p=>p.id);
@@ -103,7 +103,7 @@
     answers[id]=known||Object.values(answers).find(a=>normal(a)===normal(value))||value.trim();
    }
    const old=state.result;
-   const r=resolve(ids,answers,roundBase.sheep,state.kinds[state.round]==='split',()=>roundRandom,ruleFor(state.round));
+   const r=resolve(ids,answers,roundBase.sheep,SPECIALS.includes(state.kinds[state.round]),()=>roundRandom,ruleFor(state.round));
    if(sheep!=='auto'){
     r.sheep=sheep;
     const winning=r.groups[0]?.players.length>=2&&r.groups[0].players.length>(r.groups[1]?.players.length||0)?r.groups[0].players:[];
