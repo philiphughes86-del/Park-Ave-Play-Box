@@ -17,7 +17,7 @@ function validate(data){
   packs.add(p.id);
   for(const c of p.cards){
    const validText=(v,n)=>typeof v==='string'&&v.trim()===v&&v.length>2&&v.length<=n;
-   if(!/^[a-z0-9-]{1,60}$/.test(c.id)||ids.has(c.id)||!validText(c.clue,100)||!validText(c.answer,100)||!validText(c.category,35)||![1,2,3].includes(c.difficulty)||norm(c.clue)===norm(c.answer)||answers.has(norm(c.answer))||clues.has(norm(c.clue)))throw Error('Invalid or duplicate puzzle ID: '+String(c.id).slice(0,60));
+   if(!/^[a-z0-9-]{1,60}$/.test(c.id)||ids.has(c.id)||!validText(c.clue,100)||!validText(c.answer,100)||!validText(c.category,35)||![1,2,3].includes(c.difficulty)||norm(c.clue)===norm(c.answer)||answers.has(norm(c.answer))||clues.has(norm(c.clue))||c.alts!==undefined&&(!Array.isArray(c.alts)||c.alts.length>6||!c.alts.every(a=>validText(a,100))))throw Error('Invalid or duplicate puzzle ID: '+String(c.id).slice(0,60));
    ids.add(c.id);answers.add(norm(c.answer));clues.add(norm(c.clue));
   }
  }
@@ -53,4 +53,19 @@ function createDeck(packs=[],usageFile=null,rng=Math.random){
  }
  return {summary,open};
 }
-module.exports={demo,validate,load,createDeck};
+// Showdown answers are typed on a phone, so small slips are forgiven: case, punctuation, spacing, "&"/"and",
+// digits written as words, a dropped leading article, and roughly one wrong letter in eight. Optional card.alts
+// lists other wordings an editor accepts. Anything further is shown on the TV as a wrong answer.
+const numbers={0:'zero',1:'one',2:'two',3:'three',4:'four',5:'five',6:'six',7:'seven',8:'eight',9:'nine',10:'ten'};
+function canonical(text){return String(text||'').normalize('NFKD').toLowerCase().replace(/&/g,' and ').replace(/\b(\d+)\b/g,d=>numbers[d]||d).replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();}
+function stripArticle(t){return t.replace(/^(a|an|the) /,'');}
+function distance(a,b){if(a===b)return 0;let prev=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const cur=[i];for(let j=1;j<=b.length;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur;}return prev[b.length];}
+function matchesAnswer(text,card){
+ const guess=canonical(text);if(!guess||!card)return false;
+ for(const target of [card.answer,...(Array.isArray(card.alts)?card.alts:[])]){
+  const t=canonical(target);
+  for(const [g,a] of [[guess,t],[stripArticle(guess),stripArticle(t)]]){const x=g.replace(/ /g,''),y=a.replace(/ /g,'');if(!y)continue;if(x===y||distance(x,y)<=Math.floor(y.length/8))return true;}
+ }
+ return false;
+}
+module.exports={demo,validate,load,createDeck,matchesAnswer,canonical};

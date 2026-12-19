@@ -1,4 +1,6 @@
 # Lost in Translation — isolated game build / merge handover
+
+> **19 December 2026: superseded in part by 0.2.0.** The match is now a three-round show (Team Up, Pass the Mic, typed buzz-in Showdown), 4–8 players, host Sheila, and the TV hides the clue during reading rounds. See the 0.2.0 entry in PROJECT-HANDOVER.md for the current rules; the notes below describe the original 0.1 prototype.
 18 December 2026 · branch lost-in-translation · base multiplayer-lan 6f676739444a652b4b76a461ba17998053da863b
 
 ## Intent and decisions
