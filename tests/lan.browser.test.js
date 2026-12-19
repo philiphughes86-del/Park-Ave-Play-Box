@@ -1526,7 +1526,7 @@ test('Sheep phone redesign: own answer card with keyboard and Lock on screen in 
  const s=room.state(host.token);assert.ok(s.match);
 });
 
-test('Sheep TV fits every phase with eight long names, How to Play and final results at four TV sizes',{timeout:540000},async t=>{
+test('Sheep TV fits every phase with eight long names, How to Play, pick and Who in the Room? pens and final results at four TV sizes',{timeout:540000},async t=>{
   let clock=Date.now();const room=createRoom(()=>clock,{fast:false}),server=createServer(room,{voice:{available:false,progress:()=>({active:false}),close(){}}});
   await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});
   t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close?.();});
@@ -1543,13 +1543,13 @@ test('Sheep TV fits every phase with eight long names, How to Play and final res
     await tv.setViewportSize({width:1920,height:1080});}
   for(let i=0;i<2000;i++){const m=room.state(display.token).match;if(!m&&!room.state(display.token).winner)break;
     let label=m?m.phase:'winner';if(m?.phase==='howTo')label+=(m.html.match(/HOW TO PLAY · (\d)/)||[])[1]||'-line';
-    if(['answer','roundtable','result','ready','locked','sheepWalk'].includes(label))label=(m.split?'split ':'open ')+label;if(m?.done)label='done';
+    if(['answer','roundtable','result','ready','locked','sheepWalk'].includes(label))label=(m.split?(m.html.includes('WHO IN THE ROOM?')?'room ':'split '):'open ')+label;if(m?.done)label='done';
     if(!seen.has(label)&&label!=='loading'){seen.add(label);await tv.waitForTimeout(300);await fit(label);}
     if(m?.phase==='howOffer')cmd(host,'howTo',true);
-    if(m?.phase==='answer'){const q=m.choices?.length?m.choices:null;for(const [k,p] of [host,...players].entries()){if(room.state(p.token).match.actionWindow){try{cmd(p,'sheepSubmit',q?q[k%q.length]:['Red','Blue','Green','A very long answer typed by somebody'][k%4]);}catch{}}}}
+    if(m?.phase==='answer'){for(const [k,p] of [host,...players].entries()){const st=room.state(p.token).match,q=st.choices?.length?st.choices:null;if(st.actionWindow){try{cmd(p,'sheepSubmit',q?q[(k*3)%q.length]:['Red','Blue','Green','A very long answer typed by somebody'][k%4]);}catch{}}}}
     if(m?.done)break;
     clock+=700;await tv.waitForTimeout(20);}
-  for(const label of ['intro','howOffer','howTo1','howTo5','roundIntro','open answer','open roundtable','split answer','split result','awards','done'])assert(seen.has(label),'did not reach '+label+' · '+[...seen].join(', '));
+  for(const label of ['intro','howOffer','howTo1','howTo5','roundIntro','open answer','open roundtable','split answer','split result','room answer','room result','awards','done'])assert(seen.has(label),'did not reach '+label+' · '+[...seen].join(', '));
   assert.deepEqual(problems,[]);
   assert.match(await tv.locator('#main').innerText(),/FINAL RESULTS/i);
   // Shared results layout: podium beside the cash table, every row has its Bloobie, the Final Sheep never stands on the podium.

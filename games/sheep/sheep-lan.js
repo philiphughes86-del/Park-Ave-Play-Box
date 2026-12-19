@@ -6,7 +6,22 @@ const path = require("node:path"),
   fs = require("node:fs");
 require("./sheep-questions");
 const demo = globalThis.SheepQuestions;
-const demoQuestions = () => [...demo.filter((q) => q.type === "open"), ...globalThis.SheepDemoContext];
+const demoQuestions = () => [
+  ...demo.filter((q) => q.type === "open"),
+  ...globalThis.SheepDemoContext,
+  ...(globalThis.SheepDemoPicks || []),
+  ...(globalThis.SheepDemoRoom || []),
+];
+const demoPools = (order) => {
+  const all = demoQuestions();
+  return {
+    open: order(all.filter((q) => q.type === "open")),
+    binary: order(all.filter((q) => q.type === "choice" && q.answers.length === 2)),
+    multi: order(all.filter((q) => q.type === "choice" && q.answers.length === 3)),
+    pick: order(all.filter((q) => q.type === "pick")),
+    room: order(all.filter((q) => q.type === "room")),
+  };
+};
 const D = require("../../dialogue/sheep"),
   avatar = require("../../avatars/legacy-bridge"),
   cosmetics = require("../../avatars/cosmetics"),
@@ -47,9 +62,23 @@ function createSheepLan({
     g = () => m.engine.state,
     q = () => g().questions[g().round],
     p = (id) => g().players.find((x) => x.id === id),
-    name = (id) => p(id)?.name || "";
+    name = (id) => p(id)?.name || "",
+    // Each round has a kind from the match plan: standard (typed or pick-a-list), split, room, black or double.
+    kindOf = () => g().kinds?.[g().round] || (q().type === "choice" ? "split" : "standard"),
+    roundName = () =>
+      ({ split: "Split the Flock", room: "Who in the Room?", black: "Be the Sheep", double: "Double Round" })[kindOf()] ||
+      (q().style === "pick" ? "Pick One" : ""),
+    roundTag = () =>
+      ({
+        split: "SPLIT THE FLOCK · SHEEP CAN EARN CASH",
+        room: "WHO IN THE ROOM? · PICK A PLAYER",
+        black: "BE THE SHEEP · STAND ALONE TO WIN",
+        double: "DOUBLE ROUND · £100 EACH",
+      })[kindOf()] || (q().style === "pick" ? "PICK ONE · MOST POPULAR PICK WINS" : ""),
+    roundOf = () => (g().target ? "ROUND " + (g().round + 1) + " · FIRST TO " + g().target : "ROUND " + (g().round + 1) + " / " + g().questions.length);
   // Random variant, avoiding the most recently used half of the set, remembered across matches.
   const recentLines = Object.create(null);
+  const SPECIAL_AWARDS = ["Room favourite", "True Black Sheep", "Double trouble"];
   const REACTIONS = ["😂", "👏", "😬", "🐑"],
     LIKES = ["😂", "👏"];
   function varied(id) {
@@ -122,13 +151,18 @@ function createSheepLan({
       autoAdvance: config.autoAdvance !== false,
       acceptUnlisted: config.acceptUnlisted !== false,
       howToOffer: config.howToOffer !== false,
+      // "10" plays the fixed 10-round line-up; "race5"/"race7" end when someone without the Sheep reaches that many round wins.
+      matchLength: ["10", "race5", "race7"].includes(String(config.matchLength)) ? String(config.matchLength) : "10",
     };
     const pack = config.pack ?? "demo";
     if (!["demo", "full", "demo-full"].includes(pack)) fail("Choose a valid Sheep question pack.", 400);
-    const privateDraw = pack === "full" ? preparePrivateSheep(privatePackFile, privateUsageFile) : null;
+    const target = { race5: 5, race7: 7 }[settings.matchLength] || 0,
+      race = !!target;
+    const privateDraw = pack === "full" ? preparePrivateSheep(privatePackFile, privateUsageFile, Math.random, { race }) : null;
     if (pack === "full" && !privateDraw) fail("The private Sheep pack is not installed. Choose Demo or install the private pack.", 400);
-    const questions = privateDraw ? privateDraw.questions : E.schedule(demoQuestions(), pack === "demo-full" ? shuffle : (a) => a.slice());
-    const matchEngine = E.create(ps, questions, Math.random, null, { acceptUnlisted: settings.acceptUnlisted });
+    const drawn = privateDraw || E.plan(demoPools(pack === "demo-full" ? shuffle : (a) => a.slice()), { race, rng: pack === "demo-full" ? Math.random : () => 0 }),
+      questions = drawn.questions;
+    const matchEngine = E.create(ps, questions, Math.random, null, { acceptUnlisted: settings.acceptUnlisted, kinds: drawn.kinds, target });
     if (privateDraw) privateDraw.commit();
     const family = !!privateDraw && !ps.some((p) => p.bot);
     settings.pack = pack;
@@ -137,7 +171,7 @@ function createSheepLan({
       engine: matchEngine,
       contentMode: family ? "full" : "demo",
       recordMode: family ? "family" : "test",
-      packLabel: privateDraw?.label || "Demo · 10 rounds",
+      packLabel: privateDraw?.label || (race ? "Demo · first to " + target : "Demo · 10 rounds"),
       settings,
       phase: "loading",
       serial: 1,
@@ -160,7 +194,7 @@ function createSheepLan({
       reactions: Object.create(null),
       likes: Object.create(null),
       // Golden Fleece: one 10% roll per family match picks a round; it carries forward if that round pays no eligible human.
-      fleeceRound: family && luckyRandom() < 0.1 ? Math.floor(luckyRandom() * questions.length) : -1,
+      fleeceRound: family && luckyRandom() < 0.1 ? Math.floor(luckyRandom() * Math.min(10, questions.length)) : -1,
     };
     if (settings.voice)
       try {
@@ -218,7 +252,10 @@ function createSheepLan({
     m.revealed = 0;
     scene(
       "roundIntro",
-      varied(q().type === "choice" ? "special" : g().questions.length > 1 && g().round === g().questions.length - 1 ? "final" : "round"),
+      varied(
+        { split: "special", room: "room", black: "black", double: "double" }[kindOf()] ||
+          (!g().target && g().questions.length > 1 && g().round === g().questions.length - 1 ? "final" : q().style === "pick" ? "pick" : "round"),
+      ),
       () => scene("question", q().prompt, open, "roundIntro"),
     );
   }
@@ -270,7 +307,8 @@ function createSheepLan({
       options = [...new Set(question.answers.map((a) => a.label)), ...(state.acceptUnlisted ? ["\u0000own answer"] : [])];
     const signatures = new Set(
       options.map((a) => {
-        const r = E.resolve(ids, { ...known, [last]: a }, state.sheep, false, () => 0.5);
+        const kind = state.kinds?.[state.round],
+          r = E.resolve(ids, { ...known, [last]: a }, state.sheep, false, () => 0.5, { mode: kind === "black" ? "black" : "normal", mult: kind === "double" ? 2 : 1 });
         return JSON.stringify([r.sheep, ids.filter((id) => r.awards[id] > 0)]);
       }),
     );
@@ -432,7 +470,9 @@ function createSheepLan({
       const j = Math.floor(rng() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
-    return pool.slice(0, 3);
+    // Up to two awards from this match's special rounds come first, so each line-up brings its own awards.
+    const special = pool.filter((a) => SPECIAL_AWARDS.includes(a.title)).slice(0, 2);
+    return [...special, ...pool.filter((a) => !special.includes(a))].slice(0, 3);
   }
   function getAwards() {
     if (m.matchAwards) return m.matchAwards;
@@ -450,6 +490,9 @@ function createSheepLan({
       ["Comeback kid", "↗", (p) => (p.sheepTimes > 0 && p.rank !== null ? p.roundWins : 0), " wins after holding Sheep"],
       ["Flock survivor", "🍀", (p) => (p.sheepRounds > 0 && p.rank !== null ? p.sheepRounds : 0), " Sheep rounds survived"],
       ["Most liked", "❤", (p) => m.likes[p.id] || 0, " likes"],
+      ["Room favourite", "👀", (p) => p.roomPicks || 0, " picks in Who in the Room?"],
+      ["True Black Sheep", "🖤", (p) => p.blackWins || 0, " lonely wins"],
+      ["Double trouble", "✖", (p) => p.doubleWins || 0, " Double Round wins"],
     ];
     return (m.matchAwards = matchAwards(f, specs));
   }
@@ -467,6 +510,8 @@ function createSheepLan({
       recordMode: m.recordMode || "test",
       gloryEligible: m.recordMode === "family",
       packLabel: m.packLabel || "Demo",
+      raceTarget: g().target || 0,
+      roundKinds: g().kinds.slice(0, g().round + 1),
       winner: 0,
       winnerIds: f.filter((x) => x.rank === 1).map((x) => x.id),
       winningPlayers: f.filter((x) => x.rank === 1).map((x) => ({ id: x.id, name: x.name, bot: x.bot })),
@@ -490,6 +535,10 @@ function createSheepLan({
           podiumPence: x.bonus || 0,
           finalSheep: x.rank === null,
           likes: m.likes[x.id] || 0,
+          roomPicks: x.roomPicks || 0,
+          blackWins: x.blackWins || 0,
+          doubleWins: x.doubleWins || 0,
+          raceWin: !!g().target && x.rank === 1 && x.roundWins >= g().target,
         },
       })),
     });
@@ -519,7 +568,7 @@ function createSheepLan({
     if (m.phase === "ready") {
       m.engine.next();
       if (g().phase === "finish") {
-        scene(
+        const champions = () => scene(
           "finish",
           fixed(g().final.filter((x) => x.rank === 1).length === 1 ? "champion" : "champions") +
             " " +
@@ -534,6 +583,8 @@ function createSheepLan({
             ),
           "correct",
         );
+        if (g().target && m.engine.raceWon()) scene("finish", fixed("raceWin"), champions);
+        else champions();
       } else roundIntro();
     } else if (m.phase === "answer") lock();
     else if (m.phase === "howOffer" && !m.after) answerHowTo(false);
@@ -897,17 +948,19 @@ function createSheepLan({
     else if (phase === "intro") body = wait("Welcome to the flock!", "Think like everyone else. Don't be the odd one out.");
     else if (phase === "roundIntro" || phase === "question")
       body =
-        (phase === "question" ? phoneQuestion(special ? "SPLIT THE FLOCK" : "ROUND " + round + " · GET READY") : "") +
-        wait(phase === "roundIntro" ? "Round " + round + (special ? ": Split the Flock" : "") : "Get ready to answer…", phase === "roundIntro" ? "Eyes on the TV. Your phone wakes up when it's your turn to answer." : "Answers open in a moment.", { rich: phase === "roundIntro" });
+        (phase === "question" ? phoneQuestion(roundName() ? roundName().toUpperCase() : "ROUND " + round + " · GET READY") : "") +
+        wait(phase === "roundIntro" ? "Round " + round + (roundName() ? ": " + roundName() : "") : "Get ready to answer…", phase === "roundIntro" ? "Eyes on the TV. Your phone wakes up when it's your turn to answer." : "Answers open in a moment.", { rich: phase === "roundIntro" });
     else if (phase === "answer" && x && !Object.hasOwn(s.answers, x.id)) {
       kind = special ? "split" : "answer";
       const chips =
         '<div class="shp-chips"><span class="shp-chip time">⏳ <b data-clock>' +
         phoneClock() +
         's</b></span><span class="shp-chip gold">' +
-        (special ? "Biggest group earns £50 each" : "Most popular answer wins") +
+        ({ split: "Biggest group earns £50 each", room: "Biggest group earns £50 each", black: "Stand alone to win £50", double: "Double money: £100 each" }[
+          kindOf()
+        ] || (special ? "Most popular pick wins" : "Most popular answer wins")) +
         "</span></div>";
-      body = phoneQuestion(special ? "SPLIT THE FLOCK" : "THINK LIKE THE FLOCK", chips) + phoneLocks(s, x);
+      body = phoneQuestion(roundName() ? roundName().toUpperCase() : "THINK LIKE THE FLOCK", chips) + phoneLocks(s, x);
       if (special)
         body +=
           '<div class="shp-choices sheep-split-choices" style="--choice-count:' +
@@ -921,6 +974,7 @@ function createSheepLan({
                 '" data-label="' +
                 esc(a.label) +
                 '" aria-pressed="false" onclick="lanSheepPick(this)">' +
+                (a.playerId && p(a.playerId) ? '<span class="shp-choice-blob">' + avatar.render(p(a.playerId)) + "</span>" : "") +
                 esc(a.label) +
                 "</button>",
             )
@@ -931,7 +985,13 @@ function createSheepLan({
           '<form class="shp-form" onsubmit="event.preventDefault();lanSheepSubmit()"><input class="field" id="lanSheepAnswer" maxlength="100" autocomplete="off" placeholder="Your answer" aria-label="Your answer"><button class="btn shp-lock-btn" type="submit">🔒 Lock answer</button></form>' +
           (s.invalid[x.id] ? '<p class="shp-note bad">“' + esc(s.attempts[x.id] || "") + "” wasn't recognised. Try again.</p>" : "") +
           '<p class="shp-note">' +
-          (s.acceptUnlisted ? "Any answer counts. No answer: −£25." : "No valid answer: −£25.") +
+          (kindOf() === "black"
+            ? "Stand alone to win £50. No answer: −£25."
+            : kindOf() === "double"
+              ? "Double money! No answer: −£50."
+              : s.acceptUnlisted
+                ? "Any answer counts. No answer: −£25."
+                : "No valid answer: −£25.") +
           "</p>";
     } else if (phase === "answer" || phase === "locked") {
       kind = "locked";
@@ -986,6 +1046,15 @@ function createSheepLan({
       if (!x) {
         head = "Round " + round + " complete";
         text = winners ? "“" + top.answer + "” was the most popular answer." : "No single most popular answer this time.";
+      } else if (won && r.mode === "black") {
+        burst = "🖤";
+        head = "You stood alone!";
+        amount = "+" + cash(r.awards[x.id]);
+        text =
+          "Nobody else said “" +
+          (s.answers[x.id] || "") +
+          "”." +
+          (r.previous === x.id && r.sheep !== x.id ? " You've handed the Sheep to " + name(r.sheep) + "." : "");
       } else if (won) {
         head = "You're in the winning flock!";
         amount = "+" + cash(r.awards[x.id]);
@@ -993,22 +1062,30 @@ function createSheepLan({
       } else if (sheep) {
         cls = "bad";
         head = "You hold the Sheep";
+        const pass = s.target ? " You can't win while you hold it, so pass it on." : " Pass it on before round " + total + ", or you'll miss the podium.";
         text = missed
-          ? "No answer costs £25 and takes the Sheep. Pass it on before round " + total + ", or you'll miss the podium."
+          ? "No answer costs " + cash(r.penalties[x.id]) + " and takes the Sheep." + pass
           : r.previous === x.id
-            ? "Nobody else stood alone, so the Sheep stays with you. Pass it on before round " + total + ", or you'll miss the podium."
-            : "“" + (s.answers[x.id] || "") + "” was the only lonely answer, so you take the Sheep" + (special ? "." : " and earn nothing this round.") + " Pass it on before round " + total + ", or you'll miss the podium.";
+            ? "Nobody else stood alone, so the Sheep stays with you." + pass
+            : r.mode === "black"
+              ? name(r.previous) + " stood alone and handed the Sheep to the biggest group. That's you." + pass
+              : "“" + (s.answers[x.id] || "") + "” was the only lonely answer, so you take the Sheep" + (r.special ? "." : " and earn nothing this round.") + pass;
         if (missed) amount = "−" + cash(r.penalties[x.id]);
       } else if (missed) {
         cls = "bad";
         burst = "⏳";
         head = "No answer this time";
         amount = "−" + cash(r.penalties[x.id]);
-        text = "A blank answer costs £25.";
+        text = "A blank answer costs " + cash(r.penalties[x.id]) + ".";
       } else {
         burst = "🌾";
         head = "Not this time";
-        text = winners ? "“" + top.answer + "” was the most popular answer." : "There was no single most popular answer this round.";
+        text =
+          r.mode === "black"
+            ? "Somebody else gave the same answer, so it didn't stand alone."
+            : winners
+              ? "“" + top.answer + "” was the most popular answer."
+              : "There was no single most popular answer this round.";
       }
       body =
         '<div class="shp-result ' +
@@ -1034,7 +1111,7 @@ function createSheepLan({
             ? '<div class="shp-foot"><button class="btn sheep-next-round" onclick="lanSheepCommand(\'sheepAdvance\')" ' +
               (m.paused ? "disabled" : "") +
               ">" +
-              (round === total ? "Final results" : "Next round →") +
+              ((round === total || m.engine.raceWon?.()) ? "Final results" : "Next round →") +
               "</button></div>"
             : "");
     } else if (phase === "awards") {
@@ -1076,7 +1153,7 @@ function createSheepLan({
         "</div>";
     } else body = wait("Eyes on the TV", "");
     const dots =
-      early || done
+      early || done || s.target
         ? ""
         : '<span class="shp-dots" aria-label="Round ' +
           round +
@@ -1092,7 +1169,7 @@ function createSheepLan({
           '</button><button class="chip gold" ' +
           (m.paused ? "disabled" : "") +
           " onclick=\"lanSheepCommand('sheepAdvance')\">" +
-          (phase === "answer" ? "Close answers" : phase === "ready" ? (round === total ? "Final results" : "Next round") : "Continue ▶") +
+          (phase === "answer" ? "Close answers" : phase === "ready" ? ((round === total || m.engine.raceWon?.()) ? "Final results" : "Next round") : "Continue ▶") +
           '</button><button class="chip" onclick="lanSheepAbort()">End game</button></div></div>'
         : "";
     return (
@@ -1101,7 +1178,7 @@ function createSheepLan({
       '" data-shp-host="' +
       (host ? "yes" : "no") +
       '"><div class="shp-top"><span class="shp-round">' +
-      (early ? "GET READY · " + total + " ROUNDS" : done ? "MATCH COMPLETE" : "ROUND " + round + " / " + total) +
+      (early ? "GET READY · " + (s.target ? "FIRST TO " + s.target : total + " ROUNDS") : done ? "MATCH COMPLETE" : roundOf()) +
       "</span>" +
       dots +
       '<span class="shp-pill' +
@@ -1138,7 +1215,7 @@ function createSheepLan({
       '" data-sheep-wait="' +
       (!m.settings.autoAdvance ? "yes" : "no") +
       '"><div class="eyebrow">DON’T BE A SHEEP! · ' +
-      (["loading", "intro", "howOffer", "howTo"].includes(phase) ? "GET READY" : "ROUND " + round + " / " + s.questions.length) +
+      (["loading", "intro", "howOffer", "howTo"].includes(phase) ? "GET READY" : roundOf()) +
       " · " +
       esc(m.packLabel || "Demo") +
       "</div>";
@@ -1193,7 +1270,7 @@ function createSheepLan({
         "<h1>" +
         esc(phase === "intro" ? "Welcome to the flock!" : phase === "roundIntro" ? "Round " + round : done ? "Final results" : q().prompt) +
         "</h1>";
-      if (special && !done) html += '<p class="sheep-special">SPLIT THE FLOCK · SHEEP CAN EARN CASH</p>';
+      if (roundTag() && !done) html += '<p class="sheep-special">' + roundTag() + "</p>";
       if (phase === "answer")
         html +=
           '<h2 class="sheep-answer-clock" data-clock>' +

@@ -2,7 +2,7 @@
 (function(root){const m={
   "id": "sheep",
   "title": "Don't Be a Sheep!",
-  "version": "3.4",
+  "version": "3.5",
   "presenter": "Rich",
   "role": "Game Surveyor",
   "lines": [
@@ -117,6 +117,90 @@
       "text": "A special round. The Sheep is eligible for the reward. Consider it an experimental adjustment to the methodology.",
       "scene": "special",
       "kind": "fixed"
+    },
+    {
+      "id": "room",
+      "slot": 1,
+      "scene": "special",
+      "kind": "fixed",
+      "text": "Who in the Room. Tonight, the subjects of the experiment are each other. Pick a player."
+    },
+    {
+      "id": "room-2",
+      "slot": 1,
+      "scene": "special",
+      "kind": "fixed",
+      "text": "A study of the people present. Choose the player who best fits the question. Choose as the flock would."
+    },
+    {
+      "id": "room-3",
+      "slot": 1,
+      "scene": "special",
+      "kind": "fixed",
+      "text": "Who in the Room. Please be honest, but not too honest."
+    },
+    {
+      "id": "black",
+      "slot": 1,
+      "scene": "special",
+      "kind": "fixed",
+      "text": "Be the Sheep. For one round only, originality is rewarded. Stand alone to earn cash."
+    },
+    {
+      "id": "black-2",
+      "slot": 1,
+      "scene": "special",
+      "kind": "fixed",
+      "text": "A reversal of the methodology. This time, you want the answer nobody else gives."
+    },
+    {
+      "id": "black-3",
+      "slot": 1,
+      "scene": "special",
+      "kind": "fixed",
+      "text": "Be the Sheep. If the Sheep stands alone, the Sheep goes to the biggest group. Choose wisely."
+    },
+    {
+      "id": "double",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "The Double Round. Every reward is doubled, and so is the cost of a blank. One last chance to lose the Sheep."
+    },
+    {
+      "id": "double-2",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "Our final experiment pays double. The Sheep is, as ever, available for adoption."
+    },
+    {
+      "id": "double-3",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "Last round, double money. Choose your company very carefully."
+    },
+    {
+      "id": "pick",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "This time, the answers are on your phone. Pick the one the flock will pick."
+    },
+    {
+      "id": "pick-2",
+      "slot": 1,
+      "scene": "round",
+      "kind": "fixed",
+      "text": "A multiple choice experiment. Choose the popular option, not your favourite."
+    },
+    {
+      "id": "raceWin",
+      "slot": 1,
+      "scene": "finish",
+      "kind": "fixed",
+      "text": "We have reached the target, and we have a winner."
     },
     {
       "id": "final",
@@ -499,7 +583,7 @@
     {
       "id": "howto-1",
       "slot": 1,
-      "text": "Each round, I ask a question. Type your answer on your phone. Think like everyone else, not like yourself.",
+      "text": "Each round, I ask a question. Type an answer, or pick one from a list on your phone. Think like everyone else, not like yourself.",
       "scene": "intro",
       "kind": "fixed"
     },
@@ -520,14 +604,14 @@
     {
       "id": "howto-4",
       "slot": 1,
-      "text": "Split the Flock rounds give you fixed choices. In those rounds, even the Sheep can earn.",
+      "text": "Special rounds change the rules. Split the Flock lets even the Sheep earn. Who in the Room asks you to pick a player. In Be the Sheep, you want to stand alone.",
       "scene": "intro",
       "kind": "fixed"
     },
     {
       "id": "howto-5",
       "slot": 1,
-      "text": "After ten rounds, the richest players reach the podium, and there are awards too. Whoever finishes as the Sheep misses out on the podium.",
+      "text": "The last round pays double, so the Sheep can still escape. After that, the richest players reach the podium, with awards too. Whoever finishes as the Sheep misses out.",
       "scene": "intro",
       "kind": "fixed"
     },

@@ -2,7 +2,8 @@
 (()=>{
 'use strict';
 // Presentation only: group only the answers that have actually been revealed.
-function revealOrder(state){const ps=state.players||[],start=(state.round||0)%Math.max(1,ps.length);return [...ps.slice(start),...ps.slice(0,start)];}
+// The player holding the Sheep when the round began is always revealed last.
+function revealOrder(state){const ps=state.players||[],start=(state.round||0)%Math.max(1,ps.length),order=[...ps.slice(start),...ps.slice(0,start)],sheep=state.result?state.result.previous:state.sheep;return sheep?[...order.filter(p=>p.id!==sheep),...order.filter(p=>p.id===sheep)]:order;}
 function renderPens(state,{revealed=0,result=null,animate=true,avatar,formatCash,preview=false,choices=[],answering=false,splitLineup=false,scoreStage='all'}={}){
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const money=formatCash||(n=>(n/100).toLocaleString('en-GB',{style:'currency',currency:'GBP'}));
@@ -49,11 +50,11 @@ function cottageGround(w,h,holding,path,pens){
 }
 // How to Play pages: used by the lobby guide and by Rich's in-match briefing (lines howto-1 to howto-5).
 function guidePages(){return [
- {line:'howto-1',title:'Think like the flock',body:'Rich asks a question and everyone types an answer on their phone. Plurals, small typos and answers that are not on the list all count. The single largest group of at least two earns £50 each; tied largest groups earn nothing.',visual:'<div class="guide-bank">🐧 🐼 🦊 · RED <strong>£50 EACH</strong></div><div class="guide-bank">🐸 · BLUE <strong>🐑</strong></div>'},
+ {line:'howto-1',title:'Think like the flock',body:'Rich asks a question. Type an answer on your phone, or pick one from a list. Plurals, small typos and answers that are not on the list all count. The single largest group of at least two earns £50 each; tied largest groups earn nothing.',visual:'<div class="guide-bank">🐧 🐼 🦊 · RED <strong>£50 EACH</strong></div><div class="guide-bank">🐸 · BLUE <strong>🐑</strong></div>'},
  {line:'howto-2',title:'Avoid being the odd one out',body:'The Bloobies walk to their answer pens. Exactly one lonely answer takes the Sheep; several lonely answers leave the Sheep where it is. The Sheep earns nothing in a normal round.',visual:'<div class="guide-turn">🐑 🐸 → 🦊 🐑</div>'},
  {line:'howto-3',title:'Always give an answer',body:'A blank answer costs £25 and takes priority for the Sheep. If several players miss, the current Sheep keeps it if they are among them; otherwise one of them is picked at random.',visual:'<div class="guide-bank">NO ANSWER <strong>−£25</strong></div>'},
- {line:'howto-4',title:'Split the Flock',body:'Rounds 3 and 7 offer fixed choices. Pick one on your phone, then watch the flock split. Even the Sheep can earn £50 in the winning group. The usual Sheep rules apply.',visual:'<div class="guide-bank">⚡ SPECIAL ROUND <strong>£50 EACH</strong></div>'},
- {line:'howto-5',title:'Finish without the Sheep',body:'After ten rounds the podium pays £50, £25 and £10, and tied places share. The final Sheep misses the podium but keeps their cash. Three awards pay £25 each. Family games count towards Glory.',visual:'<div class="guide-bank">🥇 £50 · 🥈 £25 · 🥉 £10</div><div class="guide-bank">🐑 NO PODIUM</div>'}
+ {line:'howto-4',title:'Special rounds',body:'Two rounds each game are specials. Split the Flock: even the Sheep can earn. Who in the Room?: pick a player. Be the Sheep: stand alone to win £50, and a lonely Sheep hands the Sheep to the biggest group.',visual:'<div class="guide-bank">⚡ SPLIT · 👀 WHO IN THE ROOM? · 🖤 BE THE SHEEP</div>'},
+ {line:'howto-5',title:'Finish without the Sheep',body:'Round 10 pays double: £100 each, and a blank costs £50. Then the podium pays £50, £25 and £10, and tied places share. The final Sheep misses the podium but keeps their cash. Three awards pay £25 each. Family games count towards Glory.',visual:'<div class="guide-bank">✖2 DOUBLE ROUND</div><div class="guide-bank">🥇 £50 · 🥈 £25 · 🥉 £10 · 🐑 NO PODIUM</div>'}
 ];}
 if(typeof module==='object'&&module.exports){module.exports={renderPens,revealOrder,cottageFence,cottageGround,guidePages};return;}
 window.sheepRenderPens=renderPens;window.sheepRevealOrder=revealOrder;

@@ -13,22 +13,30 @@
  // An answer that is not on the list becomes its own pen, shared with anyone who typed the same thing.
  function tidy(input){const t=String(input??'').trim().replace(/\s+/g,' ').slice(0,40);return t&&t[0].toUpperCase()+t.slice(1);}
  function unlistedAnswer(q,input,taken=[]){const listed=new Set(q.answers.map(a=>a.label));const own=[...new Set(taken)].filter(a=>!listed.has(a));return closest(own.map(a=>[a,a]),input)||tidy(input);}
- function resolve(ids,answers,previous=null,special=false,rng=Math.random){
+ // mode 'black' (Be the Sheep): every lonely answer earns; a lonely current Sheep hands it to the biggest group.
+ function resolve(ids,answers,previous=null,special=false,rng=Math.random,{mode='normal',mult=1}={}){
   const groups=new Map();
   for(const id of ids){const a=answers[id];if(typeof a!=='string'||!a)continue;if(!groups.has(a))groups.set(a,[]);groups.get(a).push(id);}
   const rows=[...groups].map(([answer,players])=>({answer,players})).sort((a,b)=>b.players.length-a.players.length);
   const singles=rows.filter(r=>r.players.length===1);
   const missed=ids.filter(id=>typeof answers[id]!=='string'||!answers[id]);
+  const top=rows[0]?.players.length>=2&&rows[0].players.length>(rows[1]?.players.length||0)?rows[0].players:[];
+  const lonely=singles.map(r=>r.players[0]);
   // Missing/invalid answers take priority over unique valid answers. Keep one Sheep.
-  const sheep=missed.length?(missed.includes(previous)?previous:missed[Math.floor(rng()*missed.length)]):singles.length===1?singles[0].players[0]:previous;
-  const penalties=Object.fromEntries(ids.map(id=>[id,missed.includes(id)?2500:0]));
-  const winners=rows[0]?.players.length>=2&&rows[0].players.length>(rows[1]?.players.length||0)?rows[0].players:[];
-  return {groups:rows,sheep,previous,special,missed,penalties,awards:Object.fromEntries(ids.map(id=>[id,winners.includes(id)&&(special||id!==sheep)?5000:0]))};
+  let sheep;
+  if(missed.length)sheep=missed.includes(previous)?previous:missed[Math.floor(rng()*missed.length)];
+  else if(mode==='black')sheep=previous&&lonely.includes(previous)&&top.length?top[Math.min(top.length-1,Math.floor(rng()*top.length))]:previous;
+  else sheep=singles.length===1?singles[0].players[0]:previous;
+  const penalties=Object.fromEntries(ids.map(id=>[id,missed.includes(id)?2500*mult:0]));
+  const paid=mode==='black'?lonely:top.filter(id=>special||id!==sheep);
+  return {groups:rows,sheep,previous,special,mode,mult,missed,penalties,awards:Object.fromEntries(ids.map(id=>[id,paid.includes(id)?5000*mult:0]))};
  }
- function podium(players,sheep){
-  const sorted=players.filter(p=>p.id!==sheep).slice().sort((a,b)=>b.cash-a.cash);
+ // Race matches rank by round wins first; cash breaks ties.
+ function podium(players,sheep,race=false){
+  const key=p=>race?p.roundWins*1e9+p.cash:p.cash;
+  const sorted=players.filter(p=>p.id!==sheep).slice().sort((a,b)=>key(b)-key(a));
   const result={}; const bonus=[5000,2500,1000];
-  for(let i=0;i<sorted.length;){let j=i+1;while(j<sorted.length&&sorted[j].cash===sorted[i].cash)j++;
+  for(let i=0;i<sorted.length;){let j=i+1;while(j<sorted.length&&key(sorted[j])===key(sorted[i]))j++;
    const pot=bonus.slice(i,j).reduce((a,b)=>a+b,0); const each=Math.floor(pot/(j-i));
    for(let k=i;k<j;k++)result[sorted[k].id]={rank:i+1,bonus:each+(k-i<pot%(j-i)?1:0)};i=j;
   }
@@ -40,15 +48,48 @@
   if(open.length<8||specials.length<2)throw Error('Not enough questions');
   return Array.from({length:10},(_,i)=>[2,6].includes(i)?specials.shift():open.shift());
  }
+ // Round line-up, Fortune Wheel style: standard rounds (typed or pick-a-list), two specials drawn per match and a Double finale.
+ // Race matches (first to N round wins) run up to RACE_ROUNDS with a special every third round and no Double.
+ const SPECIALS=['split','room','black'],RACE_ROUNDS=20;
+ function planKinds({race=false,rng=Math.random,specials=SPECIALS}={}){
+  const pool=specials.slice();for(let i=pool.length-1;i>0;i--){const j=Math.min(i,Math.floor(rng()*(i+1)));[pool[i],pool[j]]=[pool[j],pool[i]];}
+  if(!race)return Array.from({length:10},(_,i)=>i===2&&pool[0]?pool[0]:i===6&&pool[1]?pool[1]:i===9?'double':'standard');
+  return Array.from({length:RACE_ROUNDS},(_,i)=>i%3===2&&pool.length?pool[Math.floor(i/3)%pool.length]:'standard');
+ }
+ // pools: {open,pick,binary,multi,room}, each already in preferred order. Questions are taken from the front.
+ function plan(pools,{race=false,rng=Math.random}={}){
+  const take={open:(pools.open||[]).slice(),pick:(pools.pick||[]).slice(),binary:(pools.binary||[]).slice(),multi:(pools.multi||[]).slice(),room:(pools.room||[]).slice()};
+  const specials=SPECIALS.filter(k=>k==='split'?take.binary.length+take.multi.length>0:k==='room'?take.room.length>0:take.open.length>0);
+  const kinds=planKinds({race,rng,specials}),questions=[];let splits=0;
+  const standardCount=kinds.filter(k=>k==='standard'||k==='double').length,pickTarget=Math.min(take.pick.length,Math.round(standardCount*0.4));
+  const pickSlots=new Set();{const idx=kinds.map((k,i)=>k==='standard'||k==='double'?i:-1).filter(i=>i>=0);for(let i=idx.length-1;i>0;i--){const j=Math.min(i,Math.floor(rng()*(i+1)));[idx[i],idx[j]]=[idx[j],idx[i]];}idx.slice(0,pickTarget).forEach(i=>pickSlots.add(i));}
+  kinds.forEach((k,i)=>{
+   let q=null;
+   if(k==='split'){const order=splits++%2===0?['binary','multi']:['multi','binary'];for(const o of order)if(!q&&take[o].length)q=take[o].shift();}
+   else if(k==='room')q=take.room.shift();
+   else if(pickSlots.has(i))q=take.pick.shift();
+   // Short packs borrow from whichever pool still has questions.
+   if(!q){for(const o of ['open','pick','multi','binary'])if(!q&&take[o].length)q=take[o].shift();if(k==='split'||k==='room')kinds[i]='standard';}
+   if(!q)throw Error('Not enough questions');
+   questions.push(q.type==='pick'?{...q,type:'choice',style:'pick'}:q);
+  });
+  return {questions,kinds};
+ }
+ const players0=roster=>{const seen=new Set();return roster.map(p=>{let label=String(p.name||'Player').trim().slice(0,40)||'Player';for(let n=2;seen.has(normal(label));n++)label=String(p.name).slice(0,36)+' '+n;seen.add(normal(label));return {label,aliases:[],playerId:p.id};});};
  function create(roster,questions,rng=Math.random,saved=null,options={}){
   if(roster.length<3||roster.length>8||new Set(roster.map(p=>p.id)).size!==roster.length)throw Error('3–8 distinct players required');
-  if(![1,10].includes(questions.length))throw Error('One demo question or ten match questions required');
-  const players=roster.map(p=>({...p,cash:0,roundWins:0,sheepTimes:0,sheepRounds:0,majorityRounds:0,missedRounds:0,penaltyPence:0}));
-  const state={players,round:0,phase:'answer',sheep:null,answers:Object.create(null),invalid:Object.create(null),attempts:Object.create(null),result:null,final:null,questions,reviews:[],acceptUnlisted:!!options.acceptUnlisted,unlisted:Object.create(null)};
+  if(!Array.isArray(questions)||questions.length<1||questions.length>40)throw Error('Between one and forty questions required');
+  // Who in the room? questions list the contestants as the choices.
+  questions=questions.map(q=>q.type!=='room'?q:{...q,type:'choice',style:'room',answers:players0(roster)});
+  const kinds=Array.isArray(options.kinds)&&options.kinds.length===questions.length?options.kinds.slice():questions.map(q=>q.type==='choice'&&q.style!=='pick'&&q.style!=='room'?'split':'standard');
+  const target=Number(options.target)>0?Number(options.target):0;
+  const players=roster.map(p=>({...p,cash:0,roundWins:0,sheepTimes:0,sheepRounds:0,majorityRounds:0,missedRounds:0,penaltyPence:0,roomPicks:0,blackWins:0,doubleWins:0}));
+  const state={players,round:0,phase:'answer',sheep:null,answers:Object.create(null),invalid:Object.create(null),attempts:Object.create(null),result:null,final:null,questions,reviews:[],acceptUnlisted:!!options.acceptUnlisted,unlisted:Object.create(null),kinds,target};
+  const ruleFor=i=>({mode:state.kinds[i]==='black'?'black':'normal',mult:state.kinds[i]==='double'?2:1});
   let roundBase=null,roundRandom=0;
   function submit(id,input){if(state.phase!=='answer'||!players.some(p=>p.id===id)||Object.hasOwn(state.answers,id))return false;const question=questions[state.round];let a=matchAnswer(question,input);if(a===null&&state.acceptUnlisted&&question.type==='open'&&normal(input)){a=unlistedAnswer(question,input,Object.values(state.answers));state.unlisted[id]=true;}if(a===null){if(String(input??'').trim()){state.invalid[id]=true;state.attempts[id]=String(input).trim().slice(0,100);}return false;}delete state.invalid[id];state.attempts[id]=String(input).trim().slice(0,100);state.answers[id]=a;return true;}
-  function score(r){state.sheep=r.sheep;state.result=r;for(const p of players){Object.assign(p,roundBase.players.find(x=>x.id===p.id));p.cash+=r.awards[p.id]-r.penalties[p.id];p.penaltyPence+=r.penalties[p.id];p.missedRounds+=Number(r.penalties[p.id]>0);p.roundWins+=Number(r.awards[p.id]>0);p.sheepTimes+=Number(r.sheep===p.id&&r.previous!==p.id);p.sheepRounds+=Number(r.sheep===p.id);p.majorityRounds+=Number(r.groups[0]?.players.length>=2&&r.groups[0].players.length>(r.groups[1]?.players.length||0)&&r.groups[0].players.includes(p.id));}}
-  function reveal(){if(state.phase!=='answer')return false;roundBase={players:players.map(p=>({...p})),sheep:state.sheep};roundRandom=rng();score(resolve(players.map(p=>p.id),state.answers,roundBase.sheep,questions[state.round].type==='choice',()=>roundRandom));state.phase='reveal';return true;}
+  function score(r){state.sheep=r.sheep;state.result=r;for(const p of players){Object.assign(p,roundBase.players.find(x=>x.id===p.id));p.cash+=r.awards[p.id]-r.penalties[p.id];p.penaltyPence+=r.penalties[p.id];p.missedRounds+=Number(r.penalties[p.id]>0);p.roundWins+=Number(r.awards[p.id]>0);p.sheepTimes+=Number(r.sheep===p.id&&r.previous!==p.id);p.sheepRounds+=Number(r.sheep===p.id);p.majorityRounds+=Number(r.groups[0]?.players.length>=2&&r.groups[0].players.length>(r.groups[1]?.players.length||0)&&r.groups[0].players.includes(p.id));const kind=state.kinds[state.round];if(kind==='black')p.blackWins+=Number(r.awards[p.id]>0);if(kind==='double')p.doubleWins+=Number(r.awards[p.id]>0);if(kind==='room'){const own=questions[state.round].answers.find(a=>a.playerId===p.id);p.roomPicks+=own?(r.groups.find(x=>x.answer===own.label)?.players.filter(id=>id!==p.id).length||0):0;}}}
+  function reveal(){if(state.phase!=='answer')return false;roundBase={players:players.map(p=>({...p})),sheep:state.sheep};roundRandom=rng();score(resolve(players.map(p=>p.id),state.answers,roundBase.sheep,state.kinds[state.round]==='split',()=>roundRandom,ruleFor(state.round)));state.phase='reveal';return true;}
   function review({corrections={},sheep='auto'}={}){
    if(state.phase!=='reveal'||!roundBase)return false;
    const ids=players.map(p=>p.id);
@@ -62,21 +103,22 @@
     answers[id]=known||Object.values(answers).find(a=>normal(a)===normal(value))||value.trim();
    }
    const old=state.result;
-   const r=resolve(ids,answers,roundBase.sheep,questions[state.round].type==='choice',()=>roundRandom);
+   const r=resolve(ids,answers,roundBase.sheep,state.kinds[state.round]==='split',()=>roundRandom,ruleFor(state.round));
    if(sheep!=='auto'){
     r.sheep=sheep;
     const winning=r.groups[0]?.players.length>=2&&r.groups[0].players.length>(r.groups[1]?.players.length||0)?r.groups[0].players:[];
-    r.awards=Object.fromEntries(ids.map(id=>[id,winning.includes(id)&&(r.special||id!==sheep)?5000:0]));
+    r.awards=Object.fromEntries(ids.map(id=>[id,winning.includes(id)&&(r.special||id!==sheep)?5000*r.mult:0]));
    }
    state.answers=answers;
    score(r);state.reviews.push({round:state.round+1,corrections:{...corrections},previousRuling:old.sheep,sheep:r.sheep});
    return true;
   }
-  function next(){if(state.phase!=='reveal')return false;if(state.round===questions.length-1){state.final=podium(players,state.sheep);state.phase='finish';}else{state.round++;state.answers=Object.create(null);state.invalid=Object.create(null);state.attempts=Object.create(null);state.result=null;state.unlisted=Object.create(null);roundBase=null;state.phase='answer';}return true;}
-  function finishEarly(){if(state.phase==='finish')return false;state.final=podium(players,state.sheep).map(x=>({...x,bonus:0,total:x.cash}));state.phase='finish';return true;}
+  function raceWon(){return !!state.target&&players.some(p=>p.id!==state.sheep&&p.roundWins>=state.target);}
+  function next(){if(state.phase!=='reveal')return false;if(state.round===questions.length-1||raceWon()){state.final=podium(players,state.sheep,!!state.target);state.phase='finish';}else{state.round++;state.answers=Object.create(null);state.invalid=Object.create(null);state.attempts=Object.create(null);state.result=null;state.unlisted=Object.create(null);roundBase=null;state.phase='answer';}return true;}
+  function finishEarly(){if(state.phase==='finish')return false;state.final=podium(players,state.sheep,!!state.target).map(x=>({...x,bonus:0,total:x.cash}));state.phase='finish';return true;}
   function checkpoint(){return JSON.parse(JSON.stringify({state,roundBase,roundRandom}));}
-  if(saved){if(!saved.state||saved.state.players.length!==players.length||saved.state.round<0||saved.state.round>=questions.length||!['answer','reveal','finish'].includes(saved.state.phase))throw Error('Invalid Sheep save');for(let i=0;i<players.length;i++){if(players[i].id!==saved.state.players[i].id)throw Error('Sheep roster mismatch');Object.assign(players[i],saved.state.players[i]);}Object.assign(state,saved.state,{players,questions});roundBase=saved.roundBase;roundRandom=saved.roundRandom;}
-  return {state,submit,reveal,review,next,finishEarly,checkpoint};
+  if(saved){if(!saved.state||saved.state.players.length!==players.length||saved.state.round<0||saved.state.round>=questions.length||!['answer','reveal','finish'].includes(saved.state.phase))throw Error('Invalid Sheep save');for(let i=0;i<players.length;i++){if(players[i].id!==saved.state.players[i].id)throw Error('Sheep roster mismatch');Object.assign(players[i],saved.state.players[i]);}Object.assign(state,saved.state,{players,questions});if(!Array.isArray(state.kinds)||state.kinds.length!==questions.length)state.kinds=kinds;state.target=Number(state.target)||0;roundBase=saved.roundBase;roundRandom=saved.roundRandom;}
+  return {state,submit,reveal,review,next,finishEarly,checkpoint,raceWon};
  }
- return {normal,canon,matchAnswer,fuzzyAnswer,unlistedAnswer,resolve,podium,schedule,create};
+ return {normal,canon,matchAnswer,fuzzyAnswer,unlistedAnswer,resolve,podium,schedule,plan,planKinds,SPECIALS,RACE_ROUNDS,create};
 })();if(typeof module==='object'&&module.exports)module.exports=api;else root.SheepEngine=api;})(globalThis);
