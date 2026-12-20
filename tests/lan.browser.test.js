@@ -1414,6 +1414,10 @@ test('Phone redesign: lobby categories and list view, wardrobe sort and locked i
  assert.match(await host.evaluate(()=>getComputedStyle(document.querySelector('.pav-lb-hero')).backgroundImage),/gradient/);
  await host.getByRole('tab',{name:'Card games',exact:true}).click();await host.waitForFunction(()=>document.querySelector('.pav-remote-current')?.textContent.includes('1 / 2'));
  assert.equal(room.state(h.token).selectedGame,'chaos','choosing a category moves to its first game (CHAOS! sorts before the adults-only Cards)');
+ await host.getByRole('tab',{name:'Party games',exact:true}).click();await host.waitForFunction(()=>document.querySelector('.pav-remote-current')?.textContent.includes('1 / 2'));
+ assert.equal(room.state(h.token).selectedGame,'sheep');
+ await host.getByRole('button',{name:'Next game',exact:true}).click();await host.waitForFunction(()=>document.querySelector('.pav-remote-current')?.textContent.includes('2 / 2'));assert.equal(room.state(h.token).selectedGame,'vault');
+ await host.getByRole('button',{name:'List view',exact:true}).click();await host.locator('.pav-lb-list').waitFor();assert.deepEqual(await host.locator('.pav-lb-game').evaluateAll(es=>es.map(e=>e.dataset.lobbyGame)),['sheep','vault']);await host.getByRole('button',{name:'Swipe view',exact:true}).click();await host.locator('.pav-remote-current').waitFor();
  await host.getByRole('tab',{name:'Board games',exact:true}).click();await host.waitForFunction(()=>/\/ 2/.test(document.querySelector('.pav-remote-current')?.textContent||''));
  const board=room.state(h.token).selectedGame;assert.ok(['avalie','wizardingworld'].includes(board));
  await host.getByRole('button',{name:'Next game',exact:true}).click();await host.waitForFunction(()=>document.querySelector('.pav-remote-current')?.textContent.includes('2 / 2'));assert.notEqual(room.state(h.token).selectedGame,board);
