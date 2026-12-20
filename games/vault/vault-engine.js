@@ -287,7 +287,8 @@ function publicDoor(run){
  const v=run.vault;
  return {model:v.facts.model,serial:v.facts.serial,lamps:v.facts.lamps.slice(),plate:v.plate,
   elements:v.elements.map(e=>({id:e.id,type:e.type,title:ELEMENTS[e.type].title,slot:e.slot,state:structuredClone(run.pub[e.id]),cracked:run.crackedElements.includes(e.id),operators:e.operators.slice()})),
-  stepsDone:run.step,stepsTotal:v.steps.length,strikes:run.strikes,maxStrikes:v.maxStrikes,status:run.status,endsAt:run.endsAt,timerSeconds:v.timerSeconds};
+  stepsDone:run.step,stepsTotal:v.steps.length,strikes:run.strikes,maxStrikes:v.maxStrikes,status:run.status,endsAt:run.endsAt,timerSeconds:v.timerSeconds,
+  banked:run.banked,bonusMult:v.bonusMult,strikePence:v.strikePence,vaultBonusPence:Math.round(VAULT_BONUS_PENCE*v.bonusMult),timeBonusPence:Math.round(TIME_BONUS_PENCE*v.bonusMult)};
 }
 function playerPages(run,playerId){
  const v=run.vault;

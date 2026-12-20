@@ -1442,3 +1442,15 @@ Phil designed a co-operative heist game in the "Scope the next Play Box games" t
 - Kids (family-roles.js child profiles): no decoys on easy/normal (max 1 on hard), ±2s instead of ±1s on timed presses, two-level hint (which phone has the page, then the answer).
 - Tests: `games/vault/vault.test.cjs` in preflight (2,880-vault seeded solvability sweep that also plays each vault to open, page rules, child decoys, strikes/lockdown, operator-only, button tolerance, twin handles, payout, LAN privacy, command play-through, pause, hints, all-bot runs). `node dev-tools/vault-sim.cjs [n]` prints payout by difficulty/team/players through the real engine (average normal teams ~£375–£480, sharp hard ~£640–£715).
 - Next passes: 2) TV door, phone blueprint book and element controls, lobby tile (Under Development), loading screen, results; 3) remaining elements (key ring, laser grid, gears, clock, tumblers, colour sequence, Bloobie lock), hard-mode chaos events (power cut, page shuffle, page switch, guard patrol), picture pages for kids; 4) assistant voice lines (name TBC, "Nova" placeholder), tense music, Glory stats, How to Play.
+
+## 20 December — Vault Heist 0.1 pass 2 (playable test build)
+
+Vault Heist is now in the library as an Under Development test build (results do not count towards Glory).
+
+- Lobby: tile, tagline, five How to Play pages, logo, Setup Game → settings (difficulty, children's hints, Nova voice, sound). Needs the TV; 1–8 contestants with at least one human.
+- `games/vault/vault-ui.js` + `games/vault/vault.css`: TV door screen (1920×1080 canvas: timer, strikes, bag, steps, door grid, player rail, Nova caption, strike flash, briefing / open / lockdown / results overlays) and phone screens (Blueprint book with page turning and pins, My controls per element type, hold pad for twin handles, children's hint button, results). Host phone has "Start cracking now" during the briefing.
+- `dialogue/vault.js`: 23 fixed Nova lines (welcome, steps, halfway, last step, strikes, timer calls, open, lockdown, results). Voice plays only once the pack is published in Voice Studio; captions always show on the TV.
+- Server: `vault` engine in `createRoom`, setup gate, matchStart, pause/finish party controls, static routes for the UI and CSS.
+- Registered in `launcher-inventory.js` (server 1.0.170, lobby 0.26.70, vault 0.1.0) and `game-save.js`.
+- Tests: room test in `tests/lan.test.js`, browser test in `tests/lan.browser.test.js` (TV fit at 720p and 1080p, no blueprint data on the TV, phone tabs).
+- Still to come: more element types (key ring, laser grid, gears, clock, tumblers, colour sequence, Bloobie lock), hard-mode chaos events, kids' picture pages, music and sound effects, stats.

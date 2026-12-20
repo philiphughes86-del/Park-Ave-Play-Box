@@ -1728,6 +1728,31 @@ test('Fortune Wheel prize placement has separate logo, heading, subtitle and whe
   assert.ok(r.award.title&&r.award.people>=1&&r.award.parts,width+': award scene '+JSON.stringify(r.award));
   assert.deepEqual(r.how.map(x=>x.kind),['offer','slide','slide','slide']);for(const x of r.how.slice(1)){assert.equal(x.points,4);assert.equal(x.dots,4);assert.ok(!x.clipped,width+': How to Play point clipped');}for(const x of r.how)assert.ok(x.inView&&x.aboveCaption,width+': How to Play layout '+JSON.stringify(x));}});
 
+test('Vault Heist prototype: lobby tile, setup start, briefing, TV door without blueprints, phone blueprint and controls',async t=>{
+ const room=createRoom(Date.now,{fast:false}),server=createServer(room);await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});
+ t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close();});
+ const errors=[],h=room.join({role:'host',name:'Phil'}),p=room.join({role:'player',name:'Ava'}),tv=room.join({role:'tv',name:'TV'});
+ const url='http://127.0.0.1:'+server.address().port,open=async(token,viewport,display)=>{const page=await browser.newPage({viewport});page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(([k,x])=>sessionStorage.setItem(k,x),[display?'pav-lan-tv-session':'pav-lan-session',token]);await page.goto(url+(display?'/tv':''));return page;};
+ room.action(h.token,{type:'game',value:'vault'});
+ const screen=await open(tv.token,{width:1280,height:720},true);await screen.locator('.party-stage').waitFor();
+ await screen.waitForFunction(()=>/vault heist/i.test(document.querySelector('.party-stage')?.textContent||''));
+ const host=await open(h.token,{width:390,height:844}),player=await open(p.token,{width:390,height:844});
+ await host.getByRole('button',{name:'Setup Game →',exact:true}).click();await screen.locator('.pav-setup-screen').waitFor();
+ await player.getByRole('button',{name:'✓ I’m ready',exact:true}).click();
+ await host.getByRole('button',{name:'Start game',exact:true}).click();
+ await screen.locator('.vh-live-tv .vh-brief').waitFor();
+ assert.match(await screen.locator('.vh-live-tv').textContent(),/THE BRIEFING/);
+ assert.equal(JSON.stringify(room.state(tv.token)).includes('"pages"'),false,'TV state never carries a blueprint');
+ await player.locator('.vh-page.role').waitFor();
+ await host.getByRole('button',{name:/Start cracking now/}).click();
+ await screen.waitForFunction(()=>!document.querySelector('.vh-live-tv .vh-brief'));
+ const view=x=>room.state(x.token).match;assert.equal(view(h).phase,'crack');
+ const n=view(tv).vault.door.elements.length;assert.equal(await screen.locator('.vh-live-tv .vh-el:not(.vh-plate)').count(),n);
+ for(const size of [{width:1280,height:720},{width:1920,height:1080}]){await screen.setViewportSize(size);await screen.waitForTimeout(150);const bad=await screen.evaluate(()=>{const c=document.querySelector('.vh-live-tv .vh-canvas').getBoundingClientRect(),out=[];for(const el of document.querySelectorAll('.vh-live-tv .vh-canvas *')){const r=el.getBoundingClientRect();if(!r.width||!r.height)continue;if(r.right>c.right+2||r.bottom>c.bottom+2||r.left<c.left-2||r.top<c.top-2)out.push(el.className+' '+Math.round(r.right)+'x'+Math.round(r.bottom));}return out.slice(0,5);});assert.deepEqual(bad,[],JSON.stringify(size));}
+ for(const [x,page] of [[h,host],[p,player]]){const v=view(x).vault;await page.locator('[data-vh-tab=controls]').click();assert.equal(await page.locator('.vh-ctl').count(),v.mine.length);await page.locator('[data-vh-tab=blueprint]').click();assert.match(await page.locator('.vh-pagenav').textContent(),new RegExp('OF '+v.pages.length));}
+ assert.deepEqual(errors,[]);
+});
+
 test('CHAOS! prototype: lobby tile, setup start, How to Play, TV table without hands, phone hand and draw in the shared console',async t=>{
  const room=createRoom(Date.now,{fast:false}),server=createServer(room);await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});
  t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close();});

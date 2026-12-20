@@ -5,12 +5,31 @@
 const {randomBytes}=require('node:crypto');
 const V=require('./vault-engine');
 const {childProfile}=require('../../family-roles');
+const D=require('../../dialogue/vault');
 const fail=(message,status=409)=>{throw Object.assign(Error(message),{status});};
 const T=Object.freeze({briefing:20000,reveal:6000,botMin:2500,botMax:6000});
 const MIN_PLAYERS=1,MAX_PLAYERS=8;
 
-function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},onResult=()=>{}}={}){
+function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},onResult=()=>{},chooseVoice=()=>null}={}){
  let s=null;
+ function cue(id){
+  const line=D.lines.find(x=>x.id===id);if(!line)return;
+  let clip=null;if(s.settings.voice)try{clip=chooseVoice(line.text,{slot:1,fallback:[line.id]})}catch{}
+  s.cues=[{id:++s.cueSeq,line:line.id,text:line.text,slot:1,speak:true,preparedOnly:true,...(clip?.bank?clip:{bank:false}),speaker:D.presenter}];
+ }
+ const variant=(base,n)=>base+'-'+(1+Math.floor(rng()*n));
+ // Turn the engine's newest events into one assistant line (the most important wins).
+ function narrate(fromIndex){
+  const fresh=s.run.events.slice(fromIndex);if(!fresh.length)return;
+  const last=fresh.at(-1),run=s.run;
+  if(last.kind==='strike'){cue(run.strikes===run.vault.maxStrikes-1?'strike-last':last.reason==='order'?'strike-order':variant('strike',2));return}
+  const step=fresh.filter(e=>e.kind==='step').at(-1);if(!step)return;
+  const total=run.vault.steps.length;
+  if(run.step===total-1)return cue('last-step');
+  if(run.step===Math.ceil(total/2)&&total>=6)return cue('halfway');
+  if(step.cracked)return cue(run.crackedElements.length===1?'first-module':variant('cracked',3));
+  cue(variant('step',3));
+ }
  const notify=()=>onChange(),active=()=>!!s;
  const wait=ms=>fast?Math.min(ms,50):ms;
  const P=id=>s.players.find(p=>p.id===id);
@@ -26,16 +45,16 @@ function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   const vault=V.generate({players:roster.map(p=>({id:p.id,name:p.name,colour:p.bloobie?.colour||null,child:p.child})),difficulty,seed});
   s={id:randomBytes(12).toString('hex'),phase:'briefing',serial:0,deadline:0,paused:false,remaining:0,seed,vault,run:null,players:roster,
    settings:{difficulty,voice:config.voice!==false,music:config.music!==false,sound:config.sound!==false,hints:config.hints!==false},
-   hints:{},botAt:{},cues:[],cueSeq:0,recorded:false,result:null};
-  phase('briefing',T.briefing);
+   hints:{},botAt:{},cues:[],cueSeq:0,timeCues:{},recorded:false,result:null};
+  cue('welcome');phase('briefing',T.briefing);
  }
  function beginCrack(){
   s.run=V.createRun(s.vault,{now:now()});
-  if(fast)s.run.endsAt=now()+s.vault.timerSeconds*1000; // timer length is a rule, not a pacing delay
-  phase('crack');
+  cue('start');phase('crack');
  }
  function end(){
   s.result=V.payout(s.run);
+  const why=s.run.events.find(e=>e.kind==='lockdown');cue(s.run.status==='open'?'open':why?.reason==='strikes'?'lockdown-strikes':'lockdown-time');
   phase(s.run.status==='open'?'open':'lockdown',T.reveal);
   recordResult();
  }
@@ -59,13 +78,16 @@ function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   if(!s||s.paused)return;
   if(s.phase==='briefing'&&s.deadline&&now()>=s.deadline)return beginCrack();
   if(s.phase==='crack'){
-   const before=s.run.status,step=s.run.step;
+   const before=s.run.status,step=s.run.step,seen=s.run.events.length,strikes=s.run.strikes;
    botTurn();V.tick(s.run,now());
    if(s.run.status!=='crack')return end();
-   if(step!==s.run.step||before!==s.run.status)notify();
+   narrate(seen);
+   const left=(s.run.endsAt-now())/1000;let timed=false;
+   for(const [secs,id] of [[180,'time-3'],[60,'time-1'],[30,'time-30'],[10,'time-10']])if(left<=secs&&s.vault.timerSeconds>secs+20&&!s.timeCues[id]){s.timeCues[id]=true;if(left>secs-3){cue(id);timed=true}}
+   if(step!==s.run.step||before!==s.run.status||strikes!==s.run.strikes||timed){s.serial++;notify()}
    return;
   }
-  if((s.phase==='open'||s.phase==='lockdown')&&s.deadline&&now()>=s.deadline)phase('done');
+  if((s.phase==='open'||s.phase==='lockdown')&&s.deadline&&now()>=s.deadline){cue('results');phase('done')}
  }
 
  function command(m,c={}){
@@ -86,9 +108,10 @@ function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   if(c.type==='vaultAct'){
    if(s.phase!=='crack')fail('The vault is not open for cracking yet.');
    const v=c.value||{};
+   const seen=s.run.events.length;
    const r=V.act(s.run,me.id,{element:v.element,value:v.value,hold:v.hold},now());
    if(r.error)fail(r.error);
-   if(s.run.status!=='crack')end();else{s.serial++;notify()}
+   if(s.run.status!=='crack')end();else{narrate(seen);s.serial++;notify()}
    return {ok:r.ok,strike:!!r.strike,cracked:!!r.cracked};
   }
   if(c.type==='vaultHint'){
@@ -124,12 +147,12 @@ function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   const started=!!s.run;
   const vault={difficulty:s.settings.difficulty,
    door:started?V.publicDoor(s.run):{model:s.vault.facts.model,serial:s.vault.facts.serial,lamps:s.vault.facts.lamps.slice(),plate:s.vault.plate,
-    elements:s.vault.elements.map(e=>({id:e.id,type:e.type,slot:e.slot,state:structuredClone(e.params),cracked:false,operators:e.operators.slice()})),stepsDone:0,stepsTotal:s.vault.steps.length,strikes:0,maxStrikes:s.vault.maxStrikes,status:'briefing',timerSeconds:s.vault.timerSeconds},
+    elements:s.vault.elements.map(e=>({id:e.id,type:e.type,title:require('./vault-elements').ELEMENTS[e.type].title,slot:e.slot,state:structuredClone(e.params),cracked:false,operators:e.operators.slice()})),stepsDone:0,stepsTotal:s.vault.steps.length,strikes:0,maxStrikes:s.vault.maxStrikes,status:'briefing',timerSeconds:s.vault.timerSeconds,banked:0,bonusMult:s.vault.bonusMult,strikePence:s.vault.strikePence,vaultBonusPence:Math.round(V.VAULT_BONUS_PENCE*s.vault.bonusMult),timeBonusPence:Math.round(V.TIME_BONUS_PENCE*s.vault.bonusMult)},
    players:s.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,bot:p.bot,child:p.child,steps:started?s.run.stats[p.id].steps:0})),
    events:started?s.run.events.slice(-6):[],
    payout:s.result?structuredClone(s.result):null,
    awards:s.phase==='done'||s.phase==='open'||s.phase==='lockdown'?(s.run?awards():[]):null};
-  if(me){vault.pages=V.playerPages(s.run||{vault:s.vault},me.id);vault.mine=s.run?V.myElements(s.run,me.id):s.vault.elements.filter(e=>e.operators.includes(me.id)).map(e=>({id:e.id,type:e.type,slot:e.slot,state:structuredClone(e.params),cracked:false,partner:e.operators.length>1?e.operators.find(id=>id!==me.id):null}));vault.hint=s.hints[me.id]?.hint||null;vault.canHint=s.settings.hints&&me.child}
+  if(me){vault.pages=V.playerPages(s.run||{vault:s.vault},me.id);vault.me=me.id;vault.mine=s.run?V.myElements(s.run,me.id):s.vault.elements.filter(e=>e.operators.includes(me.id)).map(e=>({id:e.id,type:e.type,title:require('./vault-elements').ELEMENTS[e.type].title,slot:e.slot,state:structuredClone(e.params),cracked:false,partner:e.operators.length>1?e.operators.find(id=>id!==me.id):null}));vault.hint=s.hints[me.id]?.hint||null;vault.canHint=s.settings.hints&&me.child}
   return {id:s.id,gameId:'vault',phase:s.phase,serial:s.serial,done:s.phase==='done',paused:s.paused,mainScreen:tv,playerIndex:seat,
    deadline:s.paused?0:(s.phase==='crack'?s.run.endsAt:s.deadline),remaining:s.paused?s.remaining:0,settings:{...s.settings},actionWindow:null,cues:tv||!hasTV&&m.role==='host'?s.cues:[],cueSeq:s.cueSeq,vault};
  }

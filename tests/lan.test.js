@@ -824,6 +824,29 @@ test('Lost in Translation lobby starts with one human and three bots and never l
  room.action(h.token,{type:'partyControl',value:{matchId:view(h).id,action:'finish'}});assert.equal(view(tv).done,true);assert.equal(view(tv).ceremonyResult.gloryEligible,false);
 });
 
+test('Vault Heist 0.1: needs the TV, starts from the shared setup, keeps blueprints off the TV, records a non-Glory team result',()=>{
+  let t=1e6;const room=createRoom(()=>t,{fast:false}),h=room.join({role:'host',name:'Host'}),a=room.join({role:'player',name:'Ada'});
+  room.action(h.token,{type:'game',value:'vault'});
+  assert.throws(()=>room.action(h.token,{type:'matchStart',value:{difficulty:'easy'}}),/needs the TV/);
+  const tv=room.join({role:'tv',name:'TV'});
+  room.action(h.token,{type:'bots',value:1});
+  room.action(h.token,{type:'setup',value:{game:'vault',screen:'menu'}});
+  room.action(a.token,{type:'ready',value:true});
+  assert.equal(room.state(h.token).setup.canStart,true);
+  room.action(h.token,{type:'matchStart',value:{difficulty:'easy',hints:true}});
+  const view=x=>room.state(x.token).match;
+  assert.equal(view(tv).gameId,'vault');assert.equal(view(tv).phase,'briefing');assert.equal(view(tv).settings.difficulty,'easy');
+  assert.equal(JSON.stringify(room.state(tv.token)).includes('"pages"'),false,'the TV never receives a blueprint');
+  const pa=view(a).vault.pages;assert.ok(pa.length>=2);assert.equal(pa[0].kind,'role');
+  assert.equal(JSON.stringify(pa).includes('decoy'),false,'phones are never told which pages are fakes');
+  assert.ok(view(tv).vault.door.elements.length>=3);
+  t+=21000;assert.equal(view(h).phase,'crack');
+  for(let i=0;i<900&&!view(tv).done;i++)t+=1000;
+  assert.equal(view(tv).done,true);
+  const s=room.state(h.token),rec=s.results.filter(r=>r.gameId==='vault');
+  assert.equal(rec.length,1);assert.equal(rec[0].gloryEligible,false);
+});
+
 test('CHAOS! 0.1 prototype: needs the TV, starts from the shared setup, keeps hands off the TV, records a non-Glory result with a shared winner scene',()=>{
   let t=1e6;const room=createRoom(()=>t,{fast:false}),h=room.join({role:'host',name:'Host'}),a=room.join({role:'player',name:'Ada'});
   room.action(h.token,{type:'game',value:'chaos'});
