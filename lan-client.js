@@ -40,7 +40,7 @@
   {const devGame=isDevelopmentGame;isDevelopmentGame=id=>id==='chaos'||devGame(id);
    const lobbyGames=playableLobbyGames;playableLobbyGames=(scope='lobby')=>{const list=lobbyGames(scope),chaos=catalog.find(g=>g[0]==='chaos');if(!chaos||scope==='glory'||list.includes(chaos))return list;const adult=list.findIndex(g=>g[0]==='stupidity');list.splice(adult<0?list.length:adult,0,chaos);return list;};
    const category=lobbyCategoryOf;lobbyCategoryOf=id=>id==='chaos'?'card':category(id);
-   const logo=gameLogoHTML;gameLogoHTML=g=>g?.[0]==='chaos'?'<span class="cx-lobby-logo">CHAOS<b>!</b></span>':logo(g);}
+   const logo=gameLogoHTML;gameLogoHTML=g=>g?.[0]==='chaos'?'<svg class="cx-lobby-logo" viewBox="0 0 230 66" role="img" aria-label="CHAOS!"><text x="115" y="50" text-anchor="middle" font-family="\'PAPB Fredoka\',system-ui,sans-serif" font-weight="700" font-size="54" letter-spacing="1" fill="#ff7a2f" stroke="#2b1b12" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill">CHAOS<tspan fill="#5fd3b0">!</tspan></text></svg>':logo(g);}
   const obsolete=catalog.findIndex(g=>g[0]==='wrong');if(obsolete>=0)catalog.splice(obsolete,1);
   gameTaglines.stupidity='Adults only · The crudest answer wins.';
   window.sheepLobbyStatsHTML=()=>{const s=state?.sheepStats||{};return '<div class="cos-lobby-stats"><div class="cos-stat-summary"><div><small>FAMILY GAMES</small><b>'+(s.played||0)+'</b></div><div><small>TOP CASH</small><b>'+esc(s.top||'—')+'</b></div><div><small>PREVIOUS SHEEP</small><b>'+esc(s.sheep?.name||'—')+'</b></div></div></div>';};
