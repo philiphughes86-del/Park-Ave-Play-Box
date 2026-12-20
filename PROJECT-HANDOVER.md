@@ -1548,3 +1548,7 @@ Phil's 20 December playtest feedback, all in this pass:
 
 - Reviewed 6f0336c and the 15:03–15:34 commits (presenter variety, Carl and Nova commentary and artwork, lobby titles and party-game voice wiring). All went green in CI; none of their 165 new lines was lost in the later Lost, Sheep and Vault merges (chaos 115, lost 96, vault 87 lines, every Nova cue ID referenced by `vault-lan.js` exists).
 - One clash fixed: the Vault lobby How to Play narration in `dialogue/lobby.js` still described the pre-0.3 job card / model letter / sequence page. It now reads the five 0.3 guide pages exactly (regenerate those five lobby clips). `tests/lobby-guide-voice.test.js` (in preflight) keeps CHAOS! and Vault lobby narration identical to their guide pages. Lost's lobby narration is Sheila's paraphrase of the same rules, by design.
+
+
+## 20 December — Sheep special-round badge routes
+The special intro scene already references optional `assets/sheep/specials/{split,room,black,double}.png` with artwork fallback. Added the four exact filenames to the LAN static PNG allowlist (no arbitrary special files); extended the existing ETag and private file rejection regression. Server 1.0.179; no game or save rule changes. Badge art is installed locally and not committed. Syntax checked; CI/physical TV verification pending.
