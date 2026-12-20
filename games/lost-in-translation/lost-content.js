@@ -64,7 +64,7 @@ function matchesAnswer(text,card){
  const guess=canonical(text);if(!guess||!card)return false;
  // Retyping the nonsense clue never counts, even when its spelling happens to sit close to the answer.
  const squash=t=>canonical(t).replace(/ /g,''),g0=squash(text),clue=card.clue?squash(card.clue):'';
- if(clue&&distance(g0,clue)<=distance(g0,squash(card.answer)))return false;
+ if(clue&&distance(g0,clue)<=Math.min(...[card.answer,...(Array.isArray(card.alts)?card.alts:[])].map(t=>distance(g0,squash(t)))))return false;
  for(const target of [card.answer,...(Array.isArray(card.alts)?card.alts:[])]){
   const t=canonical(target);
   for(const [g,a] of [[guess,t],[stripArticle(guess),stripArticle(t)]]){const x=g.replace(/ /g,''),y=a.replace(/ /g,'');if(!y)continue;if(x===y||distance(x,y)<=Math.floor(y.length/8))return true;}
