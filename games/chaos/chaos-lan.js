@@ -305,7 +305,8 @@ function createChaosLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
  }
  function result(){
   const winners=s.winnerId?[s.winnerId]:(s.leaders||[]),list=s.completed?awards():[],treat=s.players.find(p=>p.treat);
-  return {gameId:'chaos',matchId:s.id,mode:'solo',contentMode:'demo',gloryEligible:false,winnerIds:winners,target:s.settings.target,treatHolderId:s.settings.treats&&treat?treat.id:null,awards:list,
+  // Release pass (20 Dec): the deck is the whole game, so a match with no bots played to a winner counts for Glory.
+  return {gameId:'chaos',matchId:s.id,mode:'solo',contentMode:s.settings.botPractice?'demo':'full',gloryEligible:!s.settings.botPractice&&!!s.completed,winnerIds:winners,target:s.settings.target,treatHolderId:s.settings.treats&&treat?treat.id:null,awards:list,
    players:s.players.map(p=>{const starCash=p.stars*STAR_PENCE,win=winners.includes(p.id)?WIN_PENCE:0,award=list.filter(a=>a.recipientIds.includes(p.id)).length*AWARD_PENCE;
     return {id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,profileId:p.profileId,bot:p.bot,stats:{...s.stats[p.id],finalStars:p.stars,treat:p.treat,starCashPence:starCash,winnerBonusPence:win,awardBonusPence:award,winningsPence:starCash+win+award}}})};
  }

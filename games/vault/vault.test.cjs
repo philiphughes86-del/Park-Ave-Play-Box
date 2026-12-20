@@ -157,7 +157,7 @@ test('Vault Heist LAN: correct play through commands opens the vault and records
   const r=cmd({id:e.operators[0],role:e.operators[0]==='p0'?'host':'player'},'vaultAct',{element:e.id,value:e.answers[st.part]});assert.ok(r.ok);
  }
  assert.equal(g.view(tv).phase,'open');assert.equal(results.length,1);
- const r=results[0];assert.equal(r.gameId,'vault');assert.equal(r.opened,true);assert.equal(r.gloryEligible,false);
+ const r=results[0];assert.equal(r.gameId,'vault');assert.equal(r.opened,true);assert.equal(r.gloryEligible,true,'release: no bots and no host finish counts for Glory');assert.equal(r.contentMode,'full');assert.equal(r.winnerIds.length,r.players.length,'opening the vault is a team win');
  assert.ok(r.players.every(p=>p.stats.winningsPence===r.payout.totalPence&&r.payout.totalPence>=60000));
  advance(10000);assert.equal(g.view(tv).phase,'done');
 });

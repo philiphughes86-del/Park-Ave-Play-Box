@@ -147,3 +147,11 @@
 .cx-lobby-logo{font-family:'PAPB Fredoka',system-ui,sans-serif;font-weight:700;font-size:clamp(28px,5vw,64px);letter-spacing:.02em;color:#ff7a2f;-webkit-text-stroke:2px #2b1b12;paint-order:stroke fill;text-shadow:0 4px 0 #2b1b12,0 0 18px rgba(255,122,47,.35);line-height:1}
 .cx-lobby-logo b{color:#5fd3b0}
 svg.cx-lobby-logo{display:block;width:min(100%,300px);height:auto;max-height:100%;overflow:visible;text-shadow:none;-webkit-text-stroke:0;filter:drop-shadow(0 3px 0 #2b1b12) drop-shadow(0 0 10px rgba(255,122,47,.35))}
+
+/* Release pass (20 Dec): tall portrait phones use the spare height for bigger hand cards (hand limit 8 = two rows). */
+@media (orientation:portrait) and (min-height:760px){
+.cx-hand-grid{gap:9px}
+.cx-hand-grid .cx-card{min-height:138px}
+.cx-hand-grid .cx-art i{font-size:50px}
+.cx-choose .cx-card{min-height:170px}
+}

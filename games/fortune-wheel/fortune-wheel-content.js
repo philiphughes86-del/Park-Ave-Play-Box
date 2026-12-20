@@ -24,7 +24,9 @@ function loadFortunePacks(filename=path.join(__dirname,'../..','fortune-wheel-pr
 function createFortuneDeck(packs=[],usageFile=null,rng=Math.random){
  const all=packs||[];let used={main:[],finale:[]};
  if(usageFile&&fs.existsSync(usageFile)){try{const data=JSON.parse(fs.readFileSync(usageFile,'utf8'));for(const k of ['main','finale'])if(Array.isArray(data[k]))used[k]=[...new Set(data[k].filter(x=>typeof x==='string'))];}catch{}}
- const summary=()=>[...all.map(p=>({id:p.id,label:p.label,main:p.main.length,finale:p.finale.length})),{id:'demo',label:'Demo · repeatable test puzzles',main:7,finale:2}];
+ // Release build (20 Dec): the demo pack is offered only when no private pack is installed (fresh installs and CI).
+ const summary=()=>all.length?all.map(p=>({id:p.id,label:p.label,main:p.main.length,finale:p.finale.length})):[{id:'demo',label:'Demo · repeatable test puzzles',main:7,finale:2}];
+ const defaultId=()=>(all.find(p=>p.id==='family')||all[0])?.id||'demo';
  function prepare(id,count,includeFinale){
   if(id==='demo'||!id)return null;
   const pack=all.find(p=>p.id===id);if(!pack)throw Object.assign(Error('That private Fortune Wheel pack is not installed.'),{status:400});
@@ -41,6 +43,6 @@ function createFortuneDeck(packs=[],usageFile=null,rng=Math.random){
   };
   return {label:pack.label,id:pack.id,categories:[...new Set(pack.main.map(q=>q.category))],main:pick('main',count),finale:includeFinale?pick('finale',1)[0]:null,commit(){used=next;if(usageFile){fs.writeFileSync(usageFile+'.tmp',JSON.stringify(used),{mode:0o600});fs.renameSync(usageFile+'.tmp',usageFile);}}};
  }
- return {summary,prepare};
+ return {summary,prepare,defaultId};
 }
 module.exports={CATEGORIES,validateFortunePacks,loadFortunePacks,createFortuneDeck};

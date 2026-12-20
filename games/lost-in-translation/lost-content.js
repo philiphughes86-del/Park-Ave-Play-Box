@@ -27,7 +27,9 @@ function load(filename){if(!filename||!fs.existsSync(filename))return [];return 
 function createDeck(packs=[],usageFile=null,rng=Math.random){
  let used=new Set();
  if(usageFile&&fs.existsSync(usageFile)){try{const d=JSON.parse(fs.readFileSync(usageFile,'utf8'));if(Array.isArray(d))used=new Set(d.filter(x=>typeof x==='string'));}catch{}}
- const summary=()=>[{id:'demo',label:'Demo · repeatable test cards',adult:false,count:demo.length},...packs.map(p=>({id:p.id,label:p.label,adult:p.adult,count:p.cards.length}))];
+ // Release build (20 Dec): the demo cards are offered only when no private pack is installed; bot practice still uses them.
+ const summary=()=>packs.length?packs.map(p=>({id:p.id,label:p.label,adult:p.adult,count:p.cards.length})):[{id:'demo',label:'Demo · repeatable test cards',adult:false,count:demo.length}];
+ const defaultId=()=>(packs.find(p=>!p.adult)||packs[0])?.id||'demo';
  function open(id,difficulty='mixed'){
   const pack=id==='demo'?{id:'demo',cards:demo,adult:false}:packs.find(p=>p.id===id);
   if(!pack)throw Error('Install the selected private puzzle pack first.');
@@ -51,7 +53,7 @@ function createDeck(packs=[],usageFile=null,rng=Math.random){
    return {...card};
   },adult:pack.adult};
  }
- return {summary,open};
+ return {summary,open,defaultId};
 }
 // Showdown answers are typed on a phone, so small slips are forgiven: case, punctuation, spacing, "&"/"and",
 // digits written as words, a dropped leading article, and roughly one wrong letter in eight. Optional card.alts

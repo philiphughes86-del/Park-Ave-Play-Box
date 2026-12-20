@@ -1822,7 +1822,7 @@ function sharedSetupStage(g,setup){
  return '<section class="party-stage shared-guide pav-setup-screen'+(g[0]==='stupidity'?' stupidity':g[0]==='wizardingworld'?' wizarding-lobby':g[0]==='fortunewheel'?' fw-lobby':'')+'" style="--game-col:'+g[5]+'"><div class="stage-top"><span class="lobby-pill">PARK AVE PLAY BOX</span><span class="lobby-pill">GAME SETUP</span></div><div class="pav-setup-brand">'+gameLogoHTML(g)+'</div>'+content+'<p class="pav-setup-status">Host is '+(setup.screen==='settings'?'changing the settings':'preparing tonight’s game')+' · Follow along on the TV</p></section>';
 }
 // Preview label only: every game now records Glory under the same no-bot, full-content rules.
-function isDevelopmentGame(id){return id==='lost'}
+function isDevelopmentGame(id){return false}
 function developmentBadge(id){return isDevelopmentGame(id)&&id!=='wizardingworld'?'<span class="pav-development-badge">UNDER DEVELOPMENT</span>':'';}
 // Child profiles: adult games leave the library while a child hosts, and their own Glory never lists them.
 function adultGamesHidden(scope='lobby'){return !!globalThis.pavAdultHidden?.[scope]}

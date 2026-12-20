@@ -134,6 +134,14 @@ function createSheepLan({
     const answer = g().answers[id];
     if (answer) queueLive(answer, 25);
   }
+  function fullAvailable() {
+    return (
+      !!privatePackFile &&
+      (fs.existsSync(privatePackFile) ||
+        (path.basename(privatePackFile) === "sheep-private-packs.json" &&
+          fs.existsSync(path.join(path.dirname(privatePackFile), "sheep-extra-packs.json"))))
+    );
+  }
   function start(roster, config = {}) {
     if (m) fail("Match active");
     const ps = roster.filter((x) => x.contestant && x.online);
@@ -154,7 +162,8 @@ function createSheepLan({
       // "12" plays the fixed 12-round line-up; "race5"/"race7" end when someone without the Sheep reaches that many round wins.
       matchLength: ["race5", "race7"].includes(String(config.matchLength)) ? String(config.matchLength) : "12",
     };
-    const pack = config.pack ?? "demo";
+    // Release build (20 Dec): with no pack named, play the private pack when it is installed.
+    const pack = config.pack ?? (fullAvailable() ? "full" : "demo");
     if (!["demo", "full", "demo-full"].includes(pack)) fail("Choose a valid Sheep question pack.", 400);
     const target = { race5: 5, race7: 7 }[settings.matchLength] || 0,
       race = !!target;
@@ -1466,13 +1475,7 @@ function createSheepLan({
     stop,
     checkpoint,
     restore,
-    packSummary: () => ({
-      fullAvailable:
-        !!privatePackFile &&
-        (fs.existsSync(privatePackFile) ||
-          (path.basename(privatePackFile) === "sheep-private-packs.json" &&
-            fs.existsSync(path.join(path.dirname(privatePackFile), "sheep-extra-packs.json")))),
-    }),
+    packSummary: () => ({ fullAvailable: fullAvailable() }),
     voiceContent: () => sheepVoiceContent(loadPrivateSheep(privatePackFile)?.all || demoQuestions()),
     testState: () => (m ? { phase: m.phase, serial: m.serial, engine: g(), deadline: m.deadline } : null),
   };

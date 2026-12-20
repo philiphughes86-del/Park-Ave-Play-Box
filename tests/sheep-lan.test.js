@@ -49,8 +49,9 @@ test('private packs reserve questions, rotate across starts, draw specials for r
  
  const roster=Array.from({length:3},(_,i)=>({id:'p'+i,name:'P'+i,avatar:'colour:red',contestant:true,online:true})),tv={id:'tv',role:'tv'};
  const oldUsage=fs.readFileSync(usage,'utf8');assert.deepEqual(game.packSummary(),{fullAvailable:true});
- game.start(roster,{voice:false});assert.equal(game.testState().engine.questions.length,12);const demoId=game.testState().engine.questions[0].prompt;assert(!questions.some(q=>q.prompt===demoId));game.stop();
- game.start(roster,{voice:false,pack:'demo'});assert.equal(game.testState().engine.questions[0].prompt,demoId);game.stop();assert.equal(fs.readFileSync(usage,'utf8'),oldUsage);
+ game.start(roster,{voice:false,pack:'demo'});assert.equal(game.testState().engine.questions.length,12);const demoId=game.testState().engine.questions[0].prompt;assert(!questions.some(q=>q.prompt===demoId));game.stop();assert.equal(fs.readFileSync(usage,'utf8'),oldUsage,'demo never consumes private questions');
+ // Release build: with no pack named, an installed private pack is played (demo only when it is missing).
+ game.start(roster,{voice:false});assert(questions.some(q=>q.prompt===game.testState().engine.questions[0].prompt),'default start uses the private pack');game.stop();
  game.start(roster,{voice:false,pack:'full'});assert.equal(game.testState().engine.questions.length,12);assert(game.view(tv,true).html.includes('Family Mix'));game.stop();
  questions[0].answers[1].aliases=['Answer 0'];fs.writeFileSync(file,JSON.stringify({version:1,packs:[{id:'family-mix',label:'Family Mix',questions}]}));assert.throws(()=>preparePrivateSheep(file,usage),/private Sheep pack is invalid/);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}

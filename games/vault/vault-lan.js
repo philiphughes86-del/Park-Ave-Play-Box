@@ -137,7 +137,7 @@ function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   }
   if(s.paused)fail('The game is paused.');
   if(c.type==='vaultBegin'){if(!host)fail('Host only.',403);if(s.phase!=='briefing')fail('Already started.');return beginCrack()}
-  if(c.type==='finishEarly'){if(!host)fail('Host only.',403);if(s.phase==='crack'){s.run.status='lockdown';s.run.endedAt=now();return end()}if(s.phase==='briefing'){s.run=V.createRun(s.vault,{now:now()});s.run.status='lockdown';s.run.endedAt=now();return end()}if(['open','lockdown'].includes(s.phase))return phase('done');fail('Nothing to finish.')}
+  if(c.type==='finishEarly'){if(!host)fail('Host only.',403);if(['briefing','crack'].includes(s.phase))s.endedEarly=true;if(s.phase==='crack'){s.run.status='lockdown';s.run.endedAt=now();return end()}if(s.phase==='briefing'){s.run=V.createRun(s.vault,{now:now()});s.run.status='lockdown';s.run.endedAt=now();return end()}if(['open','lockdown'].includes(s.phase))return phase('done');fail('Nothing to finish.')}
   const me=P(m.id);if(!me)fail('Contestants only.',403);
   if(c.type==='vaultAct'){
    if(s.phase!=='crack')fail('The vault is not open for cracking yet.');
@@ -168,7 +168,9 @@ function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
  }
  function result(){
   const pay=s.result;
-  return {gameId:'vault',matchId:s.id,mode:'team',contentMode:'generated',gloryEligible:false,opened:pay.opened,difficulty:s.settings.difficulty,strikes:s.run.strikes,
+  const bots=s.players.some(p=>p.bot);
+  // Release pass (20 Dec): no bots and no host finish counts for Glory; opening the vault is a win for the whole team.
+  return {gameId:'vault',matchId:s.id,mode:'team',contentMode:bots?'demo':'full',gloryEligible:!bots&&!s.endedEarly,winnerIds:pay.opened?s.players.map(p=>p.id):[],opened:pay.opened,difficulty:s.settings.difficulty,strikes:s.run.strikes,
    stepsDone:s.run.step,stepsTotal:s.vault.steps.length,timeLeft:pay.timeLeft,payout:pay,awards:awards(),
    players:s.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,profileId:p.profileId,bot:p.bot,stats:{...s.run.stats[p.id],winningsPence:pay.totalPence}}))};
  }

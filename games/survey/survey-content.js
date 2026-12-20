@@ -31,7 +31,9 @@ function loadSurveyPacks(filename=path.join(__dirname,'../..','survey-private-pa
 function createSurveyDeck(packs,usageFile=null){
  const all=packs||[];let used={main:[],finale:[]};
  if(usageFile&&fs.existsSync(usageFile)){try{let old=JSON.parse(fs.readFileSync(usageFile,'utf8'));for(const k of ['main','finale'])if(Array.isArray(old[k]))used[k]=old[k].filter(x=>typeof x==='string');}catch{}}
- const summary=()=>[{id:'demo',label:'Demo · repeatable test questions',main:6,finale:5},...all.map(p=>({id:p.id,label:p.label,main:p.main.length,finale:p.finale.length})),...(all.length>1?[{id:'mixed',label:'Mixed · all private packs',main:all.reduce((n,p)=>n+p.main.length,0),finale:all.reduce((n,p)=>n+p.finale.length,0)}]:[])];
+ // Release build (20 Dec): the demo pack is offered only when no private pack is installed (fresh installs and CI).
+ const summary=()=>all.length?[...(all.length>1?[{id:'mixed',label:'All · every private pack',main:all.reduce((n,p)=>n+p.main.length,0),finale:all.reduce((n,p)=>n+p.finale.length,0)}]:[]),...all.map(p=>({id:p.id,label:p.label,main:p.main.length,finale:p.finale.length}))]:[{id:'demo',label:'Demo · repeatable test questions',main:6,finale:5}];
+ const defaultId=()=>all.length>1?'mixed':all[0]?.id||'demo';
  function prepare(id,count,includeFinale=true){
   if(!id||id==='demo')return null;
   const chosen=id==='mixed'?all:all.filter(p=>p.id===id);
@@ -50,6 +52,6 @@ function createSurveyDeck(packs,usageFile=null){
   const main=pick('main',count),finale=includeFinale?pick('finale',5):[];
   return {main,finale,commit(){used=next;if(usageFile){fs.writeFileSync(usageFile+'.tmp',JSON.stringify(used));fs.renameSync(usageFile+'.tmp',usageFile);}}};
  }
- return {summary,prepare};
+ return {summary,prepare,defaultId};
 }
 module.exports={loadSurveyPacks,createSurveyDeck};

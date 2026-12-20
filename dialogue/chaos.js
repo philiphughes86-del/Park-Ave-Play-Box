@@ -2,8 +2,8 @@
 // Chaos Carl, the pompous, dramatic host of CHAOS! (name agreed with Phil on 19 December; it may change once a voice
 // artist is chosen). Fixed lines only, no player names, so Voice Studio can prepare every clip in advance.
 // The TV caption adds who did what in its own status line; Carl's lines never reveal anyone's hand.
-module.exports={id:'chaos',title:'CHAOS!',presenter:'Chaos Carl',version:'0.1',lines:[
- {id:'welcome',slot:1,scene:'intro',kind:'fixed',text:"Ladies and gentlemen, boys and girls, I am Chaos Carl, and this is CHAOS! Five stars wins it. Mercy is optional. Let the shuffling commence!"},
+module.exports={id:'chaos',title:'CHAOS!',presenter:'Chaos Carl',version:'0.2',lines:[
+ {id:'welcome',slot:1,scene:'intro',kind:'fixed',text:"Ladies and gentlemen, boys and girls, I am Chaos Carl, and this is CHAOS! Fill your star vault first and you win it. Mercy is optional. Let the shuffling commence!"},
  {id:'welcome-guide',slot:1,scene:'intro',kind:'fixed',text:"Welcome, welcome! I am Chaos Carl. Before the mayhem begins, allow me to explain the rules of CHAOS!"},
  {id:'guide-1',slot:1,scene:'guide',kind:'fixed',text:"Collect stars to win. On your turn, play one card or one matching creature pair, then draw a card to end your turn."},
  {id:'guide-2',slot:1,scene:'guide',kind:'fixed',text:"Two matching creatures unleash a power. Pip digs for treasure, Bumble hops, Mossy says nope, Twinkle charms, and King roars!"},
