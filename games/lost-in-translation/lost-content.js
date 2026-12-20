@@ -2,12 +2,12 @@
 const fs=require('node:fs'),path=require('node:path');
 const norm=s=>s.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
 const demo=Object.freeze([
- {id:'demo-1',category:'Everyday',clue:'Ache Wick Cup Puff Tea',answer:'A quick cup of tea',difficulty:1},
- {id:'demo-2',category:'Sayings',clue:'Fee Ling Hun Duh Thee Whether',answer:'Feeling under the weather',difficulty:2},
- {id:'demo-3',category:'Everyday',clue:'Lettuce Go Two Thy Shops',answer:'Let us go to the shops',difficulty:1},
- {id:'demo-4',category:'Sayings',clue:'All Fur Wun Anne Wun Fur All',answer:'All for one and one for all',difficulty:1},
- {id:'demo-5',category:'Everyday',clue:'Witch Weighs Thee Stay Shun',answer:'Which way is the station?',difficulty:2},
- {id:'demo-6',category:'Sayings',clue:'Knot My Cup Puff Tea',answer:'Not my cup of tea',difficulty:1}
+ {id:'demo-1',category:'Everyday',clue:'Akwikk kuppuh tee',answer:'A quick cup of tea',difficulty:1},
+ {id:'demo-2',category:'Sayings',clue:'Feelin undathuh wethuh',answer:'Feeling under the weather',difficulty:2},
+ {id:'demo-3',category:'Everyday',clue:'Lettuss goetuh thushopps',answer:'Let us go to the shops',difficulty:1},
+ {id:'demo-4',category:'Sayings',clue:'Awfa wunan wunfa awl',answer:'All for one and one for all',difficulty:1},
+ {id:'demo-5',category:'Everyday',clue:'Witchwayz thuhstayshun',answer:'Which way is the station?',difficulty:2},
+ {id:'demo-6',category:'Sayings',clue:'Nottmuh kuppuh tee',answer:'Not my cup of tea',difficulty:1}
 ]);
 function validate(data){
  if(data?.version!==1||!Array.isArray(data.packs)||!data.packs.length)throw Error('Invalid translation pack.');
