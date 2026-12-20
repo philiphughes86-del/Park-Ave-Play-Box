@@ -219,5 +219,5 @@
 .vh-results.phone .vh-break div.total{font-size:22px}
 .vh-results.phone .vh-awards span{font-size:14px;padding:6px 12px}
 /* lobby tile logo */
-.vh-lobby-logo{font-family:'PAPB Fredoka',system-ui,sans-serif;font-weight:700;letter-spacing:.06em;color:#dfe8ef}.vh-lobby-logo b{color:#f2c14e}
+svg.vh-lobby-logo{display:block;width:min(100%,320px);height:auto;max-height:100%;overflow:visible;filter:drop-shadow(0 3px 0 #0b1118) drop-shadow(0 0 10px rgba(242,193,78,.35))}
 .vh-begin{width:auto;margin:12px 12px 0;background:var(--gold)}
