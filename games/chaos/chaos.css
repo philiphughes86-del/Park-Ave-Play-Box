@@ -155,3 +155,12 @@ svg.cx-lobby-logo{display:block;width:min(100%,300px);height:auto;max-height:100
 .cx-hand-grid .cx-art i{font-size:50px}
 .cx-choose .cx-card{min-height:170px}
 }
+
+/* Landscape phones (20 Dec pre-playtest): all 8 cards in one row so Play / Just draw stay on screen. */
+@media (orientation:landscape) and (max-height:520px){
+.cx-phone .cx-hand-grid,.cx-hand-grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.cx-hand-grid .cx-card{min-height:0;padding-bottom:5px}
+.cx-hand-grid .cx-art{width:52%;margin-top:2px}
+.cx-hand-grid .cx-art i{font-size:30px}
+.cx-choose .cx-card{min-height:0}
+}
