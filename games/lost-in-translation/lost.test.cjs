@@ -1,115 +1,116 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const {createLostLan,timings}=require('./lost-lan'),{createDeck,validate,demo,matchesAnswer}=require('./lost-content');
+const {createLostLan,timings,PALETTE,answerLine}=require('./lost-lan'),{createDeck,validate,demo,matchesAnswer}=require('./lost-content');
 const UI=require('./lost-ui');
 const p=[1,2,3,4].map(i=>({id:'p'+i,name:'Player '+i,avatar:'colour:blue',role:i===1?'host':'player'}));
 const tv={id:'tv',role:'tv'};
-// rng above 1/6 means no Golden Phrase unless a test asks for one.
+const byAnswer=Object.fromEntries(demo.map(c=>[c.clue,c.answer]));
+// Teams alternate by join order: team 0 = p1, p3 · team 1 = p2, p4. Captains are the first human on each team.
 function setup(extra={},players=p,rng=()=>0.9){let t=1000;const a=createLostLan({fast:true,now:()=>t,rng});a.start(players,{seconds:60,...extra});
  const cmd=(m,type,value)=>{const v=a.view(m);return a.command(m,{matchId:v.id,phase:v.phase,serial:v.serial,type,value})};
- return {a,cmd,advance:n=>{t+=n;a.tick()},view:m=>a.view(m)}}
+ return {a,cmd,advance:n=>{t+=n;a.tick()},view:m=>a.view(m),now:()=>t}}
 const markup=(a,m)=>{const el={innerHTML:'',querySelectorAll:()=>[],querySelector:()=>null};UI.render(el,a.view(m));return el.innerHTML};
-const confirmAll=(a,cmd)=>{const v=a.view(tv);for(const j of v.lost.teams[1-v.lost.side].members)cmd(p.find(x=>x.id===j.id)||{id:j.id,role:'player'},'lostGotIt')};
+const who=(players,id)=>players.find(x=>x.id===id)||{id,role:'player'};
+// Captains confirm the default colours and the host declines How to Play.
+function toPlan(x,players=p){const v=x.view(tv);for(const id of v.lost.captains)if(!v.lost.colourConfirmed[v.lost.captains.indexOf(id)])x.cmd(who(players,id),'lostColourConfirm');if(x.view(tv).phase==='howto')x.cmd(players[0],'lostHowTo',false);return x}
+function toStage(x,key,players=p){toPlan(x,players);const host=players[0];for(let i=0;i<60&&x.view(tv).lost.stageKey!==key;i++){const ph=x.view(tv).phase;if(ph==='ready')x.cmd(host,'lostBegin');else if(ph==='play')x.advance(61000);else if(ph==='mic')x.advance(61000);else x.cmd(host,'lostAdvance')}assert.equal(x.view(tv).phase,'plan');return x}
+const judgeCredit=(x,players=p)=>{const v=x.view(tv),judge=v.lost.teams[1-v.lost.side].members.find(m=>!m.bot),by=v.lost.teams[v.lost.side].members[0];x.cmd(who(players,judge.id),'lostGotIt',by.id);return by};
 
-test('needs 4–8 contestants in two balanced teams of at least two, with a human',()=>{
- assert.throws(()=>setup({},p.slice(0,3)),/4–8/);
- assert.throws(()=>setup({},p.map(x=>({...x,bot:true}))),/human/);
- assert.throws(()=>setup({teams:[['p1'],['p2','p3','p4']]}),/balanced/);
- const {view}=setup();assert.equal(view(tv).phase,'plan');assert.equal(view(tv).lost.stageKey,'teamup');assert.equal(view(tv).settings.rounds,2,'everyone decodes once by default');
+test('needs 4–8 contestants in two balanced teams; captains pick Survey colours; How to Play is offered',()=>{
+ assert.throws(()=>setup({},p.slice(0,3)),/4–8/);assert.throws(()=>setup({},p.map(x=>({...x,bot:true}))),/human/);assert.throws(()=>setup({teams:[['p1'],['p2','p3','p4']]}),/balanced/);
+ const x=setup();assert.equal(x.view(tv).phase,'colours');assert.deepEqual(x.view(tv).lost.captains,['p1','p2']);
+ assert.throws(()=>x.cmd(p[2],'lostColour','green'),/captain/);x.cmd(p[0],'lostColour','green');x.cmd(p[0],'lostColourConfirm');
+ assert.throws(()=>x.cmd(p[1],'lostColour','green'),/taken/);x.cmd(p[1],'lostColour','teal');x.cmd(p[1],'lostColourConfirm');
+ assert.equal(x.view(tv).phase,'howto');assert.deepEqual(x.view(tv).teamColours,['green','teal']);assert.equal(x.view(tv).lost.teams[0].name,'Team Green');assert.equal(x.view(tv).lost.teams[1].hex,'#42b9b1');
+ assert.throws(()=>x.cmd(p[1],'lostHowTo',true),/Host only/);x.cmd(p[0],'lostHowTo',true);assert.equal(x.view(tv).phase,'guide');
+ for(let i=0;i<5;i++)x.cmd(p[0],'lostGuide','next');assert.equal(x.view(tv).phase,'plan');assert.equal(x.view(tv).lost.stageKey,'teamup');
+ const y=setup();y.advance(timings.COLOUR_MS+1);assert.equal(y.view(tv).phase,'howto','unpicked colours are settled when the timer runs out');assert.notEqual(y.view(tv).teamColours[0],y.view(tv).teamColours[1]);
+ y.advance(timings.HOWTO_MS+1);assert.equal(y.view(tv).phase,'plan','no answer means no How to Play');
+ const z=setup({howToOffer:false});toPlan(z);assert.equal(z.view(tv).phase,'plan');
+ const html=require('node:fs').readFileSync(require.resolve('../../index.html'),'utf8'),m=html.match(/const surveyTeamPalette=(\[.*?\]\]);/);assert.deepEqual(JSON.parse(m[1]),PALETTE.map(x=>x.slice()),'same palette as Survey Says');
 });
 
-test('Team Up: TV and teammates never see the clue; only judges see the answer; unanimous judges score £100',()=>{
- const {a,cmd,view}=setup();cmd(p[0],'lostAdvance');assert.equal(view(tv).phase,'ready');cmd(p[0],'lostBegin');
- const d=view(p[0]),mate=view(p[2]),j=view(p[1]),screen=view(tv);
- assert.equal(d.lost.isDecoder,true);assert.ok(d.lost.clue);assert.equal(d.lost.answer,undefined);
- assert.equal(mate.lost.teammate,true);assert.equal(mate.lost.clue,null);assert.equal(mate.lost.answer,undefined);
- assert.equal(screen.lost.clue,null);assert.ok(screen.lost.clueWords>0);assert.equal(screen.lost.answer,undefined);
- assert.ok(j.lost.answer);assert.equal(j.lost.clue,d.lost.clue);
- for(const m of [tv,p[0],p[2]])assert.ok(!JSON.stringify(view(m)).includes(j.lost.answer),'answer leaked to '+m.id);
- assert.throws(()=>cmd(p[2],'lostGotIt'),/Only an opposing/);assert.throws(()=>cmd(tv,'lostGotIt'),/match has changed/);
- cmd(p[1],'lostGotIt');cmd(p[1],'lostGotIt');assert.equal(view(tv).lost.confirmed,1);assert.deepEqual(view(tv).lost.votes,['p2']);
- const before=view(p[3]);cmd(p[3],'lostGotIt');
- assert.equal(view(tv).lost.teams[0].bank,10000);assert.equal(view(tv).lost.last.answer,j.lost.answer,'finished card is revealed');assert.equal(view(tv).lost.last.result,'correct');
- assert.match(view(tv).cues[0].text,/Spot on/);assert.throws(()=>a.command(p[3],{matchId:before.id,serial:before.serial,phase:before.phase,type:'lostGotIt'}),/changed/);
+test('Team Up: the whole team sees the phrase (and the TV); only judges see the answer and tap who said it',()=>{
+ const x=toPlan(setup());x.cmd(p[0],'lostAdvance');assert.equal(x.view(tv).phase,'ready');x.cmd(p[0],'lostBegin');
+ const a=x.view(p[0]),mate=x.view(p[2]),j=x.view(p[1]),screen=x.view(tv);
+ assert.ok(a.lost.decoding&&mate.lost.decoding);assert.ok(a.lost.clue);assert.equal(mate.lost.clue,a.lost.clue);assert.equal(screen.lost.clue,a.lost.clue,'the phrase is on the TV too');
+ assert.equal(a.lost.answer,undefined);assert.equal(screen.lost.answer,undefined);assert.ok(j.lost.judge&&j.lost.answer);
+ for(const m of [tv,p[0],p[2]])assert.ok(!JSON.stringify(x.view(m)).includes(j.lost.answer),'answer leaked to '+m.id);
+ assert.throws(()=>x.cmd(p[2],'lostGotIt','p1'),/judging team/);assert.throws(()=>x.cmd(p[1],'lostGotIt','p2'),/who said it/);
+ x.cmd(p[3],'lostGotIt','p3');let v=x.view(tv);assert.equal(v.lost.teams[0].points,50);assert.equal(v.lost.last.by,'Player 3');assert.equal(v.lost.last.answer,j.lost.answer);
+ assert.equal(x.a.view(p[2]).lost.turnPoints,50);
+ x.cmd(p[2],'lostPass');v=x.view(tv);assert.equal(v.lost.teams[0].points,25,'a pass costs 25');assert.equal(v.lost.last.result,'pass');
+ x.cmd(p[2],'lostHint');assert.ok(x.view(p[0]).lost.hint);assert.equal(x.view(tv).lost.cardValue,25);assert.throws(()=>x.cmd(p[0],'lostHint'),/used/);
+ x.cmd(p[1],'lostGotIt','p1');assert.equal(x.view(tv).lost.teams[0].points,50);
+ x.advance(61000);assert.equal(x.view(tv).phase,'turnEnd');x.cmd(p[0],'lostAdvance');assert.equal(x.view(tv).lost.side,1);
 });
 
-test('streak bonus on every third in a row, pass resets it, hint halves the value once per turn',()=>{
- const {cmd,view}=setup();cmd(p[0],'lostAdvance');cmd(p[0],'lostBegin');
- for(let i=0;i<3;i++)confirmAll({view},cmd);
- assert.equal(view(tv).lost.teams[0].bank,35000);assert.equal(view(tv).lost.turnBank,35000);assert.match(view(tv).cues[0].text,/Three on the trot/);
- cmd(p[0],'lostPass');assert.equal(view(tv).lost.streak,0);assert.equal(view(tv).lost.last.result,'pass');
- cmd(p[0],'lostHint');const h=view(p[2]).lost.hint;assert.ok(h&&h.words>0&&h.first);assert.ok(view(tv).lost.hint);assert.equal(view(tv).lost.cardValue,5000);
- assert.throws(()=>cmd(p[0],'lostHint'),/used/);assert.throws(()=>cmd(p[2],'lostHint'),/Only an opposing/);
- confirmAll({view},cmd);assert.equal(view(tv).lost.teams[0].bank,40000);
+test('golden cards: exactly one per team in Team Up and one per team in Pass the Mic',()=>{
+ for(const r of [0,0.4,0.99]){
+  const x=toPlan(setup({rounds:2},p,()=>r)),golden=[0,0];
+  for(let turn=0;turn<4;turn++){x.cmd(p[0],'lostAdvance');x.cmd(p[0],'lostBegin');for(let k=0;k<3;k++){const v=x.view(tv);if(v.lost.golden)golden[v.lost.side]++;judgeCredit(x)}x.advance(61000)}
+  assert.deepEqual(golden,[1,1],'Team Up goldens for rng '+r);
+  x.cmd(p[0],'lostAdvance');assert.equal(x.view(tv).lost.stageKey,'mic');const mic=[0,0];
+  for(let turn=0;turn<4;turn++){x.cmd(p[0],'lostAdvance');x.cmd(p[0],'lostBegin');const v=x.view(tv);if(v.lost.mic.golden)mic[v.lost.mic.reader.team]++;x.advance(61000)}
+  assert.deepEqual(mic,[1,1],'Pass the Mic goldens for rng '+r);
+ }
+ const off=toPlan(setup({golden:false},p,()=>0));off.cmd(p[0],'lostAdvance');off.cmd(p[0],'lostBegin');assert.equal(off.view(tv).lost.golden,false);
 });
 
-test('Golden Phrase doubles the value, at most one per turn; settings can switch golden and hints off',()=>{
- const {cmd,view}=setup({},p,()=>0);cmd(p[0],'lostAdvance');cmd(p[0],'lostBegin');assert.equal(view(tv).lost.golden,true);assert.equal(view(tv).lost.cardValue,20000);
- confirmAll({view},cmd);assert.equal(view(tv).lost.teams[0].bank,20000);assert.equal(view(tv).lost.golden,false,'only one golden per turn');assert.match(view(tv).cues[0].text,/Golden/);
- const off=setup({golden:false,hints:false},p,()=>0);off.cmd(p[0],'lostAdvance');off.cmd(p[0],'lostBegin');assert.equal(off.view(tv).lost.golden,false);assert.throws(()=>off.cmd(p[0],'lostHint'),/switched off/);
+test('Pass the Mic: one reader sees the phrase; everyone else types; the server marks guesses and scores both teams',()=>{
+ const x=toStage(setup(),'mic');x.cmd(p[0],'lostAdvance');const r=x.view(tv).lost.nextReader;assert.equal(r.id,'p2','team 1 reads first');
+ x.cmd(p[0],'lostBegin');assert.equal(x.view(tv).phase,'mic');
+ const reader=x.view(p[1]),clue=reader.lost.mic.clue,answer=byAnswer[clue];assert.ok(clue);
+ for(const m of [tv,p[0],p[2],p[3]]){assert.equal(x.view(m).lost.mic.clue,null,m.id+' must not see the phrase');assert.ok(!JSON.stringify(x.view(m)).includes(answer))}
+ assert.ok(!JSON.stringify(reader).includes(answer),'the reader does not know the answer');
+ const guess=(m,v)=>x.a.command(m,{matchId:x.view(m).id,phase:'mic',serial:0,type:'lostGuess',value:v});
+ assert.throws(()=>guess(p[1],answer),/other players/);
+ assert.throws(()=>x.cmd(p[1],'lostEndMic'),/everyone has guessed/);
+ guess(p[0],'something else');assert.deepEqual(x.view(p[0]).lost.mic.mine,[{text:'something else',ok:false}]);assert.equal(x.view(tv).lost.mic.players.find(q=>q.id==='p1').guesses,1);
+ guess(p[0],answer);let v=x.view(tv);assert.equal(v.lost.teams[0].points,50,'decoder scores for their own team');assert.equal(v.lost.teams[1].points,25,'reader’s team scores for each decoder');
+ assert.throws(()=>guess(p[0],answer),/already cracked/);
+ guess(p[3],answer);v=x.view(tv);assert.equal(v.lost.teams[1].points,100,'a teammate of the reader can decode too');
+ guess(p[2],'nope');assert.equal(x.view(p[1]).lost.mic.canEnd,true);x.cmd(p[1],'lostEndMic');
+ v=x.view(tv);assert.equal(v.phase,'micReveal');assert.equal(v.lost.mic.answer,answer);assert.deepEqual(v.lost.mic.solved.map(s=>s.id),['p1','p4']);
+ x.cmd(p[0],'lostAdvance');x.cmd(p[0],'lostBegin');assert.equal(x.view(tv).lost.mic.reader.id,'p1','readers alternate teams');
+ const c2=byAnswer[x.view(p[0]).lost.mic.clue];for(const m of [p[1],p[2],p[3]])guess(m,c2);assert.equal(x.view(tv).phase,'micReveal','turn ends when everyone has cracked it');
+ const y=toStage(setup({micTurns:1}),'mic');y.cmd(p[0],'lostAdvance');y.cmd(p[0],'lostBegin');y.advance(61000);y.cmd(p[0],'lostAdvance');y.cmd(p[0],'lostBegin');y.advance(61000);y.cmd(p[0],'lostAdvance');assert.equal(y.view(tv).lost.stageKey,'showdown','1 reader per team');
 });
 
-test('full show: Team Up rotation, Pass the Mic alternates reader and guesser, then the Showdown',()=>{
- const six=Array.from({length:6},(_,i)=>({id:'x'+i,name:'X'+i,role:i===0?'host':'player'})),host=six[0];
- const {cmd,view,advance}=setup({rounds:1},six);
- cmd(host,'lostAdvance');assert.equal(view(tv).lost.decoder.id,'x0');cmd(host,'lostBegin');advance(60000);assert.equal(view(tv).phase,'turnEnd');
- cmd(host,'lostAdvance');assert.equal(view(tv).lost.side,1);assert.equal(view(tv).lost.decoder.id,'x1');cmd(host,'lostBegin');advance(60000);
- cmd(host,'lostAdvance');assert.equal(view(tv).phase,'plan');assert.equal(view(tv).lost.stageKey,'mic');
- cmd(host,'lostAdvance');const r=view(tv);assert.equal(r.lost.side,1,'the other team opens round two');assert.equal(r.lost.decoder.id,'x3');assert.equal(r.lost.nextGuesser.id,'x5');
- cmd(host,'lostBegin');let v=view(tv);assert.equal(v.lost.guesser.id,'x5');
- const by=id=>six.find(x=>x.id===id);
- assert.equal(view(by('x5')).lost.isGuesser,true);assert.equal(view(by('x5')).lost.clue,null);assert.equal(view(by('x1')).lost.teammate,true);assert.equal(view(by('x1')).lost.isGuesser,false);
- for(const j of ['x0','x2','x4'])cmd(by(j),'lostGotIt');
- assert.equal(view(tv).lost.teams[1].bank,20000);v=view(tv);assert.equal(v.lost.decoder.id,'x5','guesser becomes the reader');assert.equal(v.lost.guesser.id,'x1');
- cmd(by('x5'),'lostPass');v=view(tv);assert.equal(v.lost.decoder.id,'x1');assert.equal(v.lost.guesser.id,'x3');
- advance(60000);cmd(host,'lostAdvance');assert.equal(view(tv).lost.side,0);cmd(host,'lostBegin');advance(60000);cmd(host,'lostAdvance');
- assert.equal(view(tv).phase,'plan');assert.equal(view(tv).lost.stageKey,'showdown');
+test('Showdown: one two-minute round, 30s per card, buzz then 30s to type, a wrong answer locks the team out for 10s',()=>{
+ const x=toStage(setup(),'showdown');x.cmd(p[0],'lostAdvance');let v=x.view(tv);assert.equal(v.phase,'sdClue');assert.ok(v.lost.showdown.clue);assert.equal(x.view(p[2]).lost.showdown.clue,v.lost.showdown.clue);
+ assert.equal(v.deadline-x.now(),timings.SD_CARD_MS);
+ x.advance(5000);x.cmd(p[0],'lostBuzz');v=x.view(tv);assert.equal(v.phase,'sdBuzz');assert.equal(v.deadline-x.now(),timings.TYPE_MS,'30 seconds to type');
+ x.advance(20000);assert.equal(x.view(tv).lost.showdown.leftMs,timings.SD_TOTAL_MS-5000,'both clocks stop while typing');
+ x.a.command(p[0],{matchId:v.id,phase:'sdBuzz',serial:0,type:'lostAnswer',value:'totally wrong'});v=x.view(tv);
+ assert.equal(v.phase,'sdClue');assert.equal(v.lost.showdown.wrongs[0].text,'totally wrong');assert.ok(v.lost.showdown.locks[0]>9000);
+ assert.throws(()=>x.cmd(p[2],'lostBuzz'),/locked out/);x.advance(timings.SD_LOCK_MS);assert.equal(x.view(tv).lost.showdown.locks[0],0);
+ x.cmd(p[3],'lostBuzz');const answer=byAnswer[x.view(tv).lost.showdown.clue];x.a.command(p[3],{matchId:v.id,phase:'sdBuzz',serial:0,type:'lostAnswer',value:answer});
+ v=x.view(tv);assert.equal(v.phase,'sdReveal');assert.equal(v.lost.showdown.result.winnerId,'p4');assert.equal(v.lost.teams[1].points,100);
+ x.advance(timings.SD_REVEAL_MS);v=x.view(tv);assert.equal(v.phase,'sdClue');assert.equal(v.lost.showdown.index,1);
+ x.advance(timings.SD_CARD_MS);assert.equal(x.view(tv).phase,'sdReveal','a card nobody gets moves on after 30 seconds');assert.equal(x.view(tv).lost.showdown.result.winnerId,null);
+ for(let i=0;i<20&&!['final'].includes(x.view(tv).phase);i++)x.advance(timings.SD_CARD_MS);
+ assert.equal(x.view(tv).phase,'final','the round ends when the two minutes are used');
 });
 
-function toShowdown(extra={},players=p,rng){
- const g=setup({rounds:1,showdown:5,...extra},players,rng),host=players[0];
- for(let stage=0;stage<2;stage++){g.cmd(host,'lostAdvance');for(let i=0;i<2;i++){if(i)g.cmd(host,'lostAdvance');g.cmd(host,'lostBegin');g.advance(60000)}g.cmd(host,'lostAdvance')}
- assert.equal(g.view(tv).lost.stageKey,'showdown');g.cmd(host,'lostAdvance');assert.equal(g.view(tv).phase,'sdClue');return g;
-}
-test('Showdown: everyone sees the clue, first buzz wins the race, typed answers are checked and wrong ones shown',()=>{
- const {a,cmd,view,advance}=toShowdown(),card=()=>demo.find(c=>c.clue===view(tv).lost.showdown.clue);
- for(const m of [tv,p[0],p[1]])assert.ok(view(m).lost.showdown.clue);assert.equal(JSON.stringify(view(tv)).includes(card().answer),false);
- const late=view(p[1]);cmd(p[0],'lostBuzz');assert.equal(view(tv).phase,'sdBuzz');assert.equal(view(tv).lost.showdown.buzz.id,'p1');
- a.command(p[1],{matchId:late.id,serial:late.serial,phase:late.phase,type:'lostBuzz'});assert.equal(view(tv).lost.showdown.buzz.id,'p1','late buzz is ignored, not an error');
- assert.throws(()=>cmd(p[1],'lostAnswer','anything'),/Only the player who buzzed/);
- cmd(p[0],'lostAnswer','completely wrong');let sd=view(tv).lost.showdown;assert.equal(view(tv).phase,'sdClue');assert.deepEqual(sd.locked,[0]);assert.equal(sd.wrongs[0].text,'completely wrong');assert.equal(sd.wrongs[0].name,'Player 1');
- assert.throws(()=>cmd(p[2],'lostBuzz'),/locked out/);assert.equal(view(p[2]).lost.showdown.canBuzz,false);assert.equal(view(p[1]).lost.showdown.canBuzz,true);
- cmd(p[1],'lostBuzz');cmd(p[1],'lostAnswer',card().answer.toUpperCase()+'!');
- assert.equal(view(tv).phase,'sdReveal');assert.equal(view(tv).lost.teams[1].bank,30000);assert.equal(view(tv).lost.showdown.result.winnerId,'p2');assert.equal(view(tv).lost.showdown.result.answer,card()?.answer??view(tv).lost.showdown.result.answer);
- advance(timings.SD_REVEAL_MS);assert.equal(view(tv).phase,'sdClue');assert.equal(view(tv).lost.showdown.index,1);
- cmd(p[0],'lostBuzz');advance(timings.SD_BUZZ_MS);sd=view(tv).lost.showdown;assert.equal(sd.wrongs[0].text,null,'buzz timeout counts as a wrong answer');assert.deepEqual(sd.locked,[0]);
- cmd(p[1],'lostBuzz');cmd(p[1],'lostAnswer','nope');assert.equal(view(tv).phase,'sdReveal');assert.equal(view(tv).lost.showdown.result.winnerId,null,'both teams locked out reveals the answer');
- cmd(p[0],'lostAdvance');advance(timings.SD_CLUE_MS);assert.equal(view(tv).phase,'sdReveal','nobody buzzed in time');
- for(let i=0;i<2;i++){cmd(p[0],'lostAdvance');advance(timings.SD_CLUE_MS)}
- cmd(p[0],'lostAdvance');const done=view(tv);assert.ok(done.done);const r=done.ceremonyResult;
- assert.equal(r.teamWinner,1);assert.deepEqual(r.winnerIds.sort(),['p2','p4']);assert.equal(r.gloryEligible,false,'demo pack is never record eligible');
- const quick=r.awards.find(x=>x.title==='Quick Draw');assert.deepEqual(quick.recipientIds,['p2']);
- const team=r.players.filter(x=>x.team===1).reduce((n,x)=>n+x.stats.teamCashPence,0);assert.equal(team,30000);
- // Survey's floor (20 Dec): £50 per human above two (4 humans = £100), a £300 minimum, winners £50 clear of the best loser.
- const p2=r.players.find(x=>x.id==='p2').stats;assert.equal(p2.playerCountBonusPence,10000);assert.equal(p2.participationPence,5000);assert.equal(p2.winnerBonusPence,5000);assert.equal(p2.gameBonusPence,20000);
- assert.equal(p2.winningsPence,35000+2500*r.awards.filter(x=>x.recipientIds.includes('p2')).length);
- for(const x of r.players.filter(x=>x.team===0))assert.equal(x.stats.winningsPence-x.stats.awardBonusPence,30000,'losing players get the £300 minimum');
+test('final scores, then the cash conversion (£1 a team point, shared, £300 floor), then the podium',()=>{
+ let rec=null;let t=0;const a=createLostLan({fast:true,now:()=>t,rng:()=>0.9,onResult:r=>{rec=r}});a.start(p,{rounds:1,micTurns:1,golden:false});
+ const x={a,view:m=>a.view(m),cmd:(m,type,value)=>{const v=a.view(m);return a.command(m,{matchId:v.id,phase:v.phase,serial:v.serial,type,value})},advance:n=>{t+=n;a.tick()},now:()=>t};
+ toPlan(x);x.cmd(p[0],'lostAdvance');x.cmd(p[0],'lostBegin');for(let i=0;i<5;i++)judgeCredit(x);x.advance(61000);
+ for(let i=0;i<30&&x.view(tv).phase!=='final';i++){const ph=x.view(tv).phase;if(ph==='ready')x.cmd(p[0],'lostBegin');else if(['play','mic','sdClue'].includes(ph))x.advance(61000);else if(ph==='sdReveal')x.advance(timings.SD_REVEAL_MS);else x.cmd(p[0],'lostAdvance')}
+ let v=x.view(tv);assert.equal(v.phase,'final');assert.equal(v.lost.final.teamWinner,0);assert.equal(v.lost.final.teamPoints[0],250);assert.equal(v.cues.at(-1).line,'win-purple');
+ x.cmd(p[0],'lostAdvance');v=x.view(tv);assert.equal(v.phase,'convert');assert.ok(['convert','convert-floor'].includes(v.cues.at(-1).line));
+ const me=v.lost.final.players.find(q=>q.id==='p1');assert.equal(me.points,250);assert.equal(me.cash,12500,'250 points = £250 shared by two players');assert.ok(me.total>=35000,'winners clear the floor');
+ assert.equal(rec,null);x.advance(timings.FINAL_HOLD_MS);v=x.view(tv);assert.equal(v.phase,'done','the conversion moves on by itself');assert.ok(v.ceremonyReady);
+ assert.ok(rec);assert.deepEqual(rec.teamColours,['purple','yellow']);assert.equal(rec.teamWinner,0);assert.deepEqual(rec.winnerIds.sort(),['p1','p3']);
+ const lose=rec.players.find(q=>q.id==='p2');assert.equal(lose.stats.winningsPence,30000,'£300 floor (the player-count bonus is inside it)');assert.equal(rec.players.find(q=>q.id==='p1').stats.matchPoints,250);
+ const early=toPlan(setup());early.cmd(p[0],'finishEarly');assert.equal(early.view(tv).ceremonyResult.gloryEligible,false);assert.deepEqual(early.view(tv).ceremonyResult.awards,[]);
 });
 
-test('Showdown answer checking forgives small typing slips but not missing words',()=>{
- const c={answer:'Feeling under the weather'};
- for(const ok of ['feeling under the weather','Feeling under the wether','FEELING UNDER THE WEATHER!!'])assert.equal(matchesAnswer(ok,c),true,ok);
- for(const bad of ['under the weather','feeling','','weather under the feeling'])assert.equal(matchesAnswer(bad,c),false,bad);
- assert.equal(matchesAnswer('quick cup of tea',{answer:'A quick cup of tea'}),true);
- assert.equal(matchesAnswer('all 4 one',{answer:'All for one'}),true);
- assert.equal(matchesAnswer('cuppa',{answer:'A cup of tea',alts:['A cuppa']}),true);
- assert.equal(matchesAnswer('Bitz Sand Bobs',{clue:'Bitz Sand Bobs',answer:'Bits and bobs'}),false,'retyping the clue never counts');assert.equal(matchesAnswer('bits and bobs',{clue:'Bitz Sand Bobs',answer:'Bits and bobs'}),true);
-});
-
-test('pause freezes the turn and the buzzer; host-only controls; early finish is not eligible',()=>{
- const {cmd,view,advance}=setup();cmd(p[0],'lostAdvance');cmd(p[0],'lostBegin');
- assert.throws(()=>cmd(p[1],'lostPause',true),/Host only/);cmd(p[0],'lostPause',true);advance(90000);assert.equal(view(tv).phase,'play');assert.throws(()=>cmd(p[1],'lostGotIt'),/changed/);
- cmd(p[0],'lostPause',false);advance(59000);assert.equal(view(tv).phase,'play');advance(2000);assert.equal(view(tv).phase,'turnEnd');
- assert.throws(()=>cmd(p[1],'lostAdvance'),/Only an opposing|turn is over/);cmd(p[0],'finishEarly');assert.equal(view(tv).ceremonyResult.gloryEligible,false);assert.deepEqual(view(tv).ceremonyResult.awards,[]);
+test('pause freezes turns, Pass the Mic and Showdown lockouts; host-only controls',()=>{
+ const x=toPlan(setup());x.cmd(p[0],'lostAdvance');x.cmd(p[0],'lostBegin');
+ assert.throws(()=>x.cmd(p[1],'lostPause',true),/Host only/);x.cmd(p[0],'lostPause',true);x.advance(90000);assert.equal(x.view(tv).phase,'play');assert.throws(()=>x.cmd(p[1],'lostGotIt','p1'),/changed/);
+ x.cmd(p[0],'lostPause',false);x.advance(59000);assert.equal(x.view(tv).phase,'play');x.advance(2000);assert.equal(x.view(tv).phase,'turnEnd');
+ assert.throws(()=>x.cmd(p[1],'lostAdvance'));
 });
 
 test('private pack validates (with optional alternative answers), rotates and refuses adult content without consent',()=>{
@@ -121,58 +122,69 @@ test('private pack validates (with optional alternative answers), rotates and re
  const badAlt=structuredClone(fixture);badAlt.packs[0].cards[0].alts='nope';assert.throws(()=>validate(badAlt),/Invalid/);
 });
 
-test('voice-ready gate announces availability once and prevents premature host start',()=>{
- let t=0,changes=0;const a=createLostLan({now:()=>t,onChange:()=>changes++});
- a.start(p,{voice:true});let v=a.view(p[0]);assert.equal(v.lost.canHostAct,false);
- assert.throws(()=>a.command(p[0],{matchId:v.id,serial:v.serial,phase:v.phase,type:'lostAdvance'}),/changed/);
- const before=changes;t+=800;a.tick();assert.equal(changes,before+1);assert.equal(a.view(p[0]).lost.canHostAct,true);a.tick();assert.equal(changes,before+1);
+test('answer checking forgives small slips, accepts alternatives, never accepts the retyped clue',()=>{
+ const c={answer:'Feeling under the weather'};
+ for(const ok of ['feeling under the weather','Feeling under the wether','FEELING UNDER THE WEATHER!!'])assert.equal(matchesAnswer(ok,c),true,ok);
+ for(const bad of ['under the weather','feeling','','weather under the feeling'])assert.equal(matchesAnswer(bad,c),false,bad);
+ assert.equal(matchesAnswer('cuppa',{answer:'A cup of tea',alts:['A cuppa']}),true);
+ assert.equal(matchesAnswer('Mister Bean',{clue:'Miss Tur Bean',answer:'Mr Bean',alts:['Mister Bean']}),true,'an alternative close to the clue still counts');
+ assert.equal(matchesAnswer('Bitz Sand Bobs',{clue:'Bitz Sand Bobs',answer:'Bits and bobs'}),false);
 });
 
-test('Sheila never voices a clue or answer; she introduces rounds, explains rules and reacts after correct answers',()=>{
- const manifest=require('../../dialogue/lost'),lobby=require('../../dialogue/lobby').lost,src=require('node:fs').readFileSync(require.resolve('./lost-lan'),'utf8');
+test('Sheila: fixed lines never contain a clue; she reads revealed answers from prepared clips and narrates the end',()=>{
+ const manifest=require('../../dialogue/lost'),src=require('node:fs').readFileSync(require.resolve('./lost-lan'),'utf8');
  assert.equal(manifest.presenter,'Sheila');assert.equal(new Set(manifest.lines.map(l=>l.id)).size,manifest.lines.length);
- assert.ok(manifest.lines.every(l=>l.slot===1&&l.kind==='fixed'&&!/Sophie/i.test(l.text)));
+ assert.ok(manifest.lines.every(l=>l.slot===1&&l.kind==='fixed'));
  for(const c of demo)assert.ok(manifest.lines.every(l=>!l.text.toLowerCase().includes(c.answer.toLowerCase())&&!l.text.includes(c.clue)));
- const used=[...src.matchAll(/(?:cue|say|phase)\([^)]*?'([a-z0-9-]+)'/g)].map(x=>x[1]).filter(id=>!['plan','ready','play','turnEnd','sdClue','sdReveal','done','guide','guide-'].includes(id));
- for(const id of ['welcome','welcome-guide','round-teamup','round-mic','round-showdown','ready-mic','golden-1','streak-1','hint','sd-buzz','sd-correct','sd-wrong','sd-timeout','sd-nobody','winner','tie','closing',...[1,2,3,4,5,6].map(i=>'correct-'+i),...[1,2,3,4].map(i=>'guide-'+i),...used])assert.ok(manifest.lines.some(l=>l.id===id),'missing line '+id);
- assert.equal(lobby.length,5);for(let i=1;i<=4;i++)assert.equal(lobby[i].text,manifest.lines.find(l=>l.id==='guide-'+i).text);
- let t=0;const spoken=[];const a=createLostLan({fast:true,now:()=>t,rng:()=>0.9,chooseVoice:(text,opts)=>{spoken.push(text);return {bank:true,text,slot:1,duration:500,voice:'test'}}});
- a.start(p,{showHowTo:true});const cmd=(m,type,value)=>{const v=a.view(m);a.command(m,{matchId:v.id,serial:v.serial,phase:v.phase,type,value})};
- const line=id=>manifest.lines.find(l=>l.id===id).text,last=()=>a.view(tv).cues.at(-1);
- assert.equal(last().text,line('welcome-guide'));assert.equal(last().speaker,'Sheila');assert.equal(a.view(p[0]).cues.length,0,'phones never get speech cues');
- for(let i=0;i<4;i++)cmd(p[0],'lostGuide','next');assert.equal(last().text,line('round-teamup'));
- cmd(p[0],'lostAdvance');assert.equal(last().text,line('ready'));cmd(p[0],'lostBegin');assert.deepEqual(a.view(tv).cues,[],'nothing spoken while the clue is being read');
- const clue=a.view(p[0]).lost.clue,answer=a.view(p[1]).lost.answer;cmd(p[1],'lostGotIt');cmd(p[3],'lostGotIt');assert.equal(last().text,line('correct-1'));
- assert.ok(spoken.every(x=>!x.includes(clue)&&!x.includes(answer)));
- assert.match(markup(a,tv),/alt="Sheila"/);assert.match(markup(a,tv),/SHEILA/);
+ const used=[...src.matchAll(/'((?:welcome|colours|howto|guide|round|ready|correct|golden|hint|mic|sd|final|convert|closing|tie)[a-z0-9-]*)'/g)].map(x=>x[1]).filter(id=>!/-$/.test(id)&&!['mic','sd','correct','final','convert','howto','guide','ready','micReveal','sdClue','sdBuzz','sdReveal'].includes(id));
+ for(const id of [...new Set(used),...PALETTE.map(([c])=>'win-'+c),...[1,2,3,4,5].map(i=>'guide-'+i)])assert.ok(manifest.lines.some(l=>l.id===id),'missing line '+id);
+ const lobby=require('../../dialogue/lobby').lost;assert.equal(lobby.length,5);
+ let t=0;const asked=[];const a=createLostLan({fast:true,now:()=>t,rng:()=>0.9,chooseVoice:(text,opts)=>{asked.push(text);return manifest.lines.some(l=>l.text===text)||text===answerLine('A quick cup of tea')?{bank:true,text,slot:1,duration:500,voice:'test'}:{bank:false,text}}});
+ a.start(p,{});const x={a,view:m=>a.view(m),cmd:(m,type,value)=>{const v=a.view(m);return a.command(m,{matchId:v.id,phase:v.phase,serial:v.serial,type,value})},advance:n=>{t+=n;a.tick()}};
+ assert.equal(a.view(tv).cues.at(-1).line,'colours','welcome, then the captains');assert.equal(a.view(p[0]).cues.length,0,'phones never get speech cues');
+ toPlan(x);x.cmd(p[0],'lostAdvance');x.cmd(p[0],'lostBegin');assert.deepEqual(a.view(tv).cues,[],'nothing is spoken when a card goes up');
+ const clue=a.view(p[0]).lost.clue;x.cmd(p[1],'lostGotIt','p1');
+ const said=a.view(tv).cues.at(-1);assert.ok(!asked.some(q=>q.includes(clue)),'never the clue');
+ if(byAnswer[clue]==='A quick cup of tea')assert.equal(said.text,'A quick cup of tea!');else assert.equal(said.line,'correct-1','no prepared clip: a fixed reaction instead');
+ assert.match(markup(a,tv),/alt="Sheila"/);
 });
 
-test('bot practice: one human and three bots, host reveals and marks, judges and TV never see the answer early',()=>{
- const bots=[1,2,3].map(i=>({id:'bot-'+i,name:'Bot '+i,bot:true})),players=[p[0],...bots];
- const {cmd,view,advance}=setup({pack:'private-not-installed',rounds:1},players);
- assert.equal(view(tv).settings.pack,'demo');assert.equal(view(tv).settings.botPractice,true);
- cmd(p[0],'lostAdvance');cmd(p[0],'lostBegin');assert.equal(view(p[0]).lost.answer,undefined);
- assert.match(markup({view},p[0]),/Reveal answer/);assert.doesNotMatch(markup({view},tv),/data-lit-action="lostTest/);
- assert.throws(()=>cmd(p[0],'lostTestCorrect'),/Reveal/);cmd(p[0],'lostTestReveal');assert.ok(view(p[0]).lost.answer);assert.equal(view(tv).lost.answer,undefined);
- cmd(p[0],'lostTestCorrect');assert.equal(view(tv).lost.turnCorrect,1);cmd(p[0],'lostTestPass');assert.equal(view(tv).lost.turnPassed,1);
- advance(60000);cmd(p[0],'lostAdvance');cmd(p[0],'lostBegin');assert.equal(view(tv).lost.decoder.bot,true);cmd(p[0],'lostHint');assert.ok(view(tv).lost.hint);
- const human=setup();human.cmd(p[0],'lostAdvance');human.cmd(p[0],'lostBegin');for(const type of ['lostTestReveal','lostTestCorrect','lostTestPass'])assert.throws(()=>human.cmd(p[0],type),/Host bot practice only/);
-});
-
-test('bots never buzz in the Showdown',()=>{
+test('bot practice: the host reveals and marks Team Up cards; bots never buzz or guess',()=>{
  const bots=[1,2,3].map(i=>({id:'bot-'+i,name:'Bot '+i,bot:true,role:'player'})),players=[p[0],...bots];
- const {cmd}=toShowdown({},players);assert.throws(()=>cmd(bots[0],'lostBuzz'),/Only contestants/);cmd(p[0],'lostBuzz');
+ const x=toPlan(setup({pack:'private-not-installed',rounds:1},players),players);
+ assert.equal(x.view(tv).settings.pack,'demo');x.cmd(p[0],'lostAdvance');x.cmd(p[0],'lostBegin');
+ assert.match(markup(x.a,p[0]),/Reveal answer/);assert.doesNotMatch(markup(x.a,tv),/data-lit-action="lostTest/);
+ assert.throws(()=>x.cmd(p[0],'lostTestCorrect'),/Reveal/);x.cmd(p[0],'lostTestReveal');assert.ok(x.view(p[0]).lost.answer);assert.equal(x.view(tv).lost.answer,undefined);
+ x.cmd(p[0],'lostTestCorrect');assert.equal(x.view(tv).lost.turnCorrect,1);x.cmd(p[0],'lostTestPass');assert.equal(x.view(tv).lost.turnPassed,1);
+ const human=toPlan(setup());human.cmd(p[0],'lostAdvance');human.cmd(p[0],'lostBegin');for(const type of ['lostTestReveal','lostTestCorrect','lostTestPass'])assert.throws(()=>human.cmd(p[0],type),/Host bot practice only/);
+ const sd=toStage(setup({},players),'showdown',players);sd.cmd(p[0],'lostAdvance');assert.throws(()=>sd.cmd(bots[0],'lostBuzz'),/Only contestants/);sd.cmd(p[0],'lostBuzz');
 });
 
-test('phone and TV screens: role headings, blank TV tiles, no answer in decoder, teammate or TV markup',()=>{
- const {a,cmd,view}=setup();cmd(p[0],'lostAdvance');cmd(p[0],'lostBegin');
- const decoder=markup(a,p[0]),judge=markup(a,p[1]),mate=markup(a,p[2]),screen=markup(a,tv),ans=view(p[1]).lost.answer,clue=view(p[0]).lost.clue;
- assert.match(decoder,/Read it aloud to your team/);assert.match(decoder,/data-lit-action="lostPass"/);assert.match(decoder,/data-lit-action="lostHint"/);
- assert.match(judge,/SECRET ANSWER/);assert.match(judge,/data-lit-action="lostGotIt"/);
- assert.match(mate,/Listen to Player 1/);assert.doesNotMatch(mate,/data-lit-action="lostPass"/);
- for(const html of [decoder,mate,screen])assert.ok(!html.includes(ans));
- assert.ok(!screen.includes(clue)&&!mate.includes(clue),'the reading team must listen, not read');assert.match(screen,/lit-tiles-blank/);assert.match(screen,/class="lit-logo"/);assert.doesNotMatch(decoder,/class="lit-logo"/);
- cmd(p[1],'lostGotIt');assert.match(markup(a,p[1]),/Confirmed ✓/);
- const sd=toShowdown();sd.cmd(p[0],'lostBuzz');assert.match(markup(sd.a,p[0]),/id="litAnswer"/);assert.match(markup(sd.a,p[1]),/is answering/);assert.match(markup(sd.a,tv),/BUZZED/);
- sd.cmd(p[0],'lostAnswer','wrong guess');assert.match(markup(sd.a,tv),/wrong guess/);assert.match(markup(sd.a,p[1]),/BUZZ!/);assert.match(markup(sd.a,p[2]),/LOCKED/);
+test('phone and TV screens for every phase, with no answer in the wrong place',()=>{
+ const x=setup();const all=()=>[tv,...p].map(m=>markup(x.a,m));
+ assert.match(markup(x.a,p[0]),/Captain, pick your colour/);assert.match(markup(x.a,p[2]),/Waiting for your captain/);assert.match(markup(x.a,tv),/CHOOSE YOUR COLOURS/);
+ toPlan(x);all();x.cmd(p[0],'lostAdvance');assert.match(markup(x.a,tv),/Decode/);assert.match(markup(x.a,tv),/Judge/);x.cmd(p[0],'lostBegin');
+ const ans=x.view(p[1]).lost.answer,clue=x.view(p[0]).lost.clue;
+ assert.match(markup(x.a,p[0]),/data-lit-action="lostPass"/);assert.match(markup(x.a,p[2]),/data-lit-action="lostHint"/);
+ const judge=markup(x.a,p[1]);assert.match(judge,/THE ANSWER/);assert.match(judge,/data-lit-action="lostGotIt" data-lit-value="p1"/);assert.match(judge,/data-lit-value="p3"/);
+ for(const html of [markup(x.a,p[0]),markup(x.a,p[2]),markup(x.a,tv)])assert.ok(!html.includes(ans));
+ assert.ok(markup(x.a,tv).includes(clue.split(' ')[0]),'phrase on the TV');assert.equal((markup(x.a,tv).match(/class="lit-rail/g)||[]).length,2,'Bloobie rails stay up');
+ x.advance(61000);all();toStage(x,'mic');
+ x.cmd(p[0],'lostAdvance');assert.match(markup(x.a,tv),/has the mic/);x.cmd(p[0],'lostBegin');
+ const mclue=x.view(p[1]).lost.mic.clue;assert.match(markup(x.a,p[1]),/Read it out loud/);assert.match(markup(x.a,p[0]),/id="litAnswer"/);
+ assert.ok(!markup(x.a,tv).includes(mclue)&&!markup(x.a,p[0]).includes(mclue),'Pass the Mic phrase only on the reader’s phone');assert.equal((markup(x.a,tv).match(/class="lit-rail/g)||[]).length,2);
+ x.advance(61000);assert.match(markup(x.a,tv),/lit-answer-big/);
+ const y=toStage(setup(),'showdown');assert.equal((markup(y.a,tv).match(/class="lit-rail/g)||[]).length,2,'rails in the plan too');y.cmd(p[0],'lostAdvance');
+ assert.match(markup(y.a,p[2]),/BUZZ!/);assert.match(markup(y.a,tv),/Round clock/);y.cmd(p[0],'lostBuzz');assert.match(markup(y.a,p[0]),/Lock in answer/);
+ y.a.command(p[0],{matchId:y.view(p[0]).id,phase:'sdBuzz',serial:0,type:'lostAnswer',value:'wrong'});assert.match(markup(y.a,p[2]),/🔒/);assert.match(markup(y.a,tv),/Locked out/);
+ for(let i=0;i<20&&y.view(tv).phase!=='final';i++)y.advance(timings.SD_CARD_MS);
+ assert.match(markup(y.a,tv),/lit-final-pts/);assert.match(markup(y.a,p[1]),/YOU SCORED/);y.cmd(p[0],'lostAdvance');assert.match(markup(y.a,tv),/£1 for every team point/);assert.match(markup(y.a,p[1]),/YOUR CASH/);
+});
+
+test('voiced lines play one after another and hold the host until Sheila finishes',()=>{
+ let t=0,changes=0;const a=createLostLan({now:()=>t,rng:()=>0.9,onChange:()=>changes++,chooseVoice:text=>({bank:true,text,slot:1,duration:1000})});
+ a.start(p,{});let v=a.view(tv);assert.equal(v.cues.at(-1).line,'welcome');assert.equal(a.view(p[0]).lost.canHostAct,false);
+ t+=1200;a.tick();assert.equal(a.view(tv).cues.at(-1).line,'colours');t+=1200;a.tick();assert.equal(a.view(p[0]).lost.canHostAct,true);
+ const before=changes;a.tick();assert.equal(changes,before,'no repeat notifications');
+ assert.ok(a.view(tv).deadline-t>timings.COLOUR_MS-1000,'the colour timer starts after Sheila has spoken');
 });
