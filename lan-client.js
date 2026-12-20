@@ -1214,12 +1214,14 @@ function hostSetupRemote(g){
       if(el.dataset.fwPick){fwPick=fwPick===el.dataset.fwPick?'':el.dataset.fwPick;drawFortuneWheel(m);return;}
       const raw=el.dataset.fwValue,value=raw===undefined||raw===''?undefined:raw==='true'?true:raw==='false'?false:raw;el.disabled=true;if(['fwLetter','fwBonusLetter'].includes(el.dataset.fwAct))fwPick='';fwAct(el.dataset.fwAct,value).catch(()=>{});});
     root.addEventListener('submit',e=>{if(!e.target.closest('[data-fw-solve]'))return;window.fwSubmit(e);});}
+  // The round logo pops in once per splash; later redraws in the same splash (new captions) keep it still.
+  let fwSplashKey='';
   function drawFortuneWheel(m){const s=m.wheelGame,root=$('main'),UI=window.PAPBFortuneUI,old=$('fwSolution'),lk=fwLocalKey(m);
     if(lk!==fwModeKey){fwModeKey=lk;fwMode='main';fwPick='';fwDraft='';}else if(old)fwDraft=old.value;
     if(fwCashMatch!==m.id){fwCashMatch=m.id;fwLastCash={};}if(!['roundEnd','bonusEnd'].includes(m.phase))fwLastCash=Object.fromEntries(s.players.map((p,i)=>[i,p.cash]));
     document.body.dataset.game='yes';document.body.dataset.screen='game';document.body.dataset.view=viewMode;document.body.dataset.pavLanTv=role==='tv'?'yes':'no';document.body.dataset.surveyTv='no';document.body.dataset.surveyPhone='no';document.body.dataset.cosTv='no';delete document.body.dataset.surveyTeam;$('nav').innerHTML='';$('previewbar').innerHTML='';
     const avatar=p=>avatarMarkup(p),serverNow=Date.now()-clockOffset,tvLayout=role==='tv'||m.mainScreen&&m.playerIndex<0;fwBind(root);
-    if(tvLayout){root.innerHTML='<section class="fw-live fwr fwr-tv" data-fw-phase="'+esc(m.phase)+'"'+UI.roundBrandAttrs(m)+'>'+UI.tv(m,{avatar,logo:fortuneWheelLogo('compact'),serverNow,presenter:fwPresenter,intro:fwIntro(m)})+'</section>';mountMatchConsole(m);refreshClock();return;}
+    if(tvLayout){root.innerHTML='<section class="fw-live fwr fwr-tv" data-fw-phase="'+esc(m.phase)+'"'+UI.roundBrandAttrs(m)+'>'+UI.tv(m,{avatar,logo:fortuneWheelLogo('compact'),serverNow,presenter:fwPresenter,intro:fwIntro(m)})+'</section>';{const splash=root.querySelector('.fw-round-splash'),key=splash?m.id+':'+s.round+':'+s.introStage:'';if(splash&&key===fwSplashKey)splash.classList.add('fw-splash-seen');fwSplashKey=key;}mountMatchConsole(m);refreshClock();return;}
     const w=UI.solvedBy(s,m),wi=w?s.players.indexOf(w):-1,gain=w&&fwLastCash[wi]!=null?w.cash-fwLastCash[wi]:0;
     const showWheel=fwMode==='main'&&UI.wheelVisible(s,m,false),canSpin=m.phase==='choose'&&!!m.actionWindow&&!offline&&!s.onlyVowelsRemain;
     const dock=showWheel?'<div class="fw-wheel-dock fwr fwr-phone-dock'+(m.phase==='spin'?' rolling':'')+'">'+(m.phase==='choose'?'<button class="fw-spin-touch" data-fw-spin '+(!canSpin?'disabled':'')+' aria-label="Spin the wheel">'+UI.wheel(s,m,{phone:true,serverNow})+'</button>':UI.wheel(s,m,{phone:true,serverNow}))+'</div>':'';
