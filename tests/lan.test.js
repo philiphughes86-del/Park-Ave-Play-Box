@@ -407,14 +407,14 @@ test('Fortune Wheel replaces Dice Bluff in live room selection and can start a L
 
 test('local Sheep farm PNG allowlist serves all approved assets, rejects unrelated files',async t=>{
  const fs=require('node:fs'),path=require('node:path'),dir=path.join(__dirname,'..','assets','sheep');
- const names=['farm-background',...['large','medium','small','compact'].flatMap(s=>['standard','premium'].flatMap(kind=>[s+'-'+kind,s+'-'+kind+'-north',s+'-'+kind+'-south'])),'shelter','water-trough','hay-bale','wildflowers','unapproved-test-fixture'];
+ const names=['farm-background',...['large','medium','small','compact'].flatMap(s=>['standard','premium'].flatMap(kind=>[s+'-'+kind,s+'-'+kind+'-north',s+'-'+kind+'-south'])),'shelter','water-trough','hay-bale','wildflowers','specials/split','specials/room','specials/black','specials/double','unapproved-test-fixture','specials/unapproved-test-fixture'];
  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64'),created=[];
- fs.mkdirSync(dir,{recursive:true});for(const name of names){const f=path.join(dir,name+'.png');if(!fs.existsSync(f)){fs.writeFileSync(f,png);created.push(f);}}
+ fs.mkdirSync(dir,{recursive:true});for(const name of names){const f=path.join(dir,name+'.png');fs.mkdirSync(path.dirname(f),{recursive:true});if(!fs.existsSync(f)){fs.writeFileSync(f,png);created.push(f);}}
  t.after(()=>{for(const f of created)fs.rmSync(f,{force:true});});
  const server=createServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>{server.closeAllConnections();return new Promise(r=>server.close(r));});
  const base='http://127.0.0.1:'+server.address().port+'/assets/sheep/';
- for(const name of names.slice(0,-1)){const r=await fetch(base+name+'.png');assert.equal(r.status,200,name);assert.equal(r.headers.get('content-type'),'image/png');assert.deepEqual(Buffer.from(await r.arrayBuffer()),fs.readFileSync(path.join(dir,name+'.png')));const tag=r.headers.get('etag');assert.ok(tag);assert.equal((await fetch(base+name+'.png',{headers:{'If-None-Match':tag}})).status,304);}
- assert.equal((await fetch(base+'unapproved-test-fixture.png')).status,404);
+ for(const name of names.slice(0,-2)){const r=await fetch(base+name+'.png');assert.equal(r.status,200,name);assert.equal(r.headers.get('content-type'),'image/png');assert.deepEqual(Buffer.from(await r.arrayBuffer()),fs.readFileSync(path.join(dir,name+'.png')));const tag=r.headers.get('etag');assert.ok(tag);assert.equal((await fetch(base+name+'.png',{headers:{'If-None-Match':tag}})).status,304);}
+ assert.equal((await fetch(base+'unapproved-test-fixture.png')).status,404);assert.equal((await fetch(base+'specials/unapproved-test-fixture.png')).status,404);
 });
 
 test('LAN state supports compressed and plain responses with the same authorised state',async t=>{
