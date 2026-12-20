@@ -1543,3 +1543,8 @@ Phil's 20 December playtest feedback, all in this pass:
 - Blueprint sheets restyled as drafting paper with white line art per lock, numbered rules and a title block (brand, model, sheet, drawing number).
 - Art slots extended: `assets/vault/` logo, nova, background, door (transparent centre), open, lockdown, role-electronics/tech/thinker/researcher (.webp or .png). Brief for ChatGPT: Claude Doc "Vault Heist asset pack brief for ChatGPT".
 - Versions: vault 0.3.0 (save rules 3), server 1.0.178, lobby 0.26.79.
+
+## 20 December — Review of ChatGPT's presenter pass (voice 1.0.23)
+
+- Reviewed 6f0336c and the 15:03–15:34 commits (presenter variety, Carl and Nova commentary and artwork, lobby titles and party-game voice wiring). All went green in CI; none of their 165 new lines was lost in the later Lost, Sheep and Vault merges (chaos 115, lost 96, vault 87 lines, every Nova cue ID referenced by `vault-lan.js` exists).
+- One clash fixed: the Vault lobby How to Play narration in `dialogue/lobby.js` still described the pre-0.3 job card / model letter / sequence page. It now reads the five 0.3 guide pages exactly (regenerate those five lobby clips). `tests/lobby-guide-voice.test.js` (in preflight) keeps CHAOS! and Vault lobby narration identical to their guide pages. Lost's lobby narration is Sheila's paraphrase of the same rules, by design.
