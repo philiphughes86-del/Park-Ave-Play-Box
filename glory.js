@@ -68,7 +68,9 @@ function buildGlory(results,display=()=>undefined,canonical=id=>id){
  const records=results.filter(eligible).map(r=>({...r,players:(r.players||[]).map(p=>p.profileId?{...p,profileId:canonical(p.profileId)}:p)})),all=aggregate(records,display),games={};
  for(const id of Object.keys(gameNames)){const rows=records.filter(r=>r.gameId===id),s=aggregate(rows,display),last=rows.at(-1),champions=[];
  if(last)for(const p of last.players||[]){if(!won(last,p)||p.bot)continue;const key=playerKey(p);let streak=0;for(let i=rows.length-1;i>=0;i--){const match=rows[i],player=(match.players||[]).find(x=>playerKey(x)===key);if(!player||!won(match,player))break;streak++;}champions.push({key,name:display(key)||p.name,avatar:p.avatar,streak});}
- games[id]={...s,champions,news:[...headlines(s,champions),...(id==='fortunes'&&s.played?surveyHeadlines(s):[]),...(id==='stupidity'&&s.played?cardsHeadlines(s,rows):[]),...(id==='sheep'&&s.played?sheepHeadlines(s):[]),...(id==='avalie'&&s.played?adventureHeadlines(s):[]),...(id==='wizardingworld'&&s.played?wizardingHeadlines(s):[]),...(id==='fortunewheel'&&s.played?fortuneHeadlines(s):[])].map(line=>gameNames[id]+' · '+line)};
+ // The last family Sheep wears the Sheep in the lobby until the next Sheep game.
+ const lastSheep=id==='sheep'&&last?.sheep&&!last.sheep.bot?(last.players||[]).find(p=>p.id===last.sheep.id):null;
+ games[id]={...s,champions,...(id==='sheep'?{lastSheep:lastSheep?{key:playerKey(lastSheep),name:display(playerKey(lastSheep))||lastSheep.name}:null}:{}),news:[...headlines(s,champions),...(id==='fortunes'&&s.played?surveyHeadlines(s):[]),...(id==='stupidity'&&s.played?cardsHeadlines(s,rows):[]),...(id==='sheep'&&s.played?sheepHeadlines(s):[]),...(id==='avalie'&&s.played?adventureHeadlines(s):[]),...(id==='wizardingworld'&&s.played?wizardingHeadlines(s):[]),...(id==='fortunewheel'&&s.played?fortuneHeadlines(s):[])].map(line=>gameNames[id]+' · '+line)};
  }
  return {all:{...all,news:headlines(all)},games};
 }

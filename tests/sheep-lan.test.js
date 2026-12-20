@@ -13,7 +13,7 @@ for(let count=3;count<=8;count++){
  for(let j=1;j<count;j++)cmd({id:'p'+j,role:'player'},'sheepSubmit',j===count-1?q.answers[1].label:a);
  if(q.type==='choice'){assert.equal(game.testState().phase,'locked');const html=game.view(tv,true).html;assert.equal((html.match(/data-pen-kind="answer" data-pen-count="0"/g)||[]).length,q.answers.length);assert.match(html,/sheep-split-path-members/);now+=100000;game.tick();assert.equal(game.testState().phase,'result');assert.equal((game.view(tv,true).html.match(/data-sheep-player=/g)||[]).length,count);assert.equal(game.view(tv,true).split,true);assert(!game.view(tv,true).html.includes('sheep-split-path-members'));}until('ready');assert.equal(game.testState().engine.sheep==='p'+(count-1),kind!=='black');
  if(round===0){assert.throws(()=>cmd(player,'sheepChallenge'));assert.throws(()=>cmd(host,'sheepReview',{uphold:true}));assert(!game.view(player,true).html.includes('Challenge decision'));assert(!game.view(host,true).html.includes('Review round'));assert.equal(game.view(tv,true).deadline-now,5000)}
- cmd(host,'sheepAdvance');if(round!==11){assert.equal(game.view(tv,true).phase,'roundIntro');assert.equal((game.view(tv,true).html.match(/data-pen-kind="intro"/g)||[]).length,count);until('answer');}
+ cmd(host,'sheepAdvance');if(round!==11){assert.equal(game.view(tv,true).phase,'roundIntro');if(game.testState().engine.kinds[round+1]!=='standard')assert.match(game.view(tv,true).html,/sheep-special-intro/);else assert.equal((game.view(tv,true).html.match(/data-pen-kind="intro"/g)||[]).length,count);until('answer');}
  }
  until('done');assert.equal(results.length,1);assert.equal(results[0].contentMode,'demo');assert.equal(results[0].sheep.id,'p'+(count-1));cmd(host,'return');assert(!game.active());
 }
@@ -307,4 +307,10 @@ test('Sheep LAN plans a mixed line-up, offers the race setting and records speci
  const glory=require('../glory.js');assert(glory.sheepStats.some(([k])=>k==='raceWins'));
  game.stop();game.start(ps,{voice:false,pack:'demo-full',howToOffer:false});const k=game.testState().engine.kinds;
  assert.equal(k.length,12);assert.equal(k[11],'double');assert.deepEqual([k[2],k[5],k[8]].sort(),['black','room','split']);game.stop();
+});
+test('everyday words group with the listed answer and a game has at most two pick rounds',()=>{const E=require('../games/sheep/sheep-engine');const q={answers:[{label:'Go to the toilet',aliases:[]},{label:'Have a cup of tea',aliases:[]},{label:'Go to school',aliases:[]}]};
+ for(const t of ['Poop','poo','a wee','use the loo'])assert.equal(E.matchAnswer(q,t),'Go to the toilet');assert.equal(E.matchAnswer(q,'cuppa'),'Have a cup of tea');assert.equal(E.unlistedAnswer({answers:[]},'Poo',['Poop']),'Poop');
+ const two={answers:[{label:'Mum',aliases:[]},{label:'Mother',aliases:[]}]};assert.equal(E.matchAnswer(two,'mummy'),null);
+ const mk=(t,n)=>Array.from({length:n},(_,i)=>({id:t+i,prompt:t+i,type:t,answers:[{label:'A',aliases:[]},{label:'B',aliases:[]},{label:'C',aliases:[]},{label:'D',aliases:[]}]}));
+ for(let seed=1;seed<6;seed++){let x=seed;const rng=()=>(x=(x*16807)%2147483647)/2147483647;const plan=E.plan({open:mk('open',20),pick:mk('pick',20),binary:mk('binary',5).map(q=>({...q,type:'choice',answers:q.answers.slice(0,2)})),room:[{id:'r',prompt:'Who?',type:'room',answers:[]}]},rng);assert(plan.questions.filter(q=>q.style==='pick').length<=2);}
 });

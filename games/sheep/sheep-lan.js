@@ -1,6 +1,7 @@
 "use strict";
 const E = require("./sheep-engine");
-const { renderPens, revealOrder, guidePages } = require("./sheep-shared");
+const { renderPens, revealOrder, guidePages: sharedGuidePages, sheepSvg } = require("./sheep-shared");
+const SHEEP_ICON = '<span class="shp-sheep-icon">' + sheepSvg("#f4efe4", { label: "Sheep" }) + "</span>";
 const { preparePrivateSheep, loadPrivateSheep, sheepVoiceContent } = require("./sheep-content");
 const path = require("node:path"),
   fs = require("node:fs");
@@ -24,6 +25,7 @@ const demoPools = (order) => {
 };
 const D = require("../../dialogue/sheep"),
   avatar = require("../../avatars/legacy-bridge"),
+  guidePages = () => sharedGuidePages({ blob: (c) => avatar.render({ avatar: "colour:" + c }) }),
   cosmetics = require("../../avatars/cosmetics"),
   { randomBytes } = require("node:crypto");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]),
@@ -75,10 +77,35 @@ function createSheepLan({
         black: "BE THE SHEEP · STAND ALONE TO WIN",
         double: "DOUBLE ROUND · £100 EACH",
       })[kindOf()] || (q().style === "pick" ? "PICK ONE · MOST POPULAR PICK WINS" : ""),
+    // Special rounds open with their own title card: a badge (assets/sheep/specials/<kind>.png when present) and the rules.
+    SPECIAL_INTROS = {
+      split: { title: "Split the Flock", mark: "⚡", rules: ["Rich gives you two or three fixed choices.", "The biggest group earns £50 each.", "Even the Sheep can earn this round."] },
+      room: { title: "Who in the Room?", mark: "👀", rules: ["The answers are all of you. Pick a player.", "The most popular pick earns £50 each.", "Even the Sheep can earn this round."] },
+      black: { title: "Be the Sheep", mark: "🖤", rules: ["This time you want to stand alone.", "Every lonely answer wins £50. The Sheep itself does not move to you.", "If the current Sheep stands alone, it hands the Sheep to the biggest group."] },
+      double: { title: "Double Round", mark: "✖2", rules: ["The last round pays double: £100 each.", "A missed answer costs £50.", "Last chance to get rid of the Sheep."] },
+    },
     roundOf = () => (g().target ? "ROUND " + (g().round + 1) + " · FIRST TO " + g().target : "ROUND " + (g().round + 1) + " / " + g().questions.length);
   // Random variant, avoiding the most recently used half of the set, remembered across matches.
   const recentLines = Object.create(null);
   const SPECIAL_AWARDS = ["Room favourite", "True Black Sheep", "Double trouble"];
+  // Rich voices each award: a fixed line from the dialogue, then the prepared player names joined by "and".
+  const AWARD_LINES = {
+    "Flock favourite": "award-flock-favourite",
+    "Round master": "award-round-master",
+    "Sheep magnet": "award-sheep-magnet",
+    "Woolly wanderer": "award-woolly-wanderer",
+    "Top earner": "award-top-earner",
+    "Safe pair of hooves": "award-safe-hooves",
+    "Always ready": "award-always-ready",
+    Daydreamer: "award-daydreamer",
+    "Comeback kid": "award-comeback-kid",
+    "Flock survivor": "award-flock-survivor",
+    "Most liked": "award-most-liked",
+    "Room favourite": "award-room-favourite",
+    "True Black Sheep": "award-true-black-sheep",
+    "Double trouble": "award-double-trouble",
+  };
+  const withAnd = (prefix, names) => [prefix, ...names.flatMap((n, k) => (k ? [fixed("awardAnd"), n] : [n]))];
   const REACTIONS = ["😂", "👏", "😬", "🐑"],
     LIKES = ["😂", "👏"];
   function varied(id) {
@@ -267,6 +294,10 @@ function createSheepLan({
       ),
       () => scene("question", q().prompt, open, "roundIntro"),
     );
+    if (SPECIAL_INTROS[kindOf()] && !fast) {
+      m.ackAfter = now() + 6500;
+      m.until = Math.max(m.until, m.ackAfter);
+    }
   }
   function open() {
     m.phase = "answer";
@@ -567,7 +598,8 @@ function createSheepLan({
     }
     m.awardIndex = i;
     const a = awards[i];
-    scene("awards", a.title + " goes to " + a.recipients.join(" and ") + ".", () => awardShow(i + 1));
+    const parts = withAnd(AWARD_LINES[a.title] ? fixed(AWARD_LINES[a.title]) : "The " + a.title + " award goes to", a.recipients);
+    scene("awards", parts.join(" ") + ".", () => awardShow(i + 1), null, parts);
     if (!fast) {
       m.ackAfter = now() + 4200;
       m.until = Math.max(m.until, m.ackAfter);
@@ -577,21 +609,20 @@ function createSheepLan({
     if (m.phase === "ready") {
       m.engine.next();
       if (g().phase === "finish") {
-        const champions = () => scene(
-          "finish",
-          fixed(g().final.filter((x) => x.rank === 1).length === 1 ? "champion" : "champions") +
-            " " +
-            g()
-              .final.filter((x) => x.rank === 1)
-              .map((x) => x.name)
-              .join(" and ") +
-            ".",
-          () =>
-            scene("finish", g().sheep ? name(g().sheep) + " finishes with the Sheep. " + fixed("end") : fixed("endClean"), () =>
-              awardShow(),
-            ),
-          "correct",
-        );
+        const top = g().final.filter((x) => x.rank === 1).map((x) => x.name),
+          championParts = withAnd(fixed(top.length === 1 ? "champion" : "champions"), top),
+          sheepParts = g().sheep ? [name(g().sheep), fixed("sheepFinish"), fixed("end")] : null;
+        // Ask for any line the published voice bank is missing, so the finale and awards are spoken.
+        for (const id of ["champion", "champions", "sheepFinish", "end", "endClean", "awardAnd"]) queueLive(fixed(id), 24);
+        for (const id of Object.values(AWARD_LINES)) queueLive(fixed(id), 22);
+        const champions = () =>
+          scene(
+            "finish",
+            championParts.join(" ") + ".",
+            () => scene("finish", sheepParts ? sheepParts.join(" ") : fixed("endClean"), () => awardShow(), null, sheepParts),
+            "correct",
+            championParts,
+          );
         if (g().target && m.engine.raceWon()) scene("finish", fixed("raceWin"), champions);
         else champions();
       } else roundIntro();
@@ -749,25 +780,10 @@ function createSheepLan({
     logo =
       '<div class="sheep-logo"><img class="sheep-official-logo" src="assets/sheep/logo.png" alt="Don’t Be a Sheep!" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="sheep-logo-fallback" hidden>🐑<br>DON’T BE A SHEEP!</span></div>';
   function sheepCharacter(y) {
-    const colour = cosmetics.catalogue.find((c) => c.id === avatar.colourId(y.avatar))?.colour || "#a78aef",
-      id = esc(y.id),
-      bot = y.bot
-        ? '<text x="50" y="68" font-family="sans-serif" font-size="11" font-weight="900" text-anchor="middle" fill="white" stroke="#342c40" stroke-width=".7" paint-order="stroke">BOT</text>'
-        : "";
-    return (
-      '<svg class="sheep-character" data-sheep-character="' +
-      id +
-      '" data-bloobie-player="' +
-      id +
-      '" viewBox="0 0 100 100" width="1em" height="1em" role="img" aria-label="Coloured Sheep"><ellipse cx="50" cy="87" rx="34" ry="6" fill="#19291e" opacity=".28"/><g stroke="#34303f" stroke-width="3" stroke-linejoin="round"><path d="M25 67v15q5 8 11 0V68M64 68v14q6 8 11 0V67" fill="#46404c"/><path d="M20 32Q9 27 11 44Q8 55 17 61Q12 74 28 77Q36 89 50 80Q65 89 75 76Q92 76 85 60Q98 47 87 38Q91 24 75 22Q64 10 51 19Q38 10 27 23Q15 20 20 32Z" fill="' +
-      colour +
-      '"/><path d="M31 29q-15-13-21 1q5 13 22 10M69 29q15-13 21 1q-5 13-22 10" fill="#514655"/><ellipse cx="50" cy="38" rx="22" ry="25" fill="#3d3546"/><path d="M29 23Q27 11 40 11Q49 3 56 12Q68 8 72 21Q73 30 61 30Q53 36 47 29Q36 35 29 23Z" fill="' +
-      colour +
-      '"/><ellipse cx="42" cy="37" rx="5" ry="7" fill="#fff6eb" stroke="none"/><ellipse cx="58" cy="37" rx="5" ry="7" fill="#fff6eb" stroke="none"/><circle cx="43" cy="39" r="2.8" fill="#27232e" stroke="none"/><circle cx="57" cy="39" r="2.8" fill="#27232e" stroke="none"/><path d="M44 51Q50 56 56 51" fill="none" stroke="#e4a9bb" stroke-width="2" stroke-linecap="round"/></g><path d="M20 50q4-8 12-6M70 63q8-4 9-12M34 72q7 5 13 0" fill="none" stroke="#fff" stroke-width="2.5" opacity=".3" stroke-linecap="round"/>' +
-      bot +
-      "</svg>"
-    );
+    const colour = cosmetics.catalogue.find((c) => c.id === avatar.colourId(y.avatar))?.colour || "#a78aef";
+    return sheepSvg(colour, { id: y.id, bot: !!y.bot });
   }
+
   function reactionKey() {
     const y = revealOrder(g())[m.revealed - 1];
     return y ? g().round + ":" + y.id : null;
@@ -888,7 +904,7 @@ function createSheepLan({
       (x.roundWins || 0) +
       "</b></div><div><small>SHEEP</small><b>" +
       (x.sheepTimes || 0) +
-      " 🐑</b></div></div>"
+      " " + SHEEP_ICON + "</b></div></div>"
     );
   }
   function phoneRich() {
@@ -972,8 +988,12 @@ function createSheepLan({
       body = phoneQuestion(roundName() ? roundName().toUpperCase() : "THINK LIKE THE FLOCK", chips) + phoneLocks(s, x);
       if (special)
         body +=
-          '<div class="shp-choices sheep-split-choices" style="--choice-count:' +
+          '<div class="shp-choices sheep-split-choices' +
+          (q().answers.length > 4 ? " shp-many" : "") +
+          '" style="--choice-count:' +
           q().answers.length +
+          ";--choice-rows:" +
+          Math.ceil(q().answers.length / 2) +
           '">' +
           q()
             .answers.map(
@@ -1045,7 +1065,7 @@ function createSheepLan({
         sheep = x && s.sheep === x.id,
         top = r.groups[0],
         winners = top && top.players.length >= 2 && top.players.length > (r.groups[1]?.players.length || 0);
-      let burst = "🐑",
+      let burst = SHEEP_ICON,
         head,
         amount = "",
         text,
@@ -1108,7 +1128,7 @@ function createSheepLan({
         "<p>" +
         esc(text) +
         "</p>" +
-        (s.sheep && !sheep ? '<div class="shp-chips"><span class="shp-chip">🐑 ' + esc(name(s.sheep)) + " holds the Sheep</span></div>" : "") +
+        (s.sheep && !sheep ? '<div class="shp-chips"><span class="shp-chip">' + SHEEP_ICON + " " + esc(name(s.sheep)) + " holds the Sheep</span></div>" : "") +
         (m.reviewNote ? '<p class="shp-note">' + esc(m.reviewNote) + "</p>" : "") +
         "</div>";
       if (phase === "ready")
@@ -1139,7 +1159,7 @@ function createSheepLan({
         '<div class="shp-result">' +
         (x ? phoneBloobie(x, "big") : "") +
         "<h2>" +
-        (me ? (me.rank === null ? "Final Sheep 🐑" : ["", "1st", "2nd", "3rd"][me.rank] ? ["", "1st", "2nd", "3rd"][me.rank] + " place" : me.rank + "th place") : "Final results") +
+        (me ? (me.rank === null ? "Final Sheep" : ["", "1st", "2nd", "3rd"][me.rank] ? ["", "1st", "2nd", "3rd"][me.rank] + " place" : me.rank + "th place") : "Final results") +
         "</h2>" +
         (me ? '<div class="shp-cash">' + cash(me.sum) + "</div>" : "") +
         (mine.length ? '<div class="shp-chips">' + mine.map((a) => '<span class="shp-chip gold">' + esc(a.icon + " " + a.title) + " +" + cash(a.bonusPence) + "</span>").join("") + "</div>" : "") +
@@ -1150,7 +1170,7 @@ function createSheepLan({
               '<div class="' +
               (x && f.id === x.id ? "me" : "") +
               '"><i>' +
-              (f.rank === null ? "🐑" : f.rank) +
+              (f.rank === null ? SHEEP_ICON : f.rank) +
               "</i><span>" +
               esc(f.name) +
               (x && f.id === x.id ? " (you)" : "") +
@@ -1213,7 +1233,8 @@ function createSheepLan({
       result = ["ready", "result"].includes(phase),
       special = q().type === "choice",
       round = s.round + 1,
-      personalPens = ["intro", "roundIntro", "question", "answer"].includes(phase),
+      specialIntro = phase === "roundIntro" && SPECIAL_INTROS[kindOf()],
+      personalPens = ["intro", "roundIntro", "question", "answer"].includes(phase) && !specialIntro,
       farmScene = result || personalPens || ["locked", "roundtable", "sheepWalk"].includes(phase);
     let html =
       '<section class="sheep-live' +
@@ -1274,7 +1295,23 @@ function createSheepLan({
         "</p></div>";
     } else if (phase === "loading")
       html += logo + "<h2 data-sheep-holding>" + esc(D.loading[Math.floor((now() - m.loadingStarted) / 1800) % D.loading.length]) + "</h2>";
-    else if (main) {
+    else if (main && specialIntro) {
+      html +=
+        '<div class="sheep-special-intro" data-special="' +
+        kindOf() +
+        '"><div class="sheep-special-badge"><img src="assets/sheep/specials/' +
+        kindOf() +
+        '.png" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>' +
+        (kindOf() === "black" ? sheepSvg("#42404a", { label: "Black Sheep" }) : esc(specialIntro.mark)) +
+        '</span></div><div class="sheep-special-copy"><small>SPECIAL ROUND · ROUND ' +
+        round +
+        "</small><h1>" +
+        esc(specialIntro.title) +
+        "</h1><ul>" +
+        specialIntro.rules.map((r) => "<li>" + esc(r) + "</li>").join("") +
+        "</ul></div></div>";
+      if (m.settings.subtitles && m.caption) html += '<p class="sheep-caption" aria-live="polite">' + esc(m.caption) + "</p>";
+    } else if (main) {
       html +=
         "<h1>" +
         esc(phase === "intro" ? "Welcome to the flock!" : phase === "roundIntro" ? "Round " + round : done ? "Final results" : q().prompt) +
@@ -1316,8 +1353,7 @@ function createSheepLan({
                 delta = result ? s.result.awards[y.id] - s.result.penalties[y.id] : null;
               return (
                 '<div class="sheep-person">' +
-                label(y) +
-                (s.sheep === y.id ? " 🐑" : "") +
+                (s.sheep === y.id ? sheepCharacter(y) + " " + esc(y.name) : label(y)) +
                 (done
                   ? "<small>" + (final.rank === null ? "Final Sheep" : "Place " + final.rank) + "</small>"
                   : shown
@@ -1336,7 +1372,7 @@ function createSheepLan({
       if (result && actor.role !== "tv")
         html +=
           '<p class="sheep-special sheep-result-slot">' +
-          (s.sheep ? "🐑 " + esc(name(s.sheep)) + " holds the Sheep" : "No Sheep yet") +
+          (s.sheep ? SHEEP_ICON + " " + esc(name(s.sheep)) + " holds the Sheep" : "No Sheep yet") +
           (m.reviewNote ? " · " + esc(m.reviewNote) : "") +
           "</p>";
       else if (farmScene) html += '<p class="sheep-special sheep-result-slot sheep-slot-empty" aria-hidden="true"></p>';
