@@ -1562,3 +1562,8 @@ Pre-game standards check before Phil's family game. Vault Heist's final results 
 
 ## 20 December — CHAOS! pre-playtest screen check (CSS only)
 Checked CHAOS! against the shared standards before Phil's family playtest (TV 1280×720 and 1920×1080, phones 390×844 and 844×390): How to Play, intro, turn, shared podium and Survey-style phone results all render with no page errors; logo slots and the Carl portrait slot follow the shared pattern. CHAOS! has no text inputs, so the device-keyboard hook does not apply. Fixed: on landscape phones the hand cards grew so tall that Play and Just draw fell below the screen; landscape phones under 520px tall now show all 8 cards in one row. Left for later: the shared podium after a host-ended game with no winner still crowns the first row (0 stars), and CHAOS! offers How to Play as a setup checkbox rather than Vault's host Yes/No offer screen.
+
+## Lost in Translation 0.3.2: Next button stuck after Pass the Mic (Phil, 20 Dec)
+
+- **Cause:** after a Pass the Mic reveal the engine holds host actions for 0.7 s (`actionAt`) with no voice gate. Views are only pushed on `notify()`, and nothing notified when that hold ended, so the host's last view kept `canHostAct:false` and Next stayed faded until some unrelated event. Leaving full screen was not the cause. The same could happen after unpausing mid-hold.
+- **Fix:** `notify()` records `notifiedAt`; `tick()` pushes one fresh view when an ungated `actionAt` passes after the last push. Test: "after a Pass the Mic reveal the host gets a fresh view…" in lost.test.cjs (runs with `fast:false`, fails without the fix).
