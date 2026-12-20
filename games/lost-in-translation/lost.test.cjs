@@ -188,3 +188,17 @@ test('voiced lines play one after another and hold the host until Sheila finishe
  const before=changes;a.tick();assert.equal(changes,before,'no repeat notifications');
  assert.ok(a.view(tv).deadline-t>timings.COLOUR_MS-1000,'the colour timer starts after Sheila has spoken');
 });
+
+test('Sheila gives varied pass and correct fallback lines without delaying timed Team Up inputs',()=>{
+ const x=toPlan(setup({voice:false,golden:false}));
+ x.cmd(p[0],'lostAdvance');x.cmd(p[0],'lostBegin');const deadline=x.view(tv).deadline,seen=new Set();
+ for(let i=0;i<3;i++){
+  x.cmd(p[0],'lostPass');const v=x.view(tv);
+  assert.match(v.cues.at(-1).line,/^pass(?:-v\d+)?$/);assert.equal(v.deadline,deadline);seen.add(v.cues.at(-1).text);
+ }
+ assert.equal(seen.size,3);
+ const correct=new Set();
+ for(let i=0;i<3;i++){judgeCredit(x);const v=x.view(tv);assert.match(v.cues.at(-1).line,/^correct-/);assert.equal(v.deadline,deadline);correct.add(v.cues.at(-1).text)}
+ assert.equal(correct.size,3);
+ assert.deepEqual(x.view(p[2]).cues,[]);
+});

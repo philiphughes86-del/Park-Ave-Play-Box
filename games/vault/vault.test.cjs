@@ -214,3 +214,28 @@ test('Vault Heist hard mode: one power cut darkens the TV door for a few seconds
  let t2=1000;const n=createVaultLan({fast:false,now:()=>t2,rng:V.seededRng(9)});n.start(team(4),{difficulty:'normal'});n.command({id:'p0',role:'host'},{type:'vaultBegin'});
  for(let x=0;x<300000;x+=1000){t2+=1000;n.tick()}assert.equal(n.testState().run.events.some(e=>e.kind==='chaos'),false,'no chaos below hard');
 });
+
+test('Nova distinguishes a manual stop from an expired clock, before and during the heist',()=>{
+ for(const begin of [false,true]){
+  const {g,cmd}=lan();if(begin)cmd(host,'vaultBegin');
+  cmd(host,'finishEarly');const v=g.view(tv);
+  assert.equal(v.phase,'lockdown');assert.match(v.cues.at(-1).line,/^lockdown-early/);assert.equal(v.cues.at(-1).speaker,'Nova');
+  assert.doesNotMatch(v.cues.at(-1).text,/time.s up/i);
+  assert.deepEqual(g.view({id:'p1',role:'player'}).cues,[]);
+ }
+ const {g,cmd,advance,s}=lan();cmd(host,'vaultBegin');advance(s().run.endsAt-1000+1);
+ assert.match(g.view(tv).cues.at(-1).line,/^lockdown-time/);
+});
+test('Nova publishes urgent countdown cue without changing the vault deadline, including when voice is disabled',()=>{
+ const {g,cmd,s,advance,now}=lan(team(4),{voice:false});cmd(host,'vaultBegin');
+ const deadline=s().run.endsAt;advance(deadline-now()-10000);
+ const v=g.view(tv);assert.equal(v.phase,'crack');assert.equal(v.deadline,deadline);
+ assert.match(v.cues.at(-1).line,/^time-10/);assert.equal(v.cues.at(-1).bank,false);
+ assert.equal(v.deadline-now(),10000);
+});
+
+test('Nova rotates rare introduction lines across successive matches in the same room',()=>{
+ let t=0;const g=createVaultLan({fast:true,now:()=>t,rng:V.seededRng(17)}),seen=new Set();
+ for(let n=0;n<3;n++){g.start(team(3));seen.add(g.view(tv).cues.at(-1).text);g.stop();t+=1000}
+ assert.equal(seen.size,3);
+});
