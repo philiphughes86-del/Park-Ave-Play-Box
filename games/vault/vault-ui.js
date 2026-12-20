@@ -116,7 +116,7 @@
    '<aside class="vh-pot"><small>IN THE BAG</small><b>'+money(d.banked)+'</b><span>of '+money(30000)+'</span><hr><small>OPEN IT FOR</small><span>+'+money(d.vaultBonusPence)+' bonus<br>+ up to '+money(d.timeBonusPence)+' for speed<br><i>−'+money(d.strikePence)+' a strike</i></span></aside>'+
    door(d,g)+
    '<aside class="vh-steps"><small>STEPS CRACKED</small><div>'+Array.from({length:total},(_,i)=>'<i class="'+(i<done?'d':'')+'"></i>').join('')+'</div><b>'+done+' of '+total+'</b></aside>'+
-   players+'<div class="vh-caption"><span class="vh-ai">✦</span><div><small>NOVA</small><p>'+esc(caption)+'</p></div></div>'+
+   players+'<div class="vh-caption"><span class="vh-ai">'+(g.art?.nova?'<img class="vh-ai-img" src="'+esc(g.art.nova)+'" alt="Nova" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><i hidden aria-hidden="true">✦</i>':'<i aria-hidden="true">✦</i>')+'</span><div><small>NOVA</small><p>'+esc(caption)+'</p></div></div>'+
    (g.power===false?'<div class="vh-blackout"><b>⚡ POWER CUT</b><span>Work from memory. Keep talking.</span></div>':'')+(strike?'<div class="vh-flash">STRIKE!</div>':'')+(m.paused?'<div class="vh-paused">Paused</div>':'')+overlay+
   '</div></section>';
  }
