@@ -1575,8 +1575,9 @@ test('Adventure TV stays light on GPU memory at 4K in every world: small glow ca
   assert.deepEqual(r.big,[],board+': no oversized animated pseudo layers');if(r.flowH!==null)assert.ok(Math.abs(r.flowH-1)<.01,board+': Classic flow layer is one screen tall');
   assert.equal(r.gliding,false,board+': idle board holds no glide layer');
   // A glide promotes the layer, then it settles back into the tiles.
-  const settled=await page.evaluate(async()=>{const mv=document.getElementById('boardMove');PAPBAdventureShiftBoard(12,-8);const during=mv.classList.contains('av-gliding');await new Promise(r=>setTimeout(r,700));return {during,after:mv.classList.contains('av-gliding'),transform:mv.style.transform}});
-  assert.deepEqual(settled,{during:true,after:false,transform:''},board);
+  const settled=await page.evaluate(async()=>{const mv=document.getElementById('boardMove'),g=document.getElementById('boardShift');PAPBAdventureShiftBoard(12,-8);const during=mv.classList.contains('av-gliding'),slide=g.getAttribute('transform'),layer=getComputedStyle(mv).willChange+'|'+mv.style.transform;await new Promise(r=>setTimeout(r,700));return {during,slide,layer,after:mv.classList.contains('av-gliding'),rest:g.getAttribute('transform')}});
+  // 6.6.66: the glide is an SVG transform, so a move never promotes a full-screen layer (4K TVs flickered while ducks moved).
+  assert.deepEqual(settled,{during:true,slide:'translate(12.00 -8.00)',layer:'auto|',after:false,rest:null},board);
  }
  // Real LAN TV: an idle roll phase must not reload the frame or rebuild the board between polls.
  const h=room.join({role:'player',name:'Host'}),p=room.join({role:'player',name:'Phil'}),d=room.join({role:'tv',name:'Display'});
