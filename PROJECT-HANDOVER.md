@@ -1529,4 +1529,4 @@ CHAOS! and Vault Heist already had the client trigger and game voice assignments
 - Variants: switch banks of 4–6, key rings of 3–4, colour pads of 4 or 6 (purple and orange added). Tested in every combination.
 - Blueprint sheets restyled as drafting paper with white line art per lock, numbered rules and a title block (brand, model, sheet, drawing number).
 - Art slots extended: `assets/vault/` logo, nova, background, door (transparent centre), open, lockdown, role-electronics/tech/thinker/researcher (.webp or .png). Brief for ChatGPT: Claude Doc "Vault Heist asset pack brief for ChatGPT".
-- Versions: vault 0.3.0 (save rules 3), server 1.0.177, lobby 0.26.78.
+- Versions: vault 0.3.0 (save rules 3), server 1.0.178, lobby 0.26.79.
