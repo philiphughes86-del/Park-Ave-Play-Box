@@ -1562,3 +1562,8 @@ Pre-game standards check before Phil's family game. Vault Heist's final results 
 
 ## 20 December — CHAOS! pre-playtest screen check (CSS only)
 Checked CHAOS! against the shared standards before Phil's family playtest (TV 1280×720 and 1920×1080, phones 390×844 and 844×390): How to Play, intro, turn, shared podium and Survey-style phone results all render with no page errors; logo slots and the Carl portrait slot follow the shared pattern. CHAOS! has no text inputs, so the device-keyboard hook does not apply. Fixed: on landscape phones the hand cards grew so tall that Play and Just draw fell below the screen; landscape phones under 520px tall now show all 8 cards in one row. Left for later: the shared podium after a host-ended game with no winner still crowns the first row (0 stars), and CHAOS! offers How to Play as a setup checkbox rather than Vault's host Yes/No offer screen.
+
+## 20 December — Don't Be A Sheep 1.4.1: host grouping, grass in every pen, Rich in the subtitle bar
+- Host "Group answers" (phone host strip, result/ready only): `sheepFix` opens a panel and stops the ready auto-advance; `sheepGroup {from,to}` moves every player in one answer group into another and calls the engine's existing `review({corrections})`, so cash, penalties and the Sheep are worked out again from the round's starting balances. `Done` (`sheepFix false`) restores auto-advance. Covered in `tests/sheep-lan.test.js`.
+- Between-round (personal/intro) pens now have the same dark grass tufts as answer pens (`index.html`).
+- Rich's TV portrait is now inside the subtitle bar (`.sheep-caption>.sheep-commentary-host`, vertically centred; "R" fallback via CSS). Browser test checks the centring.
