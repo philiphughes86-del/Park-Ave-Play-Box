@@ -2,8 +2,8 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const definitions=[
  ['launcher','Control Centre','29',['Play Box Launcher.ps1','launcher.xaml','Update Play Box.ps1','launcher-inventory.js']],
- ['server','LAN server','1.0.172',['server.js','family-roles.js','installation-paths.js','lan-client.js','lan-qr.js','launcher-server.js','dev-tools/archive-flat-layout.cjs','session-diagnostics.js','glory.js','player-identity.js','winner-results.js','pages/admin/device-manager.html']],
- ['lobby','Lobby & interface','0.26.72',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
+ ['server','LAN server','1.0.173',['server.js','family-roles.js','installation-paths.js','lan-client.js','lan-qr.js','launcher-server.js','dev-tools/archive-flat-layout.cjs','session-diagnostics.js','glory.js','player-identity.js','winner-results.js','pages/admin/device-manager.html']],
+ ['lobby','Lobby & interface','0.26.73',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
  ['avatars','Bloobies & cosmetics','2.4.2',['avatars']],
  ['voice','Voice Studio & engine','1.0.21',['installation-paths.js','voice-studio.js','voice-bank.js','voice-engine.js','pages/admin/voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],
  ['saves','Session & game saves','1.0.38',['game-save.js','server.js']],
@@ -12,8 +12,8 @@ const definitions=[
  ['sheep',"Don't Be A Sheep",'1.3.2',['games/sheep/sheep-engine.js','games/sheep/sheep-lan.js','games/sheep/sheep-content.js','games/sheep/sheep-browser.js','games/sheep/sheep-questions.js','games/sheep/sheep-shared.js','dialogue/sheep.js','assets/sheep']],
  ['wizardingworld','Wizarding World','0.7.4',['games/wizarding/wizarding-world-prototype.html','games/wizarding/wizarding-engine.js','games/wizarding/wizarding-trials.js','games/wizarding/wizarding-trials-practice.html','games/wizarding/wizarding-rewards-preview.html','games/wizarding/wizarding-lan.js','games/wizarding/wizarding-lan-ui.js','dialogue/wizardingworld.js','assets/wizarding','assets/music/Wizard_main.mp3']],
  ['fortunewheel','Fortune Wheel','0.9.8',['games/fortune-wheel/fortune-wheel-lan.js','games/fortune-wheel/fortune-wheel-geometry.js','games/fortune-wheel/fortune-wheel-ui.js','games/fortune-wheel/fortune-wheel-redesign.css','games/fortune-wheel/fortune-wheel-content.js','dialogue/fortunewheel.js','lan-client.js','index.html','assets/wheel','assets/music/fortune-wheel.mp3']],
- ['lost','Lost in Translation','0.2.2',['games/lost-in-translation/lost-lan.js','games/lost-in-translation/lost-content.js','games/lost-in-translation/lost-ui.js','games/lost-in-translation/lost.css','dialogue/lost.js','assets/lost-in-translation']],
- ['chaos','CHAOS!','0.1.1',['games/chaos/chaos-lan.js','games/chaos/chaos-cards.js','games/chaos/chaos-ui.js','games/chaos/chaos.css','dialogue/chaos.js','assets/chaos']],
+ ['lost','Lost in Translation','0.2.3',['games/lost-in-translation/lost-lan.js','games/lost-in-translation/lost-content.js','games/lost-in-translation/lost-ui.js','games/lost-in-translation/lost.css','dialogue/lost.js','assets/lost-in-translation']],
+ ['chaos','CHAOS!','0.1.2',['games/chaos/chaos-lan.js','games/chaos/chaos-cards.js','games/chaos/chaos-ui.js','games/chaos/chaos.css','dialogue/chaos.js','assets/chaos']],
  ['vault','Vault Heist','0.2.1',['games/vault/vault-lan.js','games/vault/vault-engine.js','games/vault/vault-elements.js','games/vault/vault-ui.js','games/vault/vault.css','dialogue/vault.js']],
  ['avalie',"Avalie's Adventure",'6.6.64',['games/adventure/adventure-preview.html','games/adventure/adventure-engine.js','games/adventure/adventure-lan.js','games/adventure/adventure-guide.js','lan-client.js','index.html','dialogue/avalie.js','assets/adventure','assets/adventure-guide.css']]
 ];

@@ -21,6 +21,14 @@ const guide=[
  {title:'Showdown',body:'Everyone sees the clue. Buzz, then type the answer. A wrong answer goes up on the TV and locks your team out. Most cash wins.',visual:'<div class="guide-bank">🔔 £300 a clue</div>'}
 ];
 const words=t=>String(t||'').trim().split(/\s+/).filter(Boolean);
+// Survey's payout floor (Phil, 20 Dec; same as Fortune Wheel): for a full game every human gets £50 per human above two,
+// a £300 minimum and, on a sole winning side, at least £50 more than the best losing human. Bots and early finishes get none.
+function floorPayouts(rows,winnerSide,endedEarly){const humans=rows.filter(r=>!r.bot),count=endedEarly?0:Math.max(0,humans.length-2)*5000;
+ for(const r of rows){const st=r.stats;st.playerCountBonusPence=r.bot||endedEarly?0:count;st.participationPence=endedEarly||r.bot?0:Math.max(0,30000-st.gameCashPence-st.playerCountBonusPence);st.winnerBonusPence=0;}
+ const base=st=>st.gameCashPence+st.playerCountBonusPence+st.participationPence;
+ if(!endedEarly&&winnerSide!=null){const losingMax=Math.max(30000,...humans.filter(r=>r.side!==winnerSide).map(r=>base(r.stats)));for(const r of humans.filter(r=>r.side===winnerSide))r.stats.winnerBonusPence=Math.max(0,losingMax+5000-base(r.stats));}
+ for(const r of rows){const st=r.stats;st.gameBonusPence=st.playerCountBonusPence+st.participationPence+st.winnerBonusPence;st.winningsPence=base(st)+st.winnerBonusPence+st.awardBonusPence;}
+ return rows;}
 function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},chooseVoice=()=>null,onResult=()=>{},deck=createDeck([],null,rng)}={}){
  let s=null,source=null;
  const notify=()=>onChange(),active=()=>!!s;
@@ -226,7 +234,7 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   const players=s.teams.flatMap(t=>t.members.map((p,i)=>({...p,team:t.id})));
   const list=s.completed?awards(players):[];
   return {gameId:'lost',matchId:s.id,mode:'teams',pack:s.settings.pack,contentMode:s.settings.contentMode,gloryEligible:!s.settings.botPractice&&s.completed&&s.settings.contentMode==='full',winnerIds,teamWinner:winTeam,teamScores:s.teams.map(t=>Math.round(t.bank/100)),teamCorrect:s.teams.map(t=>t.correct),awards:list,
-   players:players.map(p=>{const t=s.teams[p.team],i=t.members.findIndex(x=>x.id===p.id),share=Math.floor(t.bank/t.members.length)+(i<t.bank%t.members.length?1:0),award=list.filter(x=>x.recipientIds.includes(p.id)).length*AWARD_BONUS;return {...p,stats:{...s.stats[p.id],teamCashPence:share,awardBonusPence:award,winningsPence:share+award}}})};
+   players:floorPayouts(players.map(p=>{const t=s.teams[p.team],i=t.members.findIndex(x=>x.id===p.id),share=Math.floor(t.bank/t.members.length)+(i<t.bank%t.members.length?1:0),award=list.filter(x=>x.recipientIds.includes(p.id)).length*AWARD_BONUS;return {...p,side:p.team,stats:{...s.stats[p.id],teamCashPence:share,gameCashPence:share,awardBonusPence:award}}}),winTeam,!s.completed).map(({side,...p})=>p)};
  }
  function view(m,hasTV=true){
   if(!s)return null;

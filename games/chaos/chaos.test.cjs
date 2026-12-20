@@ -121,7 +121,11 @@ test('drawing the final star wins, pays out, and records one result with the Tre
  cmd(humans[0],'chaosDraw');
  const v=view(tv);assert.equal(v.phase,'done');assert.equal(v.chaos.winnerId,'p1');
  assert.equal(results.length,1);const r=results[0];
- assert.equal(r.gameId,'chaos');assert.equal(r.gloryEligible,true,'release: a no-bot match played to a winner counts for Glory');assert.equal(r.contentMode,'full');assert.deepEqual(r.winnerIds,['p1']);assert.equal(r.treatHolderId,'p3');
+ assert.equal(r.gameId,'chaos');assert.equal(r.gloryEligible,true,'release: a no-bot match played to a winner counts for Glory');assert.equal(r.contentMode,'full');
+ // Survey's floor (20 Dec): every human gets at least £300 before awards; the winner is at least £50 clear of the best loser.
+ const base=p=>p.stats.winningsPence-p.stats.awardBonusPence,win=r.players.find(p=>p.id==='p1'),losers=r.players.filter(p=>p.id!=='p1'&&!p.bot);
+ for(const p of r.players.filter(p=>!p.bot)){assert.ok(base(p)>=30000,p.id+' gets the £300 minimum');assert.equal(base(p),p.stats.gameCashPence+p.stats.gameBonusPence);}
+ assert.ok(base(win)>=Math.max(...losers.map(base))+5000,'winner clear of the best loser');assert.deepEqual(r.winnerIds,['p1']);assert.equal(r.treatHolderId,'p3');
  const w=r.players.find(p=>p.id==='p1');assert.equal(w.stats.finalStars,3);assert.ok(w.stats.winningsPence>=3*5000+15000);
  assert.equal(v.ceremonyReady,true);assert.ok(v.ceremonyResult);
 });

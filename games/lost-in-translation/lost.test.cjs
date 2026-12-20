@@ -89,7 +89,10 @@ test('Showdown: everyone sees the clue, first buzz wins the race, typed answers 
  assert.equal(r.teamWinner,1);assert.deepEqual(r.winnerIds.sort(),['p2','p4']);assert.equal(r.gloryEligible,false,'demo pack is never record eligible');
  const quick=r.awards.find(x=>x.title==='Quick Draw');assert.deepEqual(quick.recipientIds,['p2']);
  const team=r.players.filter(x=>x.team===1).reduce((n,x)=>n+x.stats.teamCashPence,0);assert.equal(team,30000);
- assert.equal(r.players.find(x=>x.id==='p2').stats.winningsPence,15000+2500*r.awards.filter(x=>x.recipientIds.includes('p2')).length);
+ // Survey's floor (20 Dec): £50 per human above two (4 humans = £100), a £300 minimum, winners £50 clear of the best loser.
+ const p2=r.players.find(x=>x.id==='p2').stats;assert.equal(p2.playerCountBonusPence,10000);assert.equal(p2.participationPence,5000);assert.equal(p2.winnerBonusPence,5000);assert.equal(p2.gameBonusPence,20000);
+ assert.equal(p2.winningsPence,35000+2500*r.awards.filter(x=>x.recipientIds.includes('p2')).length);
+ for(const x of r.players.filter(x=>x.team===0))assert.equal(x.stats.winningsPence-x.stats.awardBonusPence,30000,'losing players get the £300 minimum');
 });
 
 test('Showdown answer checking forgives small typing slips but not missing words',()=>{

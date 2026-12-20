@@ -23,6 +23,14 @@ const guide=[
 const cardText=k=>CARDS[k]?.name||k;
 function shuffle(a,rng){for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
+// Survey's payout floor (Phil, 20 Dec; same as Fortune Wheel): for a full game every human gets £50 per human above two,
+// a £300 minimum and, on a sole winning side, at least £50 more than the best losing human. Bots and early finishes get none.
+function floorPayouts(rows,winnerSide,endedEarly){const humans=rows.filter(r=>!r.bot),count=endedEarly?0:Math.max(0,humans.length-2)*5000;
+ for(const r of rows){const st=r.stats;st.playerCountBonusPence=r.bot||endedEarly?0:count;st.participationPence=endedEarly||r.bot?0:Math.max(0,30000-st.gameCashPence-st.playerCountBonusPence);st.winnerBonusPence=0;}
+ const base=st=>st.gameCashPence+st.playerCountBonusPence+st.participationPence;
+ if(!endedEarly&&winnerSide!=null){const losingMax=Math.max(30000,...humans.filter(r=>r.side!==winnerSide).map(r=>base(r.stats)));for(const r of humans.filter(r=>r.side===winnerSide))r.stats.winnerBonusPence=Math.max(0,losingMax+5000-base(r.stats));}
+ for(const r of rows){const st=r.stats;st.gameBonusPence=st.playerCountBonusPence+st.participationPence+st.winnerBonusPence;st.winningsPence=base(st)+st.winnerBonusPence+st.awardBonusPence;}
+ return rows;}
 function createChaosLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},onResult=()=>{},chooseVoice=()=>null}={}){
  let s=null;
  const notify=()=>onChange(),active=()=>!!s;
@@ -307,8 +315,8 @@ function createChaosLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   const winners=s.winnerId?[s.winnerId]:(s.leaders||[]),list=s.completed?awards():[],treat=s.players.find(p=>p.treat);
   // Release pass (20 Dec): the deck is the whole game, so a match with no bots played to a winner counts for Glory.
   return {gameId:'chaos',matchId:s.id,mode:'solo',contentMode:s.settings.botPractice?'demo':'full',gloryEligible:!s.settings.botPractice&&!!s.completed,winnerIds:winners,target:s.settings.target,treatHolderId:s.settings.treats&&treat?treat.id:null,awards:list,
-   players:s.players.map(p=>{const starCash=p.stars*STAR_PENCE,win=winners.includes(p.id)?WIN_PENCE:0,award=list.filter(a=>a.recipientIds.includes(p.id)).length*AWARD_PENCE;
-    return {id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,profileId:p.profileId,bot:p.bot,stats:{...s.stats[p.id],finalStars:p.stars,treat:p.treat,starCashPence:starCash,winnerBonusPence:win,awardBonusPence:award,winningsPence:starCash+win+award}}})};
+   players:floorPayouts(s.players.map(p=>{const starCash=p.stars*STAR_PENCE,win=winners.includes(p.id)?WIN_PENCE:0,award=list.filter(a=>a.recipientIds.includes(p.id)).length*AWARD_PENCE;
+    return {id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,profileId:p.profileId,bot:p.bot,side:s.winnerId&&p.id===s.winnerId?'win':'lose',stats:{...s.stats[p.id],finalStars:p.stars,treat:p.treat,starCashPence:starCash,winPrizePence:win,gameCashPence:starCash+win,awardBonusPence:award}}}),s.winnerId?'win':null,!s.completed).map(({side,...p})=>p)};
  }
  function recordResult(){if(s.recorded)return;s.recorded=true;const r=result();try{onResult({...r,players:r.players.map(({bloobie,...p})=>p)})}catch(e){console.error('CHAOS! result failed',e.message)}}
  // ---- timers and bots ----
