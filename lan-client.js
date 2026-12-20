@@ -48,6 +48,13 @@
   {const devGame=isDevelopmentGame;isDevelopmentGame=id=>devGame(id);
    const lobbyGames=playableLobbyGames;playableLobbyGames=(scope='lobby')=>{const list=lobbyGames(scope),vault=catalog.find(g=>g[0]==='vault');if(!vault||list.includes(vault))return list;const adult=list.findIndex(g=>g[0]==='stupidity');list.splice(adult<0?list.length:adult,0,vault);return list;};
    const logo=gameLogoHTML;gameLogoHTML=g=>g?.[0]==='vault'?'<span class="papb-title-wrap"><img class="vh-lobby-logo papb-title-art" src="/assets/vault/logo.png" alt="Vault Heist" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><svg hidden class="vh-lobby-logo" viewBox="0 0 300 66" role="img" aria-label="Vault Heist"><text x="150" y="48" text-anchor="middle" font-family="\'PAPB Fredoka\',system-ui,sans-serif" font-weight="700" font-size="46" letter-spacing="3" fill="#eef2fa" stroke="#0c1a3a" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill">VAULT <tspan fill="#e8743b">HEIST</tspan></text></svg></span>':logo(g);}
+  // Local presenter artwork for the two newer games, using the same single-host lobby panel as the other games.
+  {const previous=placeholderPresenterPanel;placeholderPresenterPanel=g=>{
+   const presenter=g?.[0]==='chaos'?{name:'Chaos Carl',path:'/assets/chaos/carl.png',fallback:null}:g?.[0]==='vault'?{name:'Nova',path:'/assets/vault/nova.png',fallback:'/assets/vault/nova.webp'}:null;
+   if(!presenter)return previous(g);
+   const fail=presenter.fallback?'if(!this.dataset.tried){this.dataset.tried=1;this.src=this.dataset.fallback;return}this.hidden=true;this.nextElementSibling.hidden=false':'this.hidden=true;this.nextElementSibling.hidden=false';
+   return '<div class="survey-lobby-presenters papb-local-presenter" aria-label="'+presenter.name+'"><div class="presenter-panel-title">TONIGHT’S PRESENTER</div><figure><img src="'+presenter.path+'" alt="'+presenter.name+'" draggable="false" data-fallback="'+(presenter.fallback||'')+'" onerror="'+fail+'"><span class="fw-art-fallback" hidden aria-hidden="true">🎙️</span><figcaption>'+presenter.name+'</figcaption></figure></div>';
+  };}
   const obsolete=catalog.findIndex(g=>g[0]==='wrong');if(obsolete>=0)catalog.splice(obsolete,1);
   gameTaglines.stupidity='Adults only · The crudest answer wins.';
   window.sheepLobbyStatsHTML=()=>{const s=state?.sheepStats||{};return '<div class="cos-lobby-stats"><div class="cos-stat-summary"><div><small>FAMILY GAMES</small><b>'+(s.played||0)+'</b></div><div><small>TOP CASH</small><b>'+esc(s.top||'—')+'</b></div><div><small>PREVIOUS SHEEP</small><b>'+esc(s.sheep?.name||'—')+'</b></div></div></div>';};
