@@ -415,7 +415,7 @@ try{
     if(-not $data){$script:ui.InventorySummary.Text='Awaiting local status';return}
     $rows=@(foreach($c in $data.components){
       $g=$data.games|Where-Object {$_.id -eq $c.id}|Select-Object -First 1
-      $group=if($c.id -in @('launcher','server')){'server'}elseif($g -or $c.id -in @('fortunes','stupidity','sheep','avalie','dicebluff','fortunewheel','wizardingworld','lost','chaos','vault')){'games'}else{'systems'}
+      $group=if($c.id -in @('launcher','server')){'server'}elseif($g -or $c.id -in @('fortunes','stupidity','sheep','avalie','dicebluff','fortunewheel','wizardingworld','lost','vault')){'games'}else{'systems'}
       if($group -ne $script:inventoryTab){continue}
       $short=if($c.revision){$c.revision.Substring(0,8)}else{'Unknown'}
       $version=if($g){[string]$g.version}elseif($c.version){[string]$c.version}else{'Unknown'}

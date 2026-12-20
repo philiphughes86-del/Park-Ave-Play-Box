@@ -1,6 +1,6 @@
 # CHAOS! — concept and prototype status
 
-**Status (19 December 2026): CHAOS! 0.1.0 prototype is playable as an Under Development lobby game** (Phil approved the initial build). The agreed rules live in the shared design doc and are summarised in PROJECT-HANDOVER.md under "CHAOS! 0.1.0". The original 18 December notes below are kept for history; where they conflict (draw-then-play, deferred duels), the handover section wins.
+**Status (20 December 2026): removed from the Play Box.** After the family playtest Phil found CHAOS! overcomplicated and slow, and replaced it with Mini Golf. The 0.1.x code is in Git history (last present at commit 1c39d4f).
 
 ## Original notebook ideas
 - Five star cards to win; start with five hand cards; draw then play.
