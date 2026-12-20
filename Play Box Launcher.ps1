@@ -415,7 +415,7 @@ try{
     if(-not $data){$script:ui.InventorySummary.Text='Awaiting local status';return}
     $rows=@(foreach($c in $data.components){
       $g=$data.games|Where-Object {$_.id -eq $c.id}|Select-Object -First 1
-      $group=if($c.id -in @('launcher','server')){'server'}elseif($g -or $c.id -in @('fortunes','stupidity','sheep','avalie','dicebluff','fortunewheel','wizardingworld','lost','chaos','vault')){'games'}else{'systems'}
+      $group=if($c.id -in @('launcher','server')){'server'}elseif($g -or $c.id -in @('fortunes','stupidity','sheep','avalie','dicebluff','fortunewheel','wizardingworld','lost','vault')){'games'}else{'systems'}
       if($group -ne $script:inventoryTab){continue}
       $short=if($c.revision){$c.revision.Substring(0,8)}else{'Unknown'}
       $version=if($g){[string]$g.version}elseif($c.version){[string]$c.version}else{'Unknown'}
@@ -823,7 +823,7 @@ try{
     if($script:updateTestClicks -ne 1){throw 'Updates button click did not reach update handler'}
     Set-UpdateIndicator ('a'*40);if($script:ui.UpdateButton.Content -ne 'Update ready' -or $script:ui.UpdateButton.Background.Color.ToString() -ne '#FF21764D'){throw 'Update ready indicator failed'}
     Set-UpdateIndicator '';if($script:ui.UpdateButton.Content -ne 'Updates'){throw 'Update indicator did not clear'}
-    Refresh-Inventory -Force;$inventoryDeadline=[DateTime]::UtcNow.AddSeconds(60);while($script:ui.InventoryList.Items.Count -ne 9 -and [DateTime]::UtcNow -lt $inventoryDeadline){Start-Sleep -Milliseconds 500;Refresh-Inventory -Force};if($script:ui.InventoryList.Items.Count -ne 9 -or $script:ui.InventoryList.Columns[4].Visibility -ne 'Visible'){throw 'Game inventory missing rows'}
+    Refresh-Inventory -Force;$inventoryDeadline=[DateTime]::UtcNow.AddSeconds(60);while($script:ui.InventoryList.Items.Count -ne 8 -and [DateTime]::UtcNow -lt $inventoryDeadline){Start-Sleep -Milliseconds 500;Refresh-Inventory -Force};if($script:ui.InventoryList.Items.Count -ne 8 -or $script:ui.InventoryList.Columns[4].Visibility -ne 'Visible'){throw 'Game inventory missing rows'}
     $wizardRow=$script:ui.InventoryList.ItemsSource|Where-Object {$_.Name -eq 'Wizarding World'}|Select-Object -First 1
     $wheelRow=$script:ui.InventoryList.ItemsSource|Where-Object {$_.Name -like 'Fortune Wheel*'}|Select-Object -First 1
     if($wizardRow.Status -ne 'Available' -or $wizardRow.HealthColour -ne '#81E1B0' -or $wizardRow.Voice -in @('Not yet implemented','No script','Not applicable')){throw 'Wizarding release or voice inventory incorrect'}
@@ -835,7 +835,7 @@ try{
     $script:ui.ServerTab.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
     if($script:ui.InventoryList.Items.Count -ne 2 -or @($script:ui.InventoryList.ItemsSource|Where-Object {$_.Status -eq 'Running'}).Count -ne 2){throw 'Server inventory health failed'}
     $script:ui.GamesTab.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
-    if($script:ui.InventoryList.Items.Count -ne 9){throw 'Game inventory filter failed'}
+    if($script:ui.InventoryList.Items.Count -ne 8){throw 'Game inventory filter failed'}
     $script:lastProbe=[DateTime]::MinValue;$script:nextProbe=[DateTime]::MinValue
     Render-UpdateCheck
     if($script:ui.UpdateNext.Text -ne 'Next check: due now'){throw 'Initial countdown sentinel failed'}

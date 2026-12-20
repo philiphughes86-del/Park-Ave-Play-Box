@@ -48,7 +48,9 @@ function floorPayouts(rows,winnerSide,endedEarly){const humans=rows.filter(r=>!r
 function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},chooseVoice=()=>null,onResult=()=>{},deck=createDeck([],null,rng)}={}){
  let s=null,source=null;
  const voiceRotation={}; // keep rare one-per-match cues varied across consecutive games
- const notify=()=>onChange(),active=()=>!!s;
+ // notifiedAt lets tick() push one fresh view when a short host hold (actionAt) ends without a voice gate,
+ // so the host's Next button never stays faded on a stale view (Phil, after Pass the Mic).
+ const notify=()=>{if(s)s.notifiedAt=now();onChange()},active=()=>!!s;
  const pick=n=>Math.min(n-1,Math.floor(rng()*n));
  const stageKey=()=>PLAN[s.stage];
  const everyone=()=>s.teams.flatMap(t=>t.members);
@@ -246,6 +248,7 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
    if(s.queue.length){let c;do{c=makeCue(s.queue.shift());if(c.cue)s.cues=[c.cue]}while(!c.dwell&&s.queue.length);s.actionAt=now()+c.dwell;if(s.deadline)s.deadline+=c.dwell;if(c.dwell){notify();return}}
    s.voiceGate=false;if(['final','convert'].includes(s.phase)&&!s.deadline)s.deadline=now()+FINAL_HOLD_MS;notify();
   }
+  if(!s.voiceGate&&s.actionAt>(s.notifiedAt||0)&&now()>=s.actionAt)notify();
   if(s.sd&&['sdClue','sdBuzz'].includes(s.phase))for(const t of [0,1])if(!s.sd.lockSeen[t]&&now()>=s.sd.locks[t]){s.sd.lockSeen[t]=true;notify()}
   if(!s.deadline||now()<s.deadline||s.voiceGate)return;
   if(s.phase==='colours'){afterColours();return}
