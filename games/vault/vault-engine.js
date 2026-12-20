@@ -88,6 +88,7 @@ function tryGenerate(rng,players,diff,D){
  const ps=players.map(p=>({id:p.id,name:String(p.name||'Player').trim()||'Player',colour:p.colour||null,child:!!p.child}));
  const facts={model:pick(rng,MODEL_LETTERS),serial:E.makeSerial(rng),lamps:E.makeLamps(rng),players:ps.map(p=>({id:p.id,name:p.name,colour:p.colour})),elementCount:count};
  const grid=layout(rng,count),types=chooseTypes(rng,count,n);
+ facts.door=grid.slots.map((slot,i)=>({n:slot.n,type:types[i]})); // for door-reading rungs (Bloobie lock, key ring)
  const elements=grid.slots.map((slot,i)=>{const type=types[i],def=ELEMENTS[type];return {id:'e'+slot.n,type,slot:{n:slot.n,row:slot.row,col:slot.col,w:slot.w},parts:def.parts,params:def.make(rng,facts),operators:[],ladders:[],answers:[]}});
  const byId=Object.fromEntries(elements.map(e=>[e.id,e]));
  const steps=buildChain(rng,elements);
@@ -97,6 +98,17 @@ function tryGenerate(rng,players,diff,D){
  const ordered=elements.slice().sort((a,b)=>(a.type==='dial'?0:1)-(b.type==='dial'?0:1));
  for(const e of ordered){
   const def=ELEMENTS[e.type];
+  if(def.facets){ // one submit, several short ladders (Bloobie lock)
+   let ok=false;const p={...e.params,slot:e.slot},extra=def.extra||[];
+   for(let t=0;t<40&&!ok;t++){
+    const ladders=def.facets.map(fc=>E.makeLadder(rng,facts,p,{rungs:Math.max(1,D.rungs-1),extra,outcome:fc.outcome}));
+    const answer=Object.fromEntries(def.facets.map((fc,i)=>[fc.key,E.ladderOutcome(ladders[i],facts,p,extra)]));
+    if(def.facets.every(fc=>answer[fc.key]===e.params[fc.key]))continue; // never already solved
+    e.ladders=ladders;e.answers=[answer];e.uses=[];ok=true;
+   }
+   if(!ok)return null;
+   continue;
+  }
   for(let part=0;part<e.parts;part++){
    const ctx={stepIndex:stepIndex(e.id,part),hasDial:!!dial&&stepIndex(dial.id,0)<stepIndex(e.id,0),dial1:dial?.answers[0]};
    const outcome=def.timed&&ctx.stepIndex===0?()=>({kind:'now'}):def.outcomeFor?def.outcomeFor(e.params,facts,ctx):def.outcome;
@@ -130,7 +142,7 @@ function tryGenerate(rng,players,diff,D){
  for(const p of ps)give(p.id,{kind:'role',elements:elements.filter(e=>e.operators.includes(p.id)).map(e=>e.id)});
  const manualFor=(e,model,ladders=e.ladders,params=e.params)=>{
   const def=ELEMENTS[e.type],extra=def.extra||[];
-  const sections=ladders.map((ladder,part)=>({heading:e.parts===2?(part?'Second number':'First number'):null,lines:E.ladderLines(ladder,o=>def.describe(o),extra)}));
+  const sections=def.facets?ladders.map((ladder,i)=>({heading:def.facets[i].heading,lines:E.ladderLines(ladder,o=>def.facets[i].describe(o),extra)})):ladders.map((ladder,part)=>({heading:e.parts===2?(part?'Second number':'First number'):null,lines:E.ladderLines(ladder,o=>def.describe(o),extra)}));
   const who=def.operators===2?e.operators.map(id=>playerName({players:ps},id)).join(' and ')+' each hold a handle.':null;
   return {kind:'manual',model,element:e.id,type:e.type,slot:e.slot.n,title:def.title,intro:who,sections};
  };
@@ -165,7 +177,7 @@ function decoy(rng,facts,elements,diff,manualFor){
  const fake={id:'e'+slot.n,type,slot,parts:def.parts,params:def.make(rng,facts),operators:elements.find(e=>ELEMENTS[e.type].operators===2)?.operators||[]};
  const p={...fake.params,slot};
  const outcome=def.outcomeFor?def.outcomeFor(fake.params,facts,{hasDial:true}):def.outcome;
- const ladders=Array.from({length:def.parts},()=>E.makeLadder(rng,facts,p,{rungs:DIFFICULTY[diff].rungs,extra:def.extra||[],outcome}));
+ const ladders=def.facets?def.facets.map(fc=>E.makeLadder(rng,facts,p,{rungs:Math.max(1,DIFFICULTY[diff].rungs-1),extra:def.extra||[],outcome:fc.outcome})):Array.from({length:def.parts},()=>E.makeLadder(rng,facts,p,{rungs:DIFFICULTY[diff].rungs,extra:def.extra||[],outcome}));
  if(def.operators===2&&fake.operators.length<2)return null;
  return manualFor(fake,model,ladders,fake.params);
 }
@@ -256,6 +268,9 @@ function applyPublic(run,e,part,value){
  if(e.type==='dial'&&Number.isInteger(value)&&value>=0&&value<=9)p.position=value;
  if(e.type==='keypad'&&/^\d{1,6}$/.test(String(value)))p.entered=String(value);
  if(e.type==='switches'&&Array.isArray(value)&&value.length===5)p.switches=value.map(Boolean);
+ if(e.type==='keyring'&&Number.isInteger(value)&&value>=0&&value<p.keys.length)p.turned=value;
+ if(e.type==='colours'&&Array.isArray(value)&&value.length<=6&&value.every(c=>E.PAD_COLOURS.includes(c)))p.entered=value.slice();
+ if(e.type==='bloobie'&&value&&typeof value==='object'){if(E.BLOOBIE_COLOURS.includes(value.colour))p.colour=value.colour;if(E.BLOOBIE_PATTERNS.includes(value.pattern))p.pattern=value.pattern;if(E.BLOOBIE_FACES.includes(value.face))p.face=value.face}
 }
 
 function tick(run,t){

@@ -9,6 +9,9 @@ const D=require('../../dialogue/vault');
 const fail=(message,status=409)=>{throw Object.assign(Error(message),{status});};
 const T=Object.freeze({briefing:20000,reveal:6000,botMin:2500,botMax:6000});
 const MIN_PLAYERS=1,MAX_PLAYERS=8;
+// Optional art from Phil's asset pack: assets/vault/<name>.webp or .png. Missing files fall back to the CSS look.
+const ART_NAMES=['logo','nova','background','door','open'];
+function findArt(){const fs=require('node:fs'),path=require('node:path'),dir=path.join(__dirname,'..','..','assets','vault'),out={};for(const n of ART_NAMES){out[n]=null;for(const ext of ['webp','png'])if(fs.existsSync(path.join(dir,n+'.'+ext))){out[n]='/assets/vault/'+n+'.'+ext;break}}return out}
 
 function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},onResult=()=>{},chooseVoice=()=>null}={}){
  let s=null;
@@ -22,6 +25,7 @@ function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
  function narrate(fromIndex){
   const fresh=s.run.events.slice(fromIndex);if(!fresh.length)return;
   const last=fresh.at(-1),run=s.run;
+  if(last.kind==='chaos')return; // runChaos already chose the line
   if(last.kind==='strike'){cue(run.strikes===run.vault.maxStrikes-1?'strike-last':last.reason==='order'?'strike-order':variant('strike',2));return}
   const step=fresh.filter(e=>e.kind==='step').at(-1);if(!step)return;
   const total=run.vault.steps.length;
@@ -46,10 +50,39 @@ function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   s={id:randomBytes(12).toString('hex'),phase:'briefing',serial:0,deadline:0,paused:false,remaining:0,seed,vault,run:null,players:roster,
    settings:{difficulty,voice:config.voice!==false,music:config.music!==false,sound:config.sound!==false,hints:config.hints!==false},
    hints:{},botAt:{},cues:[],cueSeq:0,timeCues:{},recorded:false,result:null};
+  s.art=findArt();
   cue('welcome');phase('briefing',T.briefing);
  }
+ // ---- hard-mode chaos (Phil, 20 December): a power cut, then a page shuffle or page switch ----
+ // Triggered by time left on the clock, so pausing never makes them fire early.
+ function planChaos(){
+  if(s.settings.difficulty!=='hard')return [];
+  const T0=s.vault.timerSeconds*1000;
+  return [{kind:'power',left:Math.round(T0*(0.55+rng()*0.15))},{kind:s.players.filter(p=>!p.bot).length>1&&rng()<.5?'switch':'shuffle',left:Math.round(T0*(0.25+rng()*0.15))}];
+ }
+ function runChaos(c){
+  const run=s.run,t=now(),humans=s.players.filter(p=>!p.bot);
+  if(c.kind==='power'){s.powerUntil=t+wait(8000);run.events.push({kind:'chaos',chaos:'power',at:t});cue('chaos-power');return}
+  const pick=a=>a[Math.floor(rng()*a.length)];
+  if(c.kind==='shuffle'){const who=pick(humans.length?humans:s.players),pages=s.vault.pages[who.id];const [role,...rest]=pages;for(let i=rest.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[rest[i],rest[j]]=[rest[j],rest[i]]}s.vault.pages[who.id]=[role,...rest];run.events.push({kind:'chaos',chaos:'shuffle',playerIds:[who.id],at:t});cue('chaos-shuffle');return}
+  if(c.kind==='switch'){
+   const pool=humans.length>1?humans:s.players;if(pool.length<2)return;
+   const a=pick(pool),b=pick(pool.filter(p=>p.id!==a.id));
+   const pa=s.vault.pages[a.id],pb=s.vault.pages[b.id];
+   const ia=pa.findIndex((pg,i)=>i>0&&!(pg.kind==='manual'&&s.vault.elements.find(e=>e.id===pg.element)?.operators.includes(b.id))),ib=pb.findIndex((pg,i)=>i>0&&!(pg.kind==='manual'&&s.vault.elements.find(e=>e.id===pg.element)?.operators.includes(a.id)));
+   if(ia<1||ib<1)return;[pa[ia],pb[ib]]=[pb[ib],pa[ia]];
+   run.events.push({kind:'chaos',chaos:'switch',playerIds:[a.id,b.id],at:t});cue('chaos-switch');
+  }
+ }
+ function chaosTick(){
+  let changed=false;
+  if(s.powerUntil&&now()>=s.powerUntil){s.powerUntil=0;cue('chaos-power-back');changed=true}
+  const left=s.run.endsAt-now();
+  for(const c of s.chaos)if(!c.done&&left<=c.left){c.done=true;runChaos(c);changed=true}
+  return changed;
+ }
  function beginCrack(){
-  s.run=V.createRun(s.vault,{now:now()});
+  s.run=V.createRun(s.vault,{now:now()});s.chaos=planChaos();s.powerUntil=0;
   cue('start');phase('crack');
  }
  function end(){
@@ -81,10 +114,11 @@ function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
    const before=s.run.status,step=s.run.step,seen=s.run.events.length,strikes=s.run.strikes;
    botTurn();V.tick(s.run,now());
    if(s.run.status!=='crack')return end();
+   const chaosChanged=chaosTick();
    narrate(seen);
    const left=(s.run.endsAt-now())/1000;let timed=false;
    for(const [secs,id] of [[180,'time-3'],[60,'time-1'],[30,'time-30'],[10,'time-10']])if(left<=secs&&s.vault.timerSeconds>secs+20&&!s.timeCues[id]){s.timeCues[id]=true;if(left>secs-3){cue(id);timed=true}}
-   if(step!==s.run.step||before!==s.run.status||strikes!==s.run.strikes||timed){s.serial++;notify()}
+   if(step!==s.run.step||before!==s.run.status||strikes!==s.run.strikes||timed||chaosChanged){s.serial++;notify()}
    return;
   }
   if((s.phase==='open'||s.phase==='lockdown')&&s.deadline&&now()>=s.deadline){cue('results');phase('done')}
@@ -151,6 +185,8 @@ function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
    players:s.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,bot:p.bot,child:p.child,steps:started?s.run.stats[p.id].steps:0})),
    events:started?s.run.events.slice(-6):[],
    payout:s.result?structuredClone(s.result):null,
+   art:s.art||{},
+   power:!(s.powerUntil&&now()<s.powerUntil),
    awards:s.phase==='done'||s.phase==='open'||s.phase==='lockdown'?(s.run?awards():[]):null};
   if(me){vault.pages=V.playerPages(s.run||{vault:s.vault},me.id);vault.me=me.id;vault.mine=s.run?V.myElements(s.run,me.id):s.vault.elements.filter(e=>e.operators.includes(me.id)).map(e=>({id:e.id,type:e.type,title:require('./vault-elements').ELEMENTS[e.type].title,slot:e.slot,state:structuredClone(e.params),cracked:false,partner:e.operators.length>1?e.operators.find(id=>id!==me.id):null}));vault.hint=s.hints[me.id]?.hint||null;vault.canHint=s.settings.hints&&me.child}
   return {id:s.id,gameId:'vault',phase:s.phase,serial:s.serial,done:s.phase==='done',paused:s.paused,mainScreen:tv,playerIndex:seat,

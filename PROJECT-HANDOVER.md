@@ -1454,3 +1454,12 @@ Vault Heist is now in the library as an Under Development test build (results do
 - Registered in `launcher-inventory.js` (server 1.0.170, lobby 0.26.70, vault 0.1.0) and `game-save.js`.
 - Tests: room test in `tests/lan.test.js`, browser test in `tests/lan.browser.test.js` (TV fit at 720p and 1080p, no blueprint data on the TV, phone tabs).
 - Still to come: more element types (key ring, laser grid, gears, clock, tumblers, colour sequence, Bloobie lock), hard-mode chaos events, kids' picture pages, music and sound effects, stats.
+
+## 20 December — Vault Heist 0.2 pass 3
+
+- Colour scheme is now navy with burnt orange (Phil's brand brief to ChatGPT for the art pack).
+- Art slots: drop `logo`, `nova`, `background` (also `door`, `open` reserved) as `.webp` or `.png` into `assets/vault/`. The server serves them and the TV/phones use them automatically; otherwise the CSS look stays.
+- Three new locks: Key ring (turn a key by colour or head shape), Colour pads (tap a 3–4 colour sequence), Bloobie lock (dress a Bloobie: colour, pattern, face; three short ladders on one manual page, some reading which lock is in which slot).
+- Hard-mode chaos: one power cut (TV door goes dark for 8 seconds) and one page shuffle or page switch between two players, triggered by time left so pausing is safe. Four new Nova lines.
+- Synthesised sound effects (step, crack, strike, power cut, open, lockdown, last-10-second ticks). Phones only buzz for their own strike.
+- Versions: vault 0.2.0 (save rules 2), server 1.0.171, lobby 0.26.71.

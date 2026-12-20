@@ -165,7 +165,56 @@ const ELEMENTS={
   check:()=>true
  }
 };
-const CORE_TYPES=Object.freeze(['wires','symbols','button','dial','keypad','switches','handles']);
+// ---- pass 3 elements (20 December): key ring, colour pads, Bloobie lock ----
+const KEY_COLOURS=Object.freeze(['gold','silver','copper','black']);
+const KEY_SHAPES=Object.freeze(['round','square','triangle','star']);
+const PAD_COLOURS=Object.freeze(['red','blue','yellow','green']);
+const BLOOBIE_COLOURS=Object.freeze(['purple','pink','green','blue','orange','black']);
+const BLOOBIE_PATTERNS=Object.freeze(['plain','spots','stripes']);
+const BLOOBIE_FACES=Object.freeze(['happy','grumpy','surprised','sleepy']);
+// Door-reading rungs ("if slot 2 is the wires"). They need facts.door = [{n,type}], set by the generator.
+const typeTitle=t=>ELEMENTS[t]?ELEMENTS[t].title.toLowerCase():t;
+const DOOR_CONDITIONS=[
+ {id:'slot-type',make:(rng,f)=>{const d=pick(rng,f.door||[{n:1,type:'wires'}]);return {n:d.n,type:rng()<.55?d.type:pick(rng,CORE_TYPES)}},text:a=>'slot '+a.n+' is the '+typeTitle(a.type),test:(f,p,a)=>(f.door||[]).some(d=>d.n===a.n&&d.type===a.type)},
+ {id:'door-has',make:rng=>({type:pick(rng,CORE_TYPES)}),text:a=>'the door has a '+typeTitle(a.type),test:(f,p,a)=>(f.door||[]).some(d=>d.type===a.type)},
+ {id:'door-lacks',make:rng=>({type:pick(rng,CORE_TYPES)}),text:a=>'the door has no '+typeTitle(a.type),test:(f,p,a)=>!(f.door||[]).some(d=>d.type===a.type)}
+];
+Object.assign(ELEMENTS,{
+ keyring:{
+  title:'Key ring',verb:'turn a key',parts:1,operators:1,
+  extra:DOOR_CONDITIONS.slice(0,2),
+  make(rng){const colours=sample(rng,KEY_COLOURS,4),shapes=sample(rng,KEY_SHAPES,4);return {keys:colours.map((c,i)=>({colour:c,shape:shapes[i]})),turned:null}},
+  outcomeFor:p=>rng=>{const k=pick(rng,p.keys);return rng()<.5?{kind:'colour',colour:k.colour}:{kind:'shape',shape:k.shape}},
+  answer(o,f,p){const i=p.keys.findIndex(k=>o.kind==='colour'?k.colour===o.colour:k.shape===o.shape);return i<0?null:i},
+  describe(o){return o.kind==='colour'?'turn the '+o.colour+' key':'turn the key with the '+o.shape+' head'},
+  check:(e,v)=>v===e
+ },
+ colours:{
+  title:'Colour pads',verb:'tap a colour sequence',parts:1,operators:1,
+  extra:[{id:'pads-red-first',text:()=>'the top-left pad is red',test:(f,p)=>p.pads[0]==='red'}],
+  make(rng){return {pads:shuffle(rng,PAD_COLOURS),entered:[]}},
+  outcome(rng){const n=3+Math.floor(rng()*2);return {seq:Array.from({length:n},()=>pick(rng,PAD_COLOURS))}},
+  answer(o){return o.seq.slice()},
+  describe(o){return 'tap '+o.seq.join(', ')},
+  check:(e,v)=>Array.isArray(v)&&v.length===e.length&&v.every((x,i)=>x===e[i])
+ },
+ bloobie:{
+  title:'Bloobie lock',verb:'dress the Bloobie',parts:1,operators:1,
+  extra:DOOR_CONDITIONS,
+  // Three short ladders, one per look, combined into one answer: {colour, pattern, face}.
+  facets:[
+   {key:'colour',heading:'Colour',outcome:rng=>pick(rng,BLOOBIE_COLOURS),describe:o=>'make the Bloobie '+o},
+   {key:'pattern',heading:'Pattern',outcome:rng=>pick(rng,BLOOBIE_PATTERNS),describe:o=>o==='plain'?'give it no pattern':'give it white '+o},
+   {key:'face',heading:'Face',outcome:rng=>pick(rng,BLOOBIE_FACES),describe:o=>'give it a '+o+' face'}
+  ],
+  make(rng){return {colour:pick(rng,BLOOBIE_COLOURS),pattern:'plain',face:'happy'}},
+  outcome(){return null},
+  answer(o){return o},
+  describe(o){return String(o)},
+  check:(e,v)=>!!v&&v.colour===e.colour&&v.pattern===e.pattern&&v.face===e.face
+ }
+});
+const CORE_TYPES=Object.freeze(['wires','symbols','button','dial','keypad','switches','handles','keyring','colours','bloobie']);
 
-module.exports={ELEMENTS,CORE_TYPES,CONDITIONS,DIGIT_SOURCES,DIGIT,WIRE_COLOURS,LAMP_COLOURS,BUTTON_COLOURS,BUTTON_LABELS,SYMBOLS,SYMBOL_GLYPH,SERIAL_LETTERS,
+module.exports={ELEMENTS,CORE_TYPES,KEY_COLOURS,KEY_SHAPES,PAD_COLOURS,BLOOBIE_COLOURS,BLOOBIE_PATTERNS,BLOOBIE_FACES,DOOR_CONDITIONS,CONDITIONS,DIGIT_SOURCES,DIGIT,WIRE_COLOURS,LAMP_COLOURS,BUTTON_COLOURS,BUTTON_LABELS,SYMBOLS,SYMBOL_GLYPH,SERIAL_LETTERS,
  pick,shuffle,sample,cap,makeSerial,makeLamps,serialDigits,litLamps,darkLamps,makeLadder,ladderOutcome,ladderLines,conditionTrue};

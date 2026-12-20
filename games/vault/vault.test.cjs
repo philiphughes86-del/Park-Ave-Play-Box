@@ -178,3 +178,39 @@ test('Vault Heist LAN: an all-bot simulation cracks the vault on its own (develo
   assert.equal(s().phase,'open','bots open the vault for '+n);assert.equal(results.length,1);
  }
 });
+
+test('Vault Heist pass 3: key ring, colour pads and the Bloobie lock read the door, appear on the TV and crack with the right answer',()=>{
+ const found={};
+ for(let seed=1;seed<600&&Object.keys(found).length<3;seed++){const v=V.generate({players:team(5),seed});for(const e of v.elements)if(['keyring','colours','bloobie'].includes(e.type)&&!found[e.type])found[e.type]={v,e}}
+ assert.deepEqual(Object.keys(found).sort(),['bloobie','colours','keyring']);
+ const {v,e}=found.bloobie;
+ const man=Object.values(v.pages).flat().find(pg=>pg.kind==='manual'&&!pg.decoy&&pg.element===e.id);
+ assert.deepEqual(man.sections.map(x=>x.heading),['Colour','Pattern','Face']);
+ assert.ok(['colour','pattern','face'].some(k=>e.answers[0][k]!==e.params[k]),'the Bloobie never starts solved');
+ assert.equal(new Set(found.keyring.e.params.keys.map(k=>k.colour)).size,4,'every key colour is different');
+ for(const type of ['keyring','colours','bloobie']){
+  const {v}=found[type],run=V.createRun(v,{now:0});let t=0;
+  while(run.status==='crack'){const s=run.vault.steps[run.step],el=run.vault.elements.find(x=>x.id===s.el);
+   if(el.type===type){const bad=type==='keyring'?(el.answers[0]+1)%4:type==='colours'?el.answers[0].slice(1):{...el.answers[0],face:el.answers[0].face==='happy'?'sleepy':'happy'};const r=V.act(run,el.operators[0],{element:el.id,value:bad},t+500);assert.equal(r.strike,true,type+' wrong answer is a strike');}
+   t+=2000;t=solveStep(run,t)}
+  assert.equal(run.status,'open');
+  const door=V.publicDoor(run),pub=door.elements.find(x=>x.type===type).state;
+  if(type==='keyring')assert.ok(Number.isInteger(pub.turned));
+  if(type==='colours')assert.ok(pub.entered.length>=3);
+  if(type==='bloobie')assert.deepEqual({colour:pub.colour,pattern:pub.pattern,face:pub.face},found.bloobie.e.answers[0]);
+ }
+});
+
+test('Vault Heist hard mode: one power cut darkens the TV door for a few seconds and one page shuffle or switch hits a phone',()=>{
+ let t=1000;const g=createVaultLan({fast:false,now:()=>t,rng:V.seededRng(9)});
+ g.start(team(4),{difficulty:'hard'});g.command({id:'p0',role:'host'},{type:'vaultBegin'});
+ const s=g.testState(),total=s.vault.timerSeconds*1000;let dark=false,back=false,pageEvent=null;
+ const before=JSON.stringify(Object.fromEntries(Object.entries(s.vault.pages).map(([id,p])=>[id,p.map(x=>x.id)])));
+ for(let x=0;x<total&&s.phase==='crack';x+=500){t+=500;g.tick();const v=g.view({role:'tv'},true);if(v.vault.power===false)dark=true;else if(dark)back=true;pageEvent=pageEvent||s.run.events.find(e=>e.kind==='chaos'&&e.chaos!=='power')}
+ assert.ok(dark&&back,'power cut came and went');
+ assert.ok(pageEvent,'a page shuffle or switch happened');
+ for(const p of Object.values(s.vault.pages))assert.equal(p[0].kind,'role','job card stays first');
+ assert.notEqual(JSON.stringify(Object.fromEntries(Object.entries(s.vault.pages).map(([id,p])=>[id,p.map(x=>x.id)]))),before);
+ let t2=1000;const n=createVaultLan({fast:false,now:()=>t2,rng:V.seededRng(9)});n.start(team(4),{difficulty:'normal'});n.command({id:'p0',role:'host'},{type:'vaultBegin'});
+ for(let x=0;x<300000;x+=1000){t2+=1000;n.tick()}assert.equal(n.testState().run.events.some(e=>e.kind==='chaos'),false,'no chaos below hard');
+});
