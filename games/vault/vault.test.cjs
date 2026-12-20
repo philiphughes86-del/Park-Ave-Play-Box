@@ -73,7 +73,7 @@ test('Vault Heist: wrong order and wrong answers are strikes; three strikes lock
  assert.equal(run.strikes,2);
  V.act(run,le.operators[0],le.type==='handles'?{element:le.id,hold:true}:{element:le.id,value:le.answers[later.part]},t+3000);
  assert.equal(run.status,'lockdown');
- const pay=V.payout(run);assert.equal(pay.opened,false);assert.equal(pay.vaultBonusPence,0);assert.equal(pay.totalPence,Math.round(run.banked/100)*100);
+ const pay=V.payout(run);assert.equal(pay.opened,false);assert.equal(pay.vaultBonusPence,0);assert.equal(pay.totalPence,Math.round((run.banked-Math.ceil(run.banked/2))/100)*100);assert.ok(pay.totalPence<=15000);
  assert.ok(V.act(run,ne.operators[0],{element:ne.id,value:0},t+4000).error);
 });
 

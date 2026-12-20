@@ -114,9 +114,9 @@
  }
  function results(m,g,av,phone){
   const p=g.payout;if(!p)return '';
-  const rows=[['The bag',p.bagPence,''],['Vault bonus',p.vaultBonusPence,''],['Time bonus',p.timeBonusPence,''],['Strikes',-p.strikePence,'neg']];
+  const rows=[['The bag',p.bagPence,''],['Vault bonus',p.vaultBonusPence,''],['Time bonus',p.timeBonusPence,''],['Strikes',-p.strikePence,'neg'],['Lockdown: half the bag lost',-(p.lockdownPence||0),'neg']];
   const rv=p.opened?'':review(g,phone);
-  return '<div class="vh-results'+(phone?' phone':'')+(rv&&!phone?' vh-has-review':'')+'"><div class="vh-res-main"><h2>'+(p.opened?'VAULT CRACKED':'LOCKDOWN')+'</h2><p>'+(p.opened?'Everyone takes an equal share of the haul.':'The door slammed shut, but you keep what was in the bag.')+'</p>'+
+  return '<div class="vh-results'+(phone?' phone':'')+(rv&&!phone?' vh-has-review':'')+'"><div class="vh-res-main"><h2>'+(p.opened?'VAULT CRACKED':'LOCKDOWN')+'</h2><p>'+(p.opened?'Everyone takes an equal share of the haul.':'The door slammed shut. You keep half of what was in the bag.')+'</p>'+
    '<div class="vh-break">'+rows.filter(r=>r[1]||r[0]==='The bag').map(r=>'<div class="'+r[2]+'"><span>'+r[0]+'</span><b>'+(r[1]<0?'−'+money(-r[1]):money(r[1]))+'</b></div>').join('')+'<div class="total"><span>Each player</span><b>'+money(p.totalPence)+'</b></div></div>'+
    (phone?'':'<div class="vh-share">'+g.players.map(x=>'<div><span class="vh-av">'+av(x)+'</span><b>'+esc(x.name)+'</b><em>'+money(p.totalPence)+'</em></div>').join('')+'</div>')+
    ((g.awards||[]).length?'<div class="vh-awards">'+g.awards.map(a=>'<span>'+a.icon+' <b>'+esc(a.title)+'</b> '+esc(a.recipients.join(' & '))+'</span>').join('')+'</div>':'')+'</div>'+rv+'</div>';

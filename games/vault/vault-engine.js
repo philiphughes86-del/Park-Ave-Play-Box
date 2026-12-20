@@ -311,8 +311,10 @@ function payout(run){
  const time=opened?Math.round(TIME_BONUS_PENCE*v.bonusMult*left):0;
  const strikes=run.strikes*v.strikePence;
  const bonuses=Math.max(0,bonus+time-strikes);
- const total=Math.round((run.banked+bonuses)/100)*100; // whole pounds
- return {bagPence:run.banked,vaultBonusPence:bonus,timeBonusPence:time,strikePence:Math.min(strikes,bonus+time),totalPence:total,timeLeft:left,opened};
+ // Phil (family playtest, 20 Dec): a failed vault pays less. A lockdown keeps half the bag (at most £150).
+ const lost=opened?0:Math.ceil(run.banked/2);
+ const total=Math.round((run.banked-lost+bonuses)/100)*100; // whole pounds
+ return {lockdownPence:lost,bagPence:run.banked,vaultBonusPence:bonus,timeBonusPence:time,strikePence:Math.min(strikes,bonus+time),totalPence:total,timeLeft:left,opened};
 }
 
 // ---------- views ----------

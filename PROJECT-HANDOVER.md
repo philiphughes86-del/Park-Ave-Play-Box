@@ -1590,3 +1590,6 @@ Phil's family game feedback, Vault part:
 - **Art:** Phil's ChatGPT pack committed in `assets/vault/` (background, door, open, lockdown, lobby, four role badges). The door art is a 16:9 frame: the door keeps that shape and the module grid sits inside its window (14.2% / 11.1% / 17.8% / 18.3% insets) at 0.8 scale. `lobby.webp` is committed but not wired anywhere yet.
 - **Subtitles:** the Nova caption is a fixed band (max two lines, clamped) under the player strip, so it no longer grows up over the door.
 - Tests: new vault test for rule counts, even spread of the applying line and the lockdown review. Preflight, vault tests (24) and the Vault browser/server tests pass.
+
+## 20 December (late) — Vault Heist 0.4.1: a failed vault pays less (server 1.0.182 / interface 0.26.83, rules 5)
+Phil: "a fail should pay less." A lockdown (time, strikes or host finish) now keeps half the bag, rounded to whole pounds, so a fail pays at most £150. `payout()` adds `lockdownPence` (the half lost), shown as "Lockdown: half the bag lost" in the TV/phone breakdown; `winner-results.js` subtracts it from the Vault bag column; the shared results note says so. Nova's recorded lockdown lines ("You keep what's in the bag") were left unchanged so Phil's generated clips still match; reword and regenerate if wanted.
