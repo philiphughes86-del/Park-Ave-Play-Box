@@ -15,26 +15,48 @@ function findArt(){const fs=require('node:fs'),path=require('node:path'),dir=pat
 
 function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},onResult=()=>{},chooseVoice=()=>null}={}){
  let s=null;
- function cue(id){
-  const line=D.lines.find(x=>x.id===id);if(!line)return;
-  let clip=null;if(s.settings.voice)try{clip=chooseVoice(line.text,{slot:1,fallback:[line.id]})}catch{}
-  s.cues=[{id:++s.cueSeq,line:line.id,text:line.text,slot:1,speak:true,preparedOnly:true,...(clip?.bank?clip:{bank:false}),speaker:D.presenter}];
+ const voiceRotation={}; // keep rare one-per-match cues varied across consecutive games
+ // Short, priority-based mission commentary: no queue and no changes to the countdown.
+ // Cooldown only suppresses ordinary progress chatter, never strikes or warnings.
+ const variants=id=>D.lines.filter(l=>l.id===id||l.id.startsWith(id+'-v')||(['step','cracked','strike'].includes(id)&&new RegExp('^'+id+'-[1-3](?:-v[0-9]+)?$').test(l.id)));
+ function priority(id){
+  if(id==='open'||id.startsWith('lockdown-')||id==='results')return 10;
+  if(id==='strike-last'||id==='time-10')return 9;
+  if(id==='time-30')return 8;
+  if(id.startsWith('chaos-')||id.startsWith('time-')||id.startsWith('strike'))return 7;
+  if(['welcome','start','last-step','halfway','first-module'].includes(id))return 5;
+  return 1;
  }
- const variant=(base,n)=>base+'-'+(1+Math.floor(rng()*n));
+ function cue(id){
+  const rank=priority(id);
+  if(rank===1&&now()<s.lastCueUntil)return;
+  if(s.pendingCue&&s.pendingCue.rank>rank)return;
+  s.pendingCue={id,rank};
+ }
+ function flushCue(){
+  if(!s?.pendingCue)return;
+  const {id}=s.pendingCue;s.pendingCue=null;
+  const pool=variants(id);if(!pool.length)return;
+  const n=s.voiceRotation[id]||0,line=pool[n%pool.length];s.voiceRotation[id]=n+1;
+  let clip=null;if(s.settings.voice)try{clip=chooseVoice(line.text,{slot:1,fallback:pool.map(l=>l.id)})}catch{}
+  const text=clip?.bank&&clip.text?clip.text:line.text;
+  s.cues=[{id:++s.cueSeq,line:D.lines.find(l=>l.text===text)?.id||line.id,slot:1,speak:true,preparedOnly:true,...(clip?.bank?clip:{bank:false}),text,speaker:D.presenter}];
+  s.lastCueUntil=now()+Math.max(1700,Math.min(5000,(clip?.duration||line.text.length*45)+250));
+ }
  // Turn the engine's newest events into one assistant line (the most important wins).
  function narrate(fromIndex){
   const fresh=s.run.events.slice(fromIndex);if(!fresh.length)return;
   const last=fresh.at(-1),run=s.run;
   if(last.kind==='chaos')return; // runChaos already chose the line
-  if(last.kind==='strike'){cue(run.strikes===run.vault.maxStrikes-1?'strike-last':last.reason==='order'?'strike-order':variant('strike',2));return}
+  if(last.kind==='strike'){cue(run.strikes===run.vault.maxStrikes-1?'strike-last':last.reason==='order'?'strike-order':'strike');return}
   const step=fresh.filter(e=>e.kind==='step').at(-1);if(!step)return;
   const total=run.vault.steps.length;
   if(run.step===total-1)return cue('last-step');
   if(run.step===Math.ceil(total/2)&&total>=6)return cue('halfway');
-  if(step.cracked)return cue(run.crackedElements.length===1?'first-module':variant('cracked',3));
-  cue(variant('step',3));
+  if(step.cracked)return cue(run.crackedElements.length===1?'first-module':'cracked');
+  cue('step');
  }
- const notify=()=>onChange(),active=()=>!!s;
+ const notify=()=>{flushCue();onChange()},active=()=>!!s;
  const wait=ms=>fast?Math.min(ms,50):ms;
  const P=id=>s.players.find(p=>p.id===id);
  function phase(name,ms=0){s.phase=name;s.serial++;s.deadline=ms?now()+wait(ms):0;notify()}
@@ -49,7 +71,7 @@ function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   const vault=V.generate({players:roster.map(p=>({id:p.id,name:p.name,colour:p.bloobie?.colour||null,child:p.child})),difficulty,seed});
   s={id:randomBytes(12).toString('hex'),phase:'briefing',serial:0,deadline:0,paused:false,remaining:0,seed,vault,run:null,players:roster,
    settings:{difficulty,voice:config.voice!==false,music:config.music!==false,sound:config.sound!==false,hints:config.hints!==false},
-   hints:{},botAt:{},cues:[],cueSeq:0,timeCues:{},recorded:false,result:null};
+   hints:{},botAt:{},cues:[],cueSeq:0,voiceRotation,pendingCue:null,lastCueUntil:0,timeCues:{},recorded:false,result:null};
   s.art=findArt();
   cue('welcome');phase('briefing',T.briefing);
  }
@@ -87,7 +109,7 @@ function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
  }
  function end(){
   s.result=V.payout(s.run);
-  const why=s.run.events.find(e=>e.kind==='lockdown');cue(s.run.status==='open'?'open':why?.reason==='strikes'?'lockdown-strikes':'lockdown-time');
+  const why=s.run.events.find(e=>e.kind==='lockdown');cue(s.run.status==='open'?'open':s.endedEarly?'lockdown-early':why?.reason==='strikes'?'lockdown-strikes':'lockdown-time');
   phase(s.run.status==='open'?'open':'lockdown',T.reveal);
   recordResult();
  }

@@ -2,7 +2,7 @@
 // Sheila never reads a clue. She welcomes, explains the rules and each round's roles, reacts during play, reads each
 // answer once it is revealed (those clips come from the private pack, see server.js voiceContent), and narrates the final
 // scores and the cash conversion. Every line here is fixed so Voice Studio can prepare it in advance.
-module.exports={id:'lost',title:'Lost in Translation',presenter:'Sheila',version:'3.0',lines:[
+module.exports={id:'lost',title:'Lost in Translation',presenter:'Sheila',version:'3.1',lines:[
  {id:"welcome",slot:1,scene:"intro",kind:'fixed',text:"G'day! I'm Sheila, and welcome to Lost in Translation, where nonsense turns into sense. Three rounds tonight, so let's have a crack!"},
  {id:"colours",slot:1,scene:"intro",kind:'fixed',text:"First things first. Captains, grab your phones and pick your team colours."},
  {id:"howto-offer",slot:1,scene:"howto",kind:'fixed',text:"Before we start, would you like me to run through how to play? Host, it's your call."},
@@ -62,5 +62,41 @@ module.exports={id:'lost',title:'Lost in Translation',presenter:'Sheila',version
  {id:"win-white",slot:1,scene:"finish",kind:'fixed',text:"And the winners are... Team White!"},
  {id:"win-black",slot:1,scene:"finish",kind:'fixed',text:"And the winners are... Team Black!"},
  {id:"win-peach",slot:1,scene:"finish",kind:'fixed',text:"And the winners are... Team Peach!"},
- {id:"win-grey",slot:1,scene:"finish",kind:'fixed',text:"And the winners are... Team Grey!"}
+ {id:"win-grey",slot:1,scene:"finish",kind:'fixed',text:"And the winners are... Team Grey!"},
+ {"id":"pass","slot":1,"scene":"reaction","kind":"fixed","text":"No worries, next card!"},
+ {"id":"pass-v2","slot":1,"scene":"reaction","kind":"fixed","text":"That one's a pass. On we go."},
+ {"id":"pass-v3","slot":1,"scene":"reaction","kind":"fixed","text":"Leave that one for now."},
+ {"id":"golden-1-v2","slot":1,"scene":"reaction","kind":"fixed","text":"That's golden. Double points, nice work!"},
+ {"id":"golden-1-v3","slot":1,"scene":"reaction","kind":"fixed","text":"A golden one cracked. Twice the points!"},
+ {"id":"mic-first-v2","slot":1,"scene":"reaction","kind":"fixed","text":"First one through!"},
+ {"id":"mic-first-v3","slot":1,"scene":"reaction","kind":"fixed","text":"Someone's decoded it!"},
+ {"id":"mic-another-v2","slot":1,"scene":"reaction","kind":"fixed","text":"Another correct guess!"},
+ {"id":"mic-another-v3","slot":1,"scene":"reaction","kind":"fixed","text":"One more has got it."},
+ {"id":"mic-another-v4","slot":1,"scene":"reaction","kind":"fixed","text":"The guesses are coming in!"},
+ {"id":"mic-golden-first","slot":1,"scene":"reaction","kind":"fixed","text":"First golden solve! Double points."},
+ {"id":"mic-golden-first-v2","slot":1,"scene":"reaction","kind":"fixed","text":"A golden phrase cracked. Twice the points!"},
+ {"id":"mic-golden-another","slot":1,"scene":"reaction","kind":"fixed","text":"Another golden solve!"},
+ {"id":"mic-golden-another-v2","slot":1,"scene":"reaction","kind":"fixed","text":"More double points on the board!"},
+ {"id":"mic-reveal-v2","slot":1,"scene":"reveal","kind":"fixed","text":"Right, here's the phrase."},
+ {"id":"mic-reveal-v3","slot":1,"scene":"reveal","kind":"fixed","text":"Let's reveal what you were hearing."},
+ {"id":"mic-nobody-v2","slot":1,"scene":"reveal","kind":"fixed","text":"Not an easy one! Here's the phrase."},
+ {"id":"mic-nobody-v3","slot":1,"scene":"reveal","kind":"fixed","text":"No correct guesses this time. Let's reveal it."},
+ {"id":"sd-buzz-v2","slot":1,"scene":"showdown","kind":"fixed","text":"You're in! Type your guess."},
+ {"id":"sd-buzz-v3","slot":1,"scene":"showdown","kind":"fixed","text":"Buzzer's yours. Time to type!"},
+ {"id":"sd-correct-v2","slot":1,"scene":"showdown","kind":"fixed","text":"That's it! Points for your team."},
+ {"id":"sd-correct-v3","slot":1,"scene":"showdown","kind":"fixed","text":"Cracked it! On the board."},
+ {"id":"sd-wrong-v2","slot":1,"scene":"showdown","kind":"fixed","text":"Not quite! Your team sits out for ten seconds."},
+ {"id":"sd-wrong-v3","slot":1,"scene":"showdown","kind":"fixed","text":"Bad luck. Ten-second lockout for that team."},
+ {"id":"sd-timeout-v2","slot":1,"scene":"showdown","kind":"fixed","text":"Time's up on that guess. Ten-second lockout."},
+ {"id":"sd-timeout-v3","slot":1,"scene":"showdown","kind":"fixed","text":"Too late! That team waits ten seconds."},
+ {"id":"sd-nobody-v2","slot":1,"scene":"showdown","kind":"fixed","text":"No one cracked that one. Here's the phrase."},
+ {"id":"sd-nobody-v3","slot":1,"scene":"showdown","kind":"fixed","text":"That one stumped both teams. Let's reveal it."},
+ {"id":"round-end-none-v2","slot":1,"scene":"turn","kind":"fixed","text":"Nothing decoded this turn. Let's see what you missed."},
+ {"id":"round-end-v2","slot":1,"scene":"turn","kind":"fixed","text":"That's your time! Let's review those phrases."},
+ {"id":"round-end-2-v2","slot":1,"scene":"turn","kind":"fixed","text":"And breathe! Let's look at the results."},
+ {"id":"tie-v2","slot":1,"scene":"finish","kind":"fixed","text":"It's a dead heat! Both teams share the honours."},
+ {"id":"tie-v3","slot":1,"scene":"finish","kind":"fixed","text":"Nothing between you. A well-earned draw!"},
+ {"id":"closing-v2","slot":1,"scene":"finish","kind":"fixed","text":"Thanks for having a crack at it. See you next time!"},
+ {"id":"closing-v3","slot":1,"scene":"finish","kind":"fixed","text":"What a show! Catch you next game."},
+ {"id":"closing-early","slot":1,"scene":"finish","kind":"fixed","text":"We're calling it there. Thanks for playing!"}
 ]};

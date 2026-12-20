@@ -33,7 +33,8 @@ function floorPayouts(rows,winnerSide,endedEarly){const humans=rows.filter(r=>!r
  return rows;}
 function createChaosLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},onResult=()=>{},chooseVoice=()=>null}={}){
  let s=null;
- const notify=()=>onChange(),active=()=>!!s;
+ const voiceRotation={}; // keep rare one-per-match cues varied across consecutive games
+ const notify=()=>{flushCue();onChange()},active=()=>!!s;
  const wait=ms=>fast?Math.min(ms,50):ms;
  const P=id=>s.players.find(p=>p.id===id);
  const cur=()=>s.players[s.turn];
@@ -41,10 +42,37 @@ function createChaosLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
  const handKinds=p=>p.hand.map(c=>c.kind);
  const has=(p,kind,n=1)=>p.hand.filter(c=>c.kind===kind).length>=n;
  const take=(p,kind)=>{const i=p.hand.findIndex(c=>c.kind===kind);return i<0?null:p.hand.splice(i,1)[0]};
+ // Select one public cue per state notification. Outcomes outrank routine handovers.
+ // No gameplay RNG is consumed for narration, and narration never gates an action.
+ const variants=id=>D.lines.filter(l=>l.id===id||l.id.startsWith(id+'-v'));
+ function priority(id){
+  if(id==='winner'||id==='closing')return 10;
+  if(id==='one-away')return 8;
+  if(id==='twinkle')return 7;
+  if(['star','star-lost','shield-break','treat','treat-stolen','trapdoor','cancelled','restored','twinkle','chaos-won','chaos-none'].includes(id)||id.startsWith('treasure-'))return 6;
+  if(id.startsWith('chaos-')||id==='nope'||id==='nope-back'||id==='mossy')return 5;
+  if(id==='turn')return 0;
+  if(['reshuffle','empty-deck','turn-timeout'].includes(id))return 2;
+  return 3;
+ }
  function cue(id){
-  const line=D.lines.find(x=>x.id===id);if(!line)return;
-  let clip=null;if(s.settings.voice)try{clip=chooseVoice(line.text,{slot:1,fallback:[line.id]})}catch{}
-  s.cues=[{id:++s.cueSeq,line:line.id,text:line.text,slot:1,speak:true,preparedOnly:true,...(clip?.bank?clip:{bank:false}),speaker:D.presenter}];
+  const rank=priority(id);
+  // A routine handover must not replace an outcome that has only just reached the TV.
+  if(rank<3&&s.lastCueRank>=3&&now()<s.lastCueUntil)return;
+  if(s.pendingCue&&s.pendingCue.rank>rank)return;
+  s.pendingCue={id,rank};
+ }
+ function flushCue(){
+  if(!s?.pendingCue)return;
+  const {id,rank}=s.pendingCue;s.pendingCue=null;
+  const pool=id==='turn'?D.lines.filter(l=>/^turn-[1-7]$/.test(l.id)):['skip','draw2','swap','peek'].includes(id)?[...variants(id),...variants('prank')]:variants(id);
+  if(!pool.length)return;
+  const n=s.voiceRotation[id]||0,line=pool[n%pool.length];s.voiceRotation[id]=n+1;
+  const legacy=['pip','bumble','twinkle-charm'].includes(id)?['pair']:['skip','draw2','swap','peek'].includes(id)?variants('prank').map(l=>l.id):id.startsWith('treasure-')?['treasure']:['mossy','cancelled'].includes(id)?['nope']:id==='restored'?['nope-back']:[];
+  let clip=null;if(s.settings.voice)try{clip=chooseVoice(line.text,{slot:1,fallback:[...pool.map(l=>l.id),...legacy]})}catch{}
+  const text=clip?.bank&&clip.text?clip.text:line.text;
+  s.cues=[{id:++s.cueSeq,line:D.lines.find(l=>l.text===text)?.id||line.id,slot:1,speak:true,preparedOnly:true,...(clip?.bank?clip:{bank:false}),text,speaker:D.presenter}];
+  s.lastCueRank=rank;s.lastCueUntil=now()+Math.max(2200,Math.min(6500,(clip?.duration||line.text.length*45)+300));
  }
  function log(icon,text){s.log.push({id:++s.logSeq,icon,text});if(s.log.length>8)s.log.shift()}
  function phase(name,ms=0){s.phase=name;s.serial++;s.deadline=ms?now()+wait(ms):0;s.botAt=now()+wait(T.bot+Math.floor(rng()*900));notify()}
@@ -52,7 +80,7 @@ function createChaosLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
  function newCard(kind){return {uid:'c'+(++s.uidSeq),kind}}
  function insertRandom(card){s.deck.splice(Math.floor(rng()*(s.deck.length+1)),0,card)}
  function draw(){
-  if(!s.deck.length&&s.discard.length){s.deck=shuffle(s.discard.splice(0),rng);log('♻️','The discard pile was shuffled back into the deck.')}
+  if(!s.deck.length&&s.discard.length){s.deck=shuffle(s.discard.splice(0),rng);log('♻️','The discard pile was shuffled back into the deck.');cue('reshuffle')}
   return s.deck.shift()||null;
  }
  function discard(...cards){for(const c of cards)if(c){if(c.kind==='star'||c.kind==='treat'||CARDS[c.kind].type==='chaos')insertRandom(c);else s.discard.push(c)}}
@@ -66,7 +94,7 @@ function createChaosLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
  // back into the deck rather than chaining a second event, the Treat goes to its finder.
  function receive(p,card){
   if(!card)return false;
-  if(card.kind==='star'){log('⭐',p.name+' found a star!');return gainStar(p,'draw')}
+  if(card.kind==='star'){log('⭐',p.name+' found a star!');cue('star');return gainStar(p,'draw')}
   if(card.kind==='treat'){giveTreat(p);return false}
   if(CARDS[card.kind].type==='chaos'){insertRandom(card);log('🌀','A Chaos card slipped back into the deck.');return false}
   p.hand.push(card);return false;
@@ -80,7 +108,7 @@ function createChaosLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   if(players.every(p=>p.bot)&&config.simulation!==true)fail('CHAOS! needs at least one human contestant.',400);
   const target=[3,5,7].includes(config.target)?config.target:5;
   const seconds=[30,45,60].includes(config.seconds)?config.seconds:45;
-  s={id:randomBytes(12).toString('hex'),phase:'intro',serial:0,turn:0,dir:1,turnNo:0,played:false,uidSeq:0,cueSeq:0,logSeq:0,cues:[],log:[],deck:[],discard:[],
+  s={id:randomBytes(12).toString('hex'),phase:'intro',serial:0,turn:0,dir:1,turnNo:0,played:false,uidSeq:0,cueSeq:0,logSeq:0,cues:[],voiceRotation,pendingCue:null,lastCueRank:-1,lastCueUntil:0,log:[],deck:[],discard:[],
    pending:null,choose:null,event:null,deadline:0,botAt:0,paused:false,remaining:0,guidePage:0,winnerId:null,completed:false,recorded:false,treatFound:false,botDecided:{},
    settings:{target,seconds,treats:config.treats!==false,voice:config.voice!==false,music:config.music!==false,sound:config.sound!==false,showHowTo:config.showHowTo===true,botPractice:players.some(p=>p.bot),contentMode:'demo'},
    players:players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,profileId:p.profileId,bot:!!p.bot,hand:[],stars:0,shield:false,charm:false,treat:false,skip:false})),
@@ -103,7 +131,7 @@ function createChaosLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   }
   s.turnNo++;s.played=false;s.pending=null;s.choose=null;s.event=null;
   if(s.turnNo>s.players.length*60){finish(null);return}
-  cue('turn-'+(1+s.turnNo%3));phase('turn',s.settings.seconds*1000);
+  cue('turn');phase('turn',s.settings.seconds*1000);
  }
  function endTurn(){if(s.phase==='done')return;s.turn=(s.turn+s.dir+s.players.length)%s.players.length;beginTurn()}
  // ---- playing ----
@@ -136,12 +164,12 @@ function createChaosLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   const royal=kind==='king';
   s.pending={by:p.id,cards,kind,type:type==='creature'?'pair':type,target:target?.id||null,royal,takeTreat:kind==='steal'&&opts.takeTreat===true&&!!target?.treat,nopes:[],cancelled:false,escaped:false};
   log(CARDS[kind].icon,p.name+' played '+(type==='creature'?'a '+cardText(kind)+' pair':cardText(kind))+(target?' on '+target.name:'')+'.');
-  cue(royal?'royal':kind==='attack'?'attack':kind==='steal'?'steal':type==='prank'?'prank':'pair');
+  cue(royal?'royal':kind==='twinkle'?'pair':kind);
   s.botDecided={};phase('respond',T.respond);
  }
  function openChest(p){
   const roll=rng(),prize=roll<0.2?'star':roll<0.7||p.shield?'card':'shield';
-  cue('treasure');
+  cue('treasure-'+prize);
   if(prize==='star'){log('🧰',p.name+' opened a chest and found a star!');s.show={icon:'⭐',title:'Treasure!',text:p.name+' found a star!'};if(gainStar(p,'chest'))return}
   else if(prize==='shield'){p.shield=true;log('🧰',p.name+' opened a chest and found a Star Shield.');s.show={icon:'🛡️',title:'Treasure!',text:p.name+' found a Star Shield.'}}
   else{const c=drawNormal();if(c)p.hand.push(c);log('🧰',p.name+' opened a chest and found an extra card.');s.show={icon:'🃏',title:'Treasure!',text:p.name+' found an extra card.'}}
@@ -171,14 +199,15 @@ function createChaosLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   else fail('Unknown response.',400);
   discard(...used);x.nopes.push({by:p.id,name:p.name,mossy:kind==='mossy'});x.cancelled=!x.cancelled;s.stats[p.id].nopes++;
   log(kind==='mossy'?'🍄':'✋',p.name+(kind==='mossy'?' released a Spore Cloud: ':' played ')+(x.nopes.length>1?'Nope to the Nope!':'Nope!'));
-  cue(x.nopes.length>1?'nope-back':'nope');
+  cue(kind==='mossy'&&x.cancelled?'mossy':x.nopes.length>1?'nope-back':'nope');
   s.botDecided={};phase('respond',T.respond);
  }
  function resolve(){
   const x=s.pending,p=P(x.by),t=x.target?P(x.target):null;
   discard(...x.cards);
-  if(x.cancelled){log('🚫',cardText(x.kind)+' was Noped.');s.pending=null;afterPlay(p);return}
+  if(x.cancelled){log('🚫',cardText(x.kind)+' was Noped.');cue('cancelled');s.pending=null;afterPlay(p);return}
   if(x.escaped){s.pending=null;afterPlay(p);return}
+  if(x.nopes.length)cue('restored');
   s.pending=null;
   switch(x.kind){
    case 'attack':case 'king':{
@@ -195,7 +224,7 @@ function createChaosLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
    case 'draw2':{let won=false;for(let i=0;i<2&&!won;i++)won=receive(t,draw());if(won)return;trimHand(t);log('🎴',t.name+' drew 2 cards.');break}
    case 'swap':{const h=p.hand;p.hand=t.hand;t.hand=h;log('🔀',p.name+' and '+t.name+' swapped hands.');break}
    case 'peek':s.choose={by:p.id,kind:'peek',target:t.id,options:t.hand.map(c=>({uid:c.uid,kind:c.kind}))};phase('choose',T.peek);return;
-   case 'twinkle':p.charm=true;log('🦄',p.name+' has a Twinkle Charm.');break;
+   case 'twinkle':p.charm=true;log('🦄',p.name+' has a Twinkle Charm.');cue('twinkle-charm');break;
    case 'pip':case 'bumble':{
     const n=x.kind==='pip'?3:2,opts=[];for(let i=0;i<n;i++){const c=draw();if(c)opts.push(c)}
     if(!opts.length)break;
@@ -219,7 +248,7 @@ function createChaosLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
  function afterPlay(p){if(s.phase==='done')return;s.played=true;drawEnd(p)}
  function drawEnd(p){
   const c=draw();
-  if(!c){log('🫙','The deck is empty.');endTurn();return}
+  if(!c){log('🫙','The deck is empty.');cue('empty-deck');endTurn();return}
   if(c.kind==='star'){log('⭐',p.name+' drew a star!');cue('star');if(gainStar(p,'draw'))return;endTurn();return}
   if(c.kind==='treat'){giveTreat(p);endTurn();return}
   if(CARDS[c.kind].type==='chaos'){startChaos(c,p);return}
@@ -322,7 +351,7 @@ function createChaosLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
  // ---- timers and bots ----
  function timeout(){
   if(s.phase==='intro'){beginTurn();return}
-  if(s.phase==='turn'){const p=cur();log('⏰',p.name+' ran out of time and drew a card.');afterPlay(p);return}
+  if(s.phase==='turn'){const p=cur();log('⏰',p.name+' ran out of time and drew a card.');cue('turn-timeout');afterPlay(p);return}
   if(s.phase==='respond'){resolve();return}
   if(s.phase==='choose'){const ch=s.choose,p=P(ch.by);if(ch.kind==='peek')chooseCard(p,null);else chooseCard(p,botPick(ch));return}
   if(s.phase==='show'){const next=s.after;s.after=null;s.show=null;if(next==='afterPlay')afterPlay(cur());else endTurn();return}

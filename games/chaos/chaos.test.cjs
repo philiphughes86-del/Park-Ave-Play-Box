@@ -147,11 +147,11 @@ test('host pause freezes the clock; stale commands are refused',()=>{
 
 test('seeded all-bot simulations always finish with a winner for 2–8 players',()=>{
  for(let n=2;n<=8;n++)for(let seed=1;seed<=12;seed++){
-  let t=0;const results=[];const a=createChaosLan({fast:true,now:()=>t,rng:seeded(seed*97+n),onResult:r=>results.push(r)});
+  let t=0,selected=0;const results=[],published=new Set();const a=createChaosLan({fast:true,now:()=>t,rng:seeded(seed*97+n),onResult:r=>results.push(r),chooseVoice:()=>{selected++;return null},onChange:()=>{for(const c of a.view(tv).cues)published.add(c.id)}});
   a.start(Array.from({length:n},(_,i)=>({id:'b'+i,name:'Bot '+i,bot:true})),{simulation:true});
   for(let i=0;i<200000&&a.view(tv).phase!=='done';i++){t+=250;a.tick()}
   assert.equal(a.view(tv).phase,'done',n+' players seed '+seed+' did not finish');
-  assert.equal(results.length,1);assert.equal(results[0].winnerIds.length>=1,true);
+  assert.equal(results.length,1);assert.equal(results[0].winnerIds.length>=1,true);assert.equal(published.size,selected,'every selected public cue was sent to the TV');
   const w=a.testState().players.find(p=>p.id===results[0].winnerIds[0]);if(results[0].winnerIds.length===1&&a.testState().winnerId)assert.ok(w.stars>=a.testState().settings.target);
  }
 });
@@ -161,4 +161,38 @@ test('UI renders TV and phone markup without leaking hands to the TV',()=>{
  const screen=markup(a,tv),phone=markup(a,humans[0]);
  assert.match(screen,/CHAOS/);assert.ok(!screen.includes('data-cx-action="play"'));
  assert.match(phone,/Attack/);assert.match(phone,/data-cx-action/);void view;
+});
+
+test('Carl announces the star draw instead of overwriting it with a new-turn cue, with varied captions even without audio',()=>{
+ const {cmd,turnFor,stack,P,view}=setup({voice:false,target:7});
+ const seen=new Set();
+ for(let i=0;i<4;i++){
+  P('p1').stars=0;turnFor('p1',[]);stack(['star']);
+  cmd(humans[0],'chaosDraw');
+  const v=view(tv),cue=v.cues.at(-1);
+  assert.equal(v.phase,'turn');assert.equal(P('p1').stars,1);
+  assert.match(cue.line,/^star(?:-v\d+)?$/);assert.equal(cue.bank,false);seen.add(cue.text);
+  assert.deepEqual(view(humans[1]).cues,[]);
+ }
+ assert.equal(seen.size,4);
+});
+test('Carl prioritises one-away and winner; Treat, shield and interrupted attack outcomes survive the turn handover',()=>{
+ const {cmd,turnFor,stack,P,give,advance,view}=setup({target:5});
+ P('p1').stars=3;turnFor('p1',[]);stack(['star']);cmd(humans[0],'chaosDraw');
+ assert.match(view(tv).cues.at(-1).line,/^one-away/);
+ turnFor('p1',[]);stack(['treat']);cmd(humans[0],'chaosDraw');assert.match(view(tv).cues.at(-1).line,/^treat(?:-v\d+)?$/);
+ const p=turnFor('p1',['attack']);P('p2').shield=true;give('p2',[]);give('p3',[]);stack(['attack']);
+ cmd(humans[0],'chaosPlay',{cards:[p.hand[0].uid],target:'p2'});advance(60);
+ assert.match(view(tv).cues.at(-1).line,/^shield-break/);
+ turnFor('p1',[]);stack(['star']);cmd(humans[0],'chaosDraw');
+ assert.equal(view(tv).phase,'done');assert.match(view(tv).cues.at(-1).line,/^winner/);
+});
+test('Carl gives creature-specific public hints and never announces the selected private card',()=>{
+ const {cmd,turnFor,stack,give,advance,view}=setup();
+ const p=turnFor('p1',['pip','pip']);give('p2',[]);give('p3',[]);stack(['king','shield','attack']);
+ cmd(humans[0],'chaosPlay',{cards:p.hand.map(c=>c.uid)});
+ assert.match(view(tv).cues.at(-1).line,/^pip/);
+ advance(60);assert.equal(view(tv).phase,'choose');
+ assert.ok(!JSON.stringify(view(tv).cues).includes('King'));
+ assert.deepEqual(view(humans[1]).cues,[]);
 });

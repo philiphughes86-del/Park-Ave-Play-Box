@@ -2,7 +2,7 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "4.17",
+  "version": "4.18",
   "lines": [
 {"id":"v73-howto-special-classic","slot":1,"scene":"howto-special-classic","kind":"fixed","text":"Here's a secret! If the crystal ball shows a six, you win a jackpot bonus too. Lucky you!"},
 {"id":"v73-howto-special-demon","slot":1,"scene":"howto-special-demon","kind":"fixed","text":"Only in Demon Hunters! If your first three reels all show the same number, that's a jackpot! Ka-ching!"},
@@ -1624,7 +1624,7 @@
       "slot": 1,
       "scene": "prankDraw",
       "kind": "fixed",
-      "text": "Uh oh! An mango prank! Who is going to be the unlucky adventurer?"
+      "text": "Uh oh! A mango prank! Who is going to be the unlucky adventurer?"
     },
     {
       "id": "prankDraw-orange-1",

@@ -47,6 +47,7 @@ function floorPayouts(rows,winnerSide,endedEarly){const humans=rows.filter(r=>!r
  return rows;}
 function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},chooseVoice=()=>null,onResult=()=>{},deck=createDeck([],null,rng)}={}){
  let s=null,source=null;
+ const voiceRotation={}; // keep rare one-per-match cues varied across consecutive games
  const notify=()=>onChange(),active=()=>!!s;
  const pick=n=>Math.min(n-1,Math.floor(rng()*n));
  const stageKey=()=>PLAN[s.stage];
@@ -60,14 +61,26 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   if(!line)return {cue:null,dwell:0};
   let clip=null;if(s.settings.voice)try{clip=chooseVoice(line.text,{slot:1,fallback:text==null?[line.id]:fallback})}catch{}
   const shown=clip?.bank&&clip.text?clip.text:line.text;
-  return {cue:{id:++s.cueSeq,line:line.id,text:shown,slot:1,speak:true,preparedOnly:true,...(clip?.bank?clip:{bank:false}),text:shown,speaker:D.presenter},dwell:fast||!s.settings.voice?0:Math.min(9000,clip?.bank?Math.max(600,(clip.duration||0)+150):700)};
+  return {cue:{id:++s.cueSeq,line:clip?.bank&&shown!==line.text?D.lines.find(l=>l.text===shown)?.id||line.id:line.id,text:shown,slot:1,speak:true,preparedOnly:true,...(clip?.bank?clip:{bank:false}),text:shown,speaker:D.presenter},dwell:fast||!s.settings.voice?0:Math.min(9000,clip?.bank?Math.max(600,(clip.duration||0)+150):700)};
  }
  // Lines that gate the host's next action, played one after another.
  function cues(ids){s.queue=ids.filter(Boolean).slice(1);let c=makeCue(ids.filter(Boolean)[0]);s.cues=c.cue?[c.cue]:[];while(!c.dwell&&s.queue.length){c=makeCue(s.queue.shift());if(c.cue)s.cues=[c.cue]}s.actionAt=now()+c.dwell;s.voiceGate=c.dwell>0}
  // Reactions over timed play: never gate actions.
- function say(id){const c=makeCue(id);if(c.cue)s.cues=[c.cue]}
- // Sheila reads a revealed answer from the prepared private-pack clip; without one she falls back to a fixed reaction.
- function sayAnswer(card,fallback){if(!card)return;const c=makeCue('answer',answerLine(card.answer),fallback);if(c.cue)s.cues=[c.cue.bank?c.cue:makeCue(fallback[0]).cue||c.cue]}
+ function options(ids){return ids.flatMap(id=>D.lines.filter(l=>l.id===id||l.id.startsWith(id+'-v')).map(l=>l.id))}
+ function rotate(ids){
+  const pool=options(ids),key=ids.join('|'),n=s.voiceRotation[key]||0;
+  s.voiceRotation[key]=n+1;return pool[n%pool.length];
+ }
+ function say(id){const selected=rotate([id]),line=D.lines.find(l=>l.id===selected);const c=makeCue(selected,line.text,options([id]));if(c.cue)s.cues=[c.cue]}
+ // Only the already revealed answer can be read. If unavailable, rotate meaning-matched reactions;
+ // both caption and playback use the chosen fixed line, and timed inputs are never gated.
+ function sayAnswer(card,fallback){
+  if(!card)return;
+  const group=options(fallback),id=rotate(fallback),line=D.lines.find(l=>l.id===id);
+  const exact=makeCue('answer',answerLine(card.answer),[]);
+  if(exact.cue?.bank){s.cues=[exact.cue];return}
+  const c=makeCue(id,line.text,group);if(c.cue)s.cues=[c.cue];
+ }
  function phase(name,ms=0,lines=[]){s.phase=name;s.serial++;cues(Array.isArray(lines)?lines:[lines]);s.deadline=ms?now()+ms+Math.max(0,s.actionAt-now()):0;if(['final','convert'].includes(name)&&!s.voiceGate)s.deadline=now()+FINAL_HOLD_MS;notify()}
  // ---- setup ----
  function start(players,config={}){
@@ -88,7 +101,7 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
    stats:Object.fromEntries(players.map(p=>[p.id,{points:0,decoded:0,passes:0,hints:0,fastestMs:null,micSolved:0,micFirst:0,micFastestMs:null,readerPoints:0,reads:0,buzzWins:0,wrongBuzzes:0,golden:0,credits:0}])),
    settings:{pack,botPractice,contentMode:pack==='demo'?'demo':'full',seconds,rounds,micTurns,difficulty,hints:config.hints!==false,golden:config.golden!==false,voice:config.voice!==false,music:config.music!==false,sound:config.sound!==false,howToOffer:config.howToOffer!==false},
    card:null,cardIndex:0,golden:false,hinted:false,hintUsed:false,turnCards:[],last:null,turnPoints:0,turnCorrect:0,turnPassed:0,cardAt:0,
-   testRevealed:false,deadline:0,paused:false,remaining:0,actionAt:0,cues:[],queue:[],cueSeq:0,guidePage:0,exhausted:false,completed:false,mic:null,sd:null,final:null,howToChoice:null};
+   testRevealed:false,deadline:0,paused:false,remaining:0,actionAt:0,cues:[],queue:[],cueSeq:0,voiceRotation,guidePage:0,exhausted:false,completed:false,mic:null,sd:null,final:null,howToChoice:null};
   s.goldPlan={teamup:teams.map(()=>({turn:pick(rounds),card:pick(2)})),mic:null};
   s.micOrder=micOrder();s.goldPlan.mic=[0,1].map(t=>{const mine=s.micOrder.map((id,i)=>teamOf(id)===t?i:-1).filter(i=>i>=0);return mine.length?mine[pick(mine.length)]:-1});
   if(s.colourConfirmed.every(Boolean)){s.phase='colours';afterColours(['welcome']);return s.id}
@@ -125,7 +138,7 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
  function endTurn(){
   if(s.card)record('timeout');
   s.card=null;s.golden=false;s.hinted=false;
-  phase('turnEnd',0,[!s.turnCorrect?'round-end-none':s.stageTurn%2===0?'round-end':'round-end-2']);
+  phase('turnEnd',0,[rotate([!s.turnCorrect?'round-end-none':s.stageTurn%2===0?'round-end':'round-end-2'])]);
  }
  function correctCard(by){
   const elapsed=Math.max(0,now()-s.cardAt),amount=value(),st=s.stats[by];
@@ -135,7 +148,7 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   if(s.golden)say('golden-1');else sayAnswer(s.card,['correct-1','correct-2','correct-3','correct-4','correct-5','correct-6']);
   s.cardIndex++;pull();
  }
- function passCard(by){s.turnPassed++;if(by&&s.stats[by])s.stats[by].passes++;award(s.side,-PASS_PENALTY);record('pass',-PASS_PENALTY);s.cardIndex++;pull()}
+ function passCard(by){s.turnPassed++;if(by&&s.stats[by])s.stats[by].passes++;award(s.side,-PASS_PENALTY);record('pass',-PASS_PENALTY);say('pass');s.cardIndex++;pull()}
  // ---- Pass the Mic ----
  const micReader=()=>findPlayer(s.micOrder[s.stageTurn]);
  const micDecoders=()=>everyone().filter(p=>p.id!==s.mic?.reader);
@@ -159,7 +172,7 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
    st.micSolved++;if(!mic.solved.length)st.micFirst++;st.micFastestMs=st.micFastestMs===null?ms:Math.min(st.micFastestMs,ms);if(mic.golden)st.golden++;
    mic.solved.push({id:p.id,name:p.name,team:t,ms,points:pts});
    if(micDecoders().filter(x=>!x.bot).every(x=>mic.solved.some(y=>y.id===x.id))){endMic('all');return}
-   say(mic.solved.length===1?'mic-first':'mic-another');
+   say(mic.golden?(mic.solved.length===1?'mic-golden-first':'mic-golden-another'):(mic.solved.length===1?'mic-first':'mic-another'));
   }
   notify();
  }
@@ -218,11 +231,11 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
  function finishShow(){
   s.card=null;s.golden=false;s.hinted=false;s.mic=null;s.side=-1;
   const [a,b]=s.teams,win=a.points===b.points?null:a.points>b.points?0:1;
-  phase('final',0,['final-scores',win===null?'tie':'win-'+s.teams[win].colour]);
+  phase('final',0,['final-scores',win===null?rotate(['tie']):'win-'+s.teams[win].colour]);
  }
  function finish(completed){
   s.completed=completed&&!s.endedEarly;s.card=null;s.paused=false;s.golden=false;
-  phase('done',0,[completed?'closing':'closing']);
+  phase('done',0,[rotate([completed?'closing':'closing-early'])]);
   recordResult();
  }
  // Family record once per match. Glory needs a full private pack, played to the end, with no bots; a tie gives nobody a win.
