@@ -92,15 +92,34 @@
   return '<div class="vh-el vh-plate wide" style="grid-column:'+(d.plate.col+1)+' / span 2;grid-row:'+(d.plate.row+1)+'"><h4>LAMP BOARD</h4><div class="vh-lamps">'+d.lamps.map(c=>'<i class="'+(c?'lit':'dark')+'" style="--l:'+(COLOUR[c]||'#1e2a31')+'"></i>').join('')+'</div><div class="vh-serial"><small>MODEL '+esc(d.model)+' · SERIAL</small><b>'+esc(d.serial)+'</b></div></div>';
  }
  function door(d,g,brief){return '<div class="vh-door'+(brief?' vh-door-brief':'')+(g.art?.door?' vh-door-art" style="--door:url('+esc(g.art.door)+')':'')+'"><div class="vh-doorplate">'+esc((d.brandName||'').toUpperCase())+' · MODEL '+esc(d.model)+' · SN '+esc(d.serial)+'</div><div class="vh-doorgrid">'+plate(d)+d.elements.map(e=>tvElement(e,g,brief)).join('')+'</div></div>'}
+ function strikeWhy(g,e){
+  const el=id=>{const x=(g.door?.elements||[]).find(y=>y.id===id);return x?x.title+' (slot '+x.slot.n+')':'a lock'},who=pname(g,e.playerId);
+  const next=e.expected?el(e.expected.element)+(e.expected.part!=null&&(g.door?.elements||[]).find(y=>y.id===e.expected.element)?.type==='dial'?(e.expected.part?' · second number':' · first number'):''):'';
+  return '<small>'+(e.reason==='order'?esc(who)+' went out of turn. Next is '+esc(next):esc(who)+': wrong answer on '+esc(next||el(e.element)))+'</small>';
+ }
  function strikesHTML(d){return '<span class="vh-strikes">STRIKES'+Array.from({length:d.maxStrikes},(_,i)=>'<i class="'+(i<d.strikes?'on':'')+'"></i>').join('')+'</span>'}
 
+ // Family playtest (20 Dec): after a lockdown, show the step the crew was on, the real page's lines (which
+ // conditions were true on this door), the line that applied, the right answer and what each strike was for.
+ function review(g,phone){
+  const r=g.review;if(!r)return '';
+  const mark=l=>l.applied?'<b class="hit">➜</b>':l.truth===false?'<b class="no">✗</b>':l.truth===true?'<b class="yes">✓</b>':'<b class="no">·</b>';
+  const why=x=>x.reason==='order'?esc(x.who)+' used '+esc(x.element||'a lock')+' out of turn. Next was '+esc(x.expected||'another lock')+'.':esc(x.who)+' gave a wrong answer on '+esc(x.expected||x.element||'a lock')+'.';
+  return '<div class="vh-review'+(phone?' phone':'')+'"><h3>WHAT WENT WRONG</h3>'+
+   '<p class="vh-rv-step">Step '+r.n+': <b>'+esc(r.title)+' (slot '+r.slot+')'+(r.part?' · '+esc(r.part):'')+'</b> · '+esc(r.operators.join(' + '))+'</p>'+
+   '<p class="vh-rv-page">The real '+esc(r.brand)+' Model '+esc(r.model)+' page'+(r.holders.length?' was with '+esc(r.holders.join(' and ')):'')+'. On this door it read:</p>'+
+   r.sections.map(sc=>(sc.heading?'<h4>'+esc(sc.heading)+'</h4>':'')+'<ol>'+sc.lines.map(l=>'<li class="'+(l.applied?'applied':'')+'">'+mark(l)+'<span>'+esc(l.text)+'</span></li>').join('')+'</ol>').join('')+
+   '<p class="vh-rv-answer">Right answer: <b>'+esc(r.answer)+'</b></p>'+
+   (r.strikes.length?'<ul class="vh-rv-strikes">'+Object.entries(r.strikes.reduce((o,x)=>{const k=why(x);o[k]=(o[k]||0)+1;return o},{})).map(([k,c])=>'<li>✗ '+k+(c>1?' <b>×'+c+'</b>':'')+'</li>').join('')+'</ul>':'')+'</div>';
+ }
  function results(m,g,av,phone){
   const p=g.payout;if(!p)return '';
   const rows=[['The bag',p.bagPence,''],['Vault bonus',p.vaultBonusPence,''],['Time bonus',p.timeBonusPence,''],['Strikes',-p.strikePence,'neg']];
-  return '<div class="vh-results'+(phone?' phone':'')+'"><h2>'+(p.opened?'VAULT CRACKED':'LOCKDOWN')+'</h2><p>'+(p.opened?'Everyone takes an equal share of the haul.':'The door slammed shut, but you keep what was in the bag.')+'</p>'+
+  const rv=p.opened?'':review(g,phone);
+  return '<div class="vh-results'+(phone?' phone':'')+(rv&&!phone?' vh-has-review':'')+'"><div class="vh-res-main"><h2>'+(p.opened?'VAULT CRACKED':'LOCKDOWN')+'</h2><p>'+(p.opened?'Everyone takes an equal share of the haul.':'The door slammed shut, but you keep what was in the bag.')+'</p>'+
    '<div class="vh-break">'+rows.filter(r=>r[1]||r[0]==='The bag').map(r=>'<div class="'+r[2]+'"><span>'+r[0]+'</span><b>'+(r[1]<0?'−'+money(-r[1]):money(r[1]))+'</b></div>').join('')+'<div class="total"><span>Each player</span><b>'+money(p.totalPence)+'</b></div></div>'+
    (phone?'':'<div class="vh-share">'+g.players.map(x=>'<div><span class="vh-av">'+av(x)+'</span><b>'+esc(x.name)+'</b><em>'+money(p.totalPence)+'</em></div>').join('')+'</div>')+
-   ((g.awards||[]).length?'<div class="vh-awards">'+g.awards.map(a=>'<span>'+a.icon+' <b>'+esc(a.title)+'</b> '+esc(a.recipients.join(' & '))+'</span>').join('')+'</div>':'')+'</div>';
+   ((g.awards||[]).length?'<div class="vh-awards">'+g.awards.map(a=>'<span>'+a.icon+' <b>'+esc(a.title)+'</b> '+esc(a.recipients.join(' & '))+'</span>').join('')+'</div>':'')+'</div>'+rv+'</div>';
  }
 
  // ---------- TV show phases (intro, How to Play, crew, briefing) ----------
@@ -142,7 +161,7 @@
   return '<section class="vh-tv vh-phase-'+esc(ph)+(g.power===false?' vh-power-off':'')+'" style="--trim:'+esc(brandTrim(d))+(g.art?.background?';--vh-bg:url('+esc(g.art.background)+')':'')+'"><div class="vh-canvas">'+
    '<header class="vh-head">'+logo(g)+'<div class="vh-pill">'+phasePill(m,g)+'</div>'+right+'</header>'+
    middle+players+'<div class="vh-caption"><span class="vh-ai">'+(g.art?.nova?'<img class="vh-ai-img" src="'+esc(g.art.nova)+'" alt="Nova" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><i hidden aria-hidden="true">✦</i>':'<i aria-hidden="true">✦</i>')+'</span><div><small>NOVA</small><p>'+esc(caption)+'</p></div></div>'+
-   (g.power===false?'<div class="vh-blackout"><b>⚡ POWER CUT</b><span>Work from memory. Keep talking.</span></div>':'')+(strike?'<div class="vh-flash">STRIKE!</div>':'')+(m.paused?'<div class="vh-paused">Paused</div>':'')+overlay+
+   (g.power===false?'<div class="vh-blackout"><b>⚡ POWER CUT</b><span>Work from memory. Keep talking.</span></div>':'')+(strike?'<div class="vh-flash">STRIKE!'+strikeWhy(g,strike)+'</div>':'')+(m.paused?'<div class="vh-paused">Paused</div>':'')+overlay+
   '</div></section>';
  }
  const TRIM={sentinel:'#e8743b',ironclad:'#9aa7b4',blackstone:'#4b5a7c',kessler:'#c9a24a',aurum:'#e0b84f'};
@@ -187,7 +206,7 @@
   if(e.type==='wires')body='<div class="vh-cwires">'+st.wires.map((c,i)=>'<button type="button" data-vh-sel="'+e.id+'" data-vh-v="'+i+'" class="'+(sel===i?'on':'')+(st.cut.includes(i)?' cut':'')+glow(i)+'" style="--w:'+COLOUR[c]+'"'+dis+'><span>'+ORD[i]+'</span></button>').join('')+'</div><button type="button" class="vh-go" data-vh-act="'+e.id+'" data-vh-v="'+(sel??'')+'"'+(sel===undefined?' disabled':dis)+'>✂️ Cut the '+(sel===undefined?'…':ORD[sel])+' wire</button>';
   if(e.type==='symbols')body='<div class="vh-cgrid">'+st.grid.map(s=>'<button type="button" data-vh-sel="'+e.id+'" data-vh-v="&quot;'+s+'&quot;" class="'+(sel===s?'on':'')+(st.pressed===s?' pressed':'')+glow(s)+'"'+dis+'>'+GLYPH[s]+'</button>').join('')+'</div><button type="button" class="vh-go" data-vh-act="'+e.id+'" data-vh-v="&quot;'+(sel||'')+'&quot;"'+(sel===undefined?' disabled':dis)+'>Press '+(sel?GLYPH[sel]:'…')+'</button>';
   if(e.type==='button')body='<button type="button" class="vh-cbtn" style="--b:'+COLOUR[st.colour]+'" data-vh-act="'+e.id+'" data-vh-v="null"'+dis+'><span>'+esc(st.label)+'</span></button><p class="muted center">Pressing sends straight away. Timing can matter!</p>';
-  if(e.type==='dial')body='<div class="vh-cdial">'+Array.from({length:10},(_,i)=>{const a=i/10*2*Math.PI-Math.PI/2;return '<button type="button" data-vh-sel="'+e.id+'" data-vh-v="'+i+'" class="'+(sel===i?'on':'')+(st.position===i?' at':'')+glow(i)+'" style="left:'+(50+40*Math.cos(a))+'%;top:'+(50+40*Math.sin(a))+'%"'+dis+'>'+i+'</button>'}).join('')+'<b>'+(sel??st.position)+'</b></div><button type="button" class="vh-go" data-vh-act="'+e.id+'" data-vh-v="'+(sel??'')+'"'+(sel===undefined?' disabled':dis)+'>Set the dial to '+(sel??'…')+'</button>';
+  if(e.type==='dial')body=(e.nextPart!=null&&!e.cracked?'<p class="vh-dial-next">Setting the <b>'+(e.nextPart?'SECOND':'FIRST')+' NUMBER</b> on your page</p>':'')+'<div class="vh-cdial">'+Array.from({length:10},(_,i)=>{const a=i/10*2*Math.PI-Math.PI/2;return '<button type="button" data-vh-sel="'+e.id+'" data-vh-v="'+i+'" class="'+(sel===i?'on':'')+(st.position===i?' at':'')+glow(i)+'" style="left:'+(50+40*Math.cos(a))+'%;top:'+(50+40*Math.sin(a))+'%"'+dis+'>'+i+'</button>'}).join('')+'<b>'+(sel??st.position)+'</b></div><button type="button" class="vh-go" data-vh-act="'+e.id+'" data-vh-v="'+(sel??'')+'"'+(sel===undefined?' disabled':dis)+'>Set the dial to '+(sel??'…')+'</button>';
   if(e.type==='keypad'){const v=l.keypad[e.id]||'';body='<div class="vh-cscreen'+(hint!==undefined?' glow':'')+'">'+esc(v.padEnd(4,'·'))+(hint!==undefined?'<small>'+esc(hint)+'</small>':'')+'</div><div class="vh-ckeys">'+[1,2,3,4,5,6,7,8,9,'⌫',0,'C'].map(k=>'<button type="button" data-vh-key="'+e.id+'" data-vh-k="'+k+'"'+dis+'>'+k+'</button>').join('')+'</div><button type="button" class="vh-go" data-vh-act="'+e.id+'" data-vh-v="&quot;'+v+'&quot;"'+(v.length?dis:' disabled')+'>Enter code</button>'}
   if(e.type==='switches'){const v=l.switches[e.id]||st.switches;body='<div class="vh-cswitches">'+v.map((u,i)=>'<button type="button" data-vh-sw="'+e.id+'" data-vh-i="'+i+'" class="'+(u?'up':'down')+(hint!==undefined&&hint[i]===u?' glow':'')+'"'+dis+'><b></b><span>'+(u?'UP':'DOWN')+'</span></button>').join('')+'</div><button type="button" class="vh-go" data-vh-act="'+e.id+'" data-vh-v="'+esc(JSON.stringify(v))+'"'+dis+'>Set the switches</button>'}
   if(e.type==='handles'){const h=st.holding||[],partner=e.partner?pname(g,e.partner):'';body='<button type="button" class="vh-hold'+(h.includes(g.me)?' on':'')+'" data-vh-hold="'+e.id+'"'+dis+'><b>HOLD</b><span>KEEP YOUR<br>THUMB DOWN</span></button><p class="center">'+(partner?(h.includes(e.partner)?'<b class="good">'+esc(partner)+' is holding!</b>':'Waiting for <b>'+esc(partner)+'</b>…'):'')+'</p>'}
@@ -238,7 +257,7 @@
   const body=l.tab==='briefing'?briefingTab(g,me):l.tab==='controls'?(g.mine.length?g.mine.map(e=>control(e,g,m,l,locked)).join(''):'<p class="vh-note">You have no controls this time. Your blueprint pages are your job: read them out to the team.</p>')+(m.phase==='briefing'?'<p class="vh-note">Controls unlock when the clock starts.</p>':''):blueprint(m,g,l);
   const begin=m.phase==='briefing'?'<div class="vh-hostbar">'+hostButtons(m,g,locked)+'</div>':'';
   const hint=g.canHint&&m.phase==='crack'?'<div class="vh-hint">'+(g.hint?'<p>💡 '+esc(g.hint.text)+'</p>':'')+'<button type="button" data-vh-hint>💡 '+(g.hint?'Another hint':'I need a hint')+'</button></div>':'';
-  return '<section class="vh-phone vh-phase-'+esc(m.phase)+'">'+topBar(m,g,av,me)+tabs+'<div class="vh-pbody">'+body+'</div>'+begin+hint+(strike?'<div class="vh-pflash">'+(mineStrike?'STRIKE! That was you.':'STRIKE!')+'</div>':'')+(chaosNote?'<div class="vh-pflash vh-chaos">'+chaosNote+'</div>':'')+(m.paused?'<footer class="vh-paused">Game paused</footer>':'')+'</section>';
+  return '<section class="vh-phone vh-phase-'+esc(m.phase)+'">'+topBar(m,g,av,me)+tabs+'<div class="vh-pbody">'+body+'</div>'+begin+hint+(strike?'<div class="vh-pflash">'+(mineStrike?'STRIKE! That was you.':'STRIKE!')+strikeWhy(g,strike)+'</div>':'')+(chaosNote?'<div class="vh-pflash vh-chaos">'+chaosNote+'</div>':'')+(m.paused?'<footer class="vh-paused">Game paused</footer>':'')+'</section>';
  }
 
  function render(el,m,opts={}){

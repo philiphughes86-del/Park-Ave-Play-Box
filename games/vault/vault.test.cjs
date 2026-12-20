@@ -294,3 +294,25 @@ test('Vault Heist 0.3 show flow: intro → How to Play offer → guide → meet 
  // The offer times out as "no".
  let t3=1000;const o=createVaultLan({fast:false,now:()=>t3,rng:V.seededRng(4)});o.start(team(2),{});t3+=9001;o.tick();assert.equal(o.view(tv).phase,'howto');t3+=15001;o.tick();assert.equal(o.view(tv).phase,'crew');
 });
+
+test('family playtest 0.4: more rules per page, the applying line is spread evenly, and a lockdown explains itself',()=>{
+ // Normal pages have three conditions plus "Otherwise"; hard four; easy two.
+ for(const [d,lines] of [['easy',3],['normal',4],['hard',5]]){let full=0,all=0;for(let seed=1;seed<60;seed++){const v=V.generate({players:team(4),difficulty:d,seed});for(const e of v.elements)if(!E.ELEMENTS[e.type].facets)for(const l of e.ladders){all++;if(l.length===lines)full++}}assert.ok(full/all>.7,d+' ladders mostly have '+lines+' lines ('+full+'/'+all+')')}
+ // Which line applies is spread across the page, not mostly the top one.
+ const hits=[0,0,0,0];let n=0;
+ for(let seed=1;seed<200;seed++){const v=V.generate({players:team(4),difficulty:'normal',seed});for(const e of v.elements){const def=E.ELEMENTS[e.type];if(def.facets)continue;const p={...e.params,slot:e.slot};for(const l of e.ladders){if(l.length!==4)continue;n++;hits[l.findIndex(r=>!r.cond||E.conditionTrue(r.cond,v.facts,p,def.extra||[]))]++}}}
+ for(const h of hits)assert.ok(h/n>.17&&h/n<.33,'each line applies about a quarter of the time: '+hits.join(','));
+ // Three wrong answers: the review names the step, marks the applied line and gives the answer.
+ const v=V.generate({players:team(4),difficulty:'normal',seed:7}),run=V.createRun(v,0);
+ const s=v.steps[0],e=v.elements.find(x=>x.id===s.el);
+ const bad=e.type==='dial'?(e.answers[0]+1)%10:e.type==='wires'?(e.answers[0]+1)%e.params.wires.length:'nope';
+ for(let i=0;i<3;i++)V.act(run,e.operators[0],{element:e.id,value:bad},1000+i);
+ assert.equal(run.status,'lockdown');
+ const r=V.explain(run);
+ assert.equal(r.n,1);assert.equal(r.title,E.ELEMENTS[e.type].title);assert.ok(r.answer.length>3);
+ for(const sc of r.sections)assert.equal(sc.lines.filter(l=>l.applied).length,1);
+ assert.equal(r.strikes.length,3);assert.ok(r.strikes.every(x=>x.reason==='wrong'&&x.expected.includes('step 1')));
+ assert.ok(r.holders.length>=1);
+ // Every step of many vaults can be explained.
+ for(const d of DIFFS)for(let seed=1;seed<40;seed++){const v2=V.generate({players:team(5),difficulty:d,seed}),r2=V.createRun(v2,0);for(let i=0;i<v2.steps.length;i++){r2.step=i;const x=V.explain(r2);assert.ok(x.answer&&!x.answer.includes('undefined'))}}
+});
