@@ -1,0 +1,140 @@
+'use strict';
+// Vault Heist 0.1 — party-server wrapper around vault-engine.js (pass 1: rules, privacy and timing; not yet in the
+// game library). Phases: briefing → crack → open | lockdown → done. The server owns the vault: phones only ever get
+// their own blueprint pages and the controls for the elements they operate, and the TV gets the door, never a page.
+const {randomBytes}=require('node:crypto');
+const V=require('./vault-engine');
+const {childProfile}=require('../../family-roles');
+const fail=(message,status=409)=>{throw Object.assign(Error(message),{status});};
+const T=Object.freeze({briefing:20000,reveal:6000,botMin:2500,botMax:6000});
+const MIN_PLAYERS=1,MAX_PLAYERS=8;
+
+function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},onResult=()=>{}}={}){
+ let s=null;
+ const notify=()=>onChange(),active=()=>!!s;
+ const wait=ms=>fast?Math.min(ms,50):ms;
+ const P=id=>s.players.find(p=>p.id===id);
+ function phase(name,ms=0){s.phase=name;s.serial++;s.deadline=ms?now()+wait(ms):0;notify()}
+
+ function start(players,config={}){
+  if(s)fail('Vault Heist is already running.');
+  if(!Array.isArray(players)||players.length<MIN_PLAYERS||players.length>MAX_PLAYERS||new Set(players.map(p=>p.id)).size!==players.length)fail('Vault Heist needs 1–8 contestants.',400);
+  if(players.every(p=>p.bot)&&config.simulation!==true)fail('Vault Heist needs at least one human contestant.',400);
+  const difficulty=['easy','normal','hard'].includes(config.difficulty)?config.difficulty:'normal';
+  const seed=Number.isInteger(config.seed)?config.seed:Math.floor(rng()*2**32);
+  const roster=players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,profileId:p.profileId,bot:!!p.bot,child:!!childProfile(p.profileId)}));
+  const vault=V.generate({players:roster.map(p=>({id:p.id,name:p.name,colour:p.bloobie?.colour||null,child:p.child})),difficulty,seed});
+  s={id:randomBytes(12).toString('hex'),phase:'briefing',serial:0,deadline:0,paused:false,remaining:0,seed,vault,run:null,players:roster,
+   settings:{difficulty,voice:config.voice!==false,music:config.music!==false,sound:config.sound!==false,hints:config.hints!==false},
+   hints:{},botAt:{},cues:[],cueSeq:0,recorded:false,result:null};
+  phase('briefing',T.briefing);
+ }
+ function beginCrack(){
+  s.run=V.createRun(s.vault,{now:now()});
+  if(fast)s.run.endsAt=now()+s.vault.timerSeconds*1000; // timer length is a rule, not a pacing delay
+  phase('crack');
+ }
+ function end(){
+  s.result=V.payout(s.run);
+  phase(s.run.status==='open'?'open':'lockdown',T.reveal);
+  recordResult();
+ }
+ function stop(){s=null;notify()}
+
+ // ---- simulated players (development lobbies only) ----
+ function botTurn(){
+  const run=s.run,step=run.vault.steps[run.step];if(!step)return;
+  const e=run.vault.elements.find(x=>x.id===step.el);
+  for(const id of e.operators){
+   const p=P(id);if(!p?.bot)continue;
+   if(e.type==='handles'){if(!run.holding[e.id]?.[id]){if(!s.botAt[id+run.step])s.botAt[id+run.step]=now()+wait(T.botMin);if(now()>=s.botAt[id+run.step])V.act(run,id,{element:e.id,hold:true},now())}continue}
+   if(e.type==='button'&&e.answers[0].kind==='after'){if(now()>=run.lastDoneAt+e.answers[0].secs*1000)V.act(run,id,{element:e.id},now());continue}
+   const key=id+':'+run.step;
+   if(!s.botAt[key])s.botAt[key]=now()+wait(T.botMin+Math.floor(rng()*(T.botMax-T.botMin)));
+   if(now()>=s.botAt[key])V.act(run,id,{element:e.id,value:structuredClone(e.answers[step.part])},now());
+  }
+ }
+
+ function tick(){
+  if(!s||s.paused)return;
+  if(s.phase==='briefing'&&s.deadline&&now()>=s.deadline)return beginCrack();
+  if(s.phase==='crack'){
+   const before=s.run.status,step=s.run.step;
+   botTurn();V.tick(s.run,now());
+   if(s.run.status!=='crack')return end();
+   if(step!==s.run.step||before!==s.run.status)notify();
+   return;
+  }
+  if((s.phase==='open'||s.phase==='lockdown')&&s.deadline&&now()>=s.deadline)phase('done');
+ }
+
+ function command(m,c={}){
+  if(!s)fail('Vault Heist is not running.');
+  if(c.matchId!==undefined&&c.matchId!==s.id)fail('Match changed.');
+  const host=m.role==='host';
+  if(c.type==='vaultPause'){
+   if(!host)fail('Host only.',403);if(!['briefing','crack'].includes(s.phase))fail('Nothing to pause.');
+   const want=c.value===undefined?!s.paused:!!c.value;if(want===s.paused)return;
+   if(want){s.paused=true;s.remaining=Math.max(0,(s.phase==='crack'?s.run.endsAt:s.deadline)-now())}
+   else{s.paused=false;if(s.phase==='crack')s.run.endsAt=now()+s.remaining;else s.deadline=now()+s.remaining;s.remaining=0}
+   s.serial++;return notify();
+  }
+  if(s.paused)fail('The game is paused.');
+  if(c.type==='vaultBegin'){if(!host)fail('Host only.',403);if(s.phase!=='briefing')fail('Already started.');return beginCrack()}
+  if(c.type==='finishEarly'){if(!host)fail('Host only.',403);if(s.phase==='crack'){s.run.status='lockdown';s.run.endedAt=now();return end()}if(s.phase==='briefing'){s.run=V.createRun(s.vault,{now:now()});s.run.status='lockdown';s.run.endedAt=now();return end()}if(['open','lockdown'].includes(s.phase))return phase('done');fail('Nothing to finish.')}
+  const me=P(m.id);if(!me)fail('Contestants only.',403);
+  if(c.type==='vaultAct'){
+   if(s.phase!=='crack')fail('The vault is not open for cracking yet.');
+   const v=c.value||{};
+   const r=V.act(s.run,me.id,{element:v.element,value:v.value,hold:v.hold},now());
+   if(r.error)fail(r.error);
+   if(s.run.status!=='crack')end();else{s.serial++;notify()}
+   return {ok:r.ok,strike:!!r.strike,cracked:!!r.cracked};
+  }
+  if(c.type==='vaultHint'){
+   if(s.phase!=='crack')fail('No hints right now.');
+   if(!s.settings.hints||!me.child)fail('Hints are for younger players.',403);
+   const level=Math.min(2,(s.hints[me.id]?.level||0)+1);
+   s.hints[me.id]={level,at:now(),hint:V.hint(s.run,me.id,level)};s.serial++;notify();return s.hints[me.id].hint;
+  }
+  fail('Unknown command.',400);
+ }
+
+ // ---- results ----
+ function awards(){
+  const st=s.run.stats,humans=s.players.filter(p=>!p.bot),out=[];
+  const best=(title,icon,score)=>{const vals=humans.map(p=>[p,score(p)]).filter(([,x])=>x!==null&&x!==undefined);if(!vals.length)return;const top=Math.max(...vals.map(([,x])=>x));if(top<=0)return;const ids=vals.filter(([,x])=>x===top).map(([p])=>p.id);out.push({title,icon,recipientIds:ids,recipients:ids.map(id=>P(id).name)})};
+  best('Steady hands','🖐️',p=>st[p.id].steps>0&&!st[p.id].strikes?st[p.id].steps:0);
+  best('Quick draw','⚡',p=>st[p.id].fastestMs===null?null:100000-st[p.id].fastestMs);
+  best('Page finder','📄',p=>s.vault.elements.filter(e=>s.run.crackedElements.includes(e.id)&&s.vault.pages[p.id].some(pg=>pg.kind==='manual'&&!pg.decoy&&pg.element===e.id)).length);
+  return out.slice(0,3);
+ }
+ function result(){
+  const pay=s.result;
+  return {gameId:'vault',matchId:s.id,mode:'team',contentMode:'generated',gloryEligible:false,opened:pay.opened,difficulty:s.settings.difficulty,strikes:s.run.strikes,
+   stepsDone:s.run.step,stepsTotal:s.vault.steps.length,timeLeft:pay.timeLeft,payout:pay,awards:awards(),
+   players:s.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,profileId:p.profileId,bot:p.bot,stats:{...s.run.stats[p.id],winningsPence:pay.totalPence}}))};
+ }
+ function recordResult(){if(s.recorded)return;s.recorded=true;try{onResult(result())}catch(e){console.error('Vault Heist result failed',e.message)}}
+
+ // ---- views ----
+ function view(m,hasTV=true){
+  if(!s)return null;
+  const tv=m.role==='tv',me=tv?null:P(m.id),seat=me?s.players.indexOf(me):-1;
+  const started=!!s.run;
+  const vault={difficulty:s.settings.difficulty,
+   door:started?V.publicDoor(s.run):{model:s.vault.facts.model,serial:s.vault.facts.serial,lamps:s.vault.facts.lamps.slice(),plate:s.vault.plate,
+    elements:s.vault.elements.map(e=>({id:e.id,type:e.type,slot:e.slot,state:structuredClone(e.params),cracked:false,operators:e.operators.slice()})),stepsDone:0,stepsTotal:s.vault.steps.length,strikes:0,maxStrikes:s.vault.maxStrikes,status:'briefing',timerSeconds:s.vault.timerSeconds},
+   players:s.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,bot:p.bot,child:p.child,steps:started?s.run.stats[p.id].steps:0})),
+   events:started?s.run.events.slice(-6):[],
+   payout:s.result?structuredClone(s.result):null,
+   awards:s.phase==='done'||s.phase==='open'||s.phase==='lockdown'?(s.run?awards():[]):null};
+  if(me){vault.pages=V.playerPages(s.run||{vault:s.vault},me.id);vault.mine=s.run?V.myElements(s.run,me.id):s.vault.elements.filter(e=>e.operators.includes(me.id)).map(e=>({id:e.id,type:e.type,slot:e.slot,state:structuredClone(e.params),cracked:false,partner:e.operators.length>1?e.operators.find(id=>id!==me.id):null}));vault.hint=s.hints[me.id]?.hint||null;vault.canHint=s.settings.hints&&me.child}
+  return {id:s.id,gameId:'vault',phase:s.phase,serial:s.serial,done:s.phase==='done',paused:s.paused,mainScreen:tv,playerIndex:seat,
+   deadline:s.paused?0:(s.phase==='crack'?s.run.endsAt:s.deadline),remaining:s.paused?s.remaining:0,settings:{...s.settings},actionWindow:null,cues:tv||!hasTV&&m.role==='host'?s.cues:[],cueSeq:s.cueSeq,vault};
+ }
+ function testState(){return s}
+ return {start,stop,active,tick,command,view,testState};
+}
+
+module.exports={createVaultLan,timings:T};
