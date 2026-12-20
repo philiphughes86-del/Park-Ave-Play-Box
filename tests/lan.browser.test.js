@@ -1742,14 +1742,19 @@ test('Vault Heist prototype: lobby tile, setup start, briefing, TV door without 
  t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close();});
  const errors=[],h=room.join({role:'host',name:'Phil'}),p=room.join({role:'player',name:'Ava'}),tv=room.join({role:'tv',name:'TV'});
  const url='http://127.0.0.1:'+server.address().port,open=async(token,viewport,display)=>{const page=await browser.newPage({viewport});page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(([k,x])=>sessionStorage.setItem(k,x),[display?'pav-lan-tv-session':'pav-lan-session',token]);await page.goto(url+(display?'/tv':''));return page;};
+ // Optional user art is not in Git: install a temporary PNG only if absent.
+ const artFS=require('node:fs'),artPath=require('node:path'),portrait=artPath.join(__dirname,'..','assets','vault','nova.png'),portraitExisted=artFS.existsSync(portrait);
+ if(!portraitExisted){artFS.mkdirSync(artPath.dirname(portrait),{recursive:true});artFS.writeFileSync(portrait,Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64'));t.after(()=>artFS.rmSync(portrait,{force:true}));}
  room.action(h.token,{type:'game',value:'vault'});
  const screen=await open(tv.token,{width:1280,height:720},true);await screen.locator('.party-stage').waitFor();
+ const presenter=screen.locator('.papb-local-presenter');await presenter.waitFor();assert.equal(await presenter.locator('figcaption').textContent(),'Nova');assert.equal(await presenter.locator('img').getAttribute('src'),'/assets/vault/nova.png');await presenter.locator('img').evaluate(img=>img.decode());assert.ok(await presenter.locator('img').isVisible());assert.equal(await screen.locator('.lobby-placeholder-presenters').count(),0);
  await screen.waitForFunction(()=>/vault heist/i.test(document.querySelector('.party-stage')?.textContent||''));
  const host=await open(h.token,{width:390,height:844}),player=await open(p.token,{width:390,height:844});
  await host.getByRole('button',{name:'Setup Game →',exact:true}).click();await screen.locator('.pav-setup-screen').waitFor();
  await player.getByRole('button',{name:'✓ I’m ready',exact:true}).click();
  await host.getByRole('button',{name:'Start game',exact:true}).click();
  await screen.locator('.vh-live-tv .vh-brief').waitFor();
+ await screen.locator('.vh-caption img[alt=Nova]').waitFor();await screen.locator('.vh-caption img[alt=Nova]').evaluate(img=>img.decode());
  assert.match(await screen.locator('.vh-live-tv').textContent(),/THE BRIEFING/);
  assert.equal(JSON.stringify(room.state(tv.token)).includes('"pages"'),false,'TV state never carries a blueprint');
  await player.locator('.vh-page.role').waitFor();
@@ -1767,8 +1772,12 @@ test('CHAOS! prototype: lobby tile, setup start, How to Play, TV table without h
  t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close();});
  const errors=[],h=room.join({role:'host',name:'Phil'}),p=room.join({role:'player',name:'Ava'}),tv=room.join({role:'tv',name:'TV'});
  const url='http://127.0.0.1:'+server.address().port,open=async(token,viewport,display)=>{const page=await browser.newPage({viewport});page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(([k,x])=>sessionStorage.setItem(k,x),[display?'pav-lan-tv-session':'pav-lan-session',token]);await page.goto(url+(display?'/tv':''));return page;};
+ // Optional user art is not in Git: install a temporary PNG only if absent.
+ const artFS=require('node:fs'),artPath=require('node:path'),portrait=artPath.join(__dirname,'..','assets','chaos','carl.png'),portraitExisted=artFS.existsSync(portrait);
+ if(!portraitExisted){artFS.mkdirSync(artPath.dirname(portrait),{recursive:true});artFS.writeFileSync(portrait,Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64'));t.after(()=>artFS.rmSync(portrait,{force:true}));}
  room.action(h.token,{type:'game',value:'chaos'});
  const screen=await open(tv.token,{width:1280,height:720},true);await screen.locator('.party-stage').waitFor();
+ const presenter=screen.locator('.papb-local-presenter');await presenter.waitFor();assert.equal(await presenter.locator('figcaption').textContent(),'Chaos Carl');assert.equal(await presenter.locator('img').getAttribute('src'),'/assets/chaos/carl.png');await presenter.locator('img').evaluate(img=>img.decode());assert.ok(await presenter.locator('img').isVisible());assert.equal(await screen.locator('.lobby-placeholder-presenters').count(),0);
  await screen.waitForFunction(()=>/CHAOS/.test(document.querySelector('.party-stage')?.textContent||''));
  const host=await open(h.token,{width:390,height:844}),player=await open(p.token,{width:390,height:844});
  await host.getByRole('button',{name:'Setup Game →',exact:true}).click();await screen.locator('.pav-setup-screen').waitFor();
@@ -1781,6 +1790,7 @@ test('CHAOS! prototype: lobby tile, setup start, How to Play, TV table without h
  await screen.waitForFunction(()=>!document.querySelector('.cx-live-tv .cx-guide'));
  if(view(h).phase==='intro')cmd(h,'chaosBegin');
  assert.equal(view(h).phase,'turn');
+ await screen.locator('.cx-caption .cx-carl img').waitFor();await screen.locator('.cx-caption .cx-carl img').evaluate(img=>img.decode());
  assert.equal(JSON.stringify(room.state(tv.token)).includes('"hand"'),false,'TV state never carries a hand');
  const mover=view(h).chaos.me.myTurn?h:p,page=mover===h?host:player;
  await page.locator('[data-cx-card]').first().waitFor();
