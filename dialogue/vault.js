@@ -2,8 +2,16 @@
 // Vault Heist assistant: a calm, precise, slightly dry high-tech assistant in the style of a spy film's gadget expert
 // (Phil, 20 December 2026). Nova is the confirmed presenter name. Fixed lines only, no player names or
 // vault details, so Voice Studio can prepare every clip in advance and nothing secret is ever spoken.
-module.exports={id:'vault',title:'Vault Heist',presenter:'Nova',version:'0.3',lines:[
- {id:'welcome',slot:1,scene:'briefing',kind:'fixed',text:"Good evening. I'm Nova, your heist assistant, and this is Vault Heist. Find your job card, read your blueprint, and talk to each other. Nobody opens this vault alone."},
+module.exports={id:'vault',title:'Vault Heist',presenter:'Nova',version:'0.4',lines:[
+ {id:'welcome',slot:1,scene:'intro',kind:'fixed',text:"Good evening. I'm Nova, your heist assistant, and this is Vault Heist. Tonight's target is on the screen. Nobody opens this vault alone."},
+ {id:'howto-offer',slot:1,scene:'intro',kind:'fixed',text:"New to the job? I can walk you through how a heist works. Host, it's your call."},
+ {id:'guide-1',slot:1,scene:'guide',kind:'fixed',text:"Every lock on that door needs someone to work it, and the instructions are usually on somebody else's phone."},
+ {id:'guide-2',slot:1,scene:'guide',kind:'fixed',text:"Each of you has a crew role. Electronics, Tech, Thinker, and from four players, a Researcher with the paperwork."},
+ {id:'guide-3',slot:1,scene:'guide',kind:'fixed',text:"Before the clock starts, I'll brief you: the vault, the order of the locks, and who works each one."},
+ {id:'guide-4',slot:1,scene:'guide',kind:'fixed',text:"Read your blueprint pages out loud. Only pages for tonight's brand and model are real. The rest are fakes."},
+ {id:'guide-5',slot:1,scene:'guide',kind:'fixed',text:"Wrong moves are strikes. Three strikes, or running out of time, and the vault locks down. Crack locks to fill the bag."},
+ {id:'crew',slot:1,scene:'crew',kind:'fixed',text:"Meet the crew. Check your role and which locks are yours."},
+ {id:'briefing',slot:1,scene:'briefing',kind:'fixed',text:"Here's the briefing. The vault brand and model, the order of the locks, and who works each one. It stays on your Briefing tab. Host, start the clock when you're ready."},
  {id:'start',slot:1,scene:'crack',kind:'fixed',text:"Briefing over. The clock is running. Good luck."},
  {id:'step-1',slot:1,scene:'crack',kind:'fixed',text:"Step complete."},
  {id:'step-2',slot:1,scene:'crack',kind:'fixed',text:"Good. Keep it moving."},

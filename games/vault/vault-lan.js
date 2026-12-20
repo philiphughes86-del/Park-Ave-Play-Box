@@ -7,10 +7,20 @@ const V=require('./vault-engine');
 const {childProfile}=require('../../family-roles');
 const D=require('../../dialogue/vault');
 const fail=(message,status=409)=>{throw Object.assign(Error(message),{status});};
-const T=Object.freeze({briefing:20000,reveal:6000,botMin:2500,botMax:6000});
+const T=Object.freeze({intro:9000,howto:15000,crew:16000,briefing:60000,reveal:6000,botMin:2500,botMax:6000});
 const MIN_PLAYERS=1,MAX_PLAYERS=8;
+// Show structure (Phil, 20 December — match the other games): intro → How to Play offer → guide → meet the crew →
+// Nova's briefing (vault, unlock order, who does what) → crack → open | lockdown → done.
+const PRE=Object.freeze(['intro','howto','guide','crew','briefing']);
+const GUIDE=Object.freeze([
+ {title:'Crack the vault together',body:'The TV shows a vault door full of locks. Nobody can open it alone: you each operate some locks, and the instructions for them are usually on somebody else’s phone.'},
+ {title:'Your crew role',body:'Everyone gets a role. Electronics works wires, switches and keypads. Tech works dials, keys and handles. The Thinker handles timing, symbols, colours and the Bloobie. From four players a Researcher carries extra blueprint pages.'},
+ {title:'Nova’s briefing',body:'Before the clock starts, Nova shows the vault’s brand and model, the order the locks must be opened in, and who works each one. It stays on the Briefing tab of your phone.'},
+ {title:'Blueprints and fakes',body:'Your blueprint holds manual pages. Read them out! Only pages for this vault’s brand and model are real: the others are fakes, and some pages are duplicates. Manuals read the door, like the lamps and the serial number.'},
+ {title:'Strikes, time and cash',body:'A wrong move, or the right move out of order, is a strike. Three strikes or running out of time locks the vault down. Every lock you crack banks cash, opening the vault adds a bonus, and Hard brings power cuts.'}
+]);
 // Optional art from Phil's asset pack: assets/vault/<name>.webp or .png. Missing files fall back to the CSS look.
-const ART_NAMES=['logo','nova','background','door','open'];
+const ART_NAMES=['logo','nova','background','door','open','lockdown','role-electronics','role-tech','role-thinker','role-researcher'];
 function findArt(){const fs=require('node:fs'),path=require('node:path'),dir=path.join(__dirname,'..','..','assets','vault'),out={};for(const n of ART_NAMES){out[n]=null;for(const ext of ['webp','png'])if(fs.existsSync(path.join(dir,n+'.'+ext))){out[n]='/assets/vault/'+n+'.'+ext;break}}return out}
 
 function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},onResult=()=>{},chooseVoice=()=>null}={}){
@@ -24,7 +34,7 @@ function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   if(id==='strike-last'||id==='time-10')return 9;
   if(id==='time-30')return 8;
   if(id.startsWith('chaos-')||id.startsWith('time-')||id.startsWith('strike'))return 7;
-  if(['welcome','start','last-step','halfway','first-module'].includes(id))return 5;
+  if(['welcome','start','last-step','halfway','first-module','howto-offer','crew','briefing'].includes(id)||id.startsWith('guide-'))return 5;
   return 1;
  }
  function cue(id){
@@ -69,11 +79,11 @@ function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   const seed=Number.isInteger(config.seed)?config.seed:Math.floor(rng()*2**32);
   const roster=players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,profileId:p.profileId,bot:!!p.bot,child:!!childProfile(p.profileId)}));
   const vault=V.generate({players:roster.map(p=>({id:p.id,name:p.name,colour:p.bloobie?.colour||null,child:p.child})),difficulty,seed});
-  s={id:randomBytes(12).toString('hex'),phase:'briefing',serial:0,deadline:0,paused:false,remaining:0,seed,vault,run:null,players:roster,
-   settings:{difficulty,voice:config.voice!==false,music:config.music!==false,sound:config.sound!==false,hints:config.hints!==false},
+  s={id:randomBytes(12).toString('hex'),phase:'intro',guidePage:0,serial:0,deadline:0,paused:false,remaining:0,seed,vault,run:null,players:roster,
+   settings:{difficulty,showHowTo:config.showHowTo!==false,voice:config.voice!==false,music:config.music!==false,sound:config.sound!==false,hints:config.hints!==false},
    hints:{},botAt:{},cues:[],cueSeq:0,voiceRotation,pendingCue:null,lastCueUntil:0,timeCues:{},recorded:false,result:null};
   s.art=findArt();
-  cue('welcome');phase('briefing',T.briefing);
+  cue('welcome');phase('intro',T.intro);
  }
  // ---- hard-mode chaos (Phil, 20 December): a power cut, then a page shuffle or page switch ----
  // Triggered by time left on the clock, so pausing never makes them fire early.
@@ -103,6 +113,9 @@ function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   for(const c of s.chaos)if(!c.done&&left<=c.left){c.done=true;runChaos(c);changed=true}
   return changed;
  }
+ function afterIntro(){if(s.settings.showHowTo){cue('howto-offer');phase('howto',T.howto)}else meetCrew()}
+ function meetCrew(){cue('crew');phase('crew',T.crew)}
+ function briefing(){cue('briefing');phase('briefing',T.briefing)}
  function beginCrack(){
   s.run=V.createRun(s.vault,{now:now()});s.chaos=planChaos();s.powerUntil=0;
   cue('start');phase('crack');
@@ -131,7 +144,12 @@ function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
 
  function tick(){
   if(!s||s.paused)return;
-  if(s.phase==='briefing'&&s.deadline&&now()>=s.deadline)return beginCrack();
+  if(s.deadline&&now()>=s.deadline){
+   if(s.phase==='intro')return afterIntro();
+   if(s.phase==='howto')return meetCrew();
+   if(s.phase==='crew')return briefing();
+   if(s.phase==='briefing')return beginCrack();
+  }
   if(s.phase==='crack'){
    const before=s.run.status,step=s.run.step,seen=s.run.events.length,strikes=s.run.strikes;
    botTurn();V.tick(s.run,now());
@@ -151,15 +169,21 @@ function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   if(c.matchId!==undefined&&c.matchId!==s.id)fail('Match changed.');
   const host=m.role==='host';
   if(c.type==='vaultPause'){
-   if(!host)fail('Host only.',403);if(!['briefing','crack'].includes(s.phase))fail('Nothing to pause.');
+   if(!host)fail('Host only.',403);if(![...PRE,'crack'].includes(s.phase))fail('Nothing to pause.');
    const want=c.value===undefined?!s.paused:!!c.value;if(want===s.paused)return;
    if(want){s.paused=true;s.remaining=Math.max(0,(s.phase==='crack'?s.run.endsAt:s.deadline)-now())}
    else{s.paused=false;if(s.phase==='crack')s.run.endsAt=now()+s.remaining;else s.deadline=now()+s.remaining;s.remaining=0}
    s.serial++;return notify();
   }
   if(s.paused)fail('The game is paused.');
-  if(c.type==='vaultBegin'){if(!host)fail('Host only.',403);if(s.phase!=='briefing')fail('Already started.');return beginCrack()}
-  if(c.type==='finishEarly'){if(!host)fail('Host only.',403);if(['briefing','crack'].includes(s.phase))s.endedEarly=true;if(s.phase==='crack'){s.run.status='lockdown';s.run.endedAt=now();return end()}if(s.phase==='briefing'){s.run=V.createRun(s.vault,{now:now()});s.run.status='lockdown';s.run.endedAt=now();return end()}if(['open','lockdown'].includes(s.phase))return phase('done');fail('Nothing to finish.')}
+  if(c.type==='vaultBegin'){if(!host)fail('Host only.',403);if(!PRE.includes(s.phase))fail('Already started.');return beginCrack()}
+  if(c.type==='vaultNext'){if(!host)fail('Host only.',403);if(s.phase==='intro')return afterIntro();if(s.phase==='crew')return briefing();fail('Nothing to skip.')}
+  if(c.type==='vaultHowTo'){if(!host)fail('Host only.',403);if(s.phase!=='howto')fail('No How to Play offer right now.');if(c.value===true){s.guidePage=0;cue('guide-1');return phase('guide')}return meetCrew()}
+  if(c.type==='vaultGuide'){if(!host)fail('Host only.',403);if(s.phase!=='guide')fail('No guide open.');
+   if(c.value==='skip'||c.value==='next'&&s.guidePage>=GUIDE.length-1)return meetCrew();
+   if(c.value==='next')s.guidePage++;else if(c.value==='back')s.guidePage=Math.max(0,s.guidePage-1);else fail('Unknown guide action.',400);
+   cue('guide-'+(s.guidePage+1));s.serial++;return notify()}
+  if(c.type==='finishEarly'){if(!host)fail('Host only.',403);if([...PRE,'crack'].includes(s.phase))s.endedEarly=true;if(s.phase==='crack'){s.run.status='lockdown';s.run.endedAt=now();return end()}if(PRE.includes(s.phase)){s.run=V.createRun(s.vault,{now:now()});s.run.status='lockdown';s.run.endedAt=now();return end()}if(['open','lockdown'].includes(s.phase))return phase('done');fail('Nothing to finish.')}
   const me=P(m.id);if(!me)fail('Contestants only.',403);
   if(c.type==='vaultAct'){
    if(s.phase!=='crack')fail('The vault is not open for cracking yet.');
@@ -204,12 +228,14 @@ function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   const tv=m.role==='tv',me=tv?null:P(m.id),seat=me?s.players.indexOf(me):-1;
   const started=!!s.run;
   const vault={difficulty:s.settings.difficulty,
-   door:started?V.publicDoor(s.run):{model:s.vault.facts.model,serial:s.vault.facts.serial,lamps:s.vault.facts.lamps.slice(),plate:s.vault.plate,
+   door:started?V.publicDoor(s.run):{brand:s.vault.facts.brand,brandName:s.vault.facts.brandName,model:s.vault.facts.model,serial:s.vault.facts.serial,lamps:s.vault.facts.lamps.slice(),plate:s.vault.plate,
     elements:s.vault.elements.map(e=>({id:e.id,type:e.type,title:require('./vault-elements').ELEMENTS[e.type].title,slot:e.slot,state:structuredClone(e.params),cracked:false,operators:e.operators.slice()})),stepsDone:0,stepsTotal:s.vault.steps.length,strikes:0,maxStrikes:s.vault.maxStrikes,status:'briefing',timerSeconds:s.vault.timerSeconds,banked:0,bonusMult:s.vault.bonusMult,strikePence:s.vault.strikePence,vaultBonusPence:Math.round(V.VAULT_BONUS_PENCE*s.vault.bonusMult),timeBonusPence:Math.round(V.TIME_BONUS_PENCE*s.vault.bonusMult)},
-   players:s.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,bot:p.bot,child:p.child,steps:started?s.run.stats[p.id].steps:0})),
+   players:s.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,bot:p.bot,child:p.child,roles:s.vault.roles[p.id].slice(),steps:started?s.run.stats[p.id].steps:0})),
    events:started?s.run.events.slice(-6):[],
    payout:s.result?structuredClone(s.result):null,
    art:s.art||{},
+   order:structuredClone(s.vault.order),roleInfo:require('./vault-elements').ROLES,
+   guide:GUIDE,guidePage:s.guidePage,host:m.role==='host',
    power:!(s.powerUntil&&now()<s.powerUntil),
    awards:s.phase==='done'||s.phase==='open'||s.phase==='lockdown'?(s.run?awards():[]):null};
   if(me){vault.pages=V.playerPages(s.run||{vault:s.vault},me.id);vault.me=me.id;vault.mine=s.run?V.myElements(s.run,me.id):s.vault.elements.filter(e=>e.operators.includes(me.id)).map(e=>({id:e.id,type:e.type,title:require('./vault-elements').ELEMENTS[e.type].title,slot:e.slot,state:structuredClone(e.params),cracked:false,partner:e.operators.length>1?e.operators.find(id=>id!==me.id):null}));vault.hint=s.hints[me.id]?.hint||null;vault.canHint=s.settings.hints&&me.child}
@@ -220,4 +246,4 @@ function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
  return {start,stop,active,tick,command,view,testState};
 }
 
-module.exports={createVaultLan,timings:T};
+module.exports={createVaultLan,GUIDE,PRE,timings:T};

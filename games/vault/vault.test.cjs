@@ -30,17 +30,17 @@ test('Vault Heist: every generated vault is solvable for 1–8 players on every 
  }
 });
 
-test('Vault Heist: blueprint pages — responsibility card first, manuals on someone else\u2019s phone, split sequence from 4 players, decoys use another model',()=>{
+test('Vault Heist: blueprint pages — responsibility card first, manuals on someone else\u2019s phone, public unlock order, decoys use another brand or model',()=>{
  for(let seed=1;seed<=60;seed++){
   const v=V.generate({players:team(5),seed});
   for(const p of v.players){assert.equal(v.pages[p.id][0].kind,'role');assert.deepEqual(v.pages[p.id][0].elements,v.elements.filter(e=>e.operators.includes(p.id)).map(e=>e.id))}
   for(const e of v.elements){const holders=v.players.filter(p=>v.pages[p.id].some(pg=>pg.kind==='manual'&&!pg.decoy&&pg.element===e.id));assert.ok(holders.some(p=>!e.operators.includes(p.id)),'someone else holds the manual')}
-  const seq=Object.values(v.pages).flat().filter(pg=>pg.kind==='sequence');assert.equal(seq.length,2);assert.notDeepEqual(...seq.map(pg=>v.players.find(p=>v.pages[p.id].includes(pg)).id));
-  for(const pg of Object.values(v.pages).flat().filter(pg=>pg.decoy))assert.notEqual(pg.model,v.facts.model);
+  assert.equal(Object.values(v.pages).flat().some(pg=>pg.kind==='sequence'),false,'Nova reads the order out instead');assert.deepEqual(v.order.map(o=>[o.element,o.part]),v.steps.map(x=>[x.el,x.part]));
+  for(const pg of Object.values(v.pages).flat().filter(pg=>pg.decoy))assert.ok(pg.model!==v.facts.model||pg.brand!==v.facts.brandName);
  }
  // Hard decoys use a look-alike model letter where one exists.
  const hard=V.generate({players:team(4),difficulty:'hard',seed:11});const fake=Object.values(hard.pages).flat().find(pg=>pg.decoy);
- if(V.LOOK_ALIKE[hard.facts.model])assert.equal(fake.model,V.LOOK_ALIKE[hard.facts.model]);
+ if(V.LOOK_ALIKE[hard.facts.model]){assert.equal(fake.model,V.LOOK_ALIKE[hard.facts.model]);assert.equal(fake.brand,hard.facts.brandName)}
 });
 
 test('Vault Heist: child profiles get no decoys on easy/normal and at most one on hard',()=>{
@@ -130,9 +130,9 @@ function lan(players=team(3),config={},seed=5){let t=1000;const results=[];const
  return {g,cmd,results,advance:n=>{t+=n;g.tick()},now:()=>t,s:()=>g.testState()}}
 const host={id:'p0',role:'host'},tv={id:'tv',role:'tv'};
 
-test('Vault Heist LAN: needs 1–8 contestants with a human; briefing then crack; host-only begin',()=>{
+test('Vault Heist LAN: needs 1–8 contestants with a human; intro first; host-only begin (skips to the clock)',()=>{
  assert.throws(()=>lan([]),/1–8/);assert.throws(()=>lan(team(9)),/1–8/);assert.throws(()=>lan(team(2,{bot:true})),/human/);
- const {g,cmd}=lan();assert.equal(g.view(tv).phase,'briefing');
+ const {g,cmd}=lan();assert.equal(g.view(tv).phase,'intro');
  assert.throws(()=>cmd({id:'p1',role:'player'},'vaultBegin'),/Host only/);
  cmd(host,'vaultBegin');assert.equal(g.view(tv).phase,'crack');
 });
@@ -238,4 +238,59 @@ test('Nova rotates rare introduction lines across successive matches in the same
  let t=0;const g=createVaultLan({fast:true,now:()=>t,rng:V.seededRng(17)}),seen=new Set();
  for(let n=0;n<3;n++){g.start(team(3));seen.add(g.view(tv).cues.at(-1).text);g.stop();t+=1000}
  assert.equal(seen.size,3);
+});
+
+test('Vault Heist 0.3: manuals never contradict themselves — every rung a different outcome, no two rungs on the same fact, every outcome possible',()=>{
+ for(let n=1;n<=8;n++)for(const d of DIFFS)for(let seed=1;seed<=80;seed++){
+  const v=V.generate({players:team(n),difficulty:d,seed:seed*53+n});
+  const ladders=[...v.elements.flatMap(e=>e.ladders.map(L=>({e,L})))];
+  for(const {e,L} of ladders){
+   const outs=L.map(r=>JSON.stringify(r.outcome));assert.equal(new Set(outs).size,outs.length,e.type+' repeats an outcome: '+outs.join(' | '));
+   const subj=L.filter(r=>r.cond).map(r=>E.conditionSubject(r.cond));assert.equal(new Set(subj).size,subj.length,e.type+' tests one fact twice');
+  }
+  for(const pg of Object.values(v.pages).flat().filter(pg=>pg.kind==='manual'))for(const sec of pg.sections){const outs=sec.lines.map(l=>l.replace(/^(If|Otherwise, if) .*?, /,'').replace(/^Otherwise, /,''));assert.equal(new Set(outs).size,outs.length,'page repeats an instruction: '+sec.lines.join(' / '))}
+ }
+});
+
+test('Vault Heist 0.3: crew roles — Electronics, Tech and Thinker always covered, a Researcher from 4 players, locks mostly go to their specialist',()=>{
+ let matched=0,total=0;
+ for(let n=1;n<=8;n++)for(let seed=1;seed<=60;seed++){
+  const v=V.generate({players:team(n),seed:seed*7+n});const all=Object.values(v.roles).flat();
+  for(const r of ['electronics','tech','thinker'])assert.ok(all.includes(r));
+  assert.equal(all.includes('researcher'),n>=4);
+  for(const e of v.elements.filter(e=>e.operators.length===1)){total++;if(v.roles[e.operators[0]].includes(E.ROLE_OF[e.type]))matched++}
+  for(const p of v.players)assert.deepEqual(v.pages[p.id][0].roles,v.roles[p.id]);
+ }
+ assert.ok(matched/total>0.75,'specialists get most of their locks ('+matched+'/'+total+')');
+});
+
+test('Vault Heist 0.3: lock variants (4–6 switches, 3–4 keys, 4 or 6 pads) all appear and every combination stays solvable',()=>{
+ const seen={switches:new Set(),keyring:new Set(),colours:new Set()};
+ for(let n=1;n<=8;n++)for(const d of DIFFS)for(let seed=1;seed<=60;seed++){
+  const v=V.generate({players:team(n),difficulty:d,seed:seed*13+n});assert.deepEqual(V.verify(v),[]);
+  for(const e of v.elements){if(e.type==='switches')seen.switches.add(e.params.switches.length);if(e.type==='keyring')seen.keyring.add(e.params.keys.length);if(e.type==='colours')seen.colours.add(e.params.pads.length)}
+  const run=V.createRun(v,{now:0});solveAll(run);assert.equal(run.status,'open');
+ }
+ assert.deepEqual([...seen.switches].sort(),[4,5,6]);assert.deepEqual([...seen.keyring].sort(),[3,4]);assert.deepEqual([...seen.colours].sort(),[4,6]);
+});
+
+test('Vault Heist 0.3 show flow: intro → How to Play offer → guide → meet the crew → Nova briefing → clock, like the other games',()=>{
+ let t=1000;const g=createVaultLan({fast:false,now:()=>t,rng:V.seededRng(4)});g.start(team(5),{});
+ const cmd=(m,type,value)=>g.command(m,{type,value,matchId:g.view(m).id}),view=m=>g.view(m,true),ph=()=>view(tv).phase,p1={id:'p1',role:'player'};
+ assert.equal(ph(),'intro');assert.equal(view(tv).cues[0].line,'welcome');
+ assert.throws(()=>cmd(p1,'vaultNext'),/Host only/);
+ cmd(host,'vaultNext');assert.equal(ph(),'howto');
+ cmd(host,'vaultHowTo',true);assert.equal(ph(),'guide');assert.equal(view(tv).vault.guidePage,0);
+ cmd(host,'vaultGuide','next');assert.equal(view(tv).vault.guidePage,1);cmd(host,'vaultGuide','back');assert.equal(view(tv).vault.guidePage,0);
+ for(let i=0;i<5;i++)cmd(host,'vaultGuide','next');assert.equal(ph(),'crew');
+ const v=view(tv).vault;assert.ok(v.players.every(p=>p.roles.length));assert.equal(v.order.length,v.door.stepsTotal);assert.ok(v.door.brandName);
+ t+=16001;g.tick();assert.equal(ph(),'briefing');
+ assert.equal(JSON.stringify(view(tv)).includes('"pages"'),false);
+ cmd(host,'vaultBegin');assert.equal(ph(),'crack');
+ // No How to Play: the offer is skipped; timeouts walk the whole show on their own.
+ let t2=1000;const n=createVaultLan({fast:false,now:()=>t2,rng:V.seededRng(4)});n.start(team(2),{showHowTo:false});
+ const seen=[];for(let i=0;i<200&&n.view(tv).phase!=='crack';i++){const p=n.view(tv).phase;if(seen.at(-1)!==p)seen.push(p);t2+=1000;n.tick()}
+ assert.deepEqual(seen,['intro','crew','briefing']);
+ // The offer times out as "no".
+ let t3=1000;const o=createVaultLan({fast:false,now:()=>t3,rng:V.seededRng(4)});o.start(team(2),{});t3+=9001;o.tick();assert.equal(o.view(tv).phase,'howto');t3+=15001;o.tick();assert.equal(o.view(tv).phase,'crew');
 });

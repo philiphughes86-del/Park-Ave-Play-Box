@@ -837,12 +837,12 @@ test('Vault Heist 0.1: needs the TV, starts from the shared setup, keeps bluepri
   assert.equal(room.state(h.token).setup.canStart,true);
   room.action(h.token,{type:'matchStart',value:{difficulty:'easy',hints:true}});
   const view=x=>room.state(x.token).match;
-  assert.equal(view(tv).gameId,'vault');assert.equal(view(tv).phase,'briefing');assert.equal(view(tv).settings.difficulty,'easy');
+  assert.equal(view(tv).gameId,'vault');assert.equal(view(tv).phase,'intro');assert.equal(view(tv).settings.difficulty,'easy');
   assert.equal(JSON.stringify(room.state(tv.token)).includes('"pages"'),false,'the TV never receives a blueprint');
   const pa=view(a).vault.pages;assert.ok(pa.length>=2);assert.equal(pa[0].kind,'role');
   assert.equal(JSON.stringify(pa).includes('decoy'),false,'phones are never told which pages are fakes');
   assert.ok(view(tv).vault.door.elements.length>=3);
-  t+=21000;assert.equal(view(h).phase,'crack');
+  for(let i=0;i<200&&view(h).phase!=='crack';i++)t+=1000;assert.equal(view(h).phase,'crack','the show walks itself to the clock');
   for(let i=0;i<900&&!view(tv).done;i++)t+=1000;
   assert.equal(view(tv).done,true);
   const s=room.state(h.token),rec=s.results.filter(r=>r.gameId==='vault');

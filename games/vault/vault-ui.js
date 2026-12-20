@@ -8,7 +8,7 @@
  const COLOUR={red:'#e86a71',blue:'#6199e5',yellow:'#e9cf57',green:'#73c99a',white:'#f6f2eb',black:'#2b2b33',pink:'#f18cbd'};
  const ORD=['1st','2nd','3rd','4th','5th','6th'];
  const KEYC={gold:'#e7b84a',silver:'#c9d1dc',copper:'#c8703a',black:'#30343c'};
- const PADC={red:'#e5484d',blue:'#3e7be0',yellow:'#f0c93a',green:'#3fb874'};
+ const PADC={red:'#e5484d',blue:'#3e7be0',yellow:'#f0c93a',green:'#3fb874',purple:'#9b5de5',orange:'#f08a3c'};
  const BLOBC={purple:'#8e5bd6',pink:'#ef7fb5',green:'#4cc27a',blue:'#4a8fe6',orange:'#f08a3c',black:'#2b2d35'};
  const KEY_PATH={round:'<circle cx="20" cy="16" r="11"/>',square:'<rect x="9" y="5" width="22" height="22" rx="3"/>',triangle:'<path d="M20 3 L33 27 L7 27 Z"/>',star:'<path d="M20 3l3.8 8.2 8.9 1-6.6 6 1.8 8.8L20 22.6 12.1 27l1.8-8.8-6.6-6 8.9-1z"/>'};
  function keySVG(k){return '<svg viewBox="0 0 40 80" class="vh-key" aria-label="'+esc(k.colour+' '+k.shape+' key')+'"><g fill="'+KEYC[k.colour]+'" stroke="#ffffff70" stroke-width="1.5">'+KEY_PATH[k.shape]+'<rect x="17" y="27" width="6" height="44" rx="2"/><rect x="23" y="52" width="8" height="5"/><rect x="23" y="62" width="6" height="5"/></g><circle cx="20" cy="16" r="3.5" fill="#0006"/></svg>'}
@@ -73,7 +73,7 @@
  const recentStrike=(g,now)=>{const e=g.events.filter(x=>x.kind==='strike').at(-1);return e&&now-e.at<2500?e:null};
 
  // ---------- TV elements ----------
- function tvElement(e,g){
+ function tvElement(e,g,brief){
   const st=e.state||{},title=e.title||e.type;let body='';
   if(e.type==='wires')body='<div class="vh-wires">'+st.wires.map((c,i)=>'<i class="'+(st.cut.includes(i)?'cut':'')+'" style="--w:'+COLOUR[c]+'"></i>').join('')+'</div>';
   if(e.type==='symbols')body='<div class="vh-grid3">'+st.grid.map(s=>'<i class="'+(st.pressed===s?'on':'')+'">'+GLYPH[s]+'</i>').join('')+'</div>';
@@ -85,12 +85,13 @@
   if(e.type==='keyring')body='<div class="vh-keyring">'+st.keys.map((k,i)=>'<span class="'+(st.turned===i?'turned':'')+'">'+keySVG(k)+'</span>').join('')+'</div>';
   if(e.type==='colours')body='<div class="vh-pads">'+st.pads.map(c=>'<i style="--p:'+PADC[c]+'"></i>').join('')+'</div>'+(st.entered&&st.entered.length?'<div class="vh-entered">'+st.entered.map(c=>'<i style="--p:'+PADC[c]+'"></i>').join('')+'</div>':'');
   if(e.type==='bloobie')body='<div class="vh-bloobie">'+bloobieSVG(st)+'</div>';
-  return '<div class="vh-el vh-el-'+e.type+(e.cracked?' cracked':'')+(e.slot.w===2?' wide':'')+'" style="grid-column:'+(e.slot.col+1)+' / span '+e.slot.w+';grid-row:'+(e.slot.row+1)+'"><h4><span>SLOT '+e.slot.n+'</span> '+esc(title.toUpperCase())+'</h4>'+(e.cracked?'<em class="vh-ok">✓</em>':'')+body+'</div>';
+  const tags=brief?'<div class="vh-tags">'+stepsFor(g,e.id).map(n=>'<em>'+n+'</em>').join('')+'<span>'+esc(e.operators.map(id=>pname(g,id)).join(' + '))+'</span></div>':'';
+  return '<div class="vh-el vh-el-'+e.type+(e.cracked?' cracked':'')+(e.slot.w===2?' wide':'')+'" style="grid-column:'+(e.slot.col+1)+' / span '+e.slot.w+';grid-row:'+(e.slot.row+1)+'"><h4><span>SLOT '+e.slot.n+'</span> '+esc(title.toUpperCase())+'</h4>'+(e.cracked?'<em class="vh-ok">✓</em>':'')+body+tags+'</div>';
  }
  function plate(d){
   return '<div class="vh-el vh-plate wide" style="grid-column:'+(d.plate.col+1)+' / span 2;grid-row:'+(d.plate.row+1)+'"><h4>LAMP BOARD</h4><div class="vh-lamps">'+d.lamps.map(c=>'<i class="'+(c?'lit':'dark')+'" style="--l:'+(COLOUR[c]||'#1e2a31')+'"></i>').join('')+'</div><div class="vh-serial"><small>MODEL '+esc(d.model)+' · SERIAL</small><b>'+esc(d.serial)+'</b></div></div>';
  }
- function door(d,g){return '<div class="vh-door"><div class="vh-doorplate">MODEL '+esc(d.model)+' · SN '+esc(d.serial)+'</div><div class="vh-doorgrid">'+plate(d)+d.elements.map(e=>tvElement(e,g)).join('')+'</div></div>'}
+ function door(d,g,brief){return '<div class="vh-door'+(brief?' vh-door-brief':'')+(g.art?.door?' vh-door-art" style="--door:url('+esc(g.art.door)+')':'')+'"><div class="vh-doorplate">'+esc((d.brandName||'').toUpperCase())+' · MODEL '+esc(d.model)+' · SN '+esc(d.serial)+'</div><div class="vh-doorgrid">'+plate(d)+d.elements.map(e=>tvElement(e,g,brief)).join('')+'</div></div>'}
  function strikesHTML(d){return '<span class="vh-strikes">STRIKES'+Array.from({length:d.maxStrikes},(_,i)=>'<i class="'+(i<d.strikes?'on':'')+'"></i>').join('')+'</span>'}
 
  function results(m,g,av,phone){
@@ -102,33 +103,73 @@
    ((g.awards||[]).length?'<div class="vh-awards">'+g.awards.map(a=>'<span>'+a.icon+' <b>'+esc(a.title)+'</b> '+esc(a.recipients.join(' & '))+'</span>').join('')+'</div>':'')+'</div>';
  }
 
+ // ---------- TV show phases (intro, How to Play, crew, briefing) ----------
+ const roleBadges=(g,p,full)=>(p.roles||[]).map(r=>{const R=g.roleInfo?.[r]||{title:r,icon:''};return '<span class="vh-role vh-role-'+r+'">'+(g.art?.['role-'+r]?'<img class="vh-role-img" src="'+esc(g.art['role-'+r])+'" alt="">':R.icon)+' '+esc(R.title)+(full?'<small>'+esc(R.blurb||'')+'</small>':'')+'</span>'}).join('');
+ const plateCard=(d,g)=>'<div class="vh-target"><small>TONIGHT\u2019S TARGET</small><b>'+esc(d.brandName||'Vault')+'</b><span>MODEL '+esc(d.model)+'</span><em>'+esc(String(g.difficulty).toUpperCase())+' · '+d.elements.length+' LOCKS · '+mmss(d.timerSeconds*1000)+' ON THE CLOCK</em></div>';
+ const stepsFor=(g,id)=>(g.order||[]).filter(o=>o.element===id).map(o=>o.n);
+ function phasePill(m,g){
+  const d=g.door,ph=m.phase;
+  if(ph==='intro')return 'TONIGHT\u2019S JOB';
+  if(ph==='howto')return 'HOW TO PLAY?';
+  if(ph==='guide')return 'HOW TO PLAY · '+(g.guidePage+1)+' OF '+g.guide.length;
+  if(ph==='crew')return 'MEET THE CREW';
+  if(ph==='briefing')return 'NOVA\u2019S BRIEFING';
+  return esc((d.brandName||'').toUpperCase())+' · MODEL '+esc(d.model)+' · '+esc(String(g.difficulty).toUpperCase());
+ }
+ function showStage(m,g,av){
+  const d=g.door,ph=m.phase;
+  if(ph==='intro')return '<div class="vh-stage vh-intro"><div class="vh-hero">'+(g.art?.logo?'<img class="vh-hero-logo" src="'+esc(g.art.logo)+'" alt="Vault Heist">':'<div class="vh-hero-word">VAULT <b>HEIST</b></div>')+'<p>One door. One clock. Everyone holds a piece of the plan.</p></div>'+plateCard(d,g)+'</div>';
+  if(ph==='howto')return '<div class="vh-stage"><div class="vh-card vh-ask"><small>BEFORE WE START</small><h2>Would you like a quick How to Play?</h2><p>The host chooses on their phone.</p><div class="vh-countdown">Skipping in <b data-vh-clock>—</b></div></div></div>';
+  if(ph==='guide'){const pg=g.guide[g.guidePage]||g.guide[0];return '<div class="vh-stage"><div class="vh-card vh-guide"><small>HOW TO PLAY · '+(g.guidePage+1)+' / '+g.guide.length+'</small><h2>'+esc(pg.title)+'</h2><p>'+esc(pg.body)+'</p><div class="vh-dots">'+g.guide.map((_,i)=>'<i class="'+(i===g.guidePage?'on':'')+'"></i>').join('')+'</div></div></div>'}
+  if(ph==='crew')return '<div class="vh-stage vh-crew"><div class="vh-crewgrid n'+g.players.length+'">'+g.players.map(p=>{const mine=d.elements.filter(e=>e.operators.includes(p.id));return '<div class="vh-crewcard"><span class="vh-av">'+av(p)+'</span><b>'+esc(p.name)+'</b><div class="vh-roles">'+roleBadges(g,p,false)+'</div><p>'+(mine.length?mine.map(e=>esc(e.title)).join(' · '):'Reads the blueprints')+'</p></div>'}).join('')+'</div><div class="vh-countdown">Briefing in <b data-vh-clock>—</b></div></div>';
+  return '';
+ }
+ function briefingList(g,compact){
+  return '<ol class="vh-order'+(compact?' compact':'')+(compact&&(g.order||[]).length>8?' many':'')+'">'+(g.order||[]).map(o=>'<li class="'+(o.n<=g.door.stepsDone?'done':'')+(g.me&&o.operators.includes(g.me)?' mine':'')+'"><em>'+o.n+'</em><span><b>'+esc(o.text)+'</b><small>'+esc(o.operators.map(id=>pname(g,id)).join(' + '))+'</small></span></li>').join('')+'</ol>';
+ }
  function renderTV(m,g,av,now){
-  const d=g.door,ph=m.phase,strike=recentStrike(g,now);
+  const d=g.door,ph=m.phase,strike=recentStrike(g,now),show=['intro','howto','guide','crew'].includes(ph),brief=ph==='briefing';
   const total=d.stepsTotal,done=d.stepsDone;
-  const caption=(m.cues&&m.cues[0])?m.cues[0].text:ph==='briefing'?'Find your job card and read your blueprint.':'';
-  const players='<div class="vh-players">'+g.players.map(p=>{const last=g.events.filter(e=>(e.playerIds||[e.playerId]).includes(p.id)).at(-1);const s=last&&now-last.at<4000?(last.kind==='strike'?'<em class="bad">STRIKE</em>':'<em class="good">✓ STEP DONE</em>'):'<em>'+p.steps+' step'+(p.steps===1?'':'s')+'</em>';return '<div class="vh-p'+(last&&now-last.at<4000?' recent':'')+'"><span class="vh-av">'+av(p)+'</span><div><b>'+esc(p.name)+'</b>'+s+'</div></div>'}).join('')+'</div>';
+  const caption=(m.cues&&m.cues[0])?m.cues[0].text:'';
+  const players='<div class="vh-players">'+g.players.map(p=>{const last=g.events.filter(e=>(e.playerIds||[e.playerId]).includes(p.id)).at(-1);const s=last&&now-last.at<4000?(last.kind==='strike'?'<em class="bad">STRIKE</em>':last.kind==='chaos'?'<em class="bad">PAGES SCRAMBLED</em>':'<em class="good">✓ STEP DONE</em>'):ph==='crack'?'<em>'+p.steps+' step'+(p.steps===1?'':'s')+'</em>':'<em class="vh-mini-roles">'+(p.roles||[]).map(r=>(g.roleInfo?.[r]?.icon||'')+' '+esc(g.roleInfo?.[r]?.title||r)).join(' · ')+'</em>';return '<div class="vh-p'+(last&&now-last.at<4000?' recent':'')+'"><span class="vh-av">'+av(p)+'</span><div><b>'+esc(p.name)+'</b>'+s+'</div></div>'}).join('')+'</div>';
   let overlay='';
-  if(ph==='briefing')overlay='<div class="vh-overlay vh-brief"><h2>THE BRIEFING</h2><ol><li><span>Open your <b>blueprint</b>. Page 1 says which parts of the door are yours.</span></li><li><span>Find the manual pages for <b>Model '+esc(d.model)+'</b>. Other models are fakes.</span></li><li><span>Find the <b>sequence page</b>: the steps must go in that order.</span></li><li><span>Read pages out loud. Most of your pages are for someone else!</span></li></ol><div class="vh-countdown">Cracking starts in <b data-vh-clock>—</b></div></div>';
-  if(ph==='open'||ph==='lockdown')overlay='<div class="vh-overlay vh-end '+ph+'"><h2>'+(ph==='open'?'VAULT OPEN!':'LOCKDOWN')+'</h2><div class="vh-bigmoney">'+money(g.payout?.totalPence)+'<small>each</small></div></div>';
+  if(ph==='open'||ph==='lockdown')overlay='<div class="vh-overlay vh-end '+ph+'"'+(g.art?.[ph]?' style="background:linear-gradient(#040915aa,#040915dd),url('+esc(g.art[ph])+') center/cover"':'')+'><h2>'+(ph==='open'?'VAULT OPEN!':'LOCKDOWN')+'</h2><div class="vh-bigmoney">'+money(g.payout?.totalPence)+'<small>each</small></div></div>';
   if(m.done)overlay='<div class="vh-overlay vh-final">'+results(m,g,av,false)+'</div>';
-  return '<section class="vh-tv vh-phase-'+esc(ph)+(g.power===false?' vh-power-off':'')+'"'+(g.art?.background?' style="--vh-bg:url('+esc(g.art.background)+')"':'')+'><div class="vh-canvas">'+
-   '<header class="vh-head">'+logo(g)+'<div class="vh-pill">MODEL '+esc(d.model)+' · '+esc(String(g.difficulty).toUpperCase())+'</div><div class="vh-timer"><b data-vh-clock>'+mmss(d.timerSeconds*1000)+'</b>'+strikesHTML(d)+'</div></header>'+
-   '<aside class="vh-pot"><small>IN THE BAG</small><b>'+money(d.banked)+'</b><span>of '+money(30000)+'</span><hr><small>OPEN IT FOR</small><span>+'+money(d.vaultBonusPence)+' bonus<br>+ up to '+money(d.timeBonusPence)+' for speed<br><i>−'+money(d.strikePence)+' a strike</i></span></aside>'+
-   door(d,g)+
-   '<aside class="vh-steps"><small>STEPS CRACKED</small><div>'+Array.from({length:total},(_,i)=>'<i class="'+(i<done?'d':'')+'"></i>').join('')+'</div><b>'+done+' of '+total+'</b></aside>'+
-   players+'<div class="vh-caption"><span class="vh-ai">'+(g.art?.nova?'<img class="vh-ai-img" src="'+esc(g.art.nova)+'" alt="Nova" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><i hidden aria-hidden="true">✦</i>':'<i aria-hidden="true">✦</i>')+'</span><div><small>NOVA</small><p>'+esc(caption)+'</p></div></div>'+
+  const right=ph==='crack'||ph==='open'||ph==='lockdown'||m.done?'<div class="vh-timer"><b data-vh-clock>'+mmss(d.timerSeconds*1000)+'</b>'+strikesHTML(d)+'</div>':brief?'<div class="vh-timer vh-soft"><span>CLOCK STARTS IN</span><b data-vh-clock>—</b></div>':'<div class="vh-timer vh-soft"><span>'+g.players.length+' IN THE CREW</span></div>';
+  const left=brief?'<aside class="vh-pot vh-brief-plate">'+plateCard(d,g).replace('vh-target','vh-target slim')+'<p class="vh-brief-note">Pages for any other brand or model are fakes.</p></aside>':'<aside class="vh-pot"><small>IN THE BAG</small><b>'+money(d.banked)+'</b><span>of '+money(30000)+'</span><hr><small>OPEN IT FOR</small><span>+'+money(d.vaultBonusPence)+' bonus<br>+ up to '+money(d.timeBonusPence)+' for speed<br><i>−'+money(d.strikePence)+' a strike</i></span></aside>';
+  const rightAside=brief?'<aside class="vh-steps vh-brief-order"><small>ORDER OF UNLOCKING</small>'+briefingList(g,true)+'</aside>':'<aside class="vh-steps"><small>STEPS CRACKED</small><div>'+Array.from({length:total},(_,i)=>'<i class="'+(i<done?'d':'')+'"></i>').join('')+'</div><b>'+done+' of '+total+'</b></aside>';
+  const middle=show?showStage(m,g,av):left+door(d,g,brief)+rightAside;
+  return '<section class="vh-tv vh-phase-'+esc(ph)+(g.power===false?' vh-power-off':'')+'" style="--trim:'+esc(brandTrim(d))+(g.art?.background?';--vh-bg:url('+esc(g.art.background)+')':'')+'"><div class="vh-canvas">'+
+   '<header class="vh-head">'+logo(g)+'<div class="vh-pill">'+phasePill(m,g)+'</div>'+right+'</header>'+
+   middle+players+'<div class="vh-caption"><span class="vh-ai">'+(g.art?.nova?'<img class="vh-ai-img" src="'+esc(g.art.nova)+'" alt="Nova" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><i hidden aria-hidden="true">✦</i>':'<i aria-hidden="true">✦</i>')+'</span><div><small>NOVA</small><p>'+esc(caption)+'</p></div></div>'+
    (g.power===false?'<div class="vh-blackout"><b>⚡ POWER CUT</b><span>Work from memory. Keep talking.</span></div>':'')+(strike?'<div class="vh-flash">STRIKE!</div>':'')+(m.paused?'<div class="vh-paused">Paused</div>':'')+overlay+
   '</div></section>';
  }
+ const TRIM={sentinel:'#e8743b',ironclad:'#9aa7b4',blackstone:'#4b5a7c',kessler:'#c9a24a',aurum:'#e0b84f'};
+ const brandTrim=d=>TRIM[d.brand]||'#4b5a7c';
 
  // ---------- phone ----------
  function miniMap(d,mine){
   return '<div class="vh-mini">'+'<i class="plate" style="grid-column:'+(d.plate.col+1)+' / span 2;grid-row:'+(d.plate.row+1)+'">lamps</i>'+d.elements.map(e=>'<i class="'+(mine.includes(e.id)?'mine':'')+'" style="grid-column:'+(e.slot.col+1)+' / span '+e.slot.w+';grid-row:'+(e.slot.row+1)+'">'+e.slot.n+'</i>').join('')+'</div>';
  }
- function pageHTML(pg,g){
-  if(pg.kind==='role'){const mine=g.mine;return '<div class="vh-page role"><small>RESPONSIBILITY CARD</small><h3>You operate:</h3>'+miniMap(g.door,pg.elements)+(mine.length?'<ul>'+mine.map(e=>'<li><b>'+esc(e.title)+'</b> (slot '+e.slot.n+')'+(e.partner?' with <b>'+esc(pname(g,e.partner))+'</b>':'')+'</li>').join('')+'</ul>':'<p>No controls this time. Your pages are your job: read them to the team.</p>')+'<p class="muted">Your other pages help someone else. Some of them are fakes.</p></div>'}
-  if(pg.kind==='sequence')return '<div class="vh-page seq"><span class="vh-badge">MODEL '+esc(pg.model)+'</span><small>SEQUENCE'+(pg.of>1?' · PART '+pg.half+' OF '+pg.of:'')+'</small><h3>Order of steps</h3><ol>'+pg.steps.map(s=>'<li value="'+s.n+'">'+esc(s.text)+'</li>').join('')+'</ol>'+(pg.of>1?'<p class="muted">'+(pg.half===1?'Someone else has the rest of the list.':'Someone else has the start of the list.')+'</p>':'')+'</div>';
-  if(pg.kind==='manual')return '<div class="vh-page manual"><span class="vh-badge">MODEL '+esc(pg.model)+'</span><small>MANUAL · '+esc(pg.title.toUpperCase())+' · SLOT '+pg.slot+'</small><h3>'+esc(pg.title)+'</h3>'+(pg.intro?'<p><b>'+esc(pg.intro)+'</b></p>':'')+pg.sections.map(s=>(s.heading?'<h5>'+esc(s.heading)+'</h5>':'')+'<ul>'+s.lines.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>').join('')+'</div>';
+ // Blueprint sheets (Phil: "more blueprinty"): blue drafting paper, white line art of the lock, a title block.
+ const ART={
+  wires:'<path d="M6 12 C18 4 30 20 42 12 M6 24 C18 16 30 32 42 24 M6 36 C18 28 30 44 42 36"/>',
+  symbols:'<rect x="6" y="6" width="36" height="36" rx="3"/><path d="M18 6v36M30 6v36M6 18h36M6 30h36"/>',
+  button:'<circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="10"/>',
+  dial:'<circle cx="24" cy="24" r="17"/><path d="M24 7v6M24 35v6M7 24h6M35 24h6M24 24l7-9"/>',
+  keypad:'<rect x="9" y="4" width="30" height="40" rx="3"/><path d="M15 16h4M22 16h4M29 16h4M15 24h4M22 24h4M29 24h4M15 32h4M22 32h4M29 32h4"/><rect x="14" y="7" width="20" height="5"/>',
+  switches:'<rect x="6" y="10" width="8" height="28" rx="2"/><rect x="20" y="10" width="8" height="28" rx="2"/><rect x="34" y="10" width="8" height="28" rx="2"/><path d="M8 16h4M22 30h4M36 16h4"/>',
+  handles:'<path d="M8 36V16a6 6 0 0 1 12 0v20M28 36V16a6 6 0 0 1 12 0v20M4 36h40"/>',
+  keyring:'<circle cx="16" cy="16" r="9"/><path d="M22 22l18 18M32 32l4-4M36 36l4-4"/>',
+  colours:'<rect x="6" y="6" width="16" height="16" rx="3"/><rect x="26" y="6" width="16" height="16" rx="3"/><rect x="6" y="26" width="16" height="16" rx="3"/><rect x="26" y="26" width="16" height="16" rx="3"/>',
+  bloobie:'<path d="M24 5c13 0 19 12 19 24s-8 15-19 15S5 41 5 29 11 5 24 5z"/><circle cx="18" cy="24" r="2"/><circle cx="30" cy="24" r="2"/><path d="M19 32q5 4 10 0"/>'
+ };
+ const art=t=>'<svg class="vh-draw" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+(ART[t]||ART.symbols)+'</g></svg>';
+ const titleBlock=(pg,sheet,of,label)=>'<div class="vh-tblock"><div><small>BRAND</small><b>'+esc(pg.brand||'—')+'</b></div><div><small>MODEL</small><b>'+esc(pg.model||'—')+'</b></div><div><small>SHEET</small><b>'+sheet+'/'+of+'</b></div><div><small>DWG</small><b>'+esc(label)+'</b></div></div>';
+ function pageHTML(pg,g,sheet=1,of=1){
+  if(pg.kind==='role'){const mine=g.mine,me=g.players.find(p=>p.id===g.me)||{};return '<div class="vh-page bp role"><small class="vh-bphead">CREW ORDERS · CONFIDENTIAL</small><h3>Your role</h3><div class="vh-roles">'+roleBadges(g,me,true)+'</div><h5>Locks you operate</h5>'+miniMap(g.door,pg.elements)+(mine.length?'<ul>'+mine.map(e=>'<li><b>'+esc(e.title)+'</b> (slot '+e.slot.n+')'+(e.partner?' with <b>'+esc(pname(g,e.partner))+'</b>':'')+'</li>').join('')+'</ul>':'<p>No locks this time. Your pages are your job: read them to the crew.</p>')+'<p class="vh-bpnote">Your other sheets mostly help someone else. Check brand and model: some are fakes.</p>'+titleBlock({brand:g.door.brandName,model:g.door.model},sheet,of,'CREW')+'</div>'}
+  if(pg.kind==='manual')return '<div class="vh-page bp manual">'+art(pg.type)+'<small class="vh-bphead">LOCK MANUAL · SLOT '+pg.slot+'</small><h3>'+esc(pg.title)+'</h3>'+(pg.intro?'<p class="vh-bpnote"><b>'+esc(pg.intro)+'</b></p>':'')+pg.sections.map(sec=>(sec.heading?'<h5>'+esc(sec.heading)+'</h5>':'')+'<ol class="vh-rules">'+sec.lines.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ol>').join('')+titleBlock(pg,sheet,of,'S'+pg.slot+'-'+String(pg.type||'').slice(0,3).toUpperCase())+'</div>';
   return '';
  }
  function blueprint(m,g,l){
@@ -136,7 +177,7 @@
   l.page=Math.min(Math.max(0,l.page),pages.length-1);const pg=pages[l.page],pinned=l.pinned.includes(pg.id);
   const pins=l.pinned.map(id=>pages.findIndex(p=>p.id===id)).filter(i=>i>=0);
   return '<div class="vh-book"><div class="vh-pagenav"><button type="button" data-vh-page="'+(l.page-1)+'"'+(l.page?'':' disabled')+' aria-label="Previous page">◂</button><b>PAGE '+(l.page+1)+' OF '+pages.length+'</b><button type="button" data-vh-page="'+(l.page+1)+'"'+(l.page<pages.length-1?'':' disabled')+' aria-label="Next page">▸</button>'+(pg.kind!=='role'?'<button type="button" class="vh-pin'+(pinned?' on':'')+'" data-vh-pin="'+esc(pg.id)+'">📌 '+(pinned?'Pinned':'Pin')+'</button>':'')+'</div>'+
-   (pins.length?'<div class="vh-pins">'+pins.map(i=>'<button type="button" data-vh-page="'+i+'" class="'+(i===l.page?'on':'')+'">📌 '+(i+1)+'</button>').join('')+'</div>':'')+pageHTML(pg,g)+'</div>';
+   (pins.length?'<div class="vh-pins">'+pins.map(i=>'<button type="button" data-vh-page="'+i+'" class="'+(i===l.page?'on':'')+'">📌 '+(i+1)+'</button>').join('')+'</div>':'')+pageHTML(pg,g,l.page+1,pages.length)+'</div>';
  }
  function control(e,g,m,l,locked){
   const st=e.state||{},sel=l.sel[e.id],dis=locked||e.cracked||m.phase!=='crack'?' disabled':'';
@@ -155,18 +196,49 @@
   if(e.type==='bloobie'){const v=l.bloobie[e.id]||{colour:st.colour,pattern:st.pattern,face:st.face},opt=(k,list)=>'<div class="vh-bopts">'+list.map(x=>'<button type="button" data-vh-blob="'+e.id+'" data-vh-k="'+k+'" data-vh-x="'+x+'" class="'+(v[k]===x?'on':'')+(hint!==undefined&&hint[k]===x?' glow':'')+'"'+(k==='colour'?' style="--p:'+BLOBC[x]+'"':'')+dis+'>'+(k==='colour'?'<i></i>':'')+x+'</button>').join('')+'</div>';body='<div class="vh-cblob">'+bloobieSVG(v)+'</div><h5>Colour</h5>'+opt('colour',['purple','pink','green','blue','orange','black'])+'<h5>Pattern</h5>'+opt('pattern',['plain','spots','stripes'])+'<h5>Face</h5>'+opt('face',['happy','grumpy','surprised','sleepy'])+'<button type="button" class="vh-go" data-vh-act="'+e.id+'" data-vh-v="'+esc(JSON.stringify(v))+'"'+dis+'>Lock in this Bloobie</button>'}
   return '<div class="vh-ctl'+(e.cracked?' cracked':'')+'"><h4>'+esc(e.title)+' <span>slot '+e.slot.n+'</span>'+(e.cracked?' <em>✓ Cracked</em>':'')+'</h4>'+body+'</div>';
  }
+ function hostButtons(m,g,locked){
+  if(!g.host)return '<p class="vh-note center">The host is running the show. Watch the TV.</p>';
+  const b=(type,value,label,cls='')=>'<button type="button" class="vh-go '+cls+'" data-vh-cmd="'+type+'" data-vh-val="'+esc(JSON.stringify(value??null))+'"'+(locked?' disabled':'')+'>'+label+'</button>';
+  if(m.phase==='intro')return b('vaultNext',null,'Continue');
+  if(m.phase==='howto')return '<div class="vh-row">'+b('vaultHowTo',true,'Yes, show us')+b('vaultHowTo',false,'No, skip it','vh-alt')+'</div>';
+  if(m.phase==='guide')return '<div class="vh-row">'+b('vaultGuide','back','Back','vh-alt')+b('vaultGuide','next',g.guidePage>=g.guide.length-1?'Done':'Next')+'</div>'+b('vaultGuide','skip','Skip How to Play','vh-alt');
+  if(m.phase==='crew')return b('vaultNext',null,'On to the briefing');
+  if(m.phase==='briefing')return b('vaultBegin',null,'Everyone ready? Start the clock','vh-begin');
+  return '';
+ }
+ function showPhone(m,g,av,me,locked){
+  const d=g.door,ph=m.phase;let body='';
+  if(ph==='intro')body='<div class="vh-msg"><div class="vh-hero-word small">VAULT <b>HEIST</b></div><p>Tonight\u2019s target: <b>'+esc(d.brandName)+' Model '+esc(d.model)+'</b>. Look at the TV.</p></div>';
+  if(ph==='howto')body='<div class="vh-msg"><small>HOW TO PLAY</small><h3>Quick How to Play?</h3><p>'+(g.host?'You decide for the whole crew.':'The host is deciding.')+'</p></div>';
+  if(ph==='guide'){const pg=g.guide[g.guidePage]||g.guide[0];body='<div class="vh-msg"><small>HOW TO PLAY · '+(g.guidePage+1)+' / '+g.guide.length+'</small><h3>'+esc(pg.title)+'</h3><p>'+esc(pg.body)+'</p></div>'}
+  if(ph==='crew'){const mine=g.mine;body='<div class="vh-msg"><small>YOUR CREW ROLE</small><div class="vh-roles big">'+roleBadges(g,me,true)+'</div>'+(mine.length?'<p>You work: <b>'+mine.map(e=>esc(e.title)+' (slot '+e.slot.n+')').join(', ')+'</b></p>':'<p>No locks for you: you carry the paperwork. Read your pages out loud.</p>')+'</div>'}
+  return '<section class="vh-phone vh-phase-'+esc(ph)+'">'+topBar(m,g,av,me)+'<div class="vh-pbody solo">'+body+hostButtons(m,g,locked)+'</div>'+(m.paused?'<footer class="vh-paused">Game paused</footer>':'')+'</section>';
+ }
+ function topBar(m,g,av,me){
+  const d=g.door,ph=m.phase,clock=ph==='crack'||ph==='briefing'||ph==='howto'||ph==='crew';
+  const sub=ph==='crack'?esc(d.brandName)+' '+esc(d.model)+' · '+d.stepsDone+'/'+d.stepsTotal+' STEPS':ph==='briefing'?'BRIEFING · CLOCK STARTS SOON':esc((me.roles||[]).map(r=>g.roleInfo?.[r]?.title||r).join(' · ').toUpperCase());
+  return '<div class="vh-top"><span class="vh-av">'+av(me)+'</span><div><b>'+esc(me.name)+'</b><small>'+sub+'</small></div>'+(clock?'<div class="vh-tclock"><b data-vh-clock>—</b>'+(ph==='crack'?strikesHTML(d):'')+'</div>':'')+'</div>';
+ }
+ function briefingTab(g,me){
+  const d=g.door;
+  return '<div class="vh-briefcard"><div class="vh-plate-mini"><small>TARGET</small><b>'+esc(d.brandName)+'</b><span>MODEL '+esc(d.model)+'</span></div><div class="vh-roles">'+roleBadges(g,me,false)+'</div></div><h4 class="vh-h">Order of unlocking</h4>'+briefingList(g,false)+'<p class="muted small">Your steps are highlighted. Only <b>'+esc(d.brandName)+' Model '+esc(d.model)+'</b> pages are real.</p>';
+ }
  function renderPhone(m,g,av,now,locked,host){
   const l=local(m),me=g.players.find(p=>p.id===g.me);
   if(!me)return '<section class="vh-phone"><div class="vh-top">'+logo(g)+'</div><p class="vh-note">Watch the TV. The team is cracking the vault!</p></section>';
+  if(['intro','howto','guide','crew'].includes(m.phase))return showPhone(m,g,av,me,locked);
   const d=g.door,strike=recentStrike(g,now),mineStrike=strike&&strike.playerId===g.me;
   const ch=recentChaos(g,now),chaosNote=!ch?'':ch.chaos==='power'?'⚡ Power cut on the TV!':(ch.playerIds||[]).includes(g.me)?(ch.chaos==='shuffle'?'🌀 Your pages were shuffled!':'🔀 One of your pages was swapped!'):'';
   if(m.done||m.phase==='open'||m.phase==='lockdown')return '<section class="vh-phone"><div class="vh-top"><span class="vh-av">'+av(me)+'</span><b>'+esc(me.name)+'</b></div>'+results(m,g,av,true)+'<p class="vh-note">Look at the TV!</p></section>';
-  if(m.phase==='briefing'&&l.tab==='controls'&&!g.mine.length)l.tab='blueprint';
-  const tabs='<nav class="vh-tabs"><button type="button" data-vh-tab="blueprint" class="'+(l.tab==='blueprint'?'on':'')+'">📘 Blueprint <small>'+g.pages.length+'</small></button><button type="button" data-vh-tab="controls" class="'+(l.tab==='controls'?'on':'')+'">🎛️ My controls <small>'+g.mine.length+'</small></button></nav>';
-  const body=l.tab==='controls'?(g.mine.length?g.mine.map(e=>control(e,g,m,l,locked)).join(''):'<p class="vh-note">You have no controls this time. Your blueprint pages are your job: read them out to the team.</p>')+(m.phase==='briefing'?'<p class="vh-note">Controls unlock when the briefing ends.</p>':''):blueprint(m,g,l);
-  const begin=m.phase==='briefing'&&host?'<button type="button" class="vh-go vh-begin" data-vh-begin>Everyone ready? Start cracking now</button>':'';
+  // First visit to the briefing opens the Briefing tab; the clock starting jumps to My controls once.
+  if(m.phase==='briefing'&&!l.seenBrief){l.seenBrief=true;l.tab='briefing'}
+  if(m.phase==='crack'&&!l.seenCrack){l.seenCrack=true;l.tab=g.mine.length?'controls':'blueprint'}
+  const tab=(id,label,n)=>'<button type="button" data-vh-tab="'+id+'" class="'+(l.tab===id?'on':'')+'">'+label+(n!==undefined?' <small>'+n+'</small>':'')+'</button>';
+  const tabs='<nav class="vh-tabs">'+tab('briefing','🎯 Briefing')+tab('blueprint','📘 Blueprint',g.pages.length)+tab('controls','🎛️ Controls',g.mine.length)+'</nav>';
+  const body=l.tab==='briefing'?briefingTab(g,me):l.tab==='controls'?(g.mine.length?g.mine.map(e=>control(e,g,m,l,locked)).join(''):'<p class="vh-note">You have no controls this time. Your blueprint pages are your job: read them out to the team.</p>')+(m.phase==='briefing'?'<p class="vh-note">Controls unlock when the clock starts.</p>':''):blueprint(m,g,l);
+  const begin=m.phase==='briefing'?'<div class="vh-hostbar">'+hostButtons(m,g,locked)+'</div>':'';
   const hint=g.canHint&&m.phase==='crack'?'<div class="vh-hint">'+(g.hint?'<p>💡 '+esc(g.hint.text)+'</p>':'')+'<button type="button" data-vh-hint>💡 '+(g.hint?'Another hint':'I need a hint')+'</button></div>':'';
-  return '<section class="vh-phone vh-phase-'+esc(m.phase)+'"><div class="vh-top"><span class="vh-av">'+av(me)+'</span><div><b>'+esc(me.name)+'</b><small>'+(m.phase==='briefing'?'BRIEFING · READ YOUR PAGES':'MODEL '+esc(d.model)+' · '+d.stepsDone+'/'+d.stepsTotal+' STEPS')+'</small></div><div class="vh-tclock"><b data-vh-clock>—</b>'+strikesHTML(d)+'</div></div>'+tabs+'<div class="vh-pbody">'+body+'</div>'+begin+hint+(strike?'<div class="vh-pflash">'+(mineStrike?'STRIKE! That was you.':'STRIKE!')+'</div>':'')+(chaosNote?'<div class="vh-pflash vh-chaos">'+chaosNote+'</div>':'')+(m.paused?'<footer class="vh-paused">Game paused</footer>':'')+'</section>';
+  return '<section class="vh-phone vh-phase-'+esc(m.phase)+'">'+topBar(m,g,av,me)+tabs+'<div class="vh-pbody">'+body+'</div>'+begin+hint+(strike?'<div class="vh-pflash">'+(mineStrike?'STRIKE! That was you.':'STRIKE!')+'</div>':'')+(chaosNote?'<div class="vh-pflash vh-chaos">'+chaosNote+'</div>':'')+(m.paused?'<footer class="vh-paused">Game paused</footer>':'')+'</section>';
  }
 
  function render(el,m,opts={}){
@@ -197,7 +269,7 @@
    const down=ev=>{if(b.disabled)return;ev.preventDefault();if(l.holding===id)return;l.holding=id;send('vaultAct',{element:id,hold:true})};
    b.addEventListener('pointerdown',down);b.addEventListener('contextmenu',ev=>ev.preventDefault());
   });
-  el.querySelectorAll('[data-vh-begin]').forEach(b=>b.addEventListener('click',()=>{b.disabled=true;send('vaultBegin').finally(()=>{if(b.isConnected)b.disabled=false})}));
+  el.querySelectorAll('[data-vh-cmd]').forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;b.disabled=true;let v=null;try{v=JSON.parse(b.dataset.vhVal)}catch{}send(b.dataset.vhCmd,v===null?undefined:v).finally(()=>{if(b.isConnected)b.disabled=false})}));
   el.querySelectorAll('[data-vh-hint]').forEach(b=>b.addEventListener('click',()=>{b.disabled=true;send('vaultHint').finally(()=>{if(b.isConnected)b.disabled=false})}));
   // A redraw can replace the hold button mid-press, so release is caught on the window.
   if(typeof window!=='undefined'&&!root.__vhRelease){root.__vhRelease=true;const up=()=>{if(L.holding){const id=L.holding;L.holding=null;Promise.resolve(lastOpts.command?.('vaultAct',{element:id,hold:false})).catch(()=>{})}};window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);window.addEventListener('blur',up)}

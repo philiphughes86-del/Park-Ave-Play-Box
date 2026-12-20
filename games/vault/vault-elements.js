@@ -65,15 +65,25 @@ const conditionDef=(cond,extra=[])=>cond.local||CONDITION[cond.id]||extra.find(x
 function conditionText(cond,extra=[]){return conditionDef(cond,extra).text(cond.args)}
 function conditionTrue(cond,f,p,extra=[]){return !!conditionDef(cond,extra).test(f,p,cond.args)}
 
+// Two conditions share a subject when one is the other's opposite or they read the same fact.
+function conditionSubject(c){const id=c.id.replace(/^no-lamp-colour$/,'lamp-colour').replace(/^door-lacks$/,'door-has');const a=c.args||{};return id+':'+(a.colour||a.type||a.letter||'')+(a.n?':'+a.n:'')}
+// Very small outcome pools (two choices) can only make one-rung ladders.
+function makeLadderFallback(rng,f,p,{rungs,extra,outcome}){return rungs>1?makeLadder(rng,f,p,{rungs:rungs-1,extra,outcome}):[{outcome:outcome(rng)}]}
 // A ladder is [{cond,outcome}, …, {outcome}] — the final rung has no condition ("otherwise").
 function makeLadder(rng,f,p,{rungs=2,extra=[],outcome}){
- const used=new Set(),out=[];
- while(out.length<rungs){const c=makeCondition(rng,f,extra);const key=c.id+JSON.stringify(c.args);if(used.has(key))continue;used.add(key);out.push({cond:{id:c.id,args:c.args},outcome:outcome(rng)})}
- out.push({outcome:outcome(rng)});
+ // Playtest fix (Phil, 20 December): every rung gives a different outcome ("if X, no pattern; otherwise no pattern"
+ // read as broken), and no two rungs test the same thing ("a white lamp is lit … otherwise if no white lamp is lit").
+ const subjects=new Set(),outcomes=new Set(),out=[];
+ const fresh=()=>{for(let t=0;t<40;t++){const o=outcome(rng),k=JSON.stringify(o);if(!outcomes.has(k)){outcomes.add(k);return o}}return null};
+ for(let guard=0;out.length<rungs&&guard<200;guard++){const c=makeCondition(rng,f,extra);const key=conditionSubject(c);if(subjects.has(key))continue;const o=fresh();if(o===null)break;subjects.add(key);out.push({cond:{id:c.id,args:c.args},outcome:o})}
+ const last=fresh();
+ if(last===null||out.length<rungs)return makeLadderFallback(rng,f,p,{rungs,extra,outcome});
+ out.push({outcome:last});
  return out;
 }
 function ladderOutcome(ladder,f,p,extra=[]){for(const r of ladder)if(!r.cond||conditionTrue(r.cond,f,p,extra))return r.outcome;return null}
 function ladderLines(ladder,describe,extra=[]){
+ if(ladder.length===1)return [cap(describe(ladder[0].outcome))+'.']; // nothing to decide: just do it
  return ladder.map((r,i)=>r.cond?(i?'Otherwise, if ':'If ')+conditionText(r.cond,extra)+', '+describe(r.outcome)+'.':'Otherwise, '+describe(r.outcome)+'.');
 }
 
@@ -150,11 +160,13 @@ const ELEMENTS={
  },
  switches:{
   title:'Switch bank',verb:'set the switches',parts:1,operators:1,
-  make(rng){return {switches:Array.from({length:5},()=>rng()<.5)}},
-  outcome(rng){return {pattern:Array.from({length:5},()=>rng()<.5)}},
-  answer(o){return o.pattern.slice()},
+  extra:[{id:'many-switches',text:()=>'there are more than 4 switches',test:(f,p)=>p.switches.length>4}],
+  // Variant: a bank of 4, 5 or 6 switches.
+  make(rng){const n=4+Math.floor(rng()*3);return {switches:Array.from({length:n},()=>rng()<.5)}},
+  outcomeFor:p=>rng=>({pattern:Array.from({length:p.switches.length},()=>rng()<.5)}),
+  answer(o,f,p){return o.pattern.length===p.switches.length?o.pattern.slice():null},
   describe(o){return 'set the switches to '+o.pattern.map(x=>x?'up':'down').join(', ')},
-  check:(e,v)=>Array.isArray(v)&&v.length===5&&v.every((x,i)=>!!x===e[i])
+  check:(e,v)=>Array.isArray(v)&&v.length===e.length&&v.every((x,i)=>!!x===e[i])
  },
  handles:{
   title:'Twin handles',verb:'hold a handle',parts:1,operators:2,minPlayers:3,
@@ -168,7 +180,7 @@ const ELEMENTS={
 // ---- pass 3 elements (20 December): key ring, colour pads, Bloobie lock ----
 const KEY_COLOURS=Object.freeze(['gold','silver','copper','black']);
 const KEY_SHAPES=Object.freeze(['round','square','triangle','star']);
-const PAD_COLOURS=Object.freeze(['red','blue','yellow','green']);
+const PAD_COLOURS=Object.freeze(['red','blue','yellow','green','purple','orange']);
 const BLOOBIE_COLOURS=Object.freeze(['purple','pink','green','blue','orange','black']);
 const BLOOBIE_PATTERNS=Object.freeze(['plain','spots','stripes']);
 const BLOOBIE_FACES=Object.freeze(['happy','grumpy','surprised','sleepy']);
@@ -183,7 +195,8 @@ Object.assign(ELEMENTS,{
  keyring:{
   title:'Key ring',verb:'turn a key',parts:1,operators:1,
   extra:DOOR_CONDITIONS.slice(0,2),
-  make(rng){const colours=sample(rng,KEY_COLOURS,4),shapes=sample(rng,KEY_SHAPES,4);return {keys:colours.map((c,i)=>({colour:c,shape:shapes[i]})),turned:null}},
+  // Variant: a ring of 3 or 4 keys, every colour and head shape different.
+  make(rng){const n=3+Math.floor(rng()*2),colours=sample(rng,KEY_COLOURS,n),shapes=sample(rng,KEY_SHAPES,n);return {keys:colours.map((c,i)=>({colour:c,shape:shapes[i]})),turned:null}},
   outcomeFor:p=>rng=>{const k=pick(rng,p.keys);return rng()<.5?{kind:'colour',colour:k.colour}:{kind:'shape',shape:k.shape}},
   answer(o,f,p){const i=p.keys.findIndex(k=>o.kind==='colour'?k.colour===o.colour:k.shape===o.shape);return i<0?null:i},
   describe(o){return o.kind==='colour'?'turn the '+o.colour+' key':'turn the key with the '+o.shape+' head'},
@@ -192,9 +205,10 @@ Object.assign(ELEMENTS,{
  colours:{
   title:'Colour pads',verb:'tap a colour sequence',parts:1,operators:1,
   extra:[{id:'pads-red-first',text:()=>'the top-left pad is red',test:(f,p)=>p.pads[0]==='red'}],
-  make(rng){return {pads:shuffle(rng,PAD_COLOURS),entered:[]}},
-  outcome(rng){const n=3+Math.floor(rng()*2);return {seq:Array.from({length:n},()=>pick(rng,PAD_COLOURS))}},
-  answer(o){return o.seq.slice()},
+  // Variant: four pads or six pads.
+  make(rng){return {pads:sample(rng,PAD_COLOURS,rng()<.5?4:6),entered:[]}},
+  outcomeFor:p=>rng=>{const n=3+Math.floor(rng()*2);return {seq:Array.from({length:n},()=>pick(rng,p.pads))}},
+  answer(o,f,p){return o.seq.every(c=>p.pads.includes(c))?o.seq.slice():null},
   describe(o){return 'tap '+o.seq.join(', ')},
   check:(e,v)=>Array.isArray(v)&&v.length===e.length&&v.every((x,i)=>x===e[i])
  },
@@ -215,6 +229,22 @@ Object.assign(ELEMENTS,{
  }
 });
 const CORE_TYPES=Object.freeze(['wires','symbols','button','dial','keypad','switches','handles','keyring','colours','bloobie']);
+// Crew roles (Phil, 20 December). Each lock belongs to one specialism; the Researcher carries the paperwork.
+const ROLES=Object.freeze({
+ electronics:{title:'Electronics',icon:'⚡',blurb:'Wires, switches and keypads.'},
+ tech:{title:'Tech',icon:'⚙️',blurb:'Dials, keys and handles.'},
+ thinker:{title:'Thinker',icon:'🧠',blurb:'Timing, symbols, colours and the Bloobie.'},
+ researcher:{title:'Researcher',icon:'📚',blurb:'Carries the most blueprint pages. Reads them out.'}
+});
+const ROLE_OF=Object.freeze({wires:'electronics',switches:'electronics',keypad:'electronics',dial:'tech',keyring:'tech',handles:'tech',button:'thinker',symbols:'thinker',colours:'thinker',bloobie:'thinker'});
+// Vault brands: the door plate and every manual page carry brand + model. Fakes use another brand or model.
+const BRANDS=Object.freeze([
+ {id:'sentinel',name:'Sentinel',trim:'#e8743b'},
+ {id:'ironclad',name:'Ironclad',trim:'#9aa7b4'},
+ {id:'blackstone',name:'Blackstone',trim:'#4b5a7c'},
+ {id:'kessler',name:'Kessler & Vane',trim:'#c9a24a'},
+ {id:'aurum',name:'Aurum',trim:'#e0b84f'}
+]);
 
-module.exports={ELEMENTS,CORE_TYPES,KEY_COLOURS,KEY_SHAPES,PAD_COLOURS,BLOOBIE_COLOURS,BLOOBIE_PATTERNS,BLOOBIE_FACES,DOOR_CONDITIONS,CONDITIONS,DIGIT_SOURCES,DIGIT,WIRE_COLOURS,LAMP_COLOURS,BUTTON_COLOURS,BUTTON_LABELS,SYMBOLS,SYMBOL_GLYPH,SERIAL_LETTERS,
- pick,shuffle,sample,cap,makeSerial,makeLamps,serialDigits,litLamps,darkLamps,makeLadder,ladderOutcome,ladderLines,conditionTrue};
+module.exports={ELEMENTS,CORE_TYPES,ROLES,ROLE_OF,BRANDS,KEY_COLOURS,KEY_SHAPES,PAD_COLOURS,BLOOBIE_COLOURS,BLOOBIE_PATTERNS,BLOOBIE_FACES,DOOR_CONDITIONS,CONDITIONS,DIGIT_SOURCES,DIGIT,WIRE_COLOURS,LAMP_COLOURS,BUTTON_COLOURS,BUTTON_LABELS,SYMBOLS,SYMBOL_GLYPH,SERIAL_LETTERS,
+ pick,shuffle,sample,cap,conditionSubject,makeSerial,makeLamps,serialDigits,litLamps,darkLamps,makeLadder,ladderOutcome,ladderLines,conditionTrue};

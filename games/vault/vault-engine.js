@@ -71,6 +71,15 @@ const label=e=>ELEMENTS[e.type].title+' (slot '+e.slot.n+')';
 const stepLabel=(e,part)=>label(e)+(e.parts===2?part?' \u2014 second number':' \u2014 first number':'');
 const playerName=(v,id)=>v.players.find(p=>p.id===id)?.name||'?';
 
+// ---------- crew roles ----------
+// 1–3 players share Electronics, Tech and Thinker between them; from 4 players a Researcher joins and roles repeat.
+function assignRoles(rng,ps){
+ const roles=Object.fromEntries(ps.map(p=>[p.id,[]])),order=shuffle(rng,ps.map(p=>p.id)),n=ps.length;
+ if(n<=3)['electronics','tech','thinker'].forEach((r,i)=>roles[order[i%n]].push(r));
+ else{const list=['electronics','tech','thinker','researcher'];order.forEach((id,i)=>roles[id].push(list[i%4]))}
+ return roles;
+}
+
 // ---------- generate ----------
 function generate({players,difficulty='normal',seed,rng}={}){
  if(!Array.isArray(players)||players.length<1||players.length>8)throw Object.assign(Error('Vault Heist needs 1–8 players.'),{status:400});
@@ -86,7 +95,8 @@ function generate({players,difficulty='normal',seed,rng}={}){
 function tryGenerate(rng,players,diff,D){
  const n=players.length,count=range(rng,ELEMENT_COUNT[n]);
  const ps=players.map(p=>({id:p.id,name:String(p.name||'Player').trim()||'Player',colour:p.colour||null,child:!!p.child}));
- const facts={model:pick(rng,MODEL_LETTERS),serial:E.makeSerial(rng),lamps:E.makeLamps(rng),players:ps.map(p=>({id:p.id,name:p.name,colour:p.colour})),elementCount:count};
+ const brand=pick(rng,E.BRANDS);
+ const facts={brand:brand.id,brandName:brand.name,model:pick(rng,MODEL_LETTERS),serial:E.makeSerial(rng),lamps:E.makeLamps(rng),players:ps.map(p=>({id:p.id,name:p.name,colour:p.colour})),elementCount:count};
  const grid=layout(rng,count),types=chooseTypes(rng,count,n);
  facts.door=grid.slots.map((slot,i)=>({n:slot.n,type:types[i]})); // for door-reading rungs (Bloobie lock, key ring)
  const elements=grid.slots.map((slot,i)=>{const type=types[i],def=ELEMENTS[type];return {id:'e'+slot.n,type,slot:{n:slot.n,row:slot.row,col:slot.col,w:slot.w},parts:def.parts,params:def.make(rng,facts),operators:[],ladders:[],answers:[]}});
@@ -126,25 +136,31 @@ function tryGenerate(rng,players,diff,D){
    if(!ok)return null;
   }
  }
- // Operators: deal elements round the table; the twin handles take the two least-busy players.
- const seats=shuffle(rng,ps.map(p=>p.id)),load=Object.fromEntries(seats.map(id=>[id,0]));
- let k=0;
- for(const e of shuffle(rng,elements.filter(e=>ELEMENTS[e.type].operators===1))){e.operators=[seats[k++%seats.length]];load[e.operators[0]]++}
+ // Crew roles, then operators: each lock goes to a player with its specialism, unless that player is already
+ // two locks busier than someone else. The twin handles take two players (Tech first).
+ const roles=assignRoles(rng,ps),load=Object.fromEntries(ps.map(p=>[p.id,0]));
+ const workers=ps.filter(p=>n<4||!roles[p.id].every(r=>r==='researcher')).map(p=>p.id);
+ const byLoad=ids=>shuffle(rng,ids).sort((a,b)=>load[a]-load[b]);
+ for(const e of shuffle(rng,elements.filter(e=>ELEMENTS[e.type].operators===1))){
+  const role=E.ROLE_OF[e.type],own=byLoad(workers.filter(id=>roles[id].includes(role))),any=byLoad(workers);
+  const id=own.length&&load[own[0]]<load[any[0]]+2?own[0]:any[0];e.operators=[id];load[id]++;
+ }
  for(const e of elements.filter(e=>ELEMENTS[e.type].operators===2)){
-  const two=seats.slice().sort((a,b)=>load[a]-load[b]||seats.indexOf(a)-seats.indexOf(b)).slice(0,2);
+  const tech=byLoad(workers.filter(id=>roles[id].includes('tech'))),rest=byLoad(workers.filter(id=>!tech.includes(id)));
+  let two=[...tech,...rest].slice(0,2);if(two.length<2)two=byLoad(ps.map(p=>p.id)).slice(0,2);
   e.operators=two;two.forEach(id=>load[id]++);
  }
  // Pages.
  const pages=Object.fromEntries(ps.map(p=>[p.id,[]]));let pageSeq=0;
  const give=(id,page)=>pages[id].push({id:'pg'+(++pageSeq),...page});
- const pageCount=id=>pages[id].length;
+ const pageCount=id=>pages[id].length-(roles[id].includes('researcher')?2:0); // the Researcher carries extra paperwork
  const leastBusy=(exclude=[])=>{const pool=ps.filter(p=>!exclude.includes(p.id));const from=pool.length?pool:ps;return shuffle(rng,from).sort((a,b)=>pageCount(a.id)-pageCount(b.id))[0].id};
- for(const p of ps)give(p.id,{kind:'role',elements:elements.filter(e=>e.operators.includes(p.id)).map(e=>e.id)});
- const manualFor=(e,model,ladders=e.ladders,params=e.params)=>{
+ for(const p of ps)give(p.id,{kind:'role',roles:roles[p.id].slice(),elements:elements.filter(e=>e.operators.includes(p.id)).map(e=>e.id)});
+ const manualFor=(e,model,ladders=e.ladders,params=e.params,brandName=facts.brandName)=>{
   const def=ELEMENTS[e.type],extra=def.extra||[];
   const sections=def.facets?ladders.map((ladder,i)=>({heading:def.facets[i].heading,lines:E.ladderLines(ladder,o=>def.facets[i].describe(o),extra)})):ladders.map((ladder,part)=>({heading:e.parts===2?(part?'Second number':'First number'):null,lines:E.ladderLines(ladder,o=>def.describe(o),extra)}));
   const who=def.operators===2?e.operators.map(id=>playerName({players:ps},id)).join(' and ')+' each hold a handle.':null;
-  return {kind:'manual',model,element:e.id,type:e.type,slot:e.slot.n,title:def.title,intro:who,sections};
+  return {kind:'manual',brand:brandName,model,element:e.id,type:e.type,slot:e.slot.n,title:def.title,intro:who,sections};
  };
  const realManuals=[];
  for(const e of elements){
@@ -152,10 +168,7 @@ function tryGenerate(rng,players,diff,D){
   const page=manualFor(e,facts.model);realManuals.push({e,page});
   give(holder,page);
  }
- // Sequence: one page, or two halves on two different phones from 4 players.
- const seqLines=steps.map((s,i)=>({n:i+1,text:stepLabel(byId[s.el],s.part)}));
- if(n>=4){const half=Math.ceil(seqLines.length/2),a=leastBusy(),b=leastBusy([a]);give(a,{kind:'sequence',model:facts.model,half:1,of:2,steps:seqLines.slice(0,half)});give(b,{kind:'sequence',model:facts.model,half:2,of:2,steps:seqLines.slice(half)})}
- else give(leastBusy(),{kind:'sequence',model:facts.model,half:1,of:1,steps:seqLines});
+ // The unlock order is public now: Nova reads it out in the briefing (Phil, 20 December), so there is no sequence page.
  // Duplicates.
  if(n>1)for(const {e,page} of realManuals)if(rng()<D.duplicate){const holders=ps.filter(p=>pages[p.id].some(x=>x.kind==='manual'&&x.element===e.id&&x.model===facts.model)).map(p=>p.id);give(leastBusy([...holders,...e.operators]),{...page,duplicate:true})}
  // Decoys: real-looking manuals for another vault model. Hard uses look-alike model letters.
@@ -167,19 +180,24 @@ function tryGenerate(rng,players,diff,D){
  }
  for(const p of ps){const [role,...rest]=pages[p.id];pages[p.id]=[role,...shuffle(rng,rest)]}
  const childIds=ps.filter(p=>p.child).map(p=>p.id);
- return {version:1,difficulty:diff,facts,plate:{row:grid.plate.row,col:grid.plate.col,w:2},elements,steps,players:ps,pages,childIds,
+ const order=steps.map((st,i)=>{const e=byId[st.el];return {n:i+1,element:e.id,part:st.part,type:e.type,slot:e.slot.n,text:stepLabel(e,st.part),operators:e.operators.slice()}});
+ return {version:2,difficulty:diff,facts,roles,order,plate:{row:grid.plate.row,col:grid.plate.col,w:2},elements,steps,players:ps,pages,childIds,
   timerSeconds:Math.round(TIMER_SECONDS[n]*D.timer),strikePence:D.strikePence,bonusMult:D.bonusMult,maxStrikes:MAX_STRIKES};
 }
 
 function decoy(rng,facts,elements,diff,manualFor){
- const model=diff==='hard'&&LOOK_ALIKE[facts.model]?LOOK_ALIKE[facts.model]:pick(rng,MODEL_LETTERS.replace(facts.model,'').split(''));
+ // Hard: the real brand with a look-alike model letter. Otherwise another brand, or the same brand with another model.
+ let model=facts.model,brandName=facts.brandName;
+ if(diff==='hard'&&LOOK_ALIKE[facts.model])model=LOOK_ALIKE[facts.model];
+ else if(rng()<.5)brandName=pick(rng,E.BRANDS.filter(b=>b.id!==facts.brand)).name;
+ else model=pick(rng,MODEL_LETTERS.replace(facts.model,'').split(''));
  const type=pick(rng,E.CORE_TYPES),def=ELEMENTS[type],slot=pick(rng,elements).slot;
  const fake={id:'e'+slot.n,type,slot,parts:def.parts,params:def.make(rng,facts),operators:elements.find(e=>ELEMENTS[e.type].operators===2)?.operators||[]};
  const p={...fake.params,slot};
  const outcome=def.outcomeFor?def.outcomeFor(fake.params,facts,{hasDial:true}):def.outcome;
  const ladders=def.facets?def.facets.map(fc=>E.makeLadder(rng,facts,p,{rungs:Math.max(1,DIFFICULTY[diff].rungs-1),extra:def.extra||[],outcome:fc.outcome})):Array.from({length:def.parts},()=>E.makeLadder(rng,facts,p,{rungs:DIFFICULTY[diff].rungs,extra:def.extra||[],outcome}));
  if(def.operators===2&&fake.operators.length<2)return null;
- return manualFor(fake,model,ladders,fake.params);
+ return manualFor(fake,model,ladders,fake.params,brandName);
 }
 
 // ---------- solvability ----------
@@ -198,10 +216,9 @@ function verify(v){
   if((e.uses||[]).includes('dial1')){const d=v.elements.find(x=>x.type==='dial');const di=d?v.steps.findIndex(x=>x.el===d.id&&x.part===0):-1;if(di<0||di>i)problems.push(e.id+' needs the dial first')}
  });
  for(const e of v.elements)for(let p=0;p<e.parts;p++)if(!seen.has(e.id+':'+p))problems.push(e.id+' part '+p+' missing from the chain');
- for(const e of v.elements)if(!all.some(pg=>pg.kind==='manual'&&!pg.decoy&&pg.element===e.id&&pg.model===v.facts.model))problems.push(e.id+' has no real manual');
- if(all.some(pg=>pg.decoy&&pg.model===v.facts.model))problems.push('a decoy carries the real model');
- const seq=all.filter(pg=>pg.kind==='sequence'&&!pg.decoy).sort((a,b)=>a.half-b.half).flatMap(pg=>pg.steps);
- if(seq.length!==v.steps.length||seq.some((x,i)=>x.n!==i+1))problems.push('sequence pages do not cover the chain');
+ for(const e of v.elements)if(!all.some(pg=>pg.kind==='manual'&&!pg.decoy&&pg.element===e.id&&pg.model===v.facts.model&&pg.brand===v.facts.brandName))problems.push(e.id+' has no real manual');
+ if(all.some(pg=>pg.decoy&&pg.model===v.facts.model&&pg.brand===v.facts.brandName))problems.push('a decoy carries the real brand and model');
+ if(!Array.isArray(v.order)||v.order.length!==v.steps.length||v.order.some((x,i)=>x.element!==v.steps[i].el||x.part!==v.steps[i].part))problems.push('briefing order does not match the chain');
  for(const p of v.players)if(v.pages[p.id]?.[0]?.kind!=='role')problems.push(p.id+' has no responsibility card');
  if(v.players.length>1)for(const e of v.elements){const holders=v.players.filter(p=>v.pages[p.id].some(pg=>pg.kind==='manual'&&!pg.decoy&&pg.element===e.id));if(holders.length&&holders.every(p=>e.operators.includes(p.id))&&v.players.length>e.operators.length)problems.push(e.id+' manual only with its operator')}
  for(const c of v.childIds)if(v.pages[c].filter(pg=>pg.decoy).length>(v.difficulty==='hard'?1:0))problems.push('child has too many decoys');
@@ -267,7 +284,7 @@ function applyPublic(run,e,part,value){
  if(e.type==='button')p.pressed=true;
  if(e.type==='dial'&&Number.isInteger(value)&&value>=0&&value<=9)p.position=value;
  if(e.type==='keypad'&&/^\d{1,6}$/.test(String(value)))p.entered=String(value);
- if(e.type==='switches'&&Array.isArray(value)&&value.length===5)p.switches=value.map(Boolean);
+ if(e.type==='switches'&&Array.isArray(value)&&value.length===p.switches.length)p.switches=value.map(Boolean);
  if(e.type==='keyring'&&Number.isInteger(value)&&value>=0&&value<p.keys.length)p.turned=value;
  if(e.type==='colours'&&Array.isArray(value)&&value.length<=6&&value.every(c=>E.PAD_COLOURS.includes(c)))p.entered=value.slice();
  if(e.type==='bloobie'&&value&&typeof value==='object'){if(E.BLOOBIE_COLOURS.includes(value.colour))p.colour=value.colour;if(E.BLOOBIE_PATTERNS.includes(value.pattern))p.pattern=value.pattern;if(E.BLOOBIE_FACES.includes(value.face))p.face=value.face}
@@ -300,7 +317,7 @@ function payout(run){
 // ---------- views ----------
 function publicDoor(run){
  const v=run.vault;
- return {model:v.facts.model,serial:v.facts.serial,lamps:v.facts.lamps.slice(),plate:v.plate,
+ return {brand:v.facts.brand,brandName:v.facts.brandName,model:v.facts.model,serial:v.facts.serial,lamps:v.facts.lamps.slice(),plate:v.plate,
   elements:v.elements.map(e=>({id:e.id,type:e.type,title:ELEMENTS[e.type].title,slot:e.slot,state:structuredClone(run.pub[e.id]),cracked:run.crackedElements.includes(e.id),operators:e.operators.slice()})),
   stepsDone:run.step,stepsTotal:v.steps.length,strikes:run.strikes,maxStrikes:v.maxStrikes,status:run.status,endsAt:run.endsAt,timerSeconds:v.timerSeconds,
   banked:run.banked,bonusMult:v.bonusMult,strikePence:v.strikePence,vaultBonusPence:Math.round(VAULT_BONUS_PENCE*v.bonusMult),timeBonusPence:Math.round(TIME_BONUS_PENCE*v.bonusMult)};
@@ -323,5 +340,5 @@ function hint(run,playerId,level=1){
  return {kind:'answer',element:e.id,answer:e.type==='button'?null:structuredClone(a),text:'Look for the glowing option.'};
 }
 
-module.exports={generate,verify,createRun,act,tick,payout,publicDoor,playerPages,myElements,hint,seededRng,layout,
+module.exports={assignRoles,generate,verify,createRun,act,tick,payout,publicDoor,playerPages,myElements,hint,seededRng,layout,
  DIFFICULTY,ELEMENT_COUNT,TIMER_SECONDS,MAX_STRIKES,BAG_PENCE,VAULT_BONUS_PENCE,TIME_BONUS_PENCE,LOOK_ALIKE};
