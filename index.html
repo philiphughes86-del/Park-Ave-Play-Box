@@ -1667,7 +1667,7 @@ body[data-survey-phone=yes] .bm-phone .formline{display:flex;flex-direction:colu
 .ss-finalist-status .phone-game-avatar :is(svg,.game-avatar-body){width:40px!important;height:40px!important;font-size:40px}
 .ss-finale-partner{margin:4px 0 0;text-align:center;font-size:13px;color:#cfe0f5;font-weight:700}
 /* Short portrait screens: while you type, the answer box and keyboard get the room (the board stays on the TV). */
-@media(orientation:portrait) and (max-height:760px){body[data-survey-phone=yes] .ss-phone[data-ss-role=act]:not([data-ss-phase=choice]) :is(.ss-scorestrip,.ss-miniboard){display:none}body[data-survey-phone=yes] .ss-phone[data-ss-role=act] .ss-strikes span{width:20px;height:20px;font-size:12px;border-radius:5px}}
+body[data-pav-native-keyboard][data-survey-phone=yes] .ss-phone[data-ss-role=act]:not([data-ss-phase=choice]) :is(.ss-scorestrip,.ss-miniboard){display:none}@media(orientation:portrait) and (max-height:760px){body[data-survey-phone=yes] .ss-phone[data-ss-role=act]:not([data-ss-phase=choice]) :is(.ss-scorestrip,.ss-miniboard){display:none}body[data-survey-phone=yes] .ss-phone[data-ss-role=act] .ss-strikes span{width:20px;height:20px;font-size:12px;border-radius:5px}}
 @media(orientation:portrait) and (max-height:700px){.ss-mini-slot{min-height:24px;font-size:12px;padding:2px 6px}.ss-scorestrip{padding:4px 8px}.ss-score-team b{font-size:18px}.ss-watch-avatar .phone-game-avatar :is(svg,.game-avatar-body){width:44px!important;height:44px!important}}
 /* Landscape: question, scores and board on the left; the action on the right. */
 @media(orientation:landscape) and (max-height:600px){

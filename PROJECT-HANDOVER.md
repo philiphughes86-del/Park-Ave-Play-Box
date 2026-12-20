@@ -1552,3 +1552,7 @@ Phil's 20 December playtest feedback, all in this pass:
 
 ## 20 December — Sheep special-round badge routes
 The special intro scene already references optional `assets/sheep/specials/{split,room,black,double}.png` with artwork fallback. Added the four exact filenames to the LAN static PNG allowlist (no arbitrary special files); extended the existing ETag and private file rejection regression. Server 1.0.179; no game or save rule changes. Badge art is installed locally and not committed. Syntax checked; CI/physical TV verification pending.
+
+## 20 December — Device keyboard across games (interface 0.26.80)
+
+- The Sheep thread's `fitPhoneKeyboard` hook is global: any focused text field in any game is scrolled to the centre while `body[data-pav-native-keyboard]` is set. Survey now also hides `.ss-scorestrip` and `.ss-miniboard` on the answering phone in that state (previously only on portrait screens under 760px tall, which Android's keyboard does not trigger). Lost's `#litAnswer` checked at 390×470 with the device keyboard preference: field and Guess button visible. Static test `tests/phone-keyboard.test.js` (in preflight). Cards and Fortune Wheel rely on the shared centring; not physically checked.
