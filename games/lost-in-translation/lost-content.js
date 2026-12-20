@@ -62,6 +62,9 @@ function stripArticle(t){return t.replace(/^(a|an|the) /,'');}
 function distance(a,b){if(a===b)return 0;let prev=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const cur=[i];for(let j=1;j<=b.length;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur;}return prev[b.length];}
 function matchesAnswer(text,card){
  const guess=canonical(text);if(!guess||!card)return false;
+ // Retyping the nonsense clue never counts, even when its spelling happens to sit close to the answer.
+ const squash=t=>canonical(t).replace(/ /g,''),g0=squash(text),clue=card.clue?squash(card.clue):'';
+ if(clue&&distance(g0,clue)<=distance(g0,squash(card.answer)))return false;
  for(const target of [card.answer,...(Array.isArray(card.alts)?card.alts:[])]){
   const t=canonical(target);
   for(const [g,a] of [[guess,t],[stripArticle(guess),stripArticle(t)]]){const x=g.replace(/ /g,''),y=a.replace(/ /g,'');if(!y)continue;if(x===y||distance(x,y)<=Math.floor(y.length/8))return true;}

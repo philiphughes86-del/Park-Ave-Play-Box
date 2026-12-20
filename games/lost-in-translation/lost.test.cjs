@@ -99,6 +99,7 @@ test('Showdown answer checking forgives small typing slips but not missing words
  assert.equal(matchesAnswer('quick cup of tea',{answer:'A quick cup of tea'}),true);
  assert.equal(matchesAnswer('all 4 one',{answer:'All for one'}),true);
  assert.equal(matchesAnswer('cuppa',{answer:'A cup of tea',alts:['A cuppa']}),true);
+ assert.equal(matchesAnswer('Bitz Sand Bobs',{clue:'Bitz Sand Bobs',answer:'Bits and bobs'}),false,'retyping the clue never counts');assert.equal(matchesAnswer('bits and bobs',{clue:'Bitz Sand Bobs',answer:'Bits and bobs'}),true);
 });
 
 test('pause freezes the turn and the buzzer; host-only controls; early finish is not eligible',()=>{
