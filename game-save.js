@@ -34,11 +34,10 @@ if(versions.fortunes.fingerprint==='a834e893d461286f11923ba45773daf727f4a158a233
 if(versions.fortunes.fingerprint==='b340d99fb8c44a33aa0e8847e5176c5c019cc98b0678a0f801b836e4bb1a7e03')versions.fortunes.fingerprint='b59c5907a7b1963d1a23485dfeb88ccd75614717bd0f23737de2ef475a7dbca2';
 // Lost in Translation 0.2 only changes its lobby player count (4–8) in the shared HTML, not Survey rules.
 if(versions.fortunes.fingerprint==='90c97ba9884d4f1b555f6fdf0c04a921f2f9c2e10a998187e4ee4fac78cc9c3e')versions.fortunes.fingerprint='b3654f03da78cdd0f513e5189d7012235965b8fa11a51a8ba3ccbff56f3b0d53';
-// Release pass 20 Dec: demo packs leave the setup menus, prototype labels go, the Sheep crowded pen fits and Lost and CHAOS! get shared results; no rules or saved state change, so earlier saves still resume.
+// Release pass 20 Dec: demo packs leave the setup menus, prototype labels go, the Sheep crowded pen fits, Lost and CHAOS! get shared results and Sheep music is louder; no rules or saved state change, so earlier saves still resume.
 if(versions.chaos.fingerprint==='03ef2266c1511b8e52b622606222c5f1f4f97ec414dc1fcb7fe8de669139c06e')versions.chaos.fingerprint='870d8a0aee8bc0c06d541741a27796e367cb02dc593ce4c8140df13afec3ee0d';
-if(versions.lost.fingerprint==='8a08a749f0890372df939b291f3068b56d4904bc7a2e000cc2e126d3b9dcaa34')versions.lost.fingerprint='60e8bea81d97dde0a4c8de5fe564e8616c2c2702e682b34f8d0d0569e9aa66cb';
 if(versions.fortunewheel.fingerprint==='45e195fbfe9441f8940477e0ab51ee2db20fa5fab6be917738bd2726e80d85e8')versions.fortunewheel.fingerprint='e9b47791c595551290fd8e127ea99e91e8a10e430605b0fb91d82752ae19be86';
-if(versions.fortunes.fingerprint==='c07de24b1e0203119d1d638cdf8cf53645428584c91f2ffe078a113146d257d9')versions.fortunes.fingerprint='b3654f03da78cdd0f513e5189d7012235965b8fa11a51a8ba3ccbff56f3b0d53';
+if(versions.fortunes.fingerprint==='18917ce3b0920864d10a77628f1d5f64f90c9f166e480c8bfdc151cb6a4d7bd4')versions.fortunes.fingerprint='b3654f03da78cdd0f513e5189d7012235965b8fa11a51a8ba3ccbff56f3b0d53';
 if(versions.sheep.fingerprint==='1018d700e4785313d0664c0d38be955ccb71d4fbbe046e2bf1ba05ff7dd20ca6')versions.sheep.fingerprint='9590a43ac9ff963ca199184d3a9bc664ce498b12e0c018273e83adeff1d263ea';
 function capture(id,engine){const v=versions[id];if(!v||!v.save||!engine?.checkpoint)return null;const data=engine.checkpoint();return data?{id,release:v.release,rules:v.rules,save:v.save,fingerprint:v.fingerprint,data}:null;}
 // Exact audited 0.6.92/0.6.93 Wizarding checkpoints use the same schema. Restore replaces only uncompleted Moonstone stars.

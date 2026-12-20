@@ -1496,3 +1496,8 @@ Phil's playthrough feedback (20 Dec) changed every round. Engine `games/lost-in-
 - **Phone logo fix:** the Lost logo image overflowed the host setup remote and the players' "Follow the host's choices" screen (the wrapper had no height). index.html now sizes `.lit-logo-wrap` inside `.pav-game-logo`; a browser test serves a large stand-in logo and checks both slots.
 - **Tests:** lost.test.cjs (13), lan.test Lost room tests, browser tests "Lost in Translation 0.3: captain colours…" and "…typed Pass the Mic guesses, then the Showdown buzzer…". `game-save.js` lost 0.3.0 rules 4 (no saves).
 - **Voice to do:** regenerate Sheila's 60 fixed lines and generate the answer clips in Voice Studio.
+
+## 20 December — Sheep music level (interface 0.26.74)
+
+- Phil's `sheep-gameplay` MP3 was playing but inaudible: `duckMusic` held it at 0.06 and ducked it to 0.024 through the question, roundtable and locked phases (most of a round), and the track is mastered quietly (about −23 dB mean). Base is now 0.12, ducked to half only while Rich narrates (`intro`, `roundIntro`, `result`, `finish` or `game.narrating`). Covered by `tests/sheep-music.test.js`.
+- Music audit: Survey, Wizarding, Fortune Wheel, Avalie and Sheep have MP3 slots in `assets/music`; Cards uses the built-in synth loop only; Lost, CHAOS! and Vault have no music. Slots for those four wait on Phil's tracks.

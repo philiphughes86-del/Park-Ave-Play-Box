@@ -18,7 +18,7 @@ const suites=[
  ['--test','games/vault/vault.test.cjs'],
  ['--test','tests/fortune-wheel-redesign.test.cjs'],
  ['--test','avatars/cosmetics.test.cjs','avatars/big-100-patterns.test.cjs','avatars/big-100-emotes.test.cjs'],
- ['--test','tests/lan.test.js','tests/experience.test.js','tests/child-profile.test.js','tests/voice-studio.test.js','launcher.test.js','tests/adventure-lan.test.js','tests/game-save.test.js','tests/winner-floor.test.js','tests/dice-bluff-lan.test.js']
+ ['--test','tests/lan.test.js','tests/experience.test.js','tests/child-profile.test.js','tests/voice-studio.test.js','launcher.test.js','tests/adventure-lan.test.js','tests/game-save.test.js','tests/winner-floor.test.js','tests/sheep-music.test.js','tests/dice-bluff-lan.test.js']
 ];
 let failures=[];
 function run(argv){console.log('\n> node '+argv.join(' '));const result=spawnSync(process.execPath,argv,{cwd:root,stdio:'inherit'});if(result.status!==0){failures.push(argv.join(' '));console.error(result.error||result.signal||'Exit '+result.status);}}
