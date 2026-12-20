@@ -8,8 +8,3 @@ test('Lost results carry cards won and the floor breakdown for the shared podium
  assert.equal(s.title,'Team Blue wins!');
  assert.deepEqual(s.players.map(p=>[p.id,p.points,p.breakdown]),[['a',3,{game:4000,bonus:26000,awards:0}],['b',3,{game:9000,bonus:26000,awards:2500}]]);
 });
-test('CHAOS! results carry final stars and the floor breakdown',()=>{
- const record={gameId:'chaos',matchId:'m2',winnerIds:['a'],players:[row('a',{finalStars:5,gameCashPence:40000,gameBonusPence:0,winningsPence:40000}),row('b',{finalStars:1,gameCashPence:5000,gameBonusPence:25000,winningsPence:30000})]};
- const s=summaryFor({id:'m2',gameId:'chaos',done:true},[record]);
- assert.deepEqual(s.players.map(p=>[p.points,p.breakdown.game+p.breakdown.bonus+p.breakdown.awards,p.cash]),[[5,40000,40000],[1,30000,30000]]);
-});

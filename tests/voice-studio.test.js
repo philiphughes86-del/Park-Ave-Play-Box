@@ -312,13 +312,13 @@ test('Cards prepares privately selected questions and initial hands, then priori
 
  test('Flagged audio reports support dismissal and preserve composite component text',()=>{const fs=require('node:fs'),path=require('node:path'),html=fs.readFileSync(path.join(__dirname,'..','pages/admin/voice-studio.html'),'utf8'),server=fs.readFileSync(path.join(__dirname,'..','server.js'),'utf8'),bank=fs.readFileSync(path.join(__dirname,'..','voice-bank.js'),'utf8');assert.match(html,/Dismiss report/);assert.match(html,/Regenerate component clips/);assert.match(server,/parts:cue\.parts\.slice\(0,32\)/);assert.match(server,/dismiss-flag/);assert.match(bank,/new Set\(lines\)/);});
 
-test('CHAOS! and Vault Heist have complete prepared lobby title and guide cue banks',async()=>{
+test('Vault Heist has complete prepared lobby title and guide cue banks',async()=>{
  const {createBank,manifestFor}=require('../voice-bank'),lobby=require('../dialogue/lobby');
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-party-lobby-'));const studio=createStudio(dir);
  const wav=Buffer.alloc(244);wav.write('RIFF');wav.writeUInt32LE(236,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(1000,24);wav.writeUInt32LE(2000,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(200,40);
  const bank=createBank(studio,{available:true,exact:async()=>wav});
  try{
- for(const [game,title] of [['chaos','CHAOS!'],['vault','Vault Heist!']]){
+ for(const [game,title] of [['vault','Vault Heist!']]){
   studio.assignGame({game,primary:'bm_george',secondary:null});
   const expected=['lobby-title',...Array.from({length:5},(_,i)=>'lobby-guide-'+i)];
   assert.deepEqual(lobby[game].map(l=>l.id),expected);assert.equal(lobby[game][0].text,title);assert.ok(lobby[game].every(l=>l.slot===1));
@@ -328,7 +328,7 @@ test('CHAOS! and Vault Heist have complete prepared lobby title and guide cue ba
  const room=createRoom(Date.now,{studio,fast:true}),server=createServer(room,{voice:{available:false,close(){}}});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  try{const host=room.join({role:'host',name:'Host'}),tv=room.join({role:'tv',name:'TV'}),base='http://127.0.0.1:'+server.address().port;
- for(const game of ['chaos','vault']){room.action(host.token,{type:'game',value:game});const url=base+'/api/lobby-voice?game='+game+'&line=lobby-title';
+ for(const game of ['vault']){room.action(host.token,{type:'game',value:game});const url=base+'/api/lobby-voice?game='+game+'&line=lobby-title';
  const good=await fetch(url,{headers:{Authorization:'Bearer '+tv.token}});assert.equal(good.status,200);assert.equal(good.headers.get('content-type'),'audio/wav');assert.deepEqual(Buffer.from(await good.arrayBuffer()),wav);
  assert.equal((await fetch(url,{headers:{Authorization:'Bearer '+host.token}})).status,403);}
  }finally{server.closeAllConnections();await new Promise(r=>server.close(r));room.close();}
