@@ -15,7 +15,7 @@ const definitions=[
  ['lost','Lost in Translation','0.3.1',['games/lost-in-translation/lost-lan.js','games/lost-in-translation/lost-content.js','games/lost-in-translation/lost-ui.js','games/lost-in-translation/lost.css','dialogue/lost.js','assets/lost-in-translation']],
  ['chaos','CHAOS!','0.1.4',['games/chaos/chaos-lan.js','games/chaos/chaos-cards.js','games/chaos/chaos-ui.js','games/chaos/chaos.css','dialogue/chaos.js','assets/chaos']],
  ['vault','Vault Heist','0.3.0',['games/vault/vault-lan.js','games/vault/vault-engine.js','games/vault/vault-elements.js','games/vault/vault-ui.js','games/vault/vault.css','dialogue/vault.js']],
- ['avalie',"Avalie's Adventure",'6.6.65',['games/adventure/adventure-preview.html','games/adventure/adventure-engine.js','games/adventure/adventure-lan.js','games/adventure/adventure-guide.js','lan-client.js','index.html','dialogue/avalie.js','assets/adventure','assets/adventure-guide.css']]
+ ['avalie',"Avalie's Adventure",'6.6.66',['games/adventure/adventure-preview.html','games/adventure/adventure-engine.js','games/adventure/adventure-lan.js','games/adventure/adventure-guide.js','lan-client.js','index.html','dialogue/avalie.js','assets/adventure','assets/adventure-guide.css']]
 ];
 const required={
  launcher:['Play Box Launcher.ps1','launcher.xaml','Update Play Box.ps1','launcher-inventory.js'],
