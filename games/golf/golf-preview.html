@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Park Golf physics sandbox</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1a16;color:#eef;font:15px/1.4 system-ui,sans-serif;display:flex;flex-direction:column;height:100vh}
+header{display:flex;gap:10px;align-items:center;padding:8px 12px;flex-wrap:wrap;background:#10261f}
+header b{font-size:18px;margin-right:8px}select,button,label{font:inherit}select,button{background:#1d3a31;color:#fff;border:1px solid #3a6a5a;border-radius:8px;padding:6px 10px}
+button.on{background:#ffd43b;color:#332;border-color:#ffd43b}
+main{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
+canvas{max-width:100%;max-height:100%;aspect-ratio:16/9;border-radius:14px;cursor:crosshair;box-shadow:0 10px 40px #000}
+footer{padding:6px 12px;font-size:13px;opacity:.8;display:flex;gap:16px;flex-wrap:wrap}
+</style></head><body>
+<header><b>Park Golf sandbox</b>
+<select id="hole"></select>
+<label>Balls <select id="count"><option>1</option><option>2</option><option>4</option><option selected>6</option><option>8</option></select></label>
+<label>Prank on the next shot <select id="prank"><option value="">None</option></select></label>
+<button id="volley">Everyone shoots (random aims)</button><button id="reset">Reset hole</button><button id="slow">Slow motion</button>
+</header>
+<main><canvas id="c" width="1600" height="900"></canvas></main>
+<footer><span>Drag back from the highlighted ball and let go to shoot (slingshot). Each volley is simulated in full first, then played back like the TV will.</span><span id="info"></span></footer>
+<script src="golf-physics.js"></script><script src="golf-courses.js"></script><script src="golf-render.js"></script>
+<script>
+const G=ParkGolfPhysics,C=ParkGolfCourses,R=ParkGolfRender,cv=document.getElementById('c'),g=cv.getContext('2d');
+const COLS=['#4f8ff0','#ff7ab8','#2fd0c4','#5fe08f','#ffd84a','#b18cff','#ff9f43','#ff5c5c'];
+const $=id=>document.getElementById(id);
+for(const h of C.allHoles()){const o=document.createElement('option');o.value=h.id;o.textContent=C.themes[h.theme].name+' '+h.number+': '+h.name+' (par '+h.par+')';$('hole').appendChild(o)}
+for(const k of Object.keys(G.PRANKS)){if(G.PRANKS[k].phoneOnly||G.PRANKS[k].instant)continue;const o=document.createElement('option');o.value=k;o.textContent=k;$('prank').appendChild(o)}
+let hole,course,balls,clock=0,turn=0,play=null,items=[],strokes=[],drag=null,slow=1,taken=new Set();
+function reset(){hole=C.allHoles().find(h=>h.id===$('hole').value);course=G.compileHole(hole);const n=+$('count').value;
+  balls=G.teeSlots(hole,n).map((p,i)=>({id:'p'+i,x:p.x,y:p.y,mods:{},holed:false,trail:[]}));strokes=balls.map(()=>0);items=[];turn=0;play=null;taken=new Set();info()}
+function live(){return balls.filter(b=>!b.holed)}
+function info(){$('info').textContent=balls.map((b,i)=>'P'+(i+1)+': '+strokes[i]+(b.holed?' ⛳':'')).join(' · ')+'  |  par '+hole.par}
+function pos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*1600,y:(e.clientY-r.top)/r.height*900}}
+function applyPrank(b){const k=$('prank').value;if(!k)return;const p=G.PRANKS[k];
+  if(p.item){items.push({...p.item,x:b.x+Math.cos(Math.atan2(hole.cup.y-b.y,hole.cup.x-b.x))*120,y:b.y+Math.sin(Math.atan2(hole.cup.y-b.y,hole.cup.x-b.x))*120,angle:Math.atan2(hole.cup.y-b.y,hole.cup.x-b.x)+Math.PI/2})}
+  else b.mods={...p.mods};$('prank').value=''}
+function shoot(shots){if(play)return;const state={clock,balls:live().map(b=>({id:b.id,x:b.x,y:b.y,mods:b.mods})),items};
+  const r=G.simulateVolley(course,state,shots,{seed:G.hashSeed(hole.id,String(clock)),fps:60});
+  for(const s of shots){strokes[+s.id.slice(1)]++}
+  play={r,t0:performance.now(),ids:state.balls.map(b=>b.id)}}
+function finish(){const r=play.r;r.results.forEach(res=>{const b=balls.find(x=>x.id===res.id);if(res.water){b.x=res.returnTo[0];b.y=res.returnTo[1];strokes[+b.id.slice(1)]++}else{b.x=res.x;b.y=res.y}b.holed=res.holed;b.mods={};b.trail=[];for(const bx of res.boxes)taken.add(bx)});
+  clock=r.clockEnd;play=null;const L=live();if(L.length)turn=balls.indexOf(L[0]);info()}
+cv.addEventListener('pointerdown',e=>{if(play)return;const p=pos(e);let best=null;for(const b of live()){const d=Math.hypot(b.x-p.x,b.y-p.y);if(d<60&&(!best||d<best.d))best={b,d}}if(best){drag={b:best.b,x:p.x,y:p.y};cv.setPointerCapture(e.pointerId)}});
+cv.addEventListener('pointermove',e=>{if(drag){const p=pos(e);drag.x=p.x;drag.y=p.y}});
+cv.addEventListener('pointerup',()=>{if(!drag)return;const b=drag.b,dx=b.x-drag.x,dy=b.y-drag.y,len=Math.hypot(dx,dy);drag=null;if(len<8)return;applyPrank(b);shoot([{id:b.id,angle:Math.atan2(dy,dx),power:Math.min(1,len/260)}])});
+$('volley').onclick=()=>{if(play)return;const L=live();if(L[0])applyPrank(L[0]);shoot(L.map(b=>({id:b.id,angle:Math.atan2(hole.cup.y-b.y,hole.cup.x-b.x)+(Math.random()-.5)*1.4,power:.35+Math.random()*.55})))};
+$('reset').onclick=reset;$('hole').onchange=reset;$('count').onchange=reset;$('slow').onclick=e=>{slow=slow===1?.3:1;e.target.classList.toggle('on',slow!==1)};
+function frame(now){let shown=balls.map(b=>b.holed?null:{x:b.x,y:b.y,z:0,spin:0});let t=0,bursts=[];
+  if(play){const r=play.r;t=(now-play.t0)/1000*slow;const fr=r.frames;let i=fr.findIndex(f=>f[0]>=t);if(i<0){finish();shown=balls.map(b=>b.holed?null:{x:b.x,y:b.y,z:0})}
+    else{const a=fr[Math.max(0,i-1)],c=fr[i],k=c[0]>a[0]?(t-a[0])/(c[0]-a[0]):1;shown=balls.map(b=>{const j=play.ids.indexOf(b.id);if(j<0)return b.holed?null:{x:b.x,y:b.y,z:0};const p=a[1][j],q=c[1][j];if(!p||!q)return null;return{x:p[0]+(q[0]-p[0])*k,y:p[1]+(q[1]-p[1])*k,z:p[2]+(q[2]-p[2])*k,spin:q[3]}});
+      for(const e of r.events)if(e.type==='ball'&&t-e.t>=0&&t-e.t<.35){const j=play.ids.indexOf(e.ball);const s=shown[balls.findIndex(b=>b.id===e.ball)];if(s)bursts.push({x:s.x,y:s.y-50,text:'BONK!'})}}}
+  const vis=[];balls.forEach((b,i)=>{const s=shown[i];if(!s)return;b.trail.push([s.x,s.y]);if(b.trail.length>18)b.trail.shift();const m=b.mods||{};vis.push({...s,colour:COLS[i],r:9*(m.radiusMul||1),shape:m.shape,label:'P'+(i+1)})});
+  const h2={...hole,boxes:(hole.boxes||[]).map(b=>({...b,taken:taken.has(b.id)}))};
+  const aims=[];if(drag){const b=drag.b,dx=b.x-drag.x,dy=b.y-drag.y;aims.push({ball:b,angle:Math.atan2(dy,dx),power:Math.min(1,Math.hypot(dx,dy)/260),colour:COLS[balls.indexOf(b)]})}
+  g.clearRect(0,0,1600,900);R.draw(g,{hole:h2,theme:C.themes[hole.theme],t:clock+t,balls:vis,aims,items,number:hole.number,trails:play?balls.map((b,i)=>({colour:COLS[i],pts:b.trail})):[],bursts});
+  requestAnimationFrame(frame)}
+reset();requestAnimationFrame(frame);
+</script></body></html>

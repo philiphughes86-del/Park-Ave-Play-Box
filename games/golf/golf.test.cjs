@@ -1,0 +1,75 @@
+'use strict';
+// Park Golf prototype physics tests. The full 18-hole solvability audit is dev-tools/park-golf-audit.cjs.
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const G=require('./golf-physics.js'),C=require('./golf-courses.js'),AI=require('./golf-ai.js');
+const hole=id=>C.allHoles().find(h=>h.id===id);
+const eightBalls=(h,mods={})=>G.teeSlots(h,8).map((p,i)=>({id:'p'+i,x:p.x,y:p.y,mods:mods['p'+i]||{}}));
+
+test('Park Golf registry has 18 holes in three themes and three course lengths',()=>{
+  assert.deepEqual(C.order,['football','racing','christmas']);
+  assert.equal(C.allHoles().length,18);
+  assert.equal(C.buildCourse('theme6','racing').length,6);
+  assert.equal(C.buildCourse('mixed9',null,1).length,9);
+  assert.equal(new Set(C.allHoles().map(h=>h.id)).size,18);
+  for(const h of C.allHoles()){const c=G.compileHole(h);
+    for(const p of G.teeSlots(h,8))assert.ok(c.bounds.some(b=>G.pointInPoly(p.x,p.y,b)),h.id+' tee slot in bounds');
+    assert.ok(c.bounds.some(b=>G.pointInPoly(h.cup.x,h.cup.y,b)),h.id+' cup in bounds');
+    for(const k of Object.keys(G.PRANKS))assert.ok(C.themes[h.theme].prankNames[k],h.theme+' names prank '+k)}
+});
+
+test('Park Golf adding a theme needs only data',()=>{
+  const before=C.allHoles().length;
+  C.registerTheme({id:'test-theme',name:'Test',palette:{},prankNames:{},holes:[{name:'Box',par:2,tee:{x:300,y:450,dir:[1,0]},cup:{x:1300,y:450},bounds:[{rect:[200,300,1200,300]}]}]});
+  assert.equal(C.allHoles().length,before+1);
+  const h=C.themes['test-theme'].holes[0],c=G.compileHole(h),f=AI.distanceField(c);
+  const r=AI.bestShots(c,f,{id:'a',x:300,y:450},{angles:72});assert.ok(r.holedCount>0,'straight hole can be aced');
+  C.order.splice(C.order.indexOf('test-theme'),1);delete C.themes['test-theme'];
+});
+
+test('Park Golf eight simultaneous balls collide, never overlap at rest and stay in bounds',()=>{
+  for(const id of ['football-1','racing-2','christmas-3','football-6']){const h=hole(id),c=G.compileHole(h);
+    const balls=eightBalls(h);const shots=balls.map((b,i)=>({id:b.id,angle:(i-3.5)*.12,power:.55+i*.05}));
+    const t0=process.hrtime.bigint();const r=G.simulateVolley(c,{clock:3,balls},shots,{seed:11});const ms=Number(process.hrtime.bigint()-t0)/1e6;
+    assert.ok(r.events.some(e=>e.type==='ball'),id+' balls hit each other');
+    assert.ok(!r.capped,id+' volley settles');assert.ok(ms<400,id+' simulates quickly ('+ms.toFixed(0)+' ms)');
+    const rest=r.results.filter(x=>!x.holed&&!x.water);
+    for(const x of rest)assert.ok(c.bounds.some(b=>G.pointInPoly(x.x,x.y,b)),id+' ball in bounds');
+    for(let i=0;i<rest.length;i++)for(let j=i+1;j<rest.length;j++)assert.ok(Math.hypot(rest[i].x-rest[j].x,rest[i].y-rest[j].y)>=G.BALL_R*2-1,id+' no overlap');
+    // keyframes: 30 fps, one entry per ball
+    assert.ok(r.frames.length>10&&r.frames.every(f=>f[1].length===8));}
+});
+
+test('Park Golf simulation is deterministic for the same inputs',()=>{
+  const h=hole('christmas-4'),c=G.compileHole(h),balls=eightBalls(h,{p2:{shape:'cube'},p5:{wobble:1}});
+  const shots=balls.map((b,i)=>({id:b.id,angle:i*.05-.2,power:.7}));
+  const a=G.simulateVolley(c,{clock:7.25,balls},shots,{seed:99}),b=G.simulateVolley(c,{clock:7.25,balls},shots,{seed:99});
+  assert.deepEqual(a.results,b.results);assert.deepEqual(a.frames.at(-1),b.frames.at(-1));
+});
+
+test('Park Golf pranks change the physics the way the cards say',()=>{
+  const h={id:'lab',par:2,tee:{x:200,y:450,dir:[1,0]},cup:{x:1500,y:120},bounds:[{rect:[100,200,1400,500]}]};const c=G.compileHole(h);
+  const roll=(mods,power=.6)=>G.simulateVolley(c,{clock:0,balls:[{id:'a',x:200,y:450,mods}]},[{id:'a',angle:0,power}],{record:false,seed:3}).results[0].x;
+  const plain=roll({});
+  assert.ok(roll({frictionMul:.3})>plain+150,'ice ball rolls further');
+  assert.ok(roll({frictionMul:2.6})<plain-150,'glue ball stops sooner');
+  assert.ok(roll({shape:'cube',frictionMul:2.1,restitutionMul:.6})<plain,'cube ball tumbles short');
+  assert.ok(roll({powerMul:1.5},.5)>roll({},.5)+100,'power boost goes further');
+  // big ball shoves a normal ball much harder than the other way round
+  const push=(m1,m2)=>{const r=G.simulateVolley(c,{clock:0,balls:[{id:'a',x:300,y:450,mods:m1},{id:'b',x:500,y:450,mods:m2}]},[{id:'a',angle:0,power:.5}],{record:false});return r.results[1].x-500};
+  assert.ok(push({radiusMul:1.9,massMul:3.4},{})>push({},{})+80,'big ball hits harder');
+  // ghost ball passes straight through
+  const g=G.simulateVolley(c,{clock:0,balls:[{id:'a',x:300,y:450,mods:{ghost:true}},{id:'b',x:500,y:450}]},[{id:'a',angle:0,power:.5}],{record:false});
+  assert.equal(g.results[1].x,500);assert.ok(g.results[0].x>520);
+  // barrier blocks the line
+  const blocked=G.simulateVolley(c,{clock:0,balls:[{id:'a',x:200,y:450}],items:[{kind:'barrier',x:500,y:450,angle:Math.PI/2,len:90,width:12}]},[{id:'a',angle:0,power:.6}],{record:false});
+  assert.ok(blocked.results[0].x<500,'barrier stops the ball');
+});
+
+test('Park Golf cup captures slow balls and lips out fast ones; water returns the ball',()=>{
+  const h={id:'cup',par:2,tee:{x:300,y:450,dir:[1,0]},cup:{x:800,y:450},bounds:[{rect:[100,200,1400,500]}],zones:[{kind:'water',rect:[1100,200,300,500]}]};const c=G.compileHole(h);
+  const go=(power,mods)=>G.simulateVolley(c,{clock:0,balls:[{id:'a',x:600,y:450,mods}]},[{id:'a',angle:0,power}],{record:false}).results[0];
+  assert.equal(go(.4).holed,true);
+  const fast=go(1);assert.equal(fast.holed,false);assert.equal(fast.water,true);assert.deepEqual(fast.returnTo,[600,450]);
+  const offLine=mods=>G.simulateVolley(c,{clock:0,balls:[{id:'a',x:600,y:461,mods}]},[{id:'a',angle:0,power:.4}],{record:false}).results[0].holed;
+  assert.equal(offLine({}),true,'slightly off-line still drops');assert.equal(offLine({cupMul:.6}),false,'shrunk cup is harder');
+});
