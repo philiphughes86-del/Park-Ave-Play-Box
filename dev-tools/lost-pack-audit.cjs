@@ -16,7 +16,7 @@ const list=process.argv.includes('--list');
 const packs=validate(JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,'')));
 const words=t=>canonical(t).split(' ').filter(Boolean);
 const syllables=w=>Math.max(1,(w.toLowerCase().replace(/([^l])e$/,'$1').match(/[aeiouy]+/g)||[]).length);
-const badStart=/^(?![aeiouy])(?!(bl|br|ch|chr|cl|cr|dr|kl|kw|rh|kr|ps|dw|fl|fr|gh|gl|gn|gr|kn|ph|pl|pr|qu|sc|sch|scr|sh|shr|sk|sl|sm|sn|sp|spl|spr|squ|st|str|sw|th|thr|tr|tw|wh|wr|kh|ts|zh)[aeiouy])[b-df-hj-np-tv-xz]{2,}/i;
+const badStart=/^(?![aeiouy])(?!(bl|br|ch|chr|cl|cr|dr|kl|kw|rh|kr|ps|skr|skw|dw|fl|fr|gh|gl|gn|gr|kn|ph|pl|pr|qu|sc|sch|scr|sh|shr|sk|sl|sm|sn|sp|spl|spr|squ|st|str|sw|th|thr|tr|tw|wh|wr|kh|ts|zh)[aeiouy])[b-df-hj-np-tv-xz]{2,}/i;
 function audit(card,others){
  const out=[],a=words(card.answer),c=card.clue.split(/\s+/),cw=words(card.clue);
  const kept=cw.filter(w=>a.includes(w)&&w.length>1).length;
