@@ -105,13 +105,21 @@
   function chequer(g,x,y,s,h){for(let j=0;j*s<h;j++)for(let i=0;i<2;i++){g.fillStyle=(i+j)%2?'#111':'#fff';g.fillRect(x+i*s,y+j*s,s,Math.min(s,h-j*s))}}
 
   // ---------- walls (course edge rim) ----------
+  // Bound polygons describe the playable surface; the collision line is their edge.
+  // Paint the entire rim on the non-playable side, including the rims of cut-outs.
+  // A centred stroke used to cover 13 units of playable turf (more than a ball radius).
   function rims(g,hole,theme){const p=theme.palette;
     const kerb=theme.id==='racing';
-    for(const b of hole.bounds){const pts=sPts(b);g.save();g.lineJoin='round';
-      g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=18;g.shadowOffsetY=8;poly(g,pts);g.strokeStyle=p.wall;g.lineWidth=26;g.stroke();g.shadowColor='transparent';
-      if(kerb){g.setLineDash([26,26]);g.strokeStyle=p.kerbA;g.lineWidth=20;poly(g,pts);g.stroke();g.lineDashOffset=26;g.strokeStyle=p.kerbB;g.stroke();g.setLineDash([])}
-      else if(theme.id==='christmas'){g.setLineDash([22,22]);g.strokeStyle='#f4f4f4';g.lineWidth=20;poly(g,pts);g.stroke();g.setLineDash([])}
-      g.strokeStyle='rgba(255,255,255,.45)';g.lineWidth=3;poly(g,pts);g.stroke();g.restore()}
+    const rim=(b,inside)=>{const pts=sPts(b);g.save();g.lineJoin='round';
+      poly(g,pts);
+      if(!inside)g.rect(-100,-100,1800,1100);
+      g.clip('evenodd');
+      g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=18;g.shadowOffsetY=8;poly(g,pts);g.strokeStyle=p.wall;g.lineWidth=52;g.stroke();g.shadowColor='transparent';
+      if(kerb){g.setLineDash([26,26]);g.strokeStyle=p.kerbA;g.lineWidth=40;poly(g,pts);g.stroke();g.lineDashOffset=26;g.strokeStyle=p.kerbB;g.stroke();g.setLineDash([])}
+      else if(theme.id==='christmas'){g.setLineDash([22,22]);g.strokeStyle='#f4f4f4';g.lineWidth=40;poly(g,pts);g.stroke();g.setLineDash([])}
+      g.strokeStyle='rgba(255,255,255,.45)';g.lineWidth=6;poly(g,pts);g.stroke();g.restore()};
+    for(const b of hole.bounds)rim(b,false);
+    for(const s of hole.solids||[])if(s.kind==='out')rim(s,true);
   }
 
   // ---------- solids ----------
@@ -123,7 +131,7 @@
     else if(k==='dugout'){rr(g,b.x0,b.y0,w,h,16);g.fillStyle='#1c2430';g.fill();g.shadowColor='transparent';g.fillStyle='rgba(160,220,255,.35)';rr(g,b.x0+8,b.y0+8,w-16,h*.45,10);g.fill();g.fillStyle='#c8102e';for(let y=b.y0+h*.6;y<b.y1-10;y+=18)rr(g,b.x0+12,y,w-24,12,5),g.fill()}
     else if(k==='pitWall'){poly(g,pts);g.fillStyle='#b9bec7';g.fill();g.shadowColor='transparent';g.save();poly(g,pts);g.clip();for(let x=b.x0;x<b.x1;x+=60){g.fillStyle=(x/60|0)%2?'#e10600':'#1b1f27';g.fillRect(x,b.y0,60,6);g.fillRect(x,b.y1-6,60,6)}g.restore()}
     else if(k==='kerb'){poly(g,pts);g.fillStyle='#fff';g.fill();g.shadowColor='transparent';g.save();poly(g,pts);g.clip();for(let y=b.y0-200;y<b.y1;y+=24){g.fillStyle='#e10600';g.beginPath();g.moveTo(b.x0-50,y);g.lineTo(b.x1+50,y+60);g.lineTo(b.x1+50,y+72);g.lineTo(b.x0-50,y+12);g.fill()}g.restore()}
-    else if(k==='island'){poly(g,pts);g.fillStyle=p.verge||'#2b8a3e';g.fill();g.shadowColor='transparent';g.lineWidth=14;g.setLineDash([18,18]);g.strokeStyle='#e10600';g.stroke();g.lineDashOffset=18;g.strokeStyle='#fff';g.stroke();g.setLineDash([]);
+    else if(k==='island'){poly(g,pts);g.fillStyle=p.verge||'#2b8a3e';g.fill();g.shadowColor='transparent';g.save();g.clip();g.lineWidth=28;g.setLineDash([18,18]);g.strokeStyle='#e10600';g.stroke();g.lineDashOffset=18;g.strokeStyle='#fff';g.stroke();g.restore();
       g.fillStyle='rgba(255,255,255,.9)';g.font='900 54px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('PARK AVE GP',cx,cy)}
     else if(k==='candy'){poly(g,pts);g.fillStyle='#fff';g.fill();g.shadowColor='transparent';g.save();poly(g,pts);g.clip();for(let i=-1000;i<1600;i+=36){g.strokeStyle='#d6262f';g.lineWidth=14;g.beginPath();g.moveTo(i,0);g.lineTo(i+900,900);g.stroke()}g.restore()}
     else if(k==='present'){rr(g,b.x0,b.y0,w,h,6);g.fillStyle=['#d6262f','#2f9e44','#1e5bd6','#f59f00'][Math.floor((b.x0+b.y0)/7)%4];g.fill();g.shadowColor='transparent';g.fillStyle='#ffd43b';g.fillRect(cx-5,b.y0,10,h);g.fillRect(b.x0,cy-5,w,10);g.beginPath();g.arc(cx-8,b.y0,8,0,TAU);g.arc(cx+8,b.y0,8,0,TAU);g.fill()}
@@ -239,7 +247,7 @@
     for(const s of hole.solids||[])if(s.kind!=='out')solid(g,s,theme);
     for(const b of hole.bumpers||[])bumper(g,b,theme);
     for(const s of hole.solids||[])if(s.kind==='out'){g.save();poly(g,sPts(s));g.clip();scenery(g,theme,7,o.backdrop);g.restore()}
-    rims(g,{bounds:(hole.bounds||[]).concat((hole.solids||[]).filter(s=>s.kind==='out'))},theme);g.restore()}
+    rims(g,hole,theme);g.restore()}
   function drawDynamic(g,o){const{hole,theme,t=0}=o;g.save();if(o.scale)g.scale(o.scale,o.scale);
     features(g,{boxes:o.boxes||hole.boxes||[]},theme,t);
     for(const z of hole.zones||[])if(z.kind==='sprinkler'||z.kind==='lights'||z.kind==='gust')liveZone(g,z,t);

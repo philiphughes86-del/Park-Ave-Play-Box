@@ -1762,3 +1762,7 @@ Phil signed off Cards of Stupidity 2.8.4, Don't Be A Sheep 1.4.2, Wizarding Worl
 ### 21 December — Windows launcher self-test aligns with finalised games
 
 - LAN run 50843817419 passed preflight and both Wizarding browser shards but Windows launcher smoke failed at its obsolete Wizarding “Available” expectation (the preceding signed-off-games run 50840727758 had the same failure). The PowerShell self-test now requires Wizarding “Finalised”, preserves its voice/green health checks, and verifies the exact five approved titles and green rows (Survey Says!, Cards of Stupidity, Don't Be A Sheep, Wizarding World, Avalie's Adventure). Fortune Wheel remains Available. No launcher runtime or game rules changed, no gate disabled. The newer refresh-screens commit superseded the remaining Golf browser run; the exact new head requires verification.
+
+### Park Golf 0.8.1 — playable edge alignment (21 December)
+
+- The 26-unit perimeter rim was centred on the collision line, so a 9-unit-radius resting ball visibly overlapped the kerb. Draw the full rim outside the playable polygon (inside internal cut-outs); clip island kerb stripes to the solid as well. The rendered inner edge now corresponds to the existing physics boundary, preserving hole widths and shot behaviour for all 54 holes. Hats/glow are still cosmetic and can extend past the ball core. No rules/save/audio change. Local Golf tests: 19 passed; browser pixel regression checks both sides of straight boundaries and cut-outs for all three themes. Physical retest and exact commit CI pending.

@@ -1767,6 +1767,19 @@ test('Park Golf prototype: Arcade tile, setup start, TV hole with live aim, phon
  const presenter=screen.locator('.papb-local-presenter');await presenter.waitFor();assert.equal(await presenter.locator('figcaption').textContent(),'Clive');
  await screen.waitForFunction(()=>/park golf/i.test(document.querySelector('.party-stage')?.textContent||''));
  assert.equal(await screen.evaluate(()=>lobbyCategoryOf('golf')),'arcade');assert.ok(await screen.evaluate(()=>lobbyCategories.some(([id,label])=>id==='arcade'&&label==='Arcade')));
+ // Regression: grass stays playable right up to the collision line for every theme.
+ const rimPixels=await screen.evaluate(()=>{
+   const cv=document.createElement('canvas');cv.width=1600;cv.height=900;const ctx=cv.getContext('2d',{willReadFrequently:true});
+   const backdrop=document.createElement('canvas');backdrop.width=1600;backdrop.height=900;const bg=backdrop.getContext('2d');bg.fillStyle='#121b35';bg.fillRect(0,0,1600,900);
+   const hole={bounds:[{rect:[200,200,1200,500]}],solids:[{rect:[600,350,300,200],kind:'out'},{rect:[1000,350,200,200],kind:'island'}],cup:{x:1300,y:450}};
+   const ratio=(x0,x1,y)=>{let n=0,green=0;for(let x=x0;x<x1;x+=2){const [r,g,b]=ctx.getImageData(x,y,1,1).data;n++;if(g>r+40&&g>b+40)green++}return green/n};
+   return ['football','racing','christmas'].map(id=>{
+     const original=window.ParkGolfCourses.themes[id];const theme={...original,palette:{...original.palette,grass:'#157528',grass2:'#157528'}};
+     window.ParkGolfRender.drawStatic(ctx,{hole,theme,backdrop,dynamicCup:true});
+     return {id,outerTurf:ratio(350,550,208),outerWall:ratio(350,550,192),cutoutTurf:ratio(650,850,342),cutoutWall:ratio(650,850,358),islandTurf:ratio(1040,1160,346)};
+   });
+ });
+ for(const px of rimPixels){assert.ok(px.outerTurf>.9&&px.cutoutTurf>.9&&px.islandTurf>.9,px.id+' playable surface not overpainted '+JSON.stringify(px));assert.ok(px.outerWall<.1&&px.cutoutWall<.1,px.id+' rim remains solid outside the collision line');}
  const host=await open(h.token,{width:390,height:844}),player=await open(p.token,{width:390,height:844});
  await host.getByRole('button',{name:'Setup Game →',exact:true}).click();await screen.locator('.pav-setup-screen').waitFor();
  await host.getByRole('button',{name:'Settings',exact:true}).click();await host.locator('.pav-touch-settings').waitFor();
