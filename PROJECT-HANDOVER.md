@@ -1651,3 +1651,12 @@ Phil asked what golf needs to be "basically ready to go" before his playtest. No
 - Tests: 2 new engine tests (timed elements, colours/trails), browser test screenshots the hole intro. Preflight passes.
 ## 21 December — Glory optional extras (server 1.0.186 / interface 0.26.88; rules and saves unchanged)
 Phil approved the extras from the audit. Stats the games already recorded now reach Glory stats, news, Records and Me: Sheep "Penalties paid" (`penaltyPence`, £), Cards "Stars played" (`starsUsed`), Adventure "Card chains", "Overshot the finish" and "Missed turns" (`chains/overshoots/skips`, all worlds and per world), Fortune Wheel "Consonants found" and "Missed letters". Server side in glory.js; the client lists for Sheep, Cards and Adventure live in the first index.html script, so lan-client.js extends them at load (push/splice, `sheepGloryValue` wrapped for £) to keep the Survey save fingerprint unchanged. Browser tests' record counts updated (Cards 13, Adventure 26, Duck Splash 23, Adventure Me 20); new unit and browser tests cover the extras. Park Golf stats wait until golf counts.
+
+## 21 December — Park Golf 0.2.1: Phil's first look with the asset pack (server 1.0.187 / interface 0.26.89)
+- Lobby presenter panel showed Clive's art and the fallback cap together: the fallback `hidden` lost to `display:flex`. Fixed in golf.css.
+- **Phones no longer draw the hole** (TV only). The phone loop now only updates the countdown text every 250 ms; the slingshot pad is redrawn only when the aim changes; band and header HTML only change when their content does. This stops the phone "bouncing".
+- **Turns is now the default** play style (Together stays in setup). The TV highlights the ball whose turn it is.
+- **Aim feels quicker**: the phone sends aims every 120 ms (was 220) and the TV eases its arrow toward the latest aim each frame.
+- **TV cost**: rail rows (and their Bloobie SVGs) are built once per player and only the text inside changes, so paintBloobies no longer repaints every poll; the field canvas resolution is capped at 1.4× (a 4K TV upscales); balls no longer use a per-frame canvas glow except the current turn.
+- **Fog prank** is now "aiming blind": no arrow on their phone or the TV for one shot.
+- **Mystery boxes are gameplay only** (pranks and power-ups). Trails stay in the code for end-of-game rewards; Phil is choosing how those are kept.

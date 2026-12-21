@@ -62,7 +62,7 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   const theme=C.order.includes(config.theme)?config.theme:C.order[0];
   const seed=Number.isInteger(config.seed)?config.seed:Math.floor(rng()*2**32);
   const holes=C.buildCourse(length,theme,seed);
-  const settings={mode:config.mode==='turns'?'turns':'together',length,theme,aimSeconds:[10,20,30].includes(Number(config.aimSeconds))?Number(config.aimSeconds):20,
+  const settings={mode:config.mode==='together'?'together':'turns',length,theme,aimSeconds:[10,20,30].includes(Number(config.aimSeconds))?Number(config.aimSeconds):20,
    pranks:config.pranks!==false,showHowTo:config.showHowTo!==false,voice:config.voice!==false,music:config.music!==false,sound:config.sound!==false};
   s={id:randomBytes(12).toString('hex'),phase:'intro',serial:0,deadline:0,paused:false,remaining:0,seed,settings,epoch:now(),guidePage:0,
    holes:holes.map(h=>h.id),holeIndex:-1,course:null,field:null,volleyNo:0,volley:null,items:[],boxesTaken:[],banner:null,turnOrder:[],turn:null,
@@ -124,7 +124,7 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   for(const p of shooters){p.strokes+=useEffect(p,'freeShot')?0:1;for(const k of Object.keys(p.effects))if(!['shield','noPenalty','freeShot'].includes(k))useEffect(p,k)}
   const boxOrder=r.events.filter(e=>e.type==='box');
   for(const e of boxOrder){if(s.boxesTaken.includes(e.box))continue;s.boxesTaken.push(e.box);const p=P(e.ball);p.stats.boxes++;
-   const wantTrail=!p.trail&&(!s.settings.pranks||p.card||rng()<.35);
+   const wantTrail=false; // Phil, 21 December: boxes are gameplay only; cosmetics become end-of-game rewards
    if(wantTrail){const pool=[...(THEME_TRAILS[holeData().theme]||[]),'rainbow','sparkle','comet'],kind=pool[Math.floor(rng()*pool.length)];p.trail=kind;lines.push('box');
     s.banner={by:p.id,target:p.id,kind:'trail',trail:kind,name:TRAILS[kind],self:true,trailPickup:true,from:startAt+Math.round(e.t*1000),until:startAt+Math.round(e.t*1000)+wait(T.banner)}}
    else if(s.settings.pranks&&!p.card){p.card=dealCard(p);lines.push('box')}else p.cash+=500}

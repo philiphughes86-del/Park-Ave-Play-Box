@@ -10,7 +10,7 @@
  const toPar=n=>n===0?'E':n>0?'+'+n:String(n);
  const TAU=Math.PI*2;
  const ICON={cube:'🟥',bigBall:'🏐',tinyBall:'⚪',iceBall:'🧊',glueBall:'🟤',wonky:'〰️',shrinkCup:'🎯',reverse:'🔄',fog:'🌫️',barrier:'🧱',puddle:'💧',power:'⚡',freeShot:'🎟️',noPenalty:'🛟',bigCup:'🕳️',ghost:'👻',magnet:'🧲',bouncy:'🏀',shield:'🛡️',shockwave:'🌊'};
- const BLURB={cube:'Their ball turns square for 2 shots: it tumbles off line and is hard to sink.',bigBall:'Their ball becomes huge and heavy for 2 shots: great for barging, hard to sink.',tinyBall:'Their ball shrinks for 2 shots and gets knocked about.',iceBall:'Their next shot rolls and rolls.',glueBall:'Their next shot stops short.',wonky:'Their next shot snakes from side to side.',shrinkCup:'Their cup shrinks for 2 shots.',reverse:'Their phone aim is mirrored for a shot.',fog:'Their phone map goes blank for a shot.',barrier:'Drop a wall between their ball and the cup for 3 shots.',puddle:'Drop a slippery puddle in their path for 3 shots.',
+ const BLURB={cube:'Their ball turns square for 2 shots: it tumbles off line and is hard to sink.',bigBall:'Their ball becomes huge and heavy for 2 shots: great for barging, hard to sink.',tinyBall:'Their ball shrinks for 2 shots and gets knocked about.',iceBall:'Their next shot rolls and rolls.',glueBall:'Their next shot stops short.',wonky:'Their next shot snakes from side to side.',shrinkCup:'Their cup shrinks for 2 shots.',reverse:'Their phone aim is mirrored for a shot.',fog:'They aim blind for a shot: no arrow on their phone or the TV.',barrier:'Drop a wall between their ball and the cup for 3 shots.',puddle:'Drop a slippery puddle in their path for 3 shots.',
   power:'Double power on your next shot.',freeShot:'Your next shot does not count as a stroke.',noPenalty:'Water costs you no stroke for your next 3 shots.',bigCup:'Your cup is much bigger for 2 shots.',ghost:'Your next shot passes through balls and walls players put down.',magnet:'The cup pulls your next shot in from close by.',bouncy:'Extra bouncy walls and balls on your next shot.',shield:'Blocks the next prank aimed at you.',shockwave:'Shoves every ball a little.'};
  const L={}; // per-device local state
  // Optional art from the asset pack (assets/golf/); every image falls back to the drawn version when missing.
@@ -36,7 +36,7 @@
   if(v&&v.frames){const fr=v.frames;let i=fr.findIndex(f=>f[0]>=t);if(i<0)i=fr.length-1;const a=fr[Math.max(0,i-1)],b=fr[i],k=b[0]>a[0]?Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0]))):1;
    v.ids.forEach((id,j)=>{const p=a[1][j],q=b[1][j];if(!p||!q){byId[id]=null;return}byId[id]={x:p[0]+(q[0]-p[0])*k,y:p[1]+(q[1]-p[1])*k,z:p[2]+(q[2]-p[2])*k,spin:q[3]}})}
   for(const p of g.players){if(p.holed||p.picked)continue;let pos;if(p.id in byId)pos=byId[p.id];else if(p.x!=null)pos={x:p.x,y:p.y,z:0,spin:0};else continue;if(!pos)continue;
-   const sh=v?.shapes?.[p.id]||p.shape||{};out.push({id:p.id,x:pos.x,y:pos.y,z:pos.z||0,spin:pos.spin||0,r:sh.r||9,shape:sh.shape,colour:p.colour,label:p.name})}
+   const sh=v?.shapes?.[p.id]||p.shape||{};out.push({id:p.id,x:pos.x,y:pos.y,z:pos.z||0,spin:pos.spin||0,r:sh.r||9,shape:sh.shape,colour:p.colour,label:p.name,glow:g.turn===p.id&&m.phase==='aim'})}
   return out;
  }
  function trailsAt(m,t){const v=m.golf.volley;if(!v?.frames)return [];const out=[];const fr=v.frames.filter(f=>f[0]<=t&&f[0]>=t-.7);
@@ -60,7 +60,7 @@
  function tvRow(p,g,m){
   const st=m.phase==='aim'&&p.aiming?(p.locked?'<span class="ok">Locked in ✓</span>':g.turn===p.id?'<span class="go">Your shot</span>':'Aiming…'):p.holed?'<span class="gold">Holed · '+p.strokes+'</span>':p.picked?'Picked up':m.phase==='holeDone'?(p.ready?'<span class="ok">Ready ✓</span>':'Not ready'):m.phase==='roll'?'Rolling':g.turn&&m.phase==='aim'?'Waiting':'';
   const fx=Object.keys(p.effects||{}).map(k=>ICON[k]||'').join('')+(p.trail?'✨':'');
-  return '<div class="pg-row'+(g.turn===p.id&&m.phase==='aim'?' on':'')+'" style="--pc:'+p.colour+'"><span class="pg-av" data-bloobie-id="'+esc(p.id)+'">'+(L.avatar?L.avatar(p):'')+'</span><div class="pg-rn"><b>'+esc(p.name)+(p.bot?' 🤖':'')+'</b><small>'+st+'</small></div>'+(fx||p.hasCard?'<span class="pg-fx">'+fx+(p.hasCard?'🎁':'')+'</span>':'')+'<div class="pg-sc"><b>'+(p.holed?'⛳':p.strokes)+'</b><i>'+toPar(p.toPar)+' total</i></div></div>';
+  return '<div class="pg-rn"><b>'+esc(p.name)+(p.bot?' 🤖':'')+'</b><small>'+st+'</small></div>'+(fx||p.hasCard?'<span class="pg-fx">'+fx+(p.hasCard?'🎁':'')+'</span>':'')+'<div class="pg-sc"><b>'+(p.holed?'⛳':p.strokes)+'</b><i>'+toPar(p.toPar)+' total</i></div>';
  }
  function tvOverlay(m,g){
   const ph=m.phase,h=holeOf(g.holeId),th=h?theme(h.theme):null;
@@ -84,7 +84,10 @@
  function tvUpdate(el,m,opts){
   const g=m.golf,h=holeOf(g.holeId),th=h?theme(h.theme):theme(g.theme);
   el.querySelector('[data-pg-pill]').innerHTML=h?'Hole '+g.holeNumber+' of '+g.holeCount+' · '+esc(th.name)+': '+esc(h.name)+' · <small>Par '+h.par+'</small>':'Park Golf';
-  el.querySelector('[data-pg-rail]').innerHTML=g.players.map(p=>tvRow(p,g,m)).join('');
+  // Rail rows are built once per player; only the text inside changes, so each Bloobie SVG is made and painted once.
+  const rail=el.querySelector('[data-pg-rail]');
+  if(rail.dataset.ids!==g.players.map(p=>p.id).join('|')){rail.dataset.ids=g.players.map(p=>p.id).join('|');rail.innerHTML=g.players.map(p=>'<div class="pg-row" data-pg-row="'+esc(p.id)+'" style="--pc:'+p.colour+'"><span class="pg-av">'+(L.avatar?L.avatar(p):'')+'</span><div class="pg-rowtext"></div></div>').join('')}
+  for(const p of g.players){const row=rail.querySelector('[data-pg-row="'+CSS.escape(p.id)+'"]');if(!row)continue;const html=tvRow(p,g,m);const on=g.turn===p.id&&m.phase==='aim';if(row.classList.contains('on')!==on)row.classList.toggle('on',on);const tx=row.lastChild;if(tx.dataset.html!==html){tx.dataset.html=html;tx.innerHTML=html}}
   const ov=el.querySelector('[data-pg-overlay]'),html=tvOverlay(m,g);ov.hidden=!html;ov.classList.toggle('clear',m.phase==='holeIntro');if(ov.dataset.html!==html){ov.innerHTML=html;ov.dataset.html=html}
   const cue=m.cues?.at(-1);if(cue)el.querySelector('[data-pg-say]').textContent=cue.text;
   const bn=el.querySelector('[data-pg-banner]'),b=g.banner;
@@ -105,7 +108,7 @@
   const ct=el.querySelector('[data-pg-count]');if(ct&&m.deadline)ct.textContent=Math.max(0,Math.ceil((m.deadline-now)/1000))+' s';
   const h=holeOf(g.holeId);
   if(h&&cv){
-   const k=st.scale||1,dpr=Math.min(2,window.devicePixelRatio||1),W=Math.round(1450*k*dpr),H=Math.round(816*k*dpr);
+   const k=st.scale||1,dpr=Math.min(2,window.devicePixelRatio||1),q=Math.min(k*dpr,1.4),W=Math.round(1450*q),H=Math.round(816*q); // capped: a 4K TV upscales a 2030-wide canvas
    if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;st.staticKey=''}
    const s=W/1600,th=theme(h.theme);
    const key=h.id+':'+W;if(st.staticKey!==key){st.static=st.static||document.createElement('canvas');st.static.width=W;st.static.height=H;R.drawStatic(st.static.getContext('2d'),{hole:h,theme:th,scale:s,number:g.holeNumber});st.staticKey=key}
@@ -115,7 +118,11 @@
     if(st.volleyNo!==v.no){st.volleyNo=v.no;st.evIndex=0;if(m.settings.sound)tone('go')}
     if(m.settings.sound&&v.events)while(st.evIndex<v.events.length&&v.events[st.evIndex].t<=t){const e=v.events[st.evIndex++];tone(e.type==='out'?'water':e.type,e.power||.5)}}
    const boxes=(h.boxes||[]).filter(b=>!g.boxesTaken.includes(b.id));
-   const aims=m.phase==='aim'?g.players.filter(p=>p.aim&&p.x!=null&&!p.holed).map(p=>({ball:{x:p.x,y:p.y},angle:p.aim.angle,power:p.aim.power,colour:p.colour})):[];
+   st.aimView=st.aimView||{};const aims=[];
+   if(m.phase==='aim')for(const p of g.players){if(!p.aim||p.x==null||p.holed||p.effects?.fog)continue;
+    // ease the arrow toward the latest aim so 8 polls a second still look smooth
+    const v=st.aimView[p.id]||(st.aimView[p.id]={angle:p.aim.angle,power:p.aim.power});const da=Math.atan2(Math.sin(p.aim.angle-v.angle),Math.cos(p.aim.angle-v.angle));v.angle+=da*.3;v.power+=(p.aim.power-v.power)*.3;
+    aims.push({ball:{x:p.x,y:p.y},angle:v.angle,power:v.power,colour:p.colour})}
    R.drawDynamic(ctx,{hole:h,theme:th,t:clock,scale:s,boxes,items:g.items,aims,balls:ballsAt(m,t),trails:v?trailsAt(m,t):[],bursts:v?burstsAt(m,t):[]});
   }
   requestAnimationFrame(()=>tvLoop(el));
@@ -123,7 +130,7 @@
 
  // ------------------------------------------------------------------ phone
  function phoneSkeleton(el){
-  el.innerHTML='<div class="pg-phone"><header class="pg-ph"><span class="pg-av" data-pg-meav></span><b data-pg-mename></b><span class="pg-phr" data-pg-meinfo></span></header><div class="pg-band" data-pg-band></div><div class="pg-mini"><canvas data-pg-mini width="716" height="402"></canvas></div><div class="pg-pbody" data-pg-body></div><div class="pg-sheet" data-pg-sheet hidden></div></div>';
+  el.innerHTML='<div class="pg-phone"><header class="pg-ph"><span class="pg-av" data-pg-meav></span><b data-pg-mename></b><span class="pg-phr" data-pg-meinfo></span></header><div class="pg-band" data-pg-band></div><div class="pg-pbody" data-pg-body></div><div class="pg-sheet" data-pg-sheet hidden></div></div>';
  }
  function phoneKey(m,g,me){return [m.phase,g.holeId,g.volley?.no||'',me?.locked,me?.aiming,g.turn===me?.id,g.card||'',me?.ready,m.paused,g.guidePage,g.host,me?.holed,me?.picked,g.fog].join('|')}
  function localAim(m,g,me){const key=m.id+':'+g.holeId+':'+(me?.id||'');if(!L.aims)L.aims={};if(!L.aims[key]){const h=holeOf(g.holeId);L.aims[key]={angle:h&&me?.x!=null?Math.atan2(h.cup.y-me.y,h.cup.x-me.x):0,power:0}}return L.aims[key]}
@@ -155,14 +162,13 @@
   const g=m.golf,me=g.players.find(p=>p.id===g.me),h=holeOf(g.holeId);
   el.querySelector('[data-pg-mename]').textContent=me?.name||'Spectator';
   const avEl=el.querySelector('[data-pg-meav]');if(me&&avEl.dataset.id!==me.id){avEl.dataset.id=me.id;avEl.innerHTML=L.avatar?L.avatar(me):''}
-  el.querySelector('[data-pg-meinfo]').innerHTML=h?'Hole '+g.holeNumber+'/'+g.holeCount+(me?' · Stroke '+(me.strokes+(me.holed?0:1))+'<br>'+toPar(me.toPar)+' total':''):'';
+  const info=el.querySelector('[data-pg-meinfo]'),infoHtml=h?'Hole '+g.holeNumber+'/'+g.holeCount+(me?' · Stroke '+(me.strokes+(me.holed?0:1))+'<br>'+toPar(me.toPar)+' total':''):'';if(info.dataset.html!==infoHtml){info.dataset.html=infoHtml;info.innerHTML=infoHtml}
   const band=el.querySelector('[data-pg-band]');
   const yourShot=m.phase==='aim'&&me?.aiming&&!me.locked;
-  band.className='pg-band'+(yourShot?' hot':'');band.style.setProperty('--pc',me?.colour||'#ffd43b');
-  band.innerHTML=(yourShot?'YOUR SHOT · PULL BACK TO AIM':m.phase==='holeDone'?'HOLE COMPLETE':m.phase==='roll'?'ROLLING…':h?esc(theme(h.theme).name.toUpperCase())+' · PAR '+h.par:'PARK GOLF')+'<b data-pg-ptimer></b>'+(g.mirror?'<i>🔄 MIRRORED</i>':'');
+  const bandClass='pg-band'+(yourShot?' hot':'');if(band.className!==bandClass)band.className=bandClass;band.style.setProperty('--pc',me?.colour||'#ffd43b');
+  const bandHtml=(yourShot?'YOUR SHOT · PULL BACK TO AIM':m.phase==='holeDone'?'HOLE COMPLETE':m.phase==='roll'?'ROLLING…':h?esc(theme(h.theme).name.toUpperCase())+' · PAR '+h.par:'PARK GOLF')+'<b data-pg-ptimer></b>'+(g.mirror?'<i>🔄 MIRRORED</i>':'')+(g.fog?'<i>🌫️ BLIND</i>':'');if(band.dataset.html!==bandHtml){band.dataset.html=bandHtml;band.innerHTML=bandHtml}
   const key=phoneKey(m,g,me),body=el.querySelector('[data-pg-body]');
-  if(body.dataset.key!==key){body.dataset.key=key;body.innerHTML=phoneBody(m,g,me,opts);bindPhone(el,m,opts);el.querySelector('[data-pg-sheet]').hidden=true}
-  el.querySelector('.pg-mini').classList.toggle('fog',!!g.fog);
+  if(body.dataset.key!==key){body.dataset.key=key;body.innerHTML=phoneBody(m,g,me,opts);bindPhone(el,m,opts);el.querySelector('[data-pg-sheet]').hidden=true;drawPad(el)}
  }
  function bindPhone(el,m,opts){
   const send=(type,value)=>Promise.resolve(opts.command?.(type,value));
@@ -172,13 +178,13 @@
    const st=()=>el.__pg.m,cvs=pad.querySelector('canvas');
    let dragging=false,lastSent=0;
    const aimNow=()=>{const m2=st(),g2=m2.golf,me=g2.players.find(p=>p.id===g2.me);return localAim(m2,g2,me)};
-   const sendAim=(force)=>{const a=aimNow();const t=Date.now();if(!force&&t-lastSent<220)return;lastSent=t;send('golfAim',{angle:a.angle,power:a.power}).catch(()=>{})};
+   const sendAim=(force)=>{const a=aimNow();const t=Date.now();if(!force&&t-lastSent<120)return;lastSent=t;send('golfAim',{angle:a.angle,power:a.power}).catch(()=>{})};
    const fromEvent=ev=>{const r=cvs.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=ev.clientX-cx,dy=ev.clientY-cy;const g2=st().golf;if(g2.mirror)dx=-dx;
-    const len=Math.hypot(dx,dy),max=Math.min(r.width,r.height)*.42,a=aimNow();if(len<6)return;a.angle=Math.atan2(-dy,-dx);a.power=Math.min(1,len/max)};
+    const len=Math.hypot(dx,dy),max=Math.min(r.width,r.height)*.42,a=aimNow();if(len<6)return;a.angle=Math.atan2(-dy,-dx);a.power=Math.min(1,len/max);drawPad(el)};
    pad.addEventListener('pointerdown',ev=>{ev.preventDefault();dragging=true;pad.setPointerCapture?.(ev.pointerId);fromEvent(ev);sendAim()});
    pad.addEventListener('pointermove',ev=>{if(!dragging)return;ev.preventDefault();fromEvent(ev);sendAim()});
    const up=ev=>{if(!dragging)return;dragging=false;sendAim(true)};pad.addEventListener('pointerup',up);pad.addEventListener('pointercancel',up);
-   el.querySelectorAll('[data-pg-nudge]').forEach(b=>b.addEventListener('click',()=>{const a=aimNow();a.angle+=Number(b.dataset.pgNudge)*Math.PI/180*(st().golf.mirror?-1:1);if(!a.power)a.power=.4;sendAim(true)}));
+   el.querySelectorAll('[data-pg-nudge]').forEach(b=>b.addEventListener('click',()=>{const a=aimNow();a.angle+=Number(b.dataset.pgNudge)*Math.PI/180*(st().golf.mirror?-1:1);if(!a.power)a.power=.4;drawPad(el);sendAim(true)}));
    el.querySelector('[data-pg-lock]')?.addEventListener('click',ev=>{const b=ev.currentTarget,a=aimNow();if(a.power<.03){b.textContent='Pull back first!';setTimeout(()=>{if(b.isConnected)b.textContent='Lock in shot'},1200);return}b.disabled=true;send('golfShoot',{angle:a.angle,power:a.power}).finally(()=>{if(b.isConnected)b.disabled=false})});
   }
   el.querySelector('[data-pg-card]')?.addEventListener('click',()=>openCard(el,m,opts));
@@ -196,28 +202,27 @@
   sheet.querySelector('[data-pg-use]')?.addEventListener('click',()=>send({}));
   sheet.querySelectorAll('[data-pg-target]').forEach(b=>b.addEventListener('click',()=>send({target:b.dataset.pgTarget})));
  }
+ // The phone never draws the hole (that is the TV's job). The pad is only redrawn when the aim changes,
+ // and the loop just keeps the countdown text current, so the phone does almost nothing between polls.
+ function drawPad(el){
+  const st=el.__pg;if(!st)return;const m=st.m,g=m.golf,me=g.players.find(p=>p.id===g.me);
+  const pad=el.querySelector('[data-pg-padcv]');if(!pad||!me)return;const a=localAim(m,g,me),ctx=pad.getContext('2d'),W=pad.width,H=pad.height,cx=W/2,cy=H/2,max=Math.min(W,H)*.42;
+  ctx.clearRect(0,0,W,H);ctx.lineCap='round';
+  ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=22;ctx.beginPath();ctx.arc(cx,cy,max*.78,0,TAU);ctx.stroke();
+  if(a.power>0){const blind=!!g.fog;ctx.strokeStyle=me.colour;ctx.beginPath();ctx.arc(cx,cy,max*.78,-Math.PI/2,-Math.PI/2+TAU*a.power);ctx.stroke();
+   const sx=g.mirror?-1:1,ux=Math.cos(a.angle)*sx,uy=Math.sin(a.angle);
+   ctx.setLineDash([4,16]);ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx-ux*max*a.power,cy-uy*max*a.power);ctx.stroke();ctx.setLineDash([]);
+   ctx.fillStyle='rgba(255,255,255,.2)';ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.beginPath();ctx.arc(cx-ux*max*a.power,cy-uy*max*a.power,30,0,TAU);ctx.fill();ctx.stroke();
+   if(!blind){ctx.strokeStyle=me.colour;ctx.lineWidth=12;const ex=cx+ux*(60+max*.7*a.power),ey=cy+uy*(60+max*.7*a.power);ctx.beginPath();ctx.moveTo(cx+ux*34,cy+uy*34);ctx.lineTo(ex,ey);ctx.stroke();
+    ctx.fillStyle=me.colour;ctx.beginPath();ctx.moveTo(ex+ux*26,ey+uy*26);ctx.lineTo(ex-uy*20,ey+ux*20);ctx.lineTo(ex+uy*20,ey-ux*20);ctx.fill()}
+   ctx.fillStyle='#fff';ctx.font='800 34px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText(blind?'🌫️ Aiming blind!':'Power '+Math.round(a.power*100)+'%',cx,H-18)}
+  ctx.fillStyle='#fff';ctx.strokeStyle=me.colour;ctx.lineWidth=10;ctx.beginPath();ctx.arc(cx,cy,26,0,TAU);ctx.fill();ctx.stroke();
+ }
  function phoneLoop(el){
   const st=el.__pg;if(!st||!el.isConnected){if(st)st.running=false;return}
-  const m=st.m,g=m.golf,now=st.serverNow(),h=holeOf(g.holeId),me=g.players.find(p=>p.id===g.me);
-  const pt=el.querySelector('[data-pg-ptimer]');if(pt)pt.textContent=m.phase==='aim'&&m.deadline&&!m.paused?Math.max(0,Math.ceil((m.deadline-now)/1000))+'s':'';
-  if(h&&(!st.lastMini||now-st.lastMini>120)){st.lastMini=now;const cv=el.querySelector('[data-pg-mini]');if(cv){const ctx=cv.getContext('2d'),s=cv.width/1600;
-   const key=h.id;if(st.miniKey!==key){st.mini=st.mini||document.createElement('canvas');st.mini.width=cv.width;st.mini.height=cv.height;R.drawStatic(st.mini.getContext('2d'),{hole:h,theme:theme(h.theme),scale:s,number:g.holeNumber});st.miniKey=key}
-   ctx.drawImage(st.mini,0,0);
-   const a=me&&me.aiming&&!me.locked&&m.phase==='aim'?localAim(m,g,me):null;
-   const balls=g.players.filter(p=>p.x!=null&&!p.holed&&!p.picked).map(p=>({x:p.x,y:p.y,r:p.id===g.me?(p.shape?.r||9)*1.6:(p.shape?.r||9),shape:p.shape?.shape,colour:p.colour,glow:p.id===g.me}));
-   R.drawDynamic(ctx,{hole:h,theme:theme(h.theme),t:(now-g.epoch)/1000,scale:s,boxes:(h.boxes||[]).filter(b=>!g.boxesTaken.includes(b.id)),items:g.items,balls,aims:a&&a.power>0?[{ball:{x:me.x,y:me.y},angle:a.angle,power:a.power,colour:me.colour}]:[]})}}
-  const pad=el.querySelector('[data-pg-padcv]');if(pad&&me){const a=localAim(m,g,me),ctx=pad.getContext('2d'),W=pad.width,H=pad.height,cx=W/2,cy=H/2,max=Math.min(W,H)*.42;
-   ctx.clearRect(0,0,W,H);ctx.lineCap='round';
-   ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=22;ctx.beginPath();ctx.arc(cx,cy,max*.78,0,TAU);ctx.stroke();
-   if(a.power>0){ctx.strokeStyle=me.colour;ctx.beginPath();ctx.arc(cx,cy,max*.78,-Math.PI/2,-Math.PI/2+TAU*a.power);ctx.stroke();
-    const sx=g.mirror?-1:1,ux=Math.cos(a.angle)*sx,uy=Math.sin(a.angle);
-    ctx.setLineDash([4,16]);ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx-ux*max*a.power,cy-uy*max*a.power);ctx.stroke();ctx.setLineDash([]);
-    ctx.fillStyle='rgba(255,255,255,.2)';ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.beginPath();ctx.arc(cx-ux*max*a.power,cy-uy*max*a.power,30,0,TAU);ctx.fill();ctx.stroke();
-    ctx.strokeStyle=me.colour;ctx.lineWidth=12;const ex=cx+ux*(60+max*.7*a.power),ey=cy+uy*(60+max*.7*a.power);ctx.beginPath();ctx.moveTo(cx+ux*34,cy+uy*34);ctx.lineTo(ex,ey);ctx.stroke();
-    ctx.fillStyle=me.colour;ctx.beginPath();ctx.moveTo(ex+ux*26,ey+uy*26);ctx.lineTo(ex-uy*20,ey+ux*20);ctx.lineTo(ex+uy*20,ey-ux*20);ctx.fill();
-    ctx.fillStyle='#fff';ctx.font='800 34px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText('Power '+Math.round(a.power*100)+'%',cx,H-18)}
-   ctx.fillStyle='#fff';ctx.strokeStyle=me.colour;ctx.lineWidth=10;ctx.beginPath();ctx.arc(cx,cy,26,0,TAU);ctx.fill();ctx.stroke()}
-  setTimeout(()=>requestAnimationFrame(()=>phoneLoop(el)),33);
+  const m=st.m,now=st.serverNow();
+  const pt=el.querySelector('[data-pg-ptimer]');if(pt){const txt=m.phase==='aim'&&m.deadline&&!m.paused?Math.max(0,Math.ceil((m.deadline-now)/1000))+'s':'';if(pt.textContent!==txt)pt.textContent=txt}
+  setTimeout(()=>phoneLoop(el),250);
  }
 
  // ------------------------------------------------------------------ entry point

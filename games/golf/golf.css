@@ -150,3 +150,5 @@
 .pg-trophy{width:120px;height:120px;object-fit:contain}
 .pg-champ>span{font-size:90px}
 .papb-local-presenter .pg-lobby-clive+figcaption{margin-top:6px}
+.pg-lobby-clive[hidden],.pg-lobby-logo[hidden]{display:none!important}
+.pg-rowtext{flex:1;display:flex;align-items:center;gap:12px;min-width:0}

@@ -1757,24 +1757,27 @@ test('Park Golf prototype: Arcade tile, setup start, TV hole with live aim, phon
  await player.getByRole('button',{name:'✓ I’m ready',exact:true}).click();
  await host.getByRole('button',{name:'Start game',exact:true}).click();
  await screen.locator('.pg-tv .pg-hero').waitFor();
- const view=x=>room.state(x.token).match;assert.equal(view(tv).golf.holeCount,9);assert.equal(view(tv).settings.length,'mixed9');assert.equal(view(tv).settings.mode,'together');assert.equal(view(tv).settings.aimSeconds,20);
+ const view=x=>room.state(x.token).match;assert.equal(view(tv).golf.holeCount,9);assert.equal(view(tv).settings.length,'mixed9');assert.equal(view(tv).settings.mode,'turns');assert.equal(view(tv).settings.aimSeconds,20);
  await host.getByRole('button',{name:'Skip intro',exact:true}).click();
  await screen.getByText('Would you like a quick How to Play?').waitFor();await host.getByRole('button',{name:'No, tee off',exact:true}).click();
  await screen.locator('.pg-holecard').waitFor();if(process.env.GOLF_SHOTS){await screen.waitForTimeout(600);await screen.screenshot({path:process.env.GOLF_SHOTS+'/lan-tv-holeintro.png'});}
  await host.getByRole('button',{name:'Start aiming now',exact:true}).click();
- await player.locator('.pg-pad canvas').waitFor();await screen.locator('.pg-timer:not([hidden])').waitFor();
- const pad=await player.locator('.pg-pad canvas').boundingBox(),cx=pad.x+pad.width/2,cy=pad.y+pad.height/2;
- await player.mouse.move(cx,cy);await player.mouse.down();await player.mouse.move(cx-90,cy+10,{steps:6});await player.mouse.up();
- await screen.waitForFunction(()=>true);for(let i=0;i<30&&!view(tv).golf.players.find(x=>x.name==='Ava').aim;i++)await player.waitForTimeout(100);
- const aim=view(tv).golf.players.find(x=>x.name==='Ava').aim;assert.ok(aim&&aim.power>.2&&Math.abs(Math.atan2(Math.sin(aim.angle),Math.cos(aim.angle)))<.4,'pulling left aims right: '+JSON.stringify(aim));
+ // Turns is the default (Phil, 21 December): lowest total first, random when tied.
+ await screen.locator('.pg-timer:not([hidden])').waitFor();
+ const turnId=view(tv).golf.turn,shooter=turnId===view(p).golf.me?player:host,shooterName=turnId===view(p).golf.me?'Ava':'Phil',waiter=shooter===player?host:player;
+ await shooter.locator('.pg-pad canvas').waitFor();assert.equal(await waiter.locator('.pg-pad canvas').count(),0,'only the player whose turn it is aims');
+ assert.equal(await shooter.locator('.pg-phone canvas').count(),1,'phones draw only the aiming pad, never the hole');
+ const pad=await shooter.locator('.pg-pad canvas').boundingBox(),cx=pad.x+pad.width/2,cy=pad.y+pad.height/2;
+ await shooter.mouse.move(cx,cy);await shooter.mouse.down();await shooter.mouse.move(cx-90,cy+10,{steps:6});await shooter.mouse.up();
+ for(let i=0;i<30&&!view(tv).golf.players.find(x=>x.name===shooterName).aim;i++)await shooter.waitForTimeout(100);
+ const aim=view(tv).golf.players.find(x=>x.name===shooterName).aim;assert.ok(aim&&aim.power>.2&&Math.abs(Math.atan2(Math.sin(aim.angle),Math.cos(aim.angle)))<.4,'pulling left aims right: '+JSON.stringify(aim));
  for(const size of [{width:1280,height:720},{width:1920,height:1080}]){await screen.setViewportSize(size);await screen.waitForTimeout(200);const fit=await screen.evaluate(()=>{const c=document.querySelector('.pg-canvas').getBoundingClientRect();return {w:c.width,h:c.height,l:c.left,t:c.top}});assert.ok(Math.abs(fit.w-size.width)<2&&Math.abs(fit.h-size.height)<2&&Math.abs(fit.l)<2&&Math.abs(fit.t)<2,JSON.stringify(fit));}
- if(process.env.GOLF_SHOTS){await screen.screenshot({path:process.env.GOLF_SHOTS+'/lan-tv-aim.png'});await player.screenshot({path:process.env.GOLF_SHOTS+'/lan-phone-aim.png'});}
- await player.getByRole('button',{name:'Lock in shot',exact:true}).click();
- await host.locator('.pg-pad canvas').waitFor();const hp=await host.locator('.pg-pad canvas').boundingBox();
- await host.mouse.move(hp.x+hp.width/2,hp.y+hp.height/2);await host.mouse.down();await host.mouse.move(hp.x+hp.width/2-60,hp.y+hp.height/2-30,{steps:5});await host.mouse.up();
- await host.getByRole('button',{name:'Lock in shot',exact:true}).click();
- await screen.waitForFunction(()=>document.querySelector('.pg-pill')&&true);for(let i=0;i<40&&view(tv).phase!=='roll';i++)await screen.waitForTimeout(100);
- assert.equal(view(tv).phase,'roll');await player.getByText('Eyes on the TV!').waitFor();
+ // the rail's Bloobies are built once, not on every poll
+ const avatar=await screen.locator('.pg-rail .pg-av').first().elementHandle();await screen.waitForTimeout(800);assert.ok(await avatar.evaluate(e=>e.isConnected),'rail avatars survive polling');
+ if(process.env.GOLF_SHOTS){await screen.screenshot({path:process.env.GOLF_SHOTS+'/lan-tv-aim.png'});await shooter.screenshot({path:process.env.GOLF_SHOTS+'/lan-phone-aim.png'});await waiter.screenshot({path:process.env.GOLF_SHOTS+'/lan-phone-wait.png'});}
+ await shooter.getByRole('button',{name:'Lock in shot',exact:true}).click();
+ for(let i=0;i<40&&view(tv).phase!=='roll';i++)await screen.waitForTimeout(100);
+ assert.equal(view(tv).phase,'roll');await shooter.getByText('Eyes on the TV!').waitFor();
  await screen.waitForTimeout(1200);if(process.env.GOLF_SHOTS)await screen.screenshot({path:process.env.GOLF_SHOTS+'/lan-tv-roll.png'});
  const painted=await screen.evaluate(()=>{const c=document.querySelector('.pg-field canvas');const d=c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data;return c.width>0&&d[3]>0});assert.ok(painted,'the hole is painted on the TV');
  room.action(h.token,{type:'matchCommand',value:{type:'finishEarly',matchId:view(h).id}});
