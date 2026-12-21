@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "4.9",
+  "version": "5.0",
   "lines": [
     {
       "id": "opening-feature-rewards",
@@ -23,7 +23,7 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Reach an Emberway hearth to travel to another available hearth. The network normally recharges in ten of your own turns, or six for Thornscale. Check your Network tab before planning your journey."
+      "text": "Reach an Emberway hearth to travel to another available hearth. The network normally recharges in ten of your own turns, or eight for Thornscale. Check your Network tab before planning your journey."
     },
     {
       "id": "welcome",
@@ -2354,28 +2354,28 @@ module.exports={
       "slot": 1,
       "scene": "trial",
       "kind": "fixed",
-      "text": "plain."
+      "text": "no."
     },
     {
       "id": "modern-garden-part-11",
       "slot": 1,
       "scene": "trial",
       "kind": "fixed",
-      "text": "spotted."
+      "text": "two-spot."
     },
     {
       "id": "modern-garden-part-12",
       "slot": 1,
       "scene": "trial",
       "kind": "fixed",
-      "text": "striped."
+      "text": "three-spot."
     },
     {
       "id": "modern-garden-part-13",
       "slot": 1,
       "scene": "trial",
       "kind": "fixed",
-      "text": "ringed."
+      "text": "four-spot."
     },
     {
       "id": "modern-garden-part-14",
@@ -2397,6 +2397,34 @@ module.exports={
       "scene": "trial",
       "kind": "fixed",
       "text": "twisted."
+    },
+    {
+      "id": "modern-garden-part-17",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "rising-stripe."
+    },
+    {
+      "id": "modern-garden-part-18",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "falling-stripe."
+    },
+    {
+      "id": "modern-garden-part-19",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "single-spiral."
+    },
+    {
+      "id": "modern-garden-part-20",
+      "slot": 1,
+      "scene": "trial",
+      "kind": "fixed",
+      "text": "double-spiral."
     },
     {
       "id": "alliance-together",
@@ -2578,7 +2606,7 @@ module.exports={
       "slot": 1,
       "scene": "reveal",
       "kind": "fixed",
-      "text": "Keykeeper! Gain two extra movements on your next roll after activating a white key at the Hut."
+      "text": "Keykeeper! At the Hut you step straight to Harold, and straight back out again."
     },
     {
       "id": "card-trialcharm",
@@ -3453,7 +3481,7 @@ module.exports={
       "slot": 1,
       "scene": "reveal",
       "kind": "fixed",
-      "text": "Keykeeper! Activating a white key earns five extra movements on the next roll."
+      "text": "Keykeeper! One step to Harold at the Hut, and one step back out."
     },
     {
       "id": "card-trialcharm-v1",
