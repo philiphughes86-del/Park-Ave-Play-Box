@@ -1769,8 +1769,27 @@ test('Park Golf prototype: Arcade tile, setup start, TV hole with live aim, phon
  assert.equal(await screen.evaluate(()=>lobbyCategoryOf('golf')),'arcade');assert.ok(await screen.evaluate(()=>lobbyCategories.some(([id,label])=>id==='arcade'&&label==='Arcade')));
  const host=await open(h.token,{width:390,height:844}),player=await open(p.token,{width:390,height:844});
  await host.getByRole('button',{name:'Setup Game →',exact:true}).click();await screen.locator('.pav-setup-screen').waitFor();
+ await host.getByRole('button',{name:'Settings',exact:true}).click();await host.locator('.pav-touch-settings').waitFor();
+ assert.equal(await host.locator('#pgCourse').count(),0,'course is no longer buried in settings');
+ await host.getByRole('button',{name:'Done · Back to setup',exact:true}).click();
  await player.getByRole('button',{name:'✓ I’m ready',exact:true}).click();
  await host.getByRole('button',{name:'Start game',exact:true}).click();
+ await host.locator('.pg-course-remote[data-pg-course="mixed"][data-pg-holes="9"]').waitFor();
+ await screen.locator('.pg-course-stage[data-pg-course="mixed"][data-pg-holes="9"]').waitFor();
+ await player.locator('.pg-course-player[data-pg-course="mixed"][data-pg-holes="9"]').waitFor();
+ assert.equal(await screen.locator('.pg-course-stage .pg-course-art>div').count(),3);
+ for(const [key,label] of [['football','Stadium Field'],['racing','Grand Prix'],['christmas','Winter Wonderland']]){
+   await host.getByRole('button',{name:label,exact:true}).click();await screen.locator('.pg-course-stage[data-pg-course="'+key+'"]').waitFor();await player.locator('.pg-course-player[data-pg-course="'+key+'"]').waitFor();
+ }
+ await host.getByRole('button',{name:'18 holes',exact:true}).click();await screen.locator('.pg-course-stage[data-pg-holes="18"]').waitFor();
+ await host.getByRole('button',{name:'Back to setup',exact:true}).click();await host.getByRole('button',{name:'Start game',exact:true}).click();
+ await host.locator('.pg-course-remote[data-pg-course="christmas"][data-pg-holes="18"]').waitFor();
+ await host.getByRole('button',{name:'Next course',exact:true}).click();await screen.locator('.pg-course-stage[data-pg-course="mixed"][data-pg-holes="18"]').waitFor();
+ await host.getByRole('button',{name:'9 holes',exact:true}).click();await screen.locator('.pg-course-stage[data-pg-course="mixed"][data-pg-holes="9"]').waitFor();
+ for(const [width,height] of [[1280,650],[1280,720],[1920,1080],[3840,2160]]){await screen.setViewportSize({width,height});await screen.waitForFunction(()=>{const stage=document.querySelector('.pg-course-stage');if(!stage)return false;const r=stage.getBoundingClientRect();return [...stage.querySelectorAll('.pg-course-hero h1,.pg-course-hero strong,.pg-course-hero p,.pav-setup-status,.pav-ready-label')].every(el=>{const b=el.getBoundingClientRect();return b.width>0&&b.height>0&&b.left>=r.left-1&&b.right<=r.right+1&&b.top>=r.top-1&&b.bottom<=Math.min(r.bottom,innerHeight)+1});});}
+ await screen.setViewportSize({width:1280,height:720});
+ for(const [width,height] of [[360,640],[390,844]]){await host.setViewportSize({width,height});await host.waitForFunction(()=>{const go=document.querySelector('.pg-course-remote>.btn'),back=document.querySelector('.pg-course-back');if(!go||!back)return false;return [go,back].every(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1&&r.width>=44&&r.height>=44});});}
+ await host.getByRole('button',{name:'Tee off',exact:true}).click();
  await screen.locator('.pg-tv .pg-hero').waitFor();
  const view=x=>room.state(x.token).match;assert.equal(view(tv).golf.holeCount,9);assert.equal(view(tv).settings.length,'mixed9');assert.equal(view(tv).settings.mode,'turns');assert.equal(view(tv).settings.aimSeconds,20);
  await host.getByRole('button',{name:'Skip intro',exact:true}).click();
@@ -1785,6 +1804,7 @@ test('Park Golf prototype: Arcade tile, setup start, TV hole with live aim, phon
  await host.getByRole('button',{name:'Start aiming now',exact:true}).click();
  // Turns is the default (Phil, 21 December): lowest total first, random when tied.
  await screen.locator('.pg-timer:not([hidden])').waitFor();
+ const themeKey=view(tv).golf.holeId.split('-')[0];await screen.locator('.pg-field canvas[data-pg-backdrop="'+themeKey+'"]').waitFor();
  const turnId=view(tv).golf.turn,shooter=turnId===view(p).golf.me?player:host,shooterName=turnId===view(p).golf.me?'Ava':'Phil',waiter=shooter===player?host:player;
  await shooter.locator('.pg-pad canvas').waitFor();assert.equal(await waiter.locator('.pg-pad canvas').count(),0,'only the player whose turn it is aims');
  assert.equal(await shooter.locator('.pg-phone canvas').count(),1,'phones draw only the aiming pad, never the hole');

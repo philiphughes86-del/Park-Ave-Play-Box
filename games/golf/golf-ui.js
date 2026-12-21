@@ -22,6 +22,10 @@
  const TIPS={sprinkler:'Mind the sprinkler: its jet shoves balls away.',lights:'Pit lights: the boost only works on green.',gust:'Snow gusts come and go, so time your putt.',teleport:'Find the way in and pop out the other side.',ramp:'Hit the ramp hard to fly.',water:'Water costs a stroke.',mover:'Watch the moving parts and time it.',ice:'Ice keeps rolling and rolling.'};
  function holeTips(h){const out=[];for(const z of h.zones||[])if(TIPS[z.kind]&&!out.includes(TIPS[z.kind]))out.push(TIPS[z.kind]);if(h.teleports?.length)out.push(TIPS.teleport);if(h.ramps?.length)out.push(TIPS.ramp);if(h.movers?.length)out.push(TIPS.mover);return out.slice(0,2)}
  const theme=id=>C.themes[id]||C.themes[C.order[0]];
+ // Decode each backdrop once per TV session. A missing image retains the original scenery.
+ const courseBackdrops=new Map();
+ function courseBackdrop(id){if(!C.order.includes(id))return null;if(!courseBackdrops.has(id)){const img=new Image();courseBackdrops.set(id,img);img.src='/assets/golf/course-'+id+'.webp';}const img=courseBackdrops.get(id);return img.complete&&img.naturalWidth>0?img:null;}
+ function preloadCourseBackdrops(){C.order.forEach(courseBackdrop);}
  // Round the actual wardrobe SVG, not a ring behind the old jelly shape. Cache each texture
  // once per profile; animated patterns rotate/flow independently of the face, even on canvas.
  function roundBloobieSvg(markup){
@@ -161,7 +165,7 @@
    const k=st.scale||1,dpr=Math.min(2,window.devicePixelRatio||1),q=Math.min(k*dpr,1.4),W=Math.round(1450*q),H=Math.round(816*q); // capped: a 4K TV upscales a 2030-wide canvas
    if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;st.staticKey=''}
    const s=W/1600,th=theme(h.theme);
-   const key=h.id+':'+W+':'+g.holeNumber;if(st.staticKey!==key){st.static=st.static||document.createElement('canvas');st.static.width=W;st.static.height=H;R.drawStatic(st.static.getContext('2d'),{hole:h,theme:th,scale:s,number:g.holeNumber,dynamicCup:true});st.course=G.compileHole(h);st.staticKey=key}
+   const backdrop=courseBackdrop(h.theme),key=h.id+':'+W+':'+g.holeNumber+':'+(backdrop?'art':'fallback');if(st.staticKey!==key){st.static=st.static||document.createElement('canvas');st.static.width=W;st.static.height=H;R.drawStatic(st.static.getContext('2d'),{hole:h,theme:th,scale:s,number:g.holeNumber,dynamicCup:true,backdrop});st.course=G.compileHole(h);st.staticKey=key;cv.dataset.pgBackdrop=backdrop?h.theme:'fallback'}
    const ctx=cv.getContext('2d');ctx.drawImage(st.static,0,0);
    const clock=(now-g.epoch)/1000,v=g.volley;let t=0;
    if(v){t=(now-v.startAt)/1000;
@@ -303,7 +307,7 @@
   const mode=m.mainScreen?'tv':'phone',fresh=el.dataset.pgMatch!==m.id||el.dataset.pgMode!==mode||!el.firstChild;
   if(fresh){el.dataset.pgMatch=m.id;el.dataset.pgMode=mode;el.__pg={m,serverNow:opts.serverNow||(()=>Date.now()),running:false};if(mode==='tv')tvSkeleton(el);else phoneSkeleton(el)}
   const st=el.__pg;st.m=m;st.serverNow=opts.serverNow||st.serverNow;st.opts=opts;
-  if(mode==='tv'){st.scale=fitTV(el);if(!st.resize){st.resize=()=>{st.scale=fitTV(el);st.staticKey=''};addEventListener('resize',st.resize)}tvUpdate(el,m,opts);if(!st.running){st.running=true;requestAnimationFrame(()=>tvLoop(el))}if(m.settings.sound&&audio()){} }
+  if(mode==='tv'){preloadCourseBackdrops();st.scale=fitTV(el);if(!st.resize){st.resize=()=>{st.scale=fitTV(el);st.staticKey=''};addEventListener('resize',st.resize)}tvUpdate(el,m,opts);if(!st.running){st.running=true;requestAnimationFrame(()=>tvLoop(el))}if(m.settings.sound&&audio()){} }
   else{phoneUpdate(el,m,opts);if(!st.running){st.running=true;phoneLoop(el)}}
  }
  const api={sync,render:sync,money,roundBloobieSvg};

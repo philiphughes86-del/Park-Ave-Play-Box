@@ -826,6 +826,35 @@ test('Lost in Translation lobby starts with one human and three bots and never l
  room.action(h.token,{type:'partyControl',value:{matchId:view(h).id,action:'finish'}});assert.equal(view(tv).done,true);assert.equal(view(tv).ceremonyResult.gloryEligible,false);
 });
 
+test('Park Golf course selector is host-owned, shared, persistent and authoritative',()=>{
+  const room=createRoom(()=>1e6,{fast:true}),h=room.join({role:'host',name:'Host'}),a=room.join({role:'player',name:'Ada'}),tv=room.join({role:'tv',name:'TV'});
+  try{
+    room.action(h.token,{type:'game',value:'golf'});
+    const choose=(value,who=h)=>room.action(who.token,{type:'setup',value:{game:'golf',screen:'course',...value}});
+    choose({});assert.equal(room.state(tv.token).setup.courseTheme,'mixed');assert.equal(room.state(a.token).setup.courseHoles,9);
+    assert.throws(()=>choose({courseTheme:'racing'},a),/Only the party host/);
+    assert.throws(()=>choose({courseTheme:'unknown'}),/Unknown Park Golf/);
+    assert.throws(()=>choose({courseHoles:6}),/Unknown Park Golf/);
+    for(const key of ['football','racing','christmas','mixed'])for(const holes of [9,18]){
+      choose({courseTheme:key,courseHoles:holes});for(const x of [h,a,tv]){const setup=room.state(x.token).setup;assert.equal(setup.courseTheme,key);assert.equal(setup.courseHoles,holes);}
+    }
+    assert.throws(()=>room.action(h.token,{type:'matchStart',value:{length:'mixed18'}}),/Waiting for all contestants/);
+    room.action(a.token,{type:'ready',value:true});choose({courseTheme:'racing',courseHoles:18});
+    room.action(h.token,{type:'setup',value:{game:'golf',screen:'menu'}});choose({});
+    assert.equal(room.state(tv.token).setup.courseTheme,'racing');assert.equal(room.state(tv.token).setup.courseHoles,18);
+    assert.throws(()=>room.action(h.token,{type:'matchStart',value:{length:'theme18',theme:'football'}}),/Confirm the selected Park Golf course/);
+    assert.throws(()=>room.action(h.token,{type:'matchStart',value:{length:'theme9',theme:'racing'}}),/Confirm the selected Park Golf course/);
+    choose({courseTheme:'mixed',courseHoles:18});
+    room.action(h.token,{type:'matchStart',value:{length:'mixed18',voice:false,showHowTo:false}});
+    const holes=room.state(tv.token).match.golf.holes;assert.equal(holes.length,18);assert.equal(new Set(holes).size,18);
+    for(const key of ['football','racing','christmas'])assert.equal(holes.filter(id=>id.startsWith(key+'-')).length,6);
+  }finally{room.close();}
+});
+test('Park Golf bundled backdrop assets are served as WebP',async t=>{
+  const room=createRoom(),server=createServer(room);await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>{server.closeAllConnections();server.close();room.close();});
+  const base='http://127.0.0.1:'+server.address().port;
+  for(const key of ['football','racing','christmas']){const r=await fetch(base+'/assets/golf/course-'+key+'.webp');assert.equal(r.status,200);assert.equal(r.headers.get('content-type'),'image/webp');const buf=Buffer.from(await r.arrayBuffer());assert.equal(buf.subarray(0,4).toString(),'RIFF');assert.equal(buf.subarray(8,12).toString(),'WEBP');}
+});
 test('Park Golf 0.1: needs the TV, starts from the shared setup, only the TV gets volley keyframes, everyone readies up, records a non-Glory result',()=>{
   let t=1e6;const room=createRoom(()=>t,{fast:false}),h=room.join({role:'host',name:'Host'}),a=room.join({role:'player',name:'Ada'});
   room.action(h.token,{type:'game',value:'golf'});

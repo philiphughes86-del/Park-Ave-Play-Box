@@ -15,6 +15,18 @@ test('Park Golf registry has 18 holes in each of three themes and the 9 and 18-h
   for(const [k,n] of [['mixed9',9],['mixed18',18]]){const c=C.buildCourse(k,null,5);assert.equal(c.length,n);assert.equal(new Set(c.map(h=>h.id)).size,n);
    for(const t of C.order)assert.equal(c.filter(h=>h.theme===t).length,n/3,k+' takes an equal share of '+t)}
   assert.notDeepEqual(C.buildCourse('mixed9',null,1).map(h=>h.id),C.buildCourse('mixed9',null,2).map(h=>h.id),'different matches get different holes');
+  for(const [kind,count] of [['mixed9',9],['mixed18',18],['full18',18]]){
+    const seen=new Set(),first=new Set(),last=new Set();let interleaved=false,outOfOrder=false;
+    for(let seed=1;seed<=128;seed++){const draw=C.buildCourse(kind,null,seed),ids=draw.map(h=>h.id);
+      assert.deepEqual(ids,C.buildCourse(kind,null,seed).map(h=>h.id),'same seed replays exactly');
+      assert.equal(draw.length,count);assert.equal(new Set(ids).size,count);
+      for(const id of C.order)assert.equal(draw.filter(h=>h.theme===id).length,count/3);
+      ids.forEach(id=>seen.add(id));first.add(draw[0].theme);last.add(draw.at(-1).theme);
+      interleaved||=draw.filter((h,i)=>i===0||h.theme!==draw[i-1].theme).length>3;
+      outOfOrder||=C.order.some(id=>{const a=draw.filter(h=>h.theme===id);return a.some((h,i)=>i>0&&h.number<a[i-1].number)});
+    }
+    assert.equal(seen.size,54,'every hole can be chosen');assert.equal(first.size,3);assert.equal(last.size,3);assert.ok(interleaved,'themes can alternate');assert.ok(outOfOrder,'holes not sorted within theme');
+  }
   assert.equal(new Set(C.allHoles().map(h=>h.id)).size,54);
   for(const h of C.allHoles()){const c=G.compileHole(h);
     for(const p of G.teeSlots(h,8))assert.ok(c.bounds.some(b=>G.pointInPoly(p.x,p.y,b)),h.id+' tee slot in bounds');

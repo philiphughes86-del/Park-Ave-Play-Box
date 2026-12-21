@@ -201,3 +201,33 @@
 .pg-resrow em small{margin:0;letter-spacing:0;font-weight:600}.pg-rn small{font-size:17px}.pg-leader{margin-bottom:8px}.pg-row{padding:5px 10px;gap:8px}.pg-fx{gap:2px}.pg-effect{padding:0 2px;font-size:13px}.pg-phone .pg-lockerph h2{font-size:22px;text-align:center;margin:0}
 
 .pg-tv .pg-result{padding:24px 36px;max-height:100%;width:min(1120px,100%)}.pg-tv .pg-resrow{min-height:41px}.pg-tv .pg-count{font-size:25px;margin:8px 0 0}.pg-tv .pg-champ h2{font-size:42px}.pg-tv .pg-champ{margin-bottom:8px}
+
+/* Course selection is a shared pre-game stage, separate from the settings menu. */
+.pg-course-stage,.pg-course-card,.pg-course-player{position:relative;isolation:isolate;overflow:hidden;background:#102821;color:#fff}
+.pg-course-art{position:absolute;inset:0;display:flex;z-index:-1;pointer-events:none}
+.pg-course-art>div{flex:1;min-width:0;background-size:cover;background-position:center}
+.pg-course-art>div+div{border-left:2px solid #d5e8d233}
+.pg-course-art:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#08160d55,#08160d22 42%,#08160ddd)}
+.pg-course-stage.pav-setup-screen{background:#102821!important;display:flex;flex-direction:column;align-items:stretch;gap:clamp(4px,1vh,14px);text-align:center}
+.pg-course-stage>.stage-top{position:relative;flex:none}
+.pg-course-hero{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-shadow:0 3px 12px #000}
+.pg-course-hero h1{font-size:clamp(32px,5.5vw,100px);line-height:1.05;margin:0 0 .12em;font-weight:900;color:white}
+.pg-course-hero strong{font-size:clamp(25px,3vw,54px);color:#ffd43b}
+.pg-course-hero p{font-size:clamp(17px,1.6vw,30px);margin:.25em 0}
+.pg-course-party{flex:none;min-height:0}
+.pg-course-party .bloobie-lineup{margin:auto}
+.pg-course-stage>.pav-setup-status,.pg-course-stage>.pav-ready-label{flex:none;margin:0;color:white;font-size:clamp(15px,1.2vw,24px)}
+.pg-course-remote{width:100%;min-height:0;flex:1;display:flex;flex-direction:column;justify-content:center;gap:7px;text-align:center}
+.pg-course-remote .eyebrow{margin:0}
+.pg-course-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:center;min-height:0;flex:1 1 144px;max-height:240px}
+.pg-course-nav>.arrowbtn{min-width:44px;height:44px;min-height:44px;padding:0;font-size:28px}
+.pg-course-card,.pg-course-player{display:flex;flex-direction:column;justify-content:end;align-items:center;border-radius:16px;border:1px solid #5e9980;box-shadow:0 4px 12px #0004;min-height:0;height:100%;padding:10px;touch-action:none}
+.pg-course-caption h2{font-size:clamp(20px,5.6vw,26px);line-height:1.05;font-weight:900;margin:0;color:white;text-shadow:0 2px 5px #000}
+.pg-course-caption p{font-size:13px;font-weight:600;margin:4px 0 0;color:#e5f2e9}
+.pg-course-options,.pg-course-length{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.pg-course-options .chip,.pg-course-length .chip{min-height:44px;padding:4px 6px;line-height:1.14;white-space:normal}
+.pg-course-remote .chip[aria-pressed=true]{background:#ffd43b;color:#16251b;border-color:#ffdd69;font-weight:800}
+.pg-course-remote>.btn{min-height:44px}.pg-course-remote .pg-course-back{min-height:44px;align-self:center}
+.pg-course-player{height:clamp(108px,23dvh,230px);min-height:100px;flex:none;touch-action:auto}
+.pg-course-player>strong{color:#ffd43b;font-size:17px;margin:4px 0 0}
+@media(max-height:670px){.pg-course-remote{gap:5px}.pg-course-nav{flex-basis:110px;max-height:140px}.pg-course-caption h2{font-size:20px}.pg-course-caption p{font-size:12px}}

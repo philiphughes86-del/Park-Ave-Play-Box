@@ -227,3 +227,10 @@ Both follow the Game Build Standard: no TV scroll at 1280 × 720 to 3840 × 2160
 - TV playback smoothness on the laptop: the renderer draws static scenery once and only balls and movers each frame; to be measured at 4K.
 - Collisions at the tee when eight balls launch together: tee slots are spaced 24 units apart and the first volley often produces a big BONK, which we think is part of the fun; a staggered first volley is an easy switch if not.
 - Pars are first guesses from the solver and need family playtest tuning.
+
+
+## 21 December 2026 — approved course selection and backdrop art (0.8.0)
+
+Supersedes the original six-hole/theme and ordered-mix prototype scope above. The shipped registry contains 54 unique holes, 18 in each of Stadium Field, Grand Prix and Winter Wonderland. Start game opens a shared course-selection stage before the existing Clive intro; choose a course with swipes, arrows or the four labelled buttons, and 9 or 18 holes. The host's selection is authoritative and shown to all devices; the normal ready-up gate remains. The default is Mix, 9 holes. Single-theme rounds play the front nine or full eighteen in course order. Mix draws 3 or 6 unique holes from the full 18 of each theme and shuffles the entire balanced list using the match seed; the order is not grouped by theme or original hole number. The legacy six-hole and full18 engine inputs remain supported for development/tests.
+
+Original 1600×900 WebP overhead miniatures (football stadium, racing paddock and snowy woodland) are bundled as `assets/golf/course-{football,racing,christmas}.webp`. The new selection cards use the same images, with a three-panel Mix preview. The TV decodes each asset once and draws it within the existing cached static canvas layer; the original procedural scenery remains a missing-image fallback. Actual playable surfaces, collision geometry, physics, pranks, strokes, scoring and voice cues are unchanged. No new voice generation required. The course edition is development-only pending family playtest and exact-commit CI.

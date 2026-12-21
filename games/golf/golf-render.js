@@ -12,7 +12,7 @@
   const sPts=s=>s.rect?[[s.rect[0],s.rect[1]],[s.rect[0]+s.rect[2],s.rect[1]],[s.rect[0]+s.rect[2],s.rect[1]+s.rect[3]],[s.rect[0],s.rect[1]+s.rect[3]]]:s.poly;
 
   // ---------- scenery outside the course ----------
-  function scenery(g,theme,seed){const p=theme.palette,r=rnd(seed);
+  function scenery(g,theme,seed,backdrop){if(backdrop){g.drawImage(backdrop,0,0,1600,900);return}const p=theme.palette,r=rnd(seed);
     if(theme.id==='football'){g.fillStyle='#14070b';g.fillRect(0,0,1600,900);
       // stands: rows of red seats with a crowd
       for(let row=0;row<26;row++){const y=row*36;g.fillStyle=row%2?'#5c0d18':'#4a0a14';g.fillRect(0,y,1600,36);
@@ -233,12 +233,12 @@
 
   // ---------- frames: a static layer (drawn once per hole) and a dynamic layer (every frame) ----------
   function drawStatic(g,o){const{hole,theme}=o;g.save();if(o.scale)g.scale(o.scale,o.scale);
-    scenery(g,theme,7);surface(g,hole,theme);
+    scenery(g,theme,7,o.backdrop);surface(g,hole,theme);
     features(g,{...hole,boxes:[]},theme,0);if(!o.dynamicCup)cup(g,hole,theme,o.number);
     // kind 'out': a hole cut out of the course, showing the scenery underneath (for loops and rings)
     for(const s of hole.solids||[])if(s.kind!=='out')solid(g,s,theme);
     for(const b of hole.bumpers||[])bumper(g,b,theme);
-    for(const s of hole.solids||[])if(s.kind==='out'){g.save();poly(g,sPts(s));g.clip();scenery(g,theme,7);g.restore()}
+    for(const s of hole.solids||[])if(s.kind==='out'){g.save();poly(g,sPts(s));g.clip();scenery(g,theme,7,o.backdrop);g.restore()}
     rims(g,{bounds:(hole.bounds||[]).concat((hole.solids||[]).filter(s=>s.kind==='out'))},theme);g.restore()}
   function drawDynamic(g,o){const{hole,theme,t=0}=o;g.save();if(o.scale)g.scale(o.scale,o.scale);
     features(g,{boxes:o.boxes||hole.boxes||[]},theme,t);

@@ -25,14 +25,14 @@
   }
   const allHoles=()=>order.flatMap(id=>themes[id].holes);
   // Course lengths the host can pick: one theme (front 9 or all 18) or a mix of every theme (9 or 18,
-  // a seeded pick of 3 or 6 holes per theme, kept in hole order). theme6 is the original first six.
+  // a seeded pick of 3 or 6 unique holes per theme, then shuffled together). theme6 is the original first six.
   function pick(list,n,seed){const r=(()=>{let a=(seed>>>0)||1;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}})();
-    const idx=list.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}return idx.slice(0,n).sort((a,b)=>a-b).map(i=>list[i])}
+    const idx=list.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}return idx.slice(0,n).map(i=>list[i])}
   function buildCourse(kind,themeId,seed=0){
     if(kind==='theme6')return themes[themeId].holes.slice(0,6);
     if(kind==='theme9')return themes[themeId].holes.slice(0,9);
     if(kind==='theme18')return themes[themeId].holes.slice(0,18);
-    if(kind==='mixed9'||kind==='mixed18'||kind==='full18'){const n=kind==='mixed9'?3:6;return order.flatMap((id,k)=>pick(themes[id].holes,n,seed+k*7919))}
+    if(kind==='mixed9'||kind==='mixed18'||kind==='full18'){const n=kind==='mixed9'?3:6;const balanced=order.flatMap((id,k)=>pick(themes[id].holes,n,seed+k*7919));return pick(balanced,balanced.length,(seed^0x9E3779B9)>>>0)}
     throw Error('Unknown course '+kind);
   }
   const lengths=Object.freeze(['mixed9','mixed18','theme9','theme18','theme6','full18']);
