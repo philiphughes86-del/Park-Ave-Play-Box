@@ -1757,6 +1757,50 @@ test('Fortune Wheel prize placement has separate logo, heading, subtitle and whe
   assert.ok(r.award.title&&r.award.people>=1&&r.award.parts,width+': award scene '+JSON.stringify(r.award));
   assert.deepEqual(r.how.map(x=>x.kind),['offer','slide','slide','slide']);for(const x of r.how.slice(1)){assert.equal(x.points,4);assert.equal(x.dots,4);assert.ok(!x.clipped,width+': How to Play point clipped');}for(const x of r.how)assert.ok(x.inView&&x.aboveCaption,width+': How to Play layout '+JSON.stringify(x));}});
 
+test('Park Golf themed TV and phone briefings fit all 54 holes without clipping',async t=>{
+ const C=require('../games/golf/golf-courses'),D=require('../dialogue/golf'),fs=require('node:fs'),path=require('node:path');
+ const browser=await chromium.launch({headless:true});t.after(()=>browser.close());
+ const root=path.resolve(__dirname,'..'),source=name=>path.join(root,'games/golf',name);
+ const shell=fs.readFileSync(path.join(root,'index.html'),'utf8').match(/#main>\.pav-phone-shell:has\(\.pg-live-phone\)\{[^}]+\}/)?.[0];assert.ok(shell);
+ const page=await browser.newPage({viewport:{width:1920,height:1080}});
+ await page.setContent('<style>html,body{margin:0;width:100%;height:100%}'+shell+'</style><main id="main"><div class="pg-live pg-live-tv"></div></main>');
+ await page.addStyleTag({path:source('golf.css')});
+ for(const file of ['golf-physics.js','golf-courses.js','golf-render.js','golf-ui.js'])await page.addScriptTag({path:source(file)});
+ const fixtures=C.allHoles().map(h=>{
+  const line=D.lines.find(l=>l.id==='course-'+h.id);
+  return {id:h.id,theme:h.theme,hazards:C.holeHazards(h).length,text:line.text};
+ });
+ await page.evaluate(()=>{window.drawBrief=(f,isTV,index=1)=>{
+  const el=document.querySelector('.pg-live');
+  const m={id:'theme-test',mainScreen:isTV,phase:'holeIntro',serial:index,settings:{length:'mixed18',mode:'turns',sound:false,pranks:true},cues:isTV?[{text:f.text}]:[],golf:{theme:f.theme,holeId:f.id,holeNumber:index,holeCount:18,briefing:f.text,players:[],turnOrder:[],items:[],boxesTaken:[],epoch:Date.now(),host:true}};
+  window.PAPBGolfUI.sync(el,m,{serverNow:Date.now,command:()=>Promise.resolve()});
+ };});
+ const colors={football:'#48222b',racing:'#383e47',christmas:'#234369'};
+ const check=async(f,i)=>page.evaluate(({f,i})=>{
+  drawBrief(f,true,(i%18)+1);
+  const el=document.querySelector('.pg-live'),card=el.querySelector('.pg-holecard'),field=el.querySelector('.pg-field'),cap=el.querySelector('.pg-cap'),say=el.querySelector('.pg-say');
+  // offset dimensions are in reference units (the crisp 1920×1080 stage scales uniformly).
+  const within=(x,y)=>{const a=x.getBoundingClientRect(),b=y.getBoundingClientRect();return a.left>=b.left-1&&a.right<=b.right+1&&a.top>=b.top-1&&a.bottom<=b.bottom+1};
+  return {theme:el.dataset.pgTheme,color:getComputedStyle(el).getPropertyValue('--pg-bg-hi').trim(),count:card.querySelectorAll('[data-pg-hazard]').length,capText:say.textContent,capFits:within(say,cap)&&say.scrollHeight<=say.clientHeight+1,cardFits:card.offsetWidth<=field.offsetWidth-56&&card.offsetHeight<=field.offsetHeight-56&&[...card.querySelectorAll('li')].every(li=>li.scrollWidth<=li.clientWidth+1)};
+ },{f,i});
+ for(let i=0;i<fixtures.length;i++){const f=fixtures[i],r=await check(f,i);assert.equal(r.theme,f.theme);assert.equal(r.color,colors[f.theme]);assert.equal(r.count,f.hazards);assert.equal(r.capText,f.text);assert.ok(r.capFits&&r.cardFits,f.id+' '+JSON.stringify(r));}
+ for(const [width,height] of [[1280,650],[1280,720],[2560,1440],[3840,2160]]){
+  await page.setViewportSize({width,height});
+  for(const id of ['football-18','racing-6','christmas-1','christmas-18']){const f=fixtures.find(x=>x.id===id),r=await check(f,0);assert.ok(r.capFits&&r.cardFits,width+' '+id+' '+JSON.stringify(r));}
+ }
+ await page.evaluate(()=>{document.querySelector('#main').innerHTML='<section class="pav-phone-shell"><div class="pg-live pg-live-phone"></div></section>'});
+ for(const [width,height] of [[360,640],[390,844],[430,932]]){
+  await page.setViewportSize({width,height});
+  for(const id of ['football-18','racing-6','christmas-1','christmas-18']){
+   const f=fixtures.find(x=>x.id===id),r=await page.evaluate(f=>{
+    drawBrief(f,false);const el=document.querySelector('.pg-live'),shell=document.querySelector('.pav-phone-shell'),btn=el.querySelector('[data-pg-cmd="golfNext"]'),text=el.querySelector('.pg-briefing-text'),b=btn.getBoundingClientRect();
+    return {theme:el.dataset.pgTheme,shellColor:getComputedStyle(shell).getPropertyValue('--pg-bg-hi').trim(),text:text.textContent,btnFits:b.top>=0&&b.bottom<=innerHeight+1&&b.height>=44,wide:document.documentElement.scrollWidth>innerWidth+1};
+   },f);
+   assert.equal(r.theme,f.theme);assert.equal(r.shellColor,colors[f.theme]);assert.ok(r.text.includes(f.text));assert.ok(r.btnFits&&!r.wide,width+' '+id+' '+JSON.stringify(r));
+  }
+ }
+});
+
 test('Park Golf prototype: Arcade tile, setup start, TV hole with live aim, phone slingshot, volley playback and ready-up',async t=>{
  const room=createRoom(Date.now,{fast:false}),server=createServer(room);await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});
  t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close();});
@@ -1813,7 +1857,14 @@ test('Park Golf prototype: Arcade tile, setup start, TV hole with live aim, phon
  if(process.env.GOLF_SHOTS){await screen.waitForTimeout(400);await screen.screenshot({path:process.env.GOLF_SHOTS+'/lan-tv-locker.png'});await player.screenshot({path:process.env.GOLF_SHOTS+'/lan-phone-locker.png',fullPage:true});}
  await host.getByRole('button',{name:'Start now',exact:true}).click();
  await screen.getByText('Would you like a quick How to Play?').waitFor();await host.getByRole('button',{name:'No, tee off',exact:true}).click();
- await screen.locator('.pg-holecard').waitFor();if(process.env.GOLF_SHOTS){await screen.waitForTimeout(600);await screen.screenshot({path:process.env.GOLF_SHOTS+'/lan-tv-holeintro.png'});}
+ await screen.locator('.pg-holecard').waitFor();
+ const brief=view(tv).golf,briefTheme=brief.theme;await host.locator('.pg-briefing-text').waitFor();
+ assert.equal(await screen.locator('.pg-live').getAttribute('data-pg-theme'),briefTheme);
+ assert.equal(await host.locator('.pg-live').getAttribute('data-pg-theme'),briefTheme);
+ assert.equal(await screen.locator('.pg-say').textContent(),brief.briefing);
+ assert.ok((await host.locator('.pg-briefing-text').textContent()).includes(brief.briefing));
+ assert.ok(await screen.locator('.pg-hazards li').count()>0);
+ if(process.env.GOLF_SHOTS){await screen.waitForTimeout(600);await screen.screenshot({path:process.env.GOLF_SHOTS+'/lan-tv-holeintro.png'});}
  await host.getByRole('button',{name:'Start aiming now',exact:true}).click();
  // Turns is the default (Phil, 21 December): lowest total first, random when tied.
  await screen.locator('.pg-timer:not([hidden])').waitFor();

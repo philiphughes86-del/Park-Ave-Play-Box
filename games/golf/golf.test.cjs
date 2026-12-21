@@ -340,6 +340,47 @@ test('all 54 holes have specific Clive lines, money is formatted in pounds and p
  assert.equal(U.money(750),'£7.50');assert.equal(U.money(700),'£7');
 });
 
+test('Park Golf briefings describe actual traps and use the correct public hole identity',()=>{
+ const D=require('../../dialogue/golf');
+ const zoneIds=new Set(['sprinkler','lights','gust','ice','sand','mud','slope','boost','water']);
+ for(const h of C.allHoles()){
+  const cue=D.lines.find(l=>l.id==='course-'+h.id),hazards=C.holeHazards(h),keys=new Set(hazards.map(x=>x.id));
+  assert.ok(cue.text.toLowerCase().startsWith(h.name.toLowerCase()),h.id+' correctly named');
+  assert.ok(cue.text.length<=180&&cue.text.length>=70,h.id+' readable briefing length');
+  for(const x of h.zones||[])if(zoneIds.has(x.kind))assert.ok(keys.has(x.kind),h.id+' explains zone '+x.kind);
+  for(const x of h.bumpers||[])assert.ok(keys.has(x.kind),h.id+' explains bumper '+x.kind);
+  for(const x of h.solids||[])assert.ok(keys.has(x.kind||'wall'),h.id+' explains solid '+x.kind);
+  for(const x of h.movers||[])assert.ok(keys.has(x.art==='wall'?'movingWall':x.art),h.id+' explains mover '+x.art);
+  if(h.teleports?.length)assert.ok(keys.has(h.theme==='christmas'?'chimney':'teleport'));
+  if(h.ramps?.length)assert.ok(keys.has(h.theme==='christmas'?'skiJump':'ramp'));
+  assert.equal(hazards.length,keys.size);
+ }
+ const snowy=hole('christmas-1'),snow=D.lines.find(l=>l.id==='course-christmas-1').text;
+ assert.deepEqual(C.holeHazards(snowy).map(x=>x.id),['ice','gust','snowman','candy']);
+ for(const key of ['ice','blizzards','snowman','candy canes'])assert.match(snow,new RegExp(key,'i'));
+ assert.deepEqual(C.holeHazards(hole('racing-1')).map(x=>x.id),['lights','safetyCar','tyres']);
+ assert.equal(C.themes.christmas.palette.wall,'#397bb6');
+});
+test('Park Golf finishes hole narration before automatic aiming, with bounded reading fallback and host skip',()=>{
+ const {createGolfLan,timings}=require('./golf-lan'),a={id:'a',role:'host',name:'Ava'},b={id:'b',role:'player',name:'Ben'},tv={role:'tv'};
+ for(const [voice,available,duration,skip] of [[true,true,12300,false],[true,false,0,false],[false,false,0,false],[true,true,90000,false],[true,true,12300,true]]){
+  let t=1000;
+  const g=createGolfLan({now:()=>t,rng:()=>.42,chooseVoice:text=>available?{bank:true,duration,text}:null});
+  g.start([a,b],{theme:'christmas',length:'theme9',showHowTo:false,voice,pranks:false});
+  g.command(a,{type:'golfNext'});g.command(a,{type:'golfNext'});
+  const s=g.testState(),view=g.view(tv),line=view.cues.at(-1);
+  assert.equal(s.phase,'holeIntro');assert.equal(line.line,'course-christmas-1');
+  assert.equal(g.view(b).golf.briefing,line.text);assert.deepEqual(g.view(b).cues,[]);
+  assert.equal(g.view(a).actionWindow,null);assert.equal(g.view(b).actionWindow,null);
+  const expected=Math.max(timings.holeIntro,Math.min(20000,(voice&&available?duration:line.text.trim().split(/\s+/).length*400)+650));
+  assert.equal(s.deadline,t+expected);
+  assert.throws(()=>g.command(b,{type:'golfNext'}),/Host only/);
+  if(skip)g.command(a,{type:'golfNext'});
+  else{t=s.deadline-1;g.tick();assert.equal(s.phase,'holeIntro');t++;g.tick()}
+  assert.equal(s.phase,'aim');assert.equal(s.deadline,t+20000);assert.equal(g.view(a).golf.briefing,null);
+ }
+});
+
 test('a free shot never evades attempt limit, and insurance lasts three shots',()=>{
  const {createGolfLan}=require('./golf-lan');const a={id:'a',name:'Ava',role:'host'};let t=1000;
  const g=createGolfLan({now:()=>t,fast:true,rng:()=>.42});g.start([a],{length:'theme6',theme:'football',showHowTo:false,pranks:false});

@@ -53,7 +53,12 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   let clip=null;if(s.settings.voice)try{if(named)clip=chooseVoice(named,{slot:1,fallback:[]});if(!clip?.bank)clip=chooseVoice(line.text,{slot:1,fallback:pool.map(l=>l.id)})}catch{}
   const text=clip?.bank&&clip.text?clip.text:line.text;
   s.cues=[{id:++s.cueSeq,line:D.lines.find(l=>l.text===text)?.id||line.id,slot:1,speak:true,preparedOnly:true,...(clip?.bank?clip:{bank:false}),text,speaker:D.presenter}];
-  s.lastCueUntil=now()+Math.max(1400,Math.min(9000,(clip?.duration||text.length*45)+200));
+  // Hole briefings contain real instructions. Hold the pre-shot phase until the prepared
+  // clip's duration (or a comfortable subtitle reading allowance), with a bounded fallback.
+  if(s.phase==='holeIntro'){
+   const readMs=Math.max(T.holeIntro,Math.min(20000,(clip?.bank&&clip.duration>0?clip.duration:text.trim().split(/\s+/).length*400)+650));
+   s.lastCueUntil=now()+readMs;s.deadline=now()+wait(readMs);
+  }else s.lastCueUntil=now()+Math.max(1400,Math.min(9000,(clip?.duration||text.length*45)+200));
  }
  const notify=()=>{flushCue();onChange()};
  function phase(name,ms=0){s.phase=name;s.serial++;s.deadline=ms?now()+wait(ms):0;notify()}
@@ -418,6 +423,7 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   const revealed=!rolling; // during playback the rail keeps the pre-shot numbers
   const par=parSoFar();
   const golf={
+   briefing:s.phase==='holeIntro'?s.cues.at(-1)?.text||null:null,
    holeId:hole?.id||null,holeNumber:s.holeIndex+1,holeCount:s.holes.length,holes:s.holes.slice(),theme:hole?.theme||s.settings.theme,
    epoch:s.epoch,items:(rolling?s.volley.itemsBefore:s.items).map(x=>({...x})),boxesTaken:(rolling?s.volley.boxesBefore||s.boxesTaken:s.boxesTaken).slice(),
    turn:s.settings.mode==='turns'?s.turn:null,turnOrder:s.turnOrder.slice(),

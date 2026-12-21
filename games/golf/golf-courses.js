@@ -37,6 +37,34 @@
   }
   const lengths=Object.freeze(['mixed9','mixed18','theme9','theme18','theme6','full18']);
 
+  // Player-facing effects derived from the actual collision/force objects on a hole.
+  // These are also used by the pre-shot TV hazard guide; no decorative objects masquerade as traps.
+  const HAZARDS=Object.freeze({
+    sprinkler:'Sprinkler · turning jet pushes the ball',lights:'Pit lights · boost on green only',gust:'Blizzard · wind pushes the ball',
+    ice:'Ice · ball rolls much further',sand:'Gravel · slows the ball sharply',mud:'Speed limit · slows the ball',
+    slope:'Slope · pushes in arrow direction',boost:'Arrow pad · accelerates the ball',water:'Water · return with a penalty stroke',
+    defender:'Defenders · solid obstacles',post:'Goalposts · solid obstacles',dugout:'Dugout · solid obstacle',
+    wall:'Walls · solid obstacles',kerb:'Inner kerb · solid obstacle',pitWall:'Pit wall · solid obstacle',
+    out:'Cut-out · go around it',island:'Island · go around it',candy:'Candy canes · solid obstacles',present:'Presents · solid obstacles',
+    ball:'Football bumpers · bounce the ball',cornerFlag:'Corner flags · bounce the ball',tyres:'Tyres · springy bumpers',
+    snowman:'Snowmen · bounce the ball',bauble:'Baubles · springy bumpers',
+    keeper:'Goalkeeper · moves across the goal',movingWall:'Defensive wall · slides across the path',
+    turnstile:'Turnstile · spinning obstacle',safetyCar:'Safety car · moves across the track',
+    lollipop:'Pit boards · moving obstacles',reindeer:'Reindeer · moving obstacles',toyWindmill:'Toy windmill · spinning obstacle',
+    teleport:'Tunnel · entry angle affects exit',chimney:'Chimney · entry angle affects exit',
+    ramp:'Ramp · speed launches the ball',skiJump:'Ski jump · speed launches the ball'
+  });
+  function holeHazards(h){
+    const keys=new Set(),add=k=>{if(HAZARDS[k])keys.add(k)};
+    for(const z of h.zones||[])add(z.kind);
+    if(h.teleports?.length)add(h.theme==='christmas'?'chimney':'teleport');
+    if(h.ramps?.length)add(h.theme==='christmas'?'skiJump':'ramp');
+    for(const m of h.movers||[])add(m.art==='wall'?'movingWall':m.art);
+    for(const b of h.bumpers||[])add(b.kind);
+    for(const s of h.solids||[])add(s.kind||'wall');
+    return [...keys].map(id=>({id,text:HAZARDS[id]}));
+  }
+
   // ===================== STADIUM FIELD (football) =====================
   // Phil, 20 December: called Stadium Field, in red, white and green. No club names, crests or songs.
   registerTheme({
@@ -254,7 +282,7 @@
   // ===================== WINTER WONDERLAND (Christmas) =====================
   registerTheme({
     id:'christmas',name:'Winter Wonderland',tagline:'Ice, snowmen and Santa’s busiest workshop',
-    palette:{grass:'#e9f2fb',grass2:'#dbe8f5',wall:'#b3262e',wallTop:'#f4f4f4',line:'#ffffff',accent:'#2f9e44',sky:'#0b1a2e',ice:'#9fd8f5'},
+    palette:{grass:'#e9f2fb',grass2:'#dbe8f5',wall:'#397bb6',wallTop:'#f4f4f4',line:'#ffffff',accent:'#2f9e44',sky:'#0b1a2e',ice:'#9fd8f5'},
     surface:'snow',
     prankNames:{freeShot:'Christmas Bonus',noPenalty:'Guardian Angel',bigCup:'Big Stocking',cube:'Ice Cube',bigBall:'Giant Snowball',tinyBall:'Snowflake',iceBall:'Black Ice',glueBall:'Deep Snow',wonky:'Too Much Sherry',shrinkCup:'Stocking Filler',reverse:'Topsy-Turvy',fog:'Blizzard',barrier:'Snow Wall',puddle:'Slush Puddle',power:'Rocket Sleigh',ghost:'Ghost of Christmas Past',magnet:'Christmas Magic',bouncy:'Bouncy Baubles',shield:'Earmuffs',shockwave:'Avalanche'},
     holes:[
@@ -362,5 +390,5 @@
     ]
   });
 
-  return {registerTheme,themes,order,allHoles,buildCourse,lengths,helpers:{R,P,bar,ellipse,lane}};
+  return {registerTheme,themes,order,allHoles,buildCourse,lengths,holeHazards,helpers:{R,P,bar,ellipse,lane}};
 });

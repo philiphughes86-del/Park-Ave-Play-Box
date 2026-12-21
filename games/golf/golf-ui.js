@@ -19,8 +19,6 @@
  // Optional art from the asset pack (assets/golf/); every image falls back to the drawn version when missing.
  const ART=(file,cls,fallback)=>'<img class="'+cls+'" src="/assets/golf/'+file+'" alt="" draggable="false" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>'+fallback+'</span>';
  const LOGO=big=>'<span class="pg-logo-wrap'+(big?' big':'')+'">'+ART('logo.png','pg-logo-art','<span class="pg-logo'+(big?' big':'')+'">PARK<b>GOLF</b></span>')+'</span>';
- const TIPS={sprinkler:'Mind the sprinkler: its jet shoves balls away.',lights:'Pit lights: the boost only works on green.',gust:'Snow gusts come and go, so time your putt.',teleport:'Find the way in and pop out the other side.',ramp:'Hit the ramp hard to fly.',water:'Water costs a stroke.',mover:'Watch the moving parts and time it.',ice:'Ice keeps rolling and rolling.'};
- function holeTips(h){const out=[];for(const z of h.zones||[])if(TIPS[z.kind]&&!out.includes(TIPS[z.kind]))out.push(TIPS[z.kind]);if(h.teleports?.length)out.push(TIPS.teleport);if(h.ramps?.length)out.push(TIPS.ramp);if(h.movers?.length)out.push(TIPS.mover);return out.slice(0,2)}
  const theme=id=>C.themes[id]||C.themes[C.order[0]];
  // Decode each backdrop once per TV session. A missing image retains the original scenery.
  const courseBackdrops=new Map();
@@ -118,7 +116,7 @@
    const top=g.standings[0],leaders=g.standings.filter(s=>s.total===top?.total).map(s=>g.players.find(p=>p.id===s.id).name);
    return '<div class="pg-card pg-result"><small>HOLE '+lh.number+' RESULT · '+esc(lh.name)+' · PAR '+lh.par+'</small><div class="pg-leader">'+(leaders.length>1?'Joint leaders: ':'Overall leader: ')+esc(leaders.join(' & '))+' · '+toPar(top?.toPar||0)+'</div><div class="pg-res">'+ps.map(({r,p})=>'<div class="pg-resrow" style="--pc:'+p.colour+'"><span class="pg-dot"></span><b>'+esc(p.name)+'</b><span>'+r.strokes+' · '+word(r.strokes,lh.par,r.holed)+'</span><em>+'+money(r.cash)+(r.bonkCash?' <small>('+money(r.bonkCash)+' bonks)</small>':'')+'</em><i>'+(p.ready?'✓':'')+'</i></div>').join('')+'</div><p class="pg-count">Ready up on your phones for the next hole</p></div>'}
   if(ph==='cards'){const who=g.players.filter(p=>!p.cardPass);return '<div class="pg-cardtime"><b>🎁 CARD TIME</b><span>'+(who.length?who.map(p=>'<i style="--pc:'+p.colour+'"><span class="pg-dot"></span>'+esc(p.name)+'</i>').join('')+' choosing on their phone'+(who.length>1?'s':''):'')+'</span><em data-pg-count>—</em></div>'}
-  if(ph==='holeIntro'&&h){const tips=holeTips(h);return '<div class="pg-holecard" style="--th:'+th.palette.wall+'"><div class="pg-holeart">'+ART('theme-'+th.id+'.webp','pg-themeart','')+'</div><div class="pg-holetext"><small>'+esc(th.name.toUpperCase())+' · HOLE '+g.holeNumber+' OF '+g.holeCount+'</small><h2>'+esc(h.name)+'</h2><b>PAR '+h.par+'</b>'+(tips.length?'<ul>'+tips.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':'')+'</div></div>'}
+  if(ph==='holeIntro'&&h){const tips=C.holeHazards(h);return '<div class="pg-holecard" style="--th:'+th.palette.wall+'"><div class="pg-holetext"><small>'+esc(th.name.toUpperCase())+' · HOLE '+g.holeNumber+' OF '+g.holeCount+' · PAR '+h.par+'</small><h2>'+esc(h.name)+'</h2>'+(tips.length?'<ul class="pg-hazards">'+tips.map(t=>'<li data-pg-hazard="'+esc(t.id)+'">'+esc(t.text)+'</li>').join('')+'</ul>':'')+'</div></div>'}
   if(ph==='awards'){const a=g.awards?.[g.awardIndex];if(a)return '<div class="pg-card pg-award"><small>COURSE AWARDS · '+(g.awardIndex+1)+' / '+g.awards.length+'</small><div class="pg-awardicon">'+a.icon+'</div><h2>'+esc(a.title)+'</h2><p>'+esc(a.recipients.join(' & '))+'</p><b>'+a.value+' '+esc(a.unit)+'</b></div>'}
   if(ph==='final'||ph==='done'){const best=g.standings[0],wins=g.standings.filter(s=>s.total===best?.total).map(s=>g.players.find(p=>p.id===s.id));
    const named=g.endedEarly&&!best?.holes?'Round stopped':wins.map(p=>p.name).join(' & ');
@@ -201,7 +199,7 @@
     '<button type="button" class="pg-btn '+(me.lockerReady?'sec':'go')+' big" data-pg-cmd="golfLockerReady" data-pg-val=\''+JSON.stringify(!me.lockerReady)+'\'>'+(me.lockerReady?'Ready ✓':'Ready')+'</button>'+hostBtns([['golfNext',undefined,'Start now']]);
   if(ph==='howto')return '<div class="pg-watch"><h2>How to Play?</h2><p>'+(host?'Show the quick guide on the TV?':'The host is deciding.')+'</p></div>'+hostBtns([['golfHowTo',true,'Yes, show it','go'],['golfHowTo',false,'No, tee off']]);
   if(ph==='guide')return '<div class="pg-watch"><h2>How to Play</h2><p>Page '+(g.guidePage+1)+' of '+g.guide.length+' is on the TV.</p></div>'+hostBtns([['golfGuide','back','Back'],['golfGuide','next','Next','go'],['golfGuide','skip','Skip']]);
-  if(ph==='holeIntro')return '<div class="pg-watch"><h2>Hole '+g.holeNumber+'</h2><p>'+esc(holeOf(g.holeId)?.name||'')+' · Par '+(holeOf(g.holeId)?.par||'')+'</p><p>Take a look at the hole on the TV.</p></div>'+hostBtns([['golfNext',undefined,'Start aiming now']]);
+  if(ph==='holeIntro')return '<div class="pg-watch pg-briefing"><h2>Hole '+g.holeNumber+'</h2><p>'+esc(holeOf(g.holeId)?.name||'')+' · Par '+(holeOf(g.holeId)?.par||'')+'</p>'+(g.briefing?'<p class="pg-briefing-text"><strong>Clive</strong><br>'+esc(g.briefing)+'</p>':'<p>Take a look at the hole on the TV.</p>')+'</div>'+hostBtns([['golfNext',undefined,'Start aiming now']]);
   if(ph==='aim'&&me&&me.aiming&&!me.locked){
    const card=g.card?'<button type="button" class="pg-btn card" data-pg-card>'+(ICON[g.card]||'🎁')+' '+esc(g.cardName)+'</button>':'<span class="pg-nocard">'+(m.settings.pranks?'No card':'')+'</span>';
    return '<div class="pg-pad" data-pg-pad><canvas data-pg-padcv width="680" height="560"></canvas><div class="pg-padhint">Drag back to aim · further = harder</div></div>'+
@@ -304,6 +302,8 @@
  function sync(el,m,opts={}){
   if(!m?.golf)return;
   L.avatar=opts.avatarMarkup||L.avatar;
+  const look=holeOf(m.golf.holeId)?.theme||(/^theme/.test(m.settings?.length||'')?m.golf.theme:'mixed');
+  if(el.dataset.pgTheme!==look)el.dataset.pgTheme=look;
   const mode=m.mainScreen?'tv':'phone',fresh=el.dataset.pgMatch!==m.id||el.dataset.pgMode!==mode||!el.firstChild;
   if(fresh){el.dataset.pgMatch=m.id;el.dataset.pgMode=mode;el.__pg={m,serverNow:opts.serverNow||(()=>Date.now()),running:false};if(mode==='tv')tvSkeleton(el);else phoneSkeleton(el)}
   const st=el.__pg;st.m=m;st.serverNow=opts.serverNow||st.serverNow;st.opts=opts;
