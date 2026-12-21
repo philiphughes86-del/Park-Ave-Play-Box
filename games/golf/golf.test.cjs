@@ -73,3 +73,28 @@ test('Park Golf cup captures slow balls and lips out fast ones; water returns th
   const offLine=mods=>G.simulateVolley(c,{clock:0,balls:[{id:'a',x:600,y:461,mods}]},[{id:'a',angle:0,power:.4}],{record:false}).results[0].holed;
   assert.equal(offLine({}),true,'slightly off-line still drops');assert.equal(offLine({cupMul:.6}),false,'shrunk cup is harder');
 });
+
+test('Park Golf timed theme elements: sprinkler jet, pit lights on green only, snow gusts build and fade',()=>{
+  const G=require('./golf-physics'),C=require('./golf-courses');
+  const spr={kind:'sprinkler',circle:[0,0,80],force:1000,speed:1,spread:.5};
+  assert.deepEqual(G.zoneForce(spr,40,0,0).map(Math.round),[1000,0],'the jet points along +x at clock 0 and pushes outward');
+  assert.deepEqual(G.zoneForce(spr,-40,0,0),[0,0],'nothing behind the jet');
+  assert.ok(G.zoneForce(spr,-40,0,Math.PI)[0]<-900,'half a turn later it shoves the other side');
+  const lights={kind:'lights',rect:[0,0,10,10],force:[2800,0],period:4,on:.5};
+  assert.equal(G.lightsOn(lights,1),true);assert.equal(G.lightsOn(lights,3),false);assert.deepEqual(G.zoneForce(lights,5,5,3),[0,0]);
+  const gust={kind:'gust',rect:[0,0,10,10],force:[0,600],period:3};
+  assert.equal(Math.round(G.zoneForce(gust,5,5,0)[1]),0);assert.equal(Math.round(G.zoneForce(gust,5,5,1.5)[1]),600);
+  const kinds=t=>new Set(C.themes[t].holes.flatMap(h=>(h.zones||[]).map(z=>z.kind)));
+  assert.ok(kinds('football').has('sprinkler')&&kinds('racing').has('lights')&&kinds('christmas').has('gust'),'each theme has its own signature element');
+  // a resting ball in a sprinkler is not kept awake forever: the volley still ends
+  const course=G.compileHole(C.themes.football.holes[0]);
+  const r=G.simulateVolley(course,{clock:0,balls:[{id:'a',x:1080,y:470,mods:{}}]},[],{seed:1});
+  assert.equal(r.capped,false);
+});
+
+test('Park Golf balls wear Bloobie colours, duplicates get a free house colour, trails are cosmetic',()=>{
+  const {ballColours,TRAILS,THEME_TRAILS,COLOURS}=require('./golf-lan');
+  const cols=ballColours([{avatar:'colour:blue'},{avatar:'colour:blue'},{avatar:'colour:red'},{avatar:'🐼'}]);
+  assert.equal(cols[0],'#6199e5');assert.notEqual(cols[1],cols[0]);assert.ok(COLOURS.includes(cols[1]));assert.equal(cols[2],'#e86a71');assert.equal(cols[3],'#f6f2eb');
+  for(const list of Object.values(THEME_TRAILS))for(const k of list)assert.ok(TRAILS[k],k);
+});

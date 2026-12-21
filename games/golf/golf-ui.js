@@ -13,6 +13,11 @@
  const BLURB={cube:'Their ball turns square for 2 shots: it tumbles off line and is hard to sink.',bigBall:'Their ball becomes huge and heavy for 2 shots: great for barging, hard to sink.',tinyBall:'Their ball shrinks for 2 shots and gets knocked about.',iceBall:'Their next shot rolls and rolls.',glueBall:'Their next shot stops short.',wonky:'Their next shot snakes from side to side.',shrinkCup:'Their cup shrinks for 2 shots.',reverse:'Their phone aim is mirrored for a shot.',fog:'Their phone map goes blank for a shot.',barrier:'Drop a wall between their ball and the cup for 3 shots.',puddle:'Drop a slippery puddle in their path for 3 shots.',
   power:'Double power on your next shot.',freeShot:'Your next shot does not count as a stroke.',noPenalty:'Water costs you no stroke for your next 3 shots.',bigCup:'Your cup is much bigger for 2 shots.',ghost:'Your next shot passes through balls and walls players put down.',magnet:'The cup pulls your next shot in from close by.',bouncy:'Extra bouncy walls and balls on your next shot.',shield:'Blocks the next prank aimed at you.',shockwave:'Shoves every ball a little.'};
  const L={}; // per-device local state
+ // Optional art from the asset pack (assets/golf/); every image falls back to the drawn version when missing.
+ const ART=(file,cls,fallback)=>'<img class="'+cls+'" src="/assets/golf/'+file+'" alt="" draggable="false" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>'+fallback+'</span>';
+ const LOGO=big=>'<span class="pg-logo-wrap'+(big?' big':'')+'">'+ART('logo.png','pg-logo-art','<span class="pg-logo'+(big?' big':'')+'">PARK<b>GOLF</b></span>')+'</span>';
+ const TIPS={sprinkler:'Mind the sprinkler: its jet shoves balls away.',lights:'Pit lights: the boost only works on green.',gust:'Snow gusts come and go, so time your putt.',teleport:'Find the way in and pop out the other side.',ramp:'Hit the ramp hard to fly.',water:'Water costs a stroke.',mover:'Watch the moving parts and time it.',ice:'Ice keeps rolling and rolling.'};
+ function holeTips(h){const out=[];for(const z of h.zones||[])if(TIPS[z.kind]&&!out.includes(TIPS[z.kind]))out.push(TIPS[z.kind]);if(h.teleports?.length)out.push(TIPS.teleport);if(h.ramps?.length)out.push(TIPS.ramp);if(h.movers?.length)out.push(TIPS.mover);return out.slice(0,2)}
  const theme=id=>C.themes[id]||C.themes[C.order[0]];
  const holeOf=id=>C.allHoles().find(h=>h.id===id);
 
@@ -34,8 +39,8 @@
    const sh=v?.shapes?.[p.id]||p.shape||{};out.push({id:p.id,x:pos.x,y:pos.y,z:pos.z||0,spin:pos.spin||0,r:sh.r||9,shape:sh.shape,colour:p.colour,label:p.name})}
   return out;
  }
- function trailsAt(m,t){const v=m.golf.volley;if(!v?.frames)return [];const out=[];const fr=v.frames.filter(f=>f[0]<=t&&f[0]>=t-.5);
-  v.ids.forEach((id,j)=>{const p=m.golf.players.find(x=>x.id===id);const pts=fr.map(f=>f[1][j]).filter(Boolean).map(q=>[q[0],q[1]]);if(pts.length>1)out.push({colour:p.colour,pts})});return out}
+ function trailsAt(m,t){const v=m.golf.volley;if(!v?.frames)return [];const out=[];const fr=v.frames.filter(f=>f[0]<=t&&f[0]>=t-.7);
+  v.ids.forEach((id,j)=>{const p=m.golf.players.find(x=>x.id===id);const pts=fr.map(f=>f[1][j]).filter(Boolean).map(q=>[q[0],q[1]]);if(pts.length>1)out.push({colour:p.colour,style:p.trail||null,pts:p.trail?pts:pts.slice(-Math.ceil(pts.length*5/7))})});return out}
  function burstsAt(m,t){const v=m.golf.volley;if(!v?.events)return [];const out=[];const pos=ballsAt(m,t);
   for(const e of v.events){if(t<e.t||t-e.t>.45)continue;const b=pos.find(x=>x.id===e.ball);
    if(e.type==='ball'&&b)out.push({x:b.x+8,y:b.y-48,text:'BONK!'});
@@ -46,27 +51,28 @@
 
  // ------------------------------------------------------------------ TV
  function tvSkeleton(el){
-  el.innerHTML='<div class="pg-tv"><div class="pg-canvas"><div class="pg-top"><div class="pg-logo">PARK<b>GOLF</b></div><div class="pg-pill" data-pg-pill></div><div class="pg-timer" data-pg-timer hidden><span>AIM</span><b>0:20</b></div></div>'+
+  el.innerHTML='<div class="pg-tv"><div class="pg-canvas"><div class="pg-top">'+LOGO()+'<div class="pg-pill" data-pg-pill></div><div class="pg-timer" data-pg-timer hidden><span>AIM</span><b>0:20</b></div></div>'+
    '<div class="pg-field"><canvas data-pg-canvas></canvas><div class="pg-banner" data-pg-banner hidden></div><div class="pg-overlay" data-pg-overlay hidden></div></div>'+
-   '<div class="pg-rail" data-pg-rail></div><div class="pg-cap" data-pg-cap><div class="pg-face">🧢</div><div><div class="pg-who">CLIVE</div><div class="pg-say" data-pg-say>Quiet on the sofa, please.</div></div></div>'+
+   '<div class="pg-rail" data-pg-rail></div><div class="pg-cap" data-pg-cap><div class="pg-face">'+ART('clive-avatar.png','pg-face-art','🧢')+'</div><div><div class="pg-who">CLIVE</div><div class="pg-say" data-pg-say>Quiet on the sofa, please.</div></div></div>'+
    '<div class="pg-whost" data-pg-whost hidden>Waiting for Host</div><div class="pg-paused" data-pg-paused hidden>Paused</div></div></div>';
  }
  function fitTV(el){const c=el.querySelector('.pg-canvas');if(!c)return;const k=Math.min(innerWidth/1920,innerHeight/1080);c.style.transform='translate(-50%,-50%) scale('+k+')';return k}
  function tvRow(p,g,m){
   const st=m.phase==='aim'&&p.aiming?(p.locked?'<span class="ok">Locked in ✓</span>':g.turn===p.id?'<span class="go">Your shot</span>':'Aiming…'):p.holed?'<span class="gold">Holed · '+p.strokes+'</span>':p.picked?'Picked up':m.phase==='holeDone'?(p.ready?'<span class="ok">Ready ✓</span>':'Not ready'):m.phase==='roll'?'Rolling':g.turn&&m.phase==='aim'?'Waiting':'';
-  const fx=Object.keys(p.effects||{}).map(k=>ICON[k]||'').join('');
+  const fx=Object.keys(p.effects||{}).map(k=>ICON[k]||'').join('')+(p.trail?'✨':'');
   return '<div class="pg-row'+(g.turn===p.id&&m.phase==='aim'?' on':'')+'" style="--pc:'+p.colour+'"><span class="pg-av" data-bloobie-id="'+esc(p.id)+'">'+(L.avatar?L.avatar(p):'')+'</span><div class="pg-rn"><b>'+esc(p.name)+(p.bot?' 🤖':'')+'</b><small>'+st+'</small></div>'+(fx||p.hasCard?'<span class="pg-fx">'+fx+(p.hasCard?'🎁':'')+'</span>':'')+'<div class="pg-sc"><b>'+(p.holed?'⛳':p.strokes)+'</b><i>'+toPar(p.toPar)+' total</i></div></div>';
  }
  function tvOverlay(m,g){
   const ph=m.phase,h=holeOf(g.holeId),th=h?theme(h.theme):null;
-  if(ph==='intro')return '<div class="pg-card pg-hero"><div class="pg-logo big">PARK<b>GOLF</b></div><p>Everyone putts. Nobody waits.</p><div class="pg-chips"><span>'+(m.settings.mode==='turns'?'Turns · lowest score first':'Together · everyone shoots at once')+'</span><span>'+g.holeCount+' holes</span><span>Pranks '+(m.settings.pranks?'on':'off')+'</span></div></div>';
+  if(ph==='intro')return '<div class="pg-card pg-hero">'+LOGO(true)+'<p>Everyone putts. Nobody waits.</p><div class="pg-chips"><span>'+(m.settings.mode==='turns'?'Turns · lowest score first':'Together · everyone shoots at once')+'</span><span>'+g.holeCount+' holes</span><span>Pranks '+(m.settings.pranks?'on':'off')+'</span></div></div>';
   if(ph==='howto')return '<div class="pg-card"><small>BEFORE WE TEE OFF</small><h2>Would you like a quick How to Play?</h2><p>The host chooses on their phone.</p><p class="pg-count">Skipping in <b data-pg-count>—</b></p></div>';
   if(ph==='guide'){const pg=g.guide[g.guidePage]||g.guide[0];return '<div class="pg-card"><small>HOW TO PLAY · '+(g.guidePage+1)+' / '+g.guide.length+'</small><h2>'+esc(pg.title)+'</h2><p>'+esc(pg.body)+'</p><div class="pg-dots">'+g.guide.map((_,i)=>'<i class="'+(i===g.guidePage?'on':'')+'"></i>').join('')+'</div></div>'}
   if(ph==='holeDone'&&g.lastHole){const lh=g.lastHole;const ps=lh.results.map(r=>({r,p:g.players.find(x=>x.id===r.id)}));
    const word=(n,par,holed)=>!holed?'Picked up':n===1?'Hole in one!':n-par<=-2?'Eagle':n-par===-1?'Birdie':n===par?'Par':n-par===1?'Bogey':'+'+(n-par);
    const card=(g.holeNumber%3===0||g.holeNumber===g.holeCount)?scorecard(g):'';
    return '<div class="pg-card pg-result"><small>HOLE '+lh.number+' · '+esc(lh.name)+' · PAR '+lh.par+'</small><div class="pg-res">'+ps.map(({r,p})=>'<div class="pg-resrow" style="--pc:'+p.colour+'"><span class="pg-dot"></span><b>'+esc(p.name)+'</b><span>'+r.strokes+' · '+word(r.strokes,lh.par,r.holed)+'</span><em>+'+money(r.cash)+'</em><i>'+(p.ready?'✓':'')+'</i></div>').join('')+'</div>'+card+'<p class="pg-count">Ready up on your phones for the next hole</p></div>'}
-  if(ph==='final'||ph==='done')return '<div class="pg-card pg-result"><small>FINAL SCORES</small>'+scorecard(g,true)+'</div>';
+  if(ph==='holeIntro'&&h){const tips=holeTips(h);return '<div class="pg-holecard" style="--th:'+th.palette.wall+'"><div class="pg-holeart">'+ART('theme-'+th.id+'.webp','pg-themeart','')+'</div><div class="pg-holetext"><small>'+esc(th.name.toUpperCase())+' · HOLE '+g.holeNumber+' OF '+g.holeCount+'</small><h2>'+esc(h.name)+'</h2><b>PAR '+h.par+'</b>'+(tips.length?'<ul>'+tips.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':'')+'</div></div>'}
+  if(ph==='final'||ph==='done'){const win=[...g.players].sort((a,b)=>a.total-b.total)[0];return '<div class="pg-card pg-result"><div class="pg-champ">'+ART('trophy.png','pg-trophy','🏆')+'<div><small>CHAMPION</small><h2 style="color:'+(win?.colour||'#fff')+'">'+esc(win?.name||'')+'</h2></div></div><small>FINAL SCORES</small>'+scorecard(g,true)+'</div>'}
   return '';
  }
  function scorecard(g,final){
@@ -79,16 +85,21 @@
   const g=m.golf,h=holeOf(g.holeId),th=h?theme(h.theme):theme(g.theme);
   el.querySelector('[data-pg-pill]').innerHTML=h?'Hole '+g.holeNumber+' of '+g.holeCount+' · '+esc(th.name)+': '+esc(h.name)+' · <small>Par '+h.par+'</small>':'Park Golf';
   el.querySelector('[data-pg-rail]').innerHTML=g.players.map(p=>tvRow(p,g,m)).join('');
-  const ov=el.querySelector('[data-pg-overlay]'),html=tvOverlay(m,g);ov.hidden=!html;if(ov.dataset.html!==html){ov.innerHTML=html;ov.dataset.html=html}
+  const ov=el.querySelector('[data-pg-overlay]'),html=tvOverlay(m,g);ov.hidden=!html;ov.classList.toggle('clear',m.phase==='holeIntro');if(ov.dataset.html!==html){ov.innerHTML=html;ov.dataset.html=html}
   const cue=m.cues?.at(-1);if(cue)el.querySelector('[data-pg-say]').textContent=cue.text;
   const bn=el.querySelector('[data-pg-banner]'),b=g.banner;
-  if(b){const by=g.players.find(p=>p.id===b.by),tg=g.players.find(p=>p.id===b.target);bn.hidden=false;bn.className='pg-banner'+(b.self?' good':'');bn.innerHTML=(ICON[b.kind]||'🎁')+' '+esc(by?.name||'')+(b.self?' used ':' played ')+'<em>'+esc(b.name)+'</em>'+(b.self?'':' on '+esc(tg?.name||''))+(b.blocked?' · <em>BLOCKED!</em>':'')}else bn.hidden=true;
+  const st=el.__pg;
+  if(b){const by=g.players.find(p=>p.id===b.by),tg=g.players.find(p=>p.id===b.target);bn.className='pg-banner'+(b.trailPickup?' trail':b.self?' good':'');
+   bn.innerHTML=b.trailPickup?'✨ '+esc(by?.name||'')+' found the <em>'+esc(b.name)+'</em>!':(ICON[b.kind]||'🎁')+' '+esc(by?.name||'')+(b.self?' used ':' played ')+'<em>'+esc(b.name)+'</em>'+(b.self?'':' on '+esc(tg?.name||''))+(b.blocked?' · <em>BLOCKED!</em>':'');
+   st.bannerFrom=b.from||0;st.banner=true}else{st.banner=false}
+  bn.hidden=!(st.banner&&st.serverNow()>=st.bannerFrom);
   el.querySelector('[data-pg-whost]').hidden=!(['holeDone','howto','guide'].includes(m.phase)||m.phase==='intro');
   el.querySelector('[data-pg-paused]').hidden=!m.paused;
  }
  function tvLoop(el){
   const st=el.__pg;if(!st||!el.isConnected){if(st)st.running=false;return}
   const m=st.m,g=m.golf,now=st.serverNow(),cv=el.querySelector('[data-pg-canvas]');
+  const bn=el.querySelector('[data-pg-banner]');if(bn)bn.hidden=!(st.banner&&now>=st.bannerFrom);
   // timer
   const tm=el.querySelector('[data-pg-timer]');if(m.phase==='aim'&&m.deadline&&!m.paused){const left=Math.max(0,Math.ceil((m.deadline-now)/1000));tm.hidden=false;tm.querySelector('b').textContent='0:'+String(left).padStart(2,'0');tm.classList.toggle('urgent',left<=5);if(st.lastLeft!==left&&left<=5&&left>0&&m.settings.sound)tone('tick');st.lastLeft=left}else tm.hidden=true;
   const ct=el.querySelector('[data-pg-count]');if(ct&&m.deadline)ct.textContent=Math.max(0,Math.ceil((m.deadline-now)/1000))+' s';
@@ -193,7 +204,7 @@
    const key=h.id;if(st.miniKey!==key){st.mini=st.mini||document.createElement('canvas');st.mini.width=cv.width;st.mini.height=cv.height;R.drawStatic(st.mini.getContext('2d'),{hole:h,theme:theme(h.theme),scale:s,number:g.holeNumber});st.miniKey=key}
    ctx.drawImage(st.mini,0,0);
    const a=me&&me.aiming&&!me.locked&&m.phase==='aim'?localAim(m,g,me):null;
-   const balls=g.players.filter(p=>p.x!=null&&!p.holed&&!p.picked).map(p=>({x:p.x,y:p.y,r:p.id===g.me?(p.shape?.r||9)*1.6:(p.shape?.r||9),shape:p.shape?.shape,colour:p.id===g.me?p.colour:'rgba(255,255,255,.75)',glow:p.id===g.me}));
+   const balls=g.players.filter(p=>p.x!=null&&!p.holed&&!p.picked).map(p=>({x:p.x,y:p.y,r:p.id===g.me?(p.shape?.r||9)*1.6:(p.shape?.r||9),shape:p.shape?.shape,colour:p.colour,glow:p.id===g.me}));
    R.drawDynamic(ctx,{hole:h,theme:theme(h.theme),t:(now-g.epoch)/1000,scale:s,boxes:(h.boxes||[]).filter(b=>!g.boxesTaken.includes(b.id)),items:g.items,balls,aims:a&&a.power>0?[{ball:{x:me.x,y:me.y},angle:a.angle,power:a.power,colour:me.colour}]:[]})}}
   const pad=el.querySelector('[data-pg-padcv]');if(pad&&me){const a=localAim(m,g,me),ctx=pad.getContext('2d'),W=pad.width,H=pad.height,cx=W/2,cy=H/2,max=Math.min(W,H)*.42;
    ctx.clearRect(0,0,W,H);ctx.lineCap='round';

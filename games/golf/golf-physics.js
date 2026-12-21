@@ -99,12 +99,24 @@
   function ballProps(mods={}){return{r:BALL_R*(mods.radiusMul||1),mass:(mods.radiusMul||1)**2*(mods.massMul||1),fr:mods.frictionMul||1,e:mods.restitutionMul||1,cap:mods.captureMul||1,cup:mods.cupMul||1,
     ghost:!!mods.ghost,cube:mods.shape==='cube',wobble:mods.wobble||0,magnet:mods.magnet||0}}
 
-  function surfaceAt(course,x,y){let surf=course.surface||'fairway',ax=0,ay=0,water=false;
+  // Timed theme elements, pure functions of the world clock like the movers:
+  // sprinkler (Stadium Field) — a rotating jet that shoves balls outwards;
+  // lights (Grand Prix) — a pit-exit boost that only works on green;
+  // gust (Winter Wonderland) — wind that builds and dies away.
+  function zoneForce(z,x,y,tc){
+    if(z.kind==='sprinkler'){const[cx,cy]=z.circle,a=tc*(z.speed||1.6),dx=x-cx,dy=y-cy,d=Math.hypot(dx,dy)||1;let da=Math.atan2(dy,dx)-a;da=Math.atan2(Math.sin(da),Math.cos(da));return Math.abs(da)<(z.spread||.7)?[dx/d*(z.force||1100),dy/d*(z.force||1100)]:[0,0]}
+    if(z.kind==='lights')return lightsOn(z,tc)?z.force:[0,0];
+    if(z.kind==='gust'){const k=Math.sin(Math.PI*tc/(z.period||3))**2;return[z.force[0]*k,z.force[1]*k]}
+    return[0,0]}
+  function lightsOn(z,tc){const p=z.period||4;return((tc%p)+p)%p<p*(z.on??.5)}
+  function surfaceAt(course,x,y,tc){let surf=course.surface||'fairway',ax=0,ay=0,sx=0,sy=0,water=false;
     for(const z of course.zones){if(!inShape(x,y,z))continue;
       if(z.kind==='water')water=true;
-      else if(z.kind==='slope'||z.kind==='boost'){ax+=z.force[0];ay+=z.force[1]}
+      else if(z.kind==='slope'||z.kind==='boost'){ax+=z.force[0];ay+=z.force[1];sx+=z.force[0];sy+=z.force[1]}
+      else if(z.kind==='sprinkler'||z.kind==='lights'||z.kind==='gust'){if(tc!=null){const f=zoneForce(z,x,y,tc);ax+=f[0];ay+=f[1]}}
       else if(SURFACES[z.kind])surf=z.kind}
-    return{decel:SURFACES[surf].decel,surf,ax,ay,water}}
+    // sx/sy: only the steady forces, which decide whether a ball can come to rest
+    return{decel:SURFACES[surf].decel,surf,ax,ay,sx,sy,water}}
 
   function outOfPlay(course,x,y){if(!course.bounds.some(p=>pointInPoly(x,y,p)))return true;return course.solids.some(s=>!s.low&&pointInPoly(x,y,s.poly))}
 
@@ -155,7 +167,7 @@
         for(const b of live){if(b.holed||b.water)continue;
           if(b.z>0||b.vz>0){b.vz-=GRAVITY_Z*h;b.z+=b.vz*h;if(b.z<=0){b.z=0;if(b.vz<-220){b.vz=-b.vz*.3;hitEv('land',b,300)}else b.vz=0}}
           const grounded=b.z<=0.01;
-          const s=surfaceAt(course,b.x,b.y);let ax=0,ay=0,decel=0;
+          const s=surfaceAt(course,b.x,b.y,tc);let ax=0,ay=0,decel=0;
           if(grounded){ax=s.ax;ay=s.ay;decel=s.decel*b.p.fr;
             for(const pd of puddles)if((b.x-pd.x)**2+(b.y-pd.y)**2<pd.r*pd.r){decel*=.25;const sp=Math.hypot(b.vx,b.vy);if(sp>40){const a=(pd.spin||2.4)*h;const c=Math.cos(a),sn=Math.sin(a);const vx=b.vx*c-b.vy*sn;b.vy=b.vx*sn+b.vy*c;b.vx=vx}}
             const dc=Math.hypot(b.x-course.cup.x,b.y-course.cup.y),sp=Math.hypot(b.vx,b.vy);
@@ -192,7 +204,7 @@
       let moving=false,onlySweep=true;
       for(const b of balls){if(b.holed||b.water)continue;const sp=Math.hypot(b.vx,b.vy);
         if(b.z>0.01){moving=true;continue}
-        const s=surfaceAt(course,b.x,b.y),drive=Math.hypot(s.ax,s.ay)>s.decel*b.p.fr;
+        const s=surfaceAt(course,b.x,b.y),drive=Math.hypot(s.sx,s.sy)>s.decel*b.p.fr;
         if(sp<STOP_SPEED&&!drive){b.vx=b.vy=0;b.rest=true}else{b.rest=false;moving=true;onlySweep=false}
         if(b.rest&&course.movers.some(m=>inMoverSweep(m,b.x,b.y,b.p.r)))moving=true; // wait for the windmill to clear it
       }
@@ -207,5 +219,5 @@
       results:balls.map(b=>({id:b.id,x:+b.x.toFixed(1),y:+b.y.toFixed(1),holed:b.holed,water:b.water,boxes:b.boxes,returnTo:b.water?[b.startX,b.startY]:null}))};
   }
 
-  return {DT,MAX_SPEED,BALL_R,CUP_R,CAPTURE_SPEED,SURFACES,PRANKS,compileHole,teeSlots,simulateVolley,sliderAt,moverSegments,inShape,pointInPoly,shapePoly,rectPoly,ellipsePoly,rng,hashSeed};
+  return {DT,MAX_SPEED,BALL_R,CUP_R,CAPTURE_SPEED,SURFACES,PRANKS,compileHole,teeSlots,simulateVolley,sliderAt,moverSegments,inShape,pointInPoly,shapePoly,rectPoly,ellipsePoly,rng,hashSeed,zoneForce,lightsOn};
 });
