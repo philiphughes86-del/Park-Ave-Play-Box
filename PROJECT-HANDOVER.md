@@ -1660,3 +1660,10 @@ Phil approved the extras from the audit. Stats the games already recorded now re
 - **TV cost**: rail rows (and their Bloobie SVGs) are built once per player and only the text inside changes, so paintBloobies no longer repaints every poll; the field canvas resolution is capped at 1.4× (a 4K TV upscales); balls no longer use a per-frame canvas glow except the current turn.
 - **Fog prank** is now "aiming blind": no arrow on their phone or the TV for one shot.
 - **Mystery boxes are gameplay only** (pranks and power-ups). Trails stay in the code for end-of-game rewards; Phil is choosing how those are kept.
+
+## 21 December — Park Golf 0.3.0: ball locker and trails kept on the profile (server 1.0.188 / interface 0.26.90)
+Phil chose "keep forever on your profile" for trails and asked to customise the ball before the game.
+- New `games/golf/golf-locker.js`: per-profile store at `<history>.golf-locker.json` (not in Git) with the ball look (colour, pattern, trail) and owned trails. Everyone starts with Sparkle. Keyed by `identities.canonical(profileId)`; bots and profile-less guests never save.
+- New **Ball locker** phase after the intro (30 s, everyone readies or the host taps Start now): 11 colours (Bloobie colour first; a colour another player already has is greyed out), 6 patterns (plain, stripe, spots, star, checks, two-tone, drawn inside the ball and rolling with its spin), and trails (locked ones show how to earn them). Looks are saved as they change; the TV shows each player's animated ball and trail. Clive has a new `locker` line.
+- **Trail rewards at the end of a match**: win → Comet (+ Chequered with a Grand Prix hole); hole in one → Rainbow; finishing a full round → Streamer / Flame / Snowflake per theme played; a birdie on a theme's hole → Confetti / Tyre Smoke / Tinsel. Shown on the TV final card and on each phone, and pickable next game.
+- Fixed the flaky browser-test wait (the first pointerdown sends a zero-power aim).

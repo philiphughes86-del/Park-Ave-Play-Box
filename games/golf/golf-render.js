@@ -187,12 +187,20 @@
   // ---------- balls, aim, trails ----------
   function light(c){c=String(c).replace('#','');if(c.length===3)c=c.replace(/./g,x=>x+x);const n=parseInt(c,16);if(isNaN(n))return false;return(.299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255))>170}
   function mix(a,b,k){const p=c=>{c=String(c).replace('#','');if(c.length===3)c=c.replace(/./g,x=>x+x);const n=parseInt(c,16);return isNaN(n)?[255,255,255]:[n>>16&255,n>>8&255,n&255]};const x=p(a),y=p(b);return 'rgb('+x.map((v,i)=>Math.round(v+(y[i]-v)*k)).join(',')+')'}
+  // Ball patterns from the ball locker, drawn inside the ball and turned by its spin so they roll.
+  function pattern(g,x,y,r,kind,spin,colour){g.save();g.beginPath();g.arc(x,y,r,0,TAU);g.clip();g.translate(x,y);g.rotate(spin);const ink=light(colour)?'rgba(20,30,40,.8)':'rgba(255,255,255,.92)';g.fillStyle=ink;g.strokeStyle=ink;
+    if(kind==='stripe')g.fillRect(-r,-r*.28,r*2,r*.56);
+    else if(kind==='half')g.fillRect(-r,0,r*2,r);
+    else if(kind==='spots'){for(const[a,b]of[[-.45,-.35],[.4,-.2],[-.05,.45]]){g.beginPath();g.arc(a*r,b*r,r*.22,0,TAU);g.fill()}}
+    else if(kind==='star'){g.beginPath();for(let k=0;k<10;k++){const a=k/10*TAU-Math.PI/2,q=k%2?r*.28:r*.7;g.lineTo(Math.cos(a)*q,Math.sin(a)*q)}g.closePath();g.fill()}
+    else if(kind==='checks'){const c=r*.5;for(let i=-2;i<2;i++)for(let j=-2;j<2;j++)if((i+j)&1)g.fillRect(i*c,j*c,c,c)}
+    g.restore()}
   function ball(g,b){const r=(b.r||9)*(1+(b.z||0)/90);g.save();
     g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(b.x+3+(b.z||0)*.5,b.y+4+(b.z||0)*.6,r*1.05,r*.85,0,0,TAU);g.fill();
     const y=b.y-(b.z||0)*.6;
     if(b.glow===true){g.shadowColor=b.colour;g.shadowBlur=16}
     if(b.shape==='cube'){g.translate(b.x,y);g.rotate(b.spin||0);const gr=g.createLinearGradient(-r,-r,r,r);gr.addColorStop(0,mix(b.colour,'#ffffff',.65));gr.addColorStop(1,b.colour);g.fillStyle=gr;rr(g,-r,-r,r*2,r*2,3);g.fill();g.shadowColor='transparent';g.lineWidth=2.5;g.strokeStyle='rgba(10,20,30,.75)';g.stroke()}
-    else{const gr=g.createRadialGradient(b.x-r*.35,y-r*.35,1,b.x,y,r);gr.addColorStop(0,mix(b.colour,'#ffffff',.75));gr.addColorStop(.45,mix(b.colour,'#ffffff',.2));gr.addColorStop(1,b.colour);g.fillStyle=gr;g.beginPath();g.arc(b.x,y,r,0,TAU);g.fill();g.shadowColor='transparent';g.lineWidth=Math.max(2,r*.18);g.strokeStyle='rgba(255,255,255,.85)';g.beginPath();g.arc(b.x,y,r+1,0,TAU);g.stroke();g.lineWidth=2;g.strokeStyle='rgba(10,20,30,.7)';g.beginPath();g.arc(b.x,y,r+1+Math.max(3,r*.32)/2+1,0,TAU);g.stroke()}
+    else{const gr=g.createRadialGradient(b.x-r*.35,y-r*.35,1,b.x,y,r);gr.addColorStop(0,mix(b.colour,'#ffffff',.75));gr.addColorStop(.45,mix(b.colour,'#ffffff',.2));gr.addColorStop(1,b.colour);g.fillStyle=gr;g.beginPath();g.arc(b.x,y,r,0,TAU);g.fill();g.shadowColor='transparent';if(b.pattern&&b.pattern!=='plain')pattern(g,b.x,y,r,b.pattern,b.spin||0,b.colour);g.lineWidth=Math.max(2,r*.18);g.strokeStyle='rgba(255,255,255,.85)';g.beginPath();g.arc(b.x,y,r+1,0,TAU);g.stroke();g.lineWidth=2;g.strokeStyle='rgba(10,20,30,.7)';g.beginPath();g.arc(b.x,y,r+1+Math.max(3,r*.32)/2+1,0,TAU);g.stroke()}
     g.restore();
     if(b.label){g.save();g.font='800 15px sans-serif';const w=g.measureText(b.label).width+14;g.fillStyle=b.colour;rr(g,b.x-w/2,y-r-28,w,20,10);g.fill();g.fillStyle=light(b.colour)?'#14211c':'#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(b.label,b.x,y-r-17.5);g.restore()}}
   function aim(g,b,angle,power,colour){const len=50+power*230,ex=b.x+Math.cos(angle)*len,ey=b.y+Math.sin(angle)*len;g.save();g.strokeStyle=colour;g.fillStyle=colour;g.lineCap='round';g.lineWidth=6;g.setLineDash([2,14]);g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=6;

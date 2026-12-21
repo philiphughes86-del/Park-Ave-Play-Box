@@ -26,6 +26,7 @@ const {createLostLan,answerLine}=require('./games/lost-in-translation/lost-lan')
 const lostContent=require('./games/lost-in-translation/lost-content');
 const {createVaultLan}=require('./games/vault/vault-lan');
 const {createGolfLan}=require('./games/golf/golf-lan');
+const {createGolfLocker}=require('./games/golf/golf-locker');
 const {createAdventureLan}=require('./games/adventure/adventure-lan');
 const {createSheepLan,demo:sheepDemo}=require('./games/sheep/sheep-lan');
 const {loadSurveyPacks,createSurveyDeck}=require('./games/survey/survey-content');
@@ -92,7 +93,8 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   const lostDeck=lostContent.createDeck(lostPacks,lostUsageFile);
   const lost=createLostLan({now,fast,onChange:touch,onResult:options.onResult,deck:lostDeck,chooseVoice:(text,opts)=>studio.published('lost')?voiceBank?.choose('lost',text,opts):null});
   const vault=createVaultLan({now,fast,onChange:touch,onResult:options.onResult,chooseVoice:(text,opts)=>studio.published('vault')?voiceBank?.choose('vault',text,opts):null});
-  const golf=createGolfLan({now,fast,onChange:touch,onResult:options.onResult,chooseVoice:(text,opts)=>studio.published('golf')?voiceBank?.choose('golf',text,opts):null});
+  const golfLocker=createGolfLocker(historyFile?historyFile+'.golf-locker.json':null);
+  const golf=createGolfLan({now,fast,onChange:touch,onResult:options.onResult,locker:golfLocker,lockerKey:p=>p.profileId?identities.canonical(p.profileId):null,chooseVoice:(text,opts)=>studio.published('golf')?voiceBank?.choose('golf',text,opts):null});
   const current=()=>golf.active()?golf:vault.active()?vault:lost.active()?lost:wizarding.active()?wizarding:fortuneWheel.active()?fortuneWheel:sheep.active()?sheep:adventure.active()?adventure:cards.active()?cards:survey;
   const engine={active:()=>survey.active()||cards.active()||adventure.active()||sheep.active()||fortuneWheel.active()||wizarding.active()||lost.active()||vault.active()||golf.active(),view:(...a)=>current().view(...a),command:(m,c)=>current().command(m,c,[...members.values()].some(x=>x.role==='tv'&&x.online)),start:(...a)=>(selectedGame==='stupidity'?cards:survey).start(...a),stop:()=>{survey.stop();cards.stop();adventure.stop();sheep.stop();fortuneWheel.stop();wizarding.stop();lost.stop();vault.stop();golf.stop();},testState:()=>current().testState()};
   // Private one-shot handover. Never served by the static file routes.

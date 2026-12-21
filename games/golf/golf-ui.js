@@ -19,6 +19,11 @@
  const TIPS={sprinkler:'Mind the sprinkler: its jet shoves balls away.',lights:'Pit lights: the boost only works on green.',gust:'Snow gusts come and go, so time your putt.',teleport:'Find the way in and pop out the other side.',ramp:'Hit the ramp hard to fly.',water:'Water costs a stroke.',mover:'Watch the moving parts and time it.',ice:'Ice keeps rolling and rolling.'};
  function holeTips(h){const out=[];for(const z of h.zones||[])if(TIPS[z.kind]&&!out.includes(TIPS[z.kind]))out.push(TIPS[z.kind]);if(h.teleports?.length)out.push(TIPS.teleport);if(h.ramps?.length)out.push(TIPS.ramp);if(h.movers?.length)out.push(TIPS.mover);return out.slice(0,2)}
  const theme=id=>C.themes[id]||C.themes[C.order[0]];
+ // A ball-and-trail preview for the ball locker (TV cards and the phone).
+ function drawLook(cv,p,t=0){if(!cv||!p)return;const g=cv.getContext('2d'),W=cv.width,H=cv.height;g.clearRect(0,0,W,H);g.save();g.scale(W/220,H/120);
+  const pts=[];for(let i=0;i<24;i++)pts.push([14+i*5.6,62+Math.sin(i/3.2-t*3)*12]);R.trail(g,p.trail?pts:pts.slice(-10),p.colour,p.trail||null,t);
+  R.ball(g,{x:162,y:62,r:22,colour:p.colour,pattern:p.pattern,spin:t*4});g.restore()}
+ const trailName=(g,k)=>g.lockerInfo?.trails?.[k||'none']||'';
  const holeOf=id=>C.allHoles().find(h=>h.id===id);
 
  // ------------------------------------------------------------------ sound (TV only, synthesised)
@@ -36,7 +41,7 @@
   if(v&&v.frames){const fr=v.frames;let i=fr.findIndex(f=>f[0]>=t);if(i<0)i=fr.length-1;const a=fr[Math.max(0,i-1)],b=fr[i],k=b[0]>a[0]?Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0]))):1;
    v.ids.forEach((id,j)=>{const p=a[1][j],q=b[1][j];if(!p||!q){byId[id]=null;return}byId[id]={x:p[0]+(q[0]-p[0])*k,y:p[1]+(q[1]-p[1])*k,z:p[2]+(q[2]-p[2])*k,spin:q[3]}})}
   for(const p of g.players){if(p.holed||p.picked)continue;let pos;if(p.id in byId)pos=byId[p.id];else if(p.x!=null)pos={x:p.x,y:p.y,z:0,spin:0};else continue;if(!pos)continue;
-   const sh=v?.shapes?.[p.id]||p.shape||{};out.push({id:p.id,x:pos.x,y:pos.y,z:pos.z||0,spin:pos.spin||0,r:sh.r||9,shape:sh.shape,colour:p.colour,label:p.name,glow:g.turn===p.id&&m.phase==='aim'})}
+   const sh=v?.shapes?.[p.id]||p.shape||{};out.push({id:p.id,x:pos.x,y:pos.y,z:pos.z||0,spin:pos.spin||0,r:sh.r||9,shape:sh.shape,colour:p.colour,pattern:p.pattern,label:p.name,glow:g.turn===p.id&&m.phase==='aim'})}
   return out;
  }
  function trailsAt(m,t){const v=m.golf.volley;if(!v?.frames)return [];const out=[];const fr=v.frames.filter(f=>f[0]<=t&&f[0]>=t-.7);
@@ -65,6 +70,7 @@
  function tvOverlay(m,g){
   const ph=m.phase,h=holeOf(g.holeId),th=h?theme(h.theme):null;
   if(ph==='intro')return '<div class="pg-card pg-hero">'+LOGO(true)+'<p>Everyone putts. Nobody waits.</p><div class="pg-chips"><span>'+(m.settings.mode==='turns'?'Turns · lowest score first':'Together · everyone shoots at once')+'</span><span>'+g.holeCount+' holes</span><span>Pranks '+(m.settings.pranks?'on':'off')+'</span></div></div>';
+  if(ph==='locker')return '<div class="pg-card pg-locker"><small>BALL LOCKER</small><h2>Choose your ball on your phone</h2><div class="pg-lockers">'+g.players.map(p=>'<div class="pg-lockcard'+(p.lockerReady?' ready':'')+'" style="--pc:'+p.colour+'"><canvas data-pg-look="'+esc(p.id)+'" data-sig="'+esc(p.colour+'|'+p.pattern+'|'+p.trail)+'" width="330" height="180"></canvas><b>'+esc(p.name)+'</b><span>'+(p.bot?'Bot':p.lockerReady?'Ready ✓':'Choosing…')+'</span><i>'+esc(p.trail?trailName(g,p.trail):'No trail')+'</i></div>').join('')+'</div><p class="pg-count">Teeing off in <b data-pg-count>—</b></p></div>';
   if(ph==='howto')return '<div class="pg-card"><small>BEFORE WE TEE OFF</small><h2>Would you like a quick How to Play?</h2><p>The host chooses on their phone.</p><p class="pg-count">Skipping in <b data-pg-count>—</b></p></div>';
   if(ph==='guide'){const pg=g.guide[g.guidePage]||g.guide[0];return '<div class="pg-card"><small>HOW TO PLAY · '+(g.guidePage+1)+' / '+g.guide.length+'</small><h2>'+esc(pg.title)+'</h2><p>'+esc(pg.body)+'</p><div class="pg-dots">'+g.guide.map((_,i)=>'<i class="'+(i===g.guidePage?'on':'')+'"></i>').join('')+'</div></div>'}
   if(ph==='holeDone'&&g.lastHole){const lh=g.lastHole;const ps=lh.results.map(r=>({r,p:g.players.find(x=>x.id===r.id)}));
@@ -72,7 +78,7 @@
    const card=(g.holeNumber%3===0||g.holeNumber===g.holeCount)?scorecard(g):'';
    return '<div class="pg-card pg-result"><small>HOLE '+lh.number+' · '+esc(lh.name)+' · PAR '+lh.par+'</small><div class="pg-res">'+ps.map(({r,p})=>'<div class="pg-resrow" style="--pc:'+p.colour+'"><span class="pg-dot"></span><b>'+esc(p.name)+'</b><span>'+r.strokes+' · '+word(r.strokes,lh.par,r.holed)+'</span><em>+'+money(r.cash)+'</em><i>'+(p.ready?'✓':'')+'</i></div>').join('')+'</div>'+card+'<p class="pg-count">Ready up on your phones for the next hole</p></div>'}
   if(ph==='holeIntro'&&h){const tips=holeTips(h);return '<div class="pg-holecard" style="--th:'+th.palette.wall+'"><div class="pg-holeart">'+ART('theme-'+th.id+'.webp','pg-themeart','')+'</div><div class="pg-holetext"><small>'+esc(th.name.toUpperCase())+' · HOLE '+g.holeNumber+' OF '+g.holeCount+'</small><h2>'+esc(h.name)+'</h2><b>PAR '+h.par+'</b>'+(tips.length?'<ul>'+tips.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':'')+'</div></div>'}
-  if(ph==='final'||ph==='done'){const win=[...g.players].sort((a,b)=>a.total-b.total)[0];return '<div class="pg-card pg-result"><div class="pg-champ">'+ART('trophy.png','pg-trophy','🏆')+'<div><small>CHAMPION</small><h2 style="color:'+(win?.colour||'#fff')+'">'+esc(win?.name||'')+'</h2></div></div><small>FINAL SCORES</small>'+scorecard(g,true)+'</div>'}
+  if(ph==='final'||ph==='done'){const win=[...g.players].sort((a,b)=>a.total-b.total)[0];return '<div class="pg-card pg-result"><div class="pg-champ">'+ART('trophy.png','pg-trophy','🏆')+'<div><small>CHAMPION</small><h2 style="color:'+(win?.colour||'#fff')+'">'+esc(win?.name||'')+'</h2></div></div><small>FINAL SCORES</small>'+scorecard(g,true)+(g.players.some(p=>p.unlocked?.length)?'<div class="pg-unlocks"><small>NEW TRAILS UNLOCKED</small>'+g.players.filter(p=>p.unlocked?.length).map(p=>'<span style="--pc:'+p.colour+'"><span class="pg-dot"></span>'+esc(p.name)+': '+p.unlocked.map(k=>esc(trailName(g,k))).join(', ')+'</span>').join('')+'</div>':'')+'</div>'}
   return '';
  }
  function scorecard(g,final){
@@ -103,6 +109,7 @@
   const st=el.__pg;if(!st||!el.isConnected){if(st)st.running=false;return}
   const m=st.m,g=m.golf,now=st.serverNow(),cv=el.querySelector('[data-pg-canvas]');
   const bn=el.querySelector('[data-pg-banner]');if(bn)bn.hidden=!(st.banner&&now>=st.bannerFrom);
+  if(m.phase==='locker'){const t=now/1000;for(const cv of el.querySelectorAll('[data-pg-look]'))drawLook(cv,g.players.find(p=>p.id===cv.dataset.pgLook),t)}
   // timer
   const tm=el.querySelector('[data-pg-timer]');if(m.phase==='aim'&&m.deadline&&!m.paused){const left=Math.max(0,Math.ceil((m.deadline-now)/1000));tm.hidden=false;tm.querySelector('b').textContent='0:'+String(left).padStart(2,'0');tm.classList.toggle('urgent',left<=5);if(st.lastLeft!==left&&left<=5&&left>0&&m.settings.sound)tone('tick');st.lastLeft=left}else tm.hidden=true;
   const ct=el.querySelector('[data-pg-count]');if(ct&&m.deadline)ct.textContent=Math.max(0,Math.ceil((m.deadline-now)/1000))+' s';
@@ -132,12 +139,18 @@
  function phoneSkeleton(el){
   el.innerHTML='<div class="pg-phone"><header class="pg-ph"><span class="pg-av" data-pg-meav></span><b data-pg-mename></b><span class="pg-phr" data-pg-meinfo></span></header><div class="pg-band" data-pg-band></div><div class="pg-pbody" data-pg-body></div><div class="pg-sheet" data-pg-sheet hidden></div></div>';
  }
- function phoneKey(m,g,me){return [m.phase,g.holeId,g.volley?.no||'',me?.locked,me?.aiming,g.turn===me?.id,g.card||'',me?.ready,m.paused,g.guidePage,g.host,me?.holed,me?.picked,g.fog].join('|')}
+ function phoneKey(m,g,me){return [me?.colour,me?.pattern,me?.trail,me?.lockerReady,(g.owned||[]).length,m.phase==='locker'?g.players.map(p=>p.colour).join(','):'',g.holeId,g.volley?.no||'',me?.locked,me?.aiming,g.turn===me?.id,g.card||'',me?.ready,m.paused,g.guidePage,g.host,me?.holed,me?.picked,g.fog].join('|')}
  function localAim(m,g,me){const key=m.id+':'+g.holeId+':'+(me?.id||'');if(!L.aims)L.aims={};if(!L.aims[key]){const h=holeOf(g.holeId);L.aims[key]={angle:h&&me?.x!=null?Math.atan2(h.cup.y-me.y,h.cup.x-me.x):0,power:0}}return L.aims[key]}
  function phoneBody(m,g,me,opts){
   const ph=m.phase,host=g.host;
   const hostBtns=(list)=>host?'<div class="pg-hostrow">'+list.map(([cmd,val,label,cls])=>'<button type="button" class="pg-btn '+(cls||'sec')+'" data-pg-cmd="'+cmd+'"'+(val!==undefined?' data-pg-val=\''+JSON.stringify(val)+'\'':'')+'>'+label+'</button>').join('')+'</div>':'';
   if(ph==='intro')return '<div class="pg-watch"><div class="pg-big">📺</div><h2>Watch the TV</h2><p>Clive is introducing tonight’s round.</p></div>'+hostBtns([['golfNext',undefined,'Skip intro']]);
+  if(ph==='locker'&&me&&g.lockerInfo){const info=g.lockerInfo,taken=new Set(g.players.filter(p=>p.id!==me.id).map(p=>p.colour.toLowerCase()));
+   const sw=info.colours.map(c=>{const hex=c==='bloobie'?g.homeColour:c,on=g.colourChoice===c,dis=!on&&taken.has(String(hex).toLowerCase());return '<button type="button" class="pg-sw'+(on?' on':'')+'" style="--sw:'+hex+'" data-pg-look-colour="'+c+'"'+(dis?' disabled title="Taken"':'')+' aria-label="'+(c==='bloobie'?'My Bloobie colour':c)+'">'+(c==='bloobie'?'<small>Bloobie</small>':'')+'</button>'}).join('');
+   const pats=Object.entries(info.patterns).map(([k,n])=>'<button type="button" class="pg-chip'+(me.pattern===k?' on':'')+'" data-pg-look-pattern="'+k+'">'+esc(n)+'</button>').join('');
+   const trails=Object.entries(info.trails).map(([k,n])=>{const own=(g.owned||[]).includes(k),on=(me.trail||'none')===k;return '<button type="button" class="pg-chip trail'+(on?' on':'')+(own?'':' locked')+'" data-pg-look-trail="'+k+'"'+(own?'':' disabled')+'>'+(own?'':'🔒 ')+esc(n)+(own||!info.earn[k]?'':'<small>'+esc(info.earn[k])+'</small>')+'</button>'}).join('');
+   return '<div class="pg-lockerph"><canvas data-pg-mylook width="440" height="240"></canvas><div class="pg-sub">COLOUR</div><div class="pg-swatches">'+sw+'</div><div class="pg-sub">PATTERN</div><div class="pg-chiprow">'+pats+'</div><div class="pg-sub">TRAIL</div><div class="pg-chiprow">'+trails+'</div>'+(g.saves?'<p class="pg-note">Saved to your profile for next time.</p>':'<p class="pg-note">Join with a family profile to keep the trails you earn.</p>')+'</div>'+
+    '<button type="button" class="pg-btn '+(me.lockerReady?'sec':'go')+' big" data-pg-cmd="golfLockerReady" data-pg-val=\''+JSON.stringify(!me.lockerReady)+'\'>'+(me.lockerReady?'Ready ✓ (tap to change)':'Ready')+'</button>'+hostBtns([['golfNext',undefined,'Start now']]);}
   if(ph==='howto')return '<div class="pg-watch"><h2>How to Play?</h2><p>'+(host?'Show the quick guide on the TV?':'The host is deciding.')+'</p></div>'+hostBtns([['golfHowTo',true,'Yes, show it','go'],['golfHowTo',false,'No, tee off']]);
   if(ph==='guide')return '<div class="pg-watch"><h2>How to Play</h2><p>Page '+(g.guidePage+1)+' of '+g.guide.length+' is on the TV.</p></div>'+hostBtns([['golfGuide','back','Back'],['golfGuide','next','Next','go'],['golfGuide','skip','Skip']]);
   if(ph==='holeIntro')return '<div class="pg-watch"><h2>Hole '+g.holeNumber+'</h2><p>'+esc(holeOf(g.holeId)?.name||'')+' · Par '+(holeOf(g.holeId)?.par||'')+'</p><p>Take a look at the hole on the TV.</p></div>'+hostBtns([['golfNext',undefined,'Start aiming now']]);
@@ -155,7 +168,7 @@
    const word=!r?'':!r.holed?'Picked up':r.strokes===1?'HOLE IN ONE!':r.strokes-lh.par<=-2?'Eagle!':r.strokes-lh.par===-1?'Birdie!':r.strokes===lh.par?'Par':r.strokes-lh.par===1?'Bogey':'+'+(r.strokes-lh.par);
    return '<div class="pg-result"><small>HOLE '+(lh?.number||'')+' COMPLETE</small><div class="pg-word">'+word+'</div>'+(r?'<p>'+r.strokes+' strokes · +'+money(r.cash)+'</p>':'')+'<div class="pg-list">'+g.standings.map((s,i)=>{const p=g.players.find(x=>x.id===s.id);return '<div class="pg-li" style="--pc:'+p.colour+'"><span class="pg-dot"></span>'+(i+1)+'. '+esc(p.name)+'<b>'+toPar(s.toPar)+'</b>'+(p.ready?' ✓':'')+'</div>'}).join('')+'</div></div>'+
     (me?'<button type="button" class="pg-btn '+(me.ready?'sec':'go')+' big" data-pg-cmd="golfReady" data-pg-val=\''+JSON.stringify(!me.ready)+'\'>'+(me.ready?'Ready ✓ (tap to undo)':'Ready for the next hole')+'</button>':'')+hostBtns([['golfNext',undefined,'Start next hole now']]);}
-  if(ph==='final'||ph==='done')return '<div class="pg-result"><small>FINAL SCORES</small><div class="pg-list">'+g.standings.map((s,i)=>{const p=g.players.find(x=>x.id===s.id);return '<div class="pg-li" style="--pc:'+p.colour+'"><span class="pg-dot"></span>'+(i+1)+'. '+esc(p.name)+'<b>'+s.total+' ('+toPar(s.toPar)+')</b></div>'}).join('')+'</div></div>';
+  if(ph==='final'||ph==='done')return (me?.unlocked?.length?'<div class="pg-unlocked"><small>NEW TRAIL'+(me.unlocked.length>1?'S':'')+' UNLOCKED</small><canvas data-pg-mylook width="440" height="240"></canvas><b>'+me.unlocked.map(k=>esc(trailName(g,k))).join(', ')+'</b><span>Pick it in the ball locker next game.</span></div>':'')+'<div class="pg-result"><small>FINAL SCORES</small><div class="pg-list">'+g.standings.map((s,i)=>{const p=g.players.find(x=>x.id===s.id);return '<div class="pg-li" style="--pc:'+p.colour+'"><span class="pg-dot"></span>'+(i+1)+'. '+esc(p.name)+'<b>'+s.total+' ('+toPar(s.toPar)+')</b></div>'}).join('')+'</div></div>';
   return '<div class="pg-watch"><h2>Watch the TV</h2></div>';
  }
  function phoneUpdate(el,m,opts){
@@ -188,6 +201,7 @@
    el.querySelector('[data-pg-lock]')?.addEventListener('click',ev=>{const b=ev.currentTarget,a=aimNow();if(a.power<.03){b.textContent='Pull back first!';setTimeout(()=>{if(b.isConnected)b.textContent='Lock in shot'},1200);return}b.disabled=true;send('golfShoot',{angle:a.angle,power:a.power}).finally(()=>{if(b.isConnected)b.disabled=false})});
   }
   el.querySelector('[data-pg-card]')?.addEventListener('click',()=>openCard(el,m,opts));
+  for(const [attr,key] of [['pgLookColour','colour'],['pgLookPattern','pattern'],['pgLookTrail','trail']])el.querySelectorAll('[data-'+attr.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())+']').forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;b.disabled=true;send('golfLook',{[key]:b.dataset[attr]}).catch(()=>{}).finally(()=>{if(b.isConnected)b.disabled=false})}));
  }
  function openCard(el,m,opts){
   const g=el.__pg.m.golf,sheet=el.querySelector('[data-pg-sheet]'),kind=g.card;if(!kind)return;
@@ -222,7 +236,8 @@
   const st=el.__pg;if(!st||!el.isConnected){if(st)st.running=false;return}
   const m=st.m,now=st.serverNow();
   const pt=el.querySelector('[data-pg-ptimer]');if(pt){const txt=m.phase==='aim'&&m.deadline&&!m.paused?Math.max(0,Math.ceil((m.deadline-now)/1000))+'s':'';if(pt.textContent!==txt)pt.textContent=txt}
-  setTimeout(()=>phoneLoop(el),250);
+  const mine=el.querySelector('[data-pg-mylook]');if(mine){const g=m.golf,me=g.players.find(p=>p.id===g.me);const look=m.phase==='final'||m.phase==='done'?{...me,trail:me?.unlocked?.[0]||me?.trail}:me;drawLook(mine,look,now/1000)}
+  setTimeout(()=>phoneLoop(el),mine?66:250);
  }
 
  // ------------------------------------------------------------------ entry point

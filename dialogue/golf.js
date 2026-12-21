@@ -4,6 +4,7 @@
 // Fixed lines only, no player names, so Voice Studio can prepare every clip in advance.
 module.exports={id:'golf',title:'Park Golf',presenter:'Clive',version:'0.1',lines:[
  {id:'welcome',slot:1,scene:'intro',kind:'fixed',text:"Good evening, and welcome to Park Golf. I'm Clive. Quiet on the sofa, please. The players are on the first tee."},
+ {id:'locker',slot:1,scene:'intro',kind:'fixed',text:"Players, to your lockers, please. Choose a colour, a pattern and a trail. Something tasteful. Or not."},
  {id:'howto-offer',slot:1,scene:'intro',kind:'fixed',text:"Before we begin, would anyone like a quick lesson? Host, it's your call."},
  {id:'guide-1',slot:1,scene:'guide',kind:'fixed',text:"Every hole fits on the screen. Your phone is your putter."},
  {id:'guide-2',slot:1,scene:'guide',kind:'fixed',text:"Drag back on your phone like a slingshot. The further you pull, the harder you hit. Then lock in your shot."},

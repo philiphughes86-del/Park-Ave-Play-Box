@@ -98,3 +98,24 @@ test('Park Golf balls wear Bloobie colours, duplicates get a free house colour, 
   assert.equal(cols[0],'#6199e5');assert.notEqual(cols[1],cols[0]);assert.ok(COLOURS.includes(cols[1]));assert.equal(cols[2],'#e86a71');assert.equal(cols[3],'#f6f2eb');
   for(const list of Object.values(THEME_TRAILS))for(const k of list)assert.ok(TRAILS[k],k);
 });
+
+test('Park Golf ball locker: looks and earned trails are kept per profile; a finished round unlocks trails',()=>{
+  const os=require('node:os'),fs=require('node:fs'),path=require('node:path');
+  const {createGolfLocker}=require('./golf-locker'),{createGolfLan}=require('./golf-lan');
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'golf-locker-')),file=path.join(dir,'locker.json');
+  try{
+    const lk=createGolfLocker(file);
+    assert.deepEqual(lk.get('ava').owned,['none','sparkle']);
+    lk.setLook('ava',{colour:'#ff5c5c',pattern:'star',trail:'comet'});assert.equal(lk.get('ava').look.trail,'none','an unearned trail is never saved');
+    assert.deepEqual(lk.unlock('ava',['comet','comet','bogus']),['comet']);lk.setLook('ava',{trail:'comet'});
+    const again=createGolfLocker(file).get('ava');assert.equal(again.look.trail,'comet');assert.equal(again.look.pattern,'star');assert.equal(again.look.colour,'#ff5c5c');
+    // a full 6-hole round: Ava wears her saved look and earns trails at the end
+    let t=1e6;const room=createGolfLan({now:()=>t,fast:true,rng:()=>.42,locker:lk,lockerKey:p=>p.profileId||null});
+    room.start([{id:'a',name:'Ava',avatar:'colour:blue',profileId:'ava'},{id:'b',name:'Bot',bot:true,avatar:'colour:red'}],{length:'theme6',theme:'christmas',showHowTo:false,seed:3});
+    const ava=room.testState().players[0];assert.equal(ava.colour,'#ff5c5c');assert.equal(ava.pattern,'star');assert.equal(ava.trail,'comet');
+    for(let i=0;i<20000&&room.testState().phase!=='final'&&room.testState().phase!=='done';i++){t+=60;const s=room.testState();if(s.phase==='holeDone'&&!s.players[0].ready)room.command({id:'a',role:'host'},{type:'golfReady',value:true});room.tick()}
+    const s=room.testState();assert.ok(['final','done'].includes(s.phase));
+    const owned=createGolfLocker(file).get('ava').owned;assert.ok(owned.includes('snow'),'finishing a Winter Wonderland round unlocks Snowflake Trail: '+owned);
+    assert.deepEqual(room.view({id:'tv',role:'tv'}).golf.players[0].unlocked,s.unlocks.a);
+  }finally{fs.rmSync(dir,{recursive:true,force:true})}
+});
