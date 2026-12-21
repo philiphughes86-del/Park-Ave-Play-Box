@@ -1,8 +1,8 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const lobby=require('../dialogue/lobby');
-const ids=['fortunes','stupidity','sheep','wizardingworld','fortunewheel','lost','chaos','vault','avalie'];
-test('all nine active games have valid, unique presenter and lobby cues and valid template/exchange references',()=>{
+const ids=['fortunes','stupidity','sheep','wizardingworld','fortunewheel','lost','chaos','vault','avalie','golf'];
+test('all ten active games have valid, unique presenter and lobby cues and valid template/exchange references',()=>{
  for(const id of ids){
   const manifest=require('../dialogue/'+id),lines=[...manifest.lines,...(lobby[id]||[])],byId=new Set(lines.map(l=>l.id));
   assert.equal(byId.size,lines.length,id+' duplicate cue');

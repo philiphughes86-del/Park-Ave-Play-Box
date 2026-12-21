@@ -1,0 +1,224 @@
+'use strict';
+// Park Golf 0.1 screens. The server owns the game and the physics; this file only draws.
+// TV: a 1920 × 1080 stage scaled to fit, a persistent canvas that replays each volley's keyframes at 60 fps,
+// live aim arrows, player rail and Clive's captions. Phone: slingshot pad, mini map, cards, ready-up.
+// sync() keeps the DOM between polls so an animation or a drag in progress is never torn down.
+(function(root){
+ const R=root.ParkGolfRender,C=root.ParkGolfCourses,G=root.ParkGolfPhysics;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const money=p=>'£'+(Math.round(p)/100).toLocaleString('en-GB',{minimumFractionDigits:0,maximumFractionDigits:2});
+ const toPar=n=>n===0?'E':n>0?'+'+n:String(n);
+ const TAU=Math.PI*2;
+ const ICON={cube:'🟥',bigBall:'🏐',tinyBall:'⚪',iceBall:'🧊',glueBall:'🟤',wonky:'〰️',shrinkCup:'🎯',reverse:'🔄',fog:'🌫️',barrier:'🧱',puddle:'💧',power:'⚡',freeShot:'🎟️',noPenalty:'🛟',bigCup:'🕳️',ghost:'👻',magnet:'🧲',bouncy:'🏀',shield:'🛡️',shockwave:'🌊'};
+ const BLURB={cube:'Their ball turns square for 2 shots: it tumbles off line and is hard to sink.',bigBall:'Their ball becomes huge and heavy for 2 shots: great for barging, hard to sink.',tinyBall:'Their ball shrinks for 2 shots and gets knocked about.',iceBall:'Their next shot rolls and rolls.',glueBall:'Their next shot stops short.',wonky:'Their next shot snakes from side to side.',shrinkCup:'Their cup shrinks for 2 shots.',reverse:'Their phone aim is mirrored for a shot.',fog:'Their phone map goes blank for a shot.',barrier:'Drop a wall between their ball and the cup for 3 shots.',puddle:'Drop a slippery puddle in their path for 3 shots.',
+  power:'Double power on your next shot.',freeShot:'Your next shot does not count as a stroke.',noPenalty:'Water costs you no stroke for your next 3 shots.',bigCup:'Your cup is much bigger for 2 shots.',ghost:'Your next shot passes through balls and walls players put down.',magnet:'The cup pulls your next shot in from close by.',bouncy:'Extra bouncy walls and balls on your next shot.',shield:'Blocks the next prank aimed at you.',shockwave:'Shoves every ball a little.'};
+ const L={}; // per-device local state
+ const theme=id=>C.themes[id]||C.themes[C.order[0]];
+ const holeOf=id=>C.allHoles().find(h=>h.id===id);
+
+ // ------------------------------------------------------------------ sound (TV only, synthesised)
+ let ac=null;
+ function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}catch{return null}}
+ function tone(kind,power=.5){const a=audio();if(!a||a.state!=='running')return;const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);
+  const v=Math.min(.22,.05+power*.18);
+  const set={wall:['triangle',420,160,.07],ball:['square',900,500,.05],bumper:['sine',300,700,.14],mover:['triangle',220,120,.08],barrier:['triangle',260,140,.08],holed:['sine',660,990,.25],lip:['triangle',700,350,.12],water:['sawtooth',200,60,.3],box:['sine',880,1320,.2],jump:['sine',300,600,.18],land:['triangle',160,90,.08],tumble:['square',300,240,.03],putt:['triangle',520,300,.06],go:['sine',520,780,.18],tick:['square',1200,1200,.03]}[kind];if(!set)return;
+  o.type=set[0];o.frequency.setValueAtTime(set[1],t);o.frequency.exponentialRampToValueAtTime(set[2],t+set[3]);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0005,t+set[3]+.04);o.start(t);o.stop(t+set[3]+.06)}
+
+ // ------------------------------------------------------------------ shared drawing helpers
+ function ballsAt(m,t){
+  // positions for every visible ball at playback time t (seconds since volley start) or the resting state
+  const g=m.golf,v=g.volley,out=[];const byId={};
+  if(v&&v.frames){const fr=v.frames;let i=fr.findIndex(f=>f[0]>=t);if(i<0)i=fr.length-1;const a=fr[Math.max(0,i-1)],b=fr[i],k=b[0]>a[0]?Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0]))):1;
+   v.ids.forEach((id,j)=>{const p=a[1][j],q=b[1][j];if(!p||!q){byId[id]=null;return}byId[id]={x:p[0]+(q[0]-p[0])*k,y:p[1]+(q[1]-p[1])*k,z:p[2]+(q[2]-p[2])*k,spin:q[3]}})}
+  for(const p of g.players){if(p.holed||p.picked)continue;let pos;if(p.id in byId)pos=byId[p.id];else if(p.x!=null)pos={x:p.x,y:p.y,z:0,spin:0};else continue;if(!pos)continue;
+   const sh=v?.shapes?.[p.id]||p.shape||{};out.push({id:p.id,x:pos.x,y:pos.y,z:pos.z||0,spin:pos.spin||0,r:sh.r||9,shape:sh.shape,colour:p.colour,label:p.name})}
+  return out;
+ }
+ function trailsAt(m,t){const v=m.golf.volley;if(!v?.frames)return [];const out=[];const fr=v.frames.filter(f=>f[0]<=t&&f[0]>=t-.5);
+  v.ids.forEach((id,j)=>{const p=m.golf.players.find(x=>x.id===id);const pts=fr.map(f=>f[1][j]).filter(Boolean).map(q=>[q[0],q[1]]);if(pts.length>1)out.push({colour:p.colour,pts})});return out}
+ function burstsAt(m,t){const v=m.golf.volley;if(!v?.events)return [];const out=[];const pos=ballsAt(m,t);
+  for(const e of v.events){if(t<e.t||t-e.t>.45)continue;const b=pos.find(x=>x.id===e.ball);
+   if(e.type==='ball'&&b)out.push({x:b.x+8,y:b.y-48,text:'BONK!'});
+   else if(e.type==='holed'){const h=holeOf(m.golf.holeId);out.push({x:h.cup.x,y:h.cup.y-58,text:'IN!',colour:'#7cff9c'})}
+   else if(e.type==='water'||e.type==='out')out.push({x:(b?.x)||800,y:((b?.y)||450)-40,text:'SPLASH',colour:'#74c0fc'})
+   else if(e.type==='box'&&b)out.push({x:b.x,y:b.y-48,text:'?!',colour:'#ffd43b'})}
+  return out}
+
+ // ------------------------------------------------------------------ TV
+ function tvSkeleton(el){
+  el.innerHTML='<div class="pg-tv"><div class="pg-canvas"><div class="pg-top"><div class="pg-logo">PARK<b>GOLF</b></div><div class="pg-pill" data-pg-pill></div><div class="pg-timer" data-pg-timer hidden><span>AIM</span><b>0:20</b></div></div>'+
+   '<div class="pg-field"><canvas data-pg-canvas></canvas><div class="pg-banner" data-pg-banner hidden></div><div class="pg-overlay" data-pg-overlay hidden></div></div>'+
+   '<div class="pg-rail" data-pg-rail></div><div class="pg-cap" data-pg-cap><div class="pg-face">🧢</div><div><div class="pg-who">CLIVE</div><div class="pg-say" data-pg-say>Quiet on the sofa, please.</div></div></div>'+
+   '<div class="pg-whost" data-pg-whost hidden>Waiting for Host</div><div class="pg-paused" data-pg-paused hidden>Paused</div></div></div>';
+ }
+ function fitTV(el){const c=el.querySelector('.pg-canvas');if(!c)return;const k=Math.min(innerWidth/1920,innerHeight/1080);c.style.transform='translate(-50%,-50%) scale('+k+')';return k}
+ function tvRow(p,g,m){
+  const st=m.phase==='aim'&&p.aiming?(p.locked?'<span class="ok">Locked in ✓</span>':g.turn===p.id?'<span class="go">Your shot</span>':'Aiming…'):p.holed?'<span class="gold">Holed · '+p.strokes+'</span>':p.picked?'Picked up':m.phase==='holeDone'?(p.ready?'<span class="ok">Ready ✓</span>':'Not ready'):m.phase==='roll'?'Rolling':g.turn&&m.phase==='aim'?'Waiting':'';
+  const fx=Object.keys(p.effects||{}).map(k=>ICON[k]||'').join('');
+  return '<div class="pg-row'+(g.turn===p.id&&m.phase==='aim'?' on':'')+'" style="--pc:'+p.colour+'"><span class="pg-av" data-bloobie-id="'+esc(p.id)+'">'+(L.avatar?L.avatar(p):'')+'</span><div class="pg-rn"><b>'+esc(p.name)+(p.bot?' 🤖':'')+'</b><small>'+st+'</small></div>'+(fx||p.hasCard?'<span class="pg-fx">'+fx+(p.hasCard?'🎁':'')+'</span>':'')+'<div class="pg-sc"><b>'+(p.holed?'⛳':p.strokes)+'</b><i>'+toPar(p.toPar)+' total</i></div></div>';
+ }
+ function tvOverlay(m,g){
+  const ph=m.phase,h=holeOf(g.holeId),th=h?theme(h.theme):null;
+  if(ph==='intro')return '<div class="pg-card pg-hero"><div class="pg-logo big">PARK<b>GOLF</b></div><p>Everyone putts. Nobody waits.</p><div class="pg-chips"><span>'+(m.settings.mode==='turns'?'Turns · lowest score first':'Together · everyone shoots at once')+'</span><span>'+g.holeCount+' holes</span><span>Pranks '+(m.settings.pranks?'on':'off')+'</span></div></div>';
+  if(ph==='howto')return '<div class="pg-card"><small>BEFORE WE TEE OFF</small><h2>Would you like a quick How to Play?</h2><p>The host chooses on their phone.</p><p class="pg-count">Skipping in <b data-pg-count>—</b></p></div>';
+  if(ph==='guide'){const pg=g.guide[g.guidePage]||g.guide[0];return '<div class="pg-card"><small>HOW TO PLAY · '+(g.guidePage+1)+' / '+g.guide.length+'</small><h2>'+esc(pg.title)+'</h2><p>'+esc(pg.body)+'</p><div class="pg-dots">'+g.guide.map((_,i)=>'<i class="'+(i===g.guidePage?'on':'')+'"></i>').join('')+'</div></div>'}
+  if(ph==='holeDone'&&g.lastHole){const lh=g.lastHole;const ps=lh.results.map(r=>({r,p:g.players.find(x=>x.id===r.id)}));
+   const word=(n,par,holed)=>!holed?'Picked up':n===1?'Hole in one!':n-par<=-2?'Eagle':n-par===-1?'Birdie':n===par?'Par':n-par===1?'Bogey':'+'+(n-par);
+   const card=(g.holeNumber%3===0||g.holeNumber===g.holeCount)?scorecard(g):'';
+   return '<div class="pg-card pg-result"><small>HOLE '+lh.number+' · '+esc(lh.name)+' · PAR '+lh.par+'</small><div class="pg-res">'+ps.map(({r,p})=>'<div class="pg-resrow" style="--pc:'+p.colour+'"><span class="pg-dot"></span><b>'+esc(p.name)+'</b><span>'+r.strokes+' · '+word(r.strokes,lh.par,r.holed)+'</span><em>+'+money(r.cash)+'</em><i>'+(p.ready?'✓':'')+'</i></div>').join('')+'</div>'+card+'<p class="pg-count">Ready up on your phones for the next hole</p></div>'}
+  if(ph==='final'||ph==='done')return '<div class="pg-card pg-result"><small>FINAL SCORES</small>'+scorecard(g,true)+'</div>';
+  return '';
+ }
+ function scorecard(g,final){
+  const ids=g.holes.slice(0,Math.max(...g.players.map(p=>p.scores.length),0));if(!ids.length)return '';
+  const hs=ids.map(holeOf),start=final||ids.length<=9?0:ids.length-9,show=hs.slice(start);
+  const rows=[...g.players].sort((a,b)=>a.total-b.total);
+  return '<table class="pg-table"><tr><th></th>'+show.map((h,i)=>'<th>'+(start+i+1)+'<br><small>PAR '+h.par+'</small></th>').join('')+'<th>TOTAL</th><th>CASH</th></tr>'+rows.map(p=>'<tr style="--pc:'+p.colour+'"><td><span class="pg-dot"></span>'+esc(p.name)+'</td>'+show.map((h,i)=>{const n=p.scores[start+i];const c=n===1?'ace':n<h.par?'bird':n>h.par?'bog':'';return '<td><span class="'+c+'">'+(n??'')+'</span></td>'}).join('')+'<td><b>'+p.total+'</b> <small>'+toPar(p.toPar)+'</small></td><td>'+money(p.cash)+'</td></tr>').join('')+'</table>';
+ }
+ function tvUpdate(el,m,opts){
+  const g=m.golf,h=holeOf(g.holeId),th=h?theme(h.theme):theme(g.theme);
+  el.querySelector('[data-pg-pill]').innerHTML=h?'Hole '+g.holeNumber+' of '+g.holeCount+' · '+esc(th.name)+': '+esc(h.name)+' · <small>Par '+h.par+'</small>':'Park Golf';
+  el.querySelector('[data-pg-rail]').innerHTML=g.players.map(p=>tvRow(p,g,m)).join('');
+  const ov=el.querySelector('[data-pg-overlay]'),html=tvOverlay(m,g);ov.hidden=!html;if(ov.dataset.html!==html){ov.innerHTML=html;ov.dataset.html=html}
+  const cue=m.cues?.at(-1);if(cue)el.querySelector('[data-pg-say]').textContent=cue.text;
+  const bn=el.querySelector('[data-pg-banner]'),b=g.banner;
+  if(b){const by=g.players.find(p=>p.id===b.by),tg=g.players.find(p=>p.id===b.target);bn.hidden=false;bn.className='pg-banner'+(b.self?' good':'');bn.innerHTML=(ICON[b.kind]||'🎁')+' '+esc(by?.name||'')+(b.self?' used ':' played ')+'<em>'+esc(b.name)+'</em>'+(b.self?'':' on '+esc(tg?.name||''))+(b.blocked?' · <em>BLOCKED!</em>':'')}else bn.hidden=true;
+  el.querySelector('[data-pg-whost]').hidden=!(['holeDone','howto','guide'].includes(m.phase)||m.phase==='intro');
+  el.querySelector('[data-pg-paused]').hidden=!m.paused;
+ }
+ function tvLoop(el){
+  const st=el.__pg;if(!st||!el.isConnected){if(st)st.running=false;return}
+  const m=st.m,g=m.golf,now=st.serverNow(),cv=el.querySelector('[data-pg-canvas]');
+  // timer
+  const tm=el.querySelector('[data-pg-timer]');if(m.phase==='aim'&&m.deadline&&!m.paused){const left=Math.max(0,Math.ceil((m.deadline-now)/1000));tm.hidden=false;tm.querySelector('b').textContent='0:'+String(left).padStart(2,'0');tm.classList.toggle('urgent',left<=5);if(st.lastLeft!==left&&left<=5&&left>0&&m.settings.sound)tone('tick');st.lastLeft=left}else tm.hidden=true;
+  const ct=el.querySelector('[data-pg-count]');if(ct&&m.deadline)ct.textContent=Math.max(0,Math.ceil((m.deadline-now)/1000))+' s';
+  const h=holeOf(g.holeId);
+  if(h&&cv){
+   const k=st.scale||1,dpr=Math.min(2,window.devicePixelRatio||1),W=Math.round(1450*k*dpr),H=Math.round(816*k*dpr);
+   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;st.staticKey=''}
+   const s=W/1600,th=theme(h.theme);
+   const key=h.id+':'+W;if(st.staticKey!==key){st.static=st.static||document.createElement('canvas');st.static.width=W;st.static.height=H;R.drawStatic(st.static.getContext('2d'),{hole:h,theme:th,scale:s,number:g.holeNumber});st.staticKey=key}
+   const ctx=cv.getContext('2d');ctx.drawImage(st.static,0,0);
+   const clock=(now-g.epoch)/1000,v=g.volley;let t=0;
+   if(v){t=(now-v.startAt)/1000;
+    if(st.volleyNo!==v.no){st.volleyNo=v.no;st.evIndex=0;if(m.settings.sound)tone('go')}
+    if(m.settings.sound&&v.events)while(st.evIndex<v.events.length&&v.events[st.evIndex].t<=t){const e=v.events[st.evIndex++];tone(e.type==='out'?'water':e.type,e.power||.5)}}
+   const boxes=(h.boxes||[]).filter(b=>!g.boxesTaken.includes(b.id));
+   const aims=m.phase==='aim'?g.players.filter(p=>p.aim&&p.x!=null&&!p.holed).map(p=>({ball:{x:p.x,y:p.y},angle:p.aim.angle,power:p.aim.power,colour:p.colour})):[];
+   R.drawDynamic(ctx,{hole:h,theme:th,t:clock,scale:s,boxes,items:g.items,aims,balls:ballsAt(m,t),trails:v?trailsAt(m,t):[],bursts:v?burstsAt(m,t):[]});
+  }
+  requestAnimationFrame(()=>tvLoop(el));
+ }
+
+ // ------------------------------------------------------------------ phone
+ function phoneSkeleton(el){
+  el.innerHTML='<div class="pg-phone"><header class="pg-ph"><span class="pg-av" data-pg-meav></span><b data-pg-mename></b><span class="pg-phr" data-pg-meinfo></span></header><div class="pg-band" data-pg-band></div><div class="pg-mini"><canvas data-pg-mini width="716" height="402"></canvas></div><div class="pg-pbody" data-pg-body></div><div class="pg-sheet" data-pg-sheet hidden></div></div>';
+ }
+ function phoneKey(m,g,me){return [m.phase,g.holeId,g.volley?.no||'',me?.locked,me?.aiming,g.turn===me?.id,g.card||'',me?.ready,m.paused,g.guidePage,g.host,me?.holed,me?.picked,g.fog].join('|')}
+ function localAim(m,g,me){const key=m.id+':'+g.holeId+':'+(me?.id||'');if(!L.aims)L.aims={};if(!L.aims[key]){const h=holeOf(g.holeId);L.aims[key]={angle:h&&me?.x!=null?Math.atan2(h.cup.y-me.y,h.cup.x-me.x):0,power:0}}return L.aims[key]}
+ function phoneBody(m,g,me,opts){
+  const ph=m.phase,host=g.host;
+  const hostBtns=(list)=>host?'<div class="pg-hostrow">'+list.map(([cmd,val,label,cls])=>'<button type="button" class="pg-btn '+(cls||'sec')+'" data-pg-cmd="'+cmd+'"'+(val!==undefined?' data-pg-val=\''+JSON.stringify(val)+'\'':'')+'>'+label+'</button>').join('')+'</div>':'';
+  if(ph==='intro')return '<div class="pg-watch"><div class="pg-big">📺</div><h2>Watch the TV</h2><p>Clive is introducing tonight’s round.</p></div>'+hostBtns([['golfNext',undefined,'Skip intro']]);
+  if(ph==='howto')return '<div class="pg-watch"><h2>How to Play?</h2><p>'+(host?'Show the quick guide on the TV?':'The host is deciding.')+'</p></div>'+hostBtns([['golfHowTo',true,'Yes, show it','go'],['golfHowTo',false,'No, tee off']]);
+  if(ph==='guide')return '<div class="pg-watch"><h2>How to Play</h2><p>Page '+(g.guidePage+1)+' of '+g.guide.length+' is on the TV.</p></div>'+hostBtns([['golfGuide','back','Back'],['golfGuide','next','Next','go'],['golfGuide','skip','Skip']]);
+  if(ph==='holeIntro')return '<div class="pg-watch"><h2>Hole '+g.holeNumber+'</h2><p>'+esc(holeOf(g.holeId)?.name||'')+' · Par '+(holeOf(g.holeId)?.par||'')+'</p><p>Take a look at the hole on the TV.</p></div>'+hostBtns([['golfNext',undefined,'Start aiming now']]);
+  if(ph==='aim'&&me&&me.aiming&&!me.locked){
+   const card=g.card?'<button type="button" class="pg-btn card" data-pg-card>'+(ICON[g.card]||'🎁')+' '+esc(g.cardName)+'</button>':'<span class="pg-nocard">'+(m.settings.pranks?'No card':'')+'</span>';
+   return '<div class="pg-pad" data-pg-pad><canvas data-pg-padcv width="680" height="560"></canvas><div class="pg-padhint">Drag back to aim · further = harder</div></div>'+
+    '<div class="pg-row3"><button type="button" class="pg-btn sec" data-pg-nudge="-1">◀ 1°</button>'+card+'<button type="button" class="pg-btn sec" data-pg-nudge="1">1° ▶</button></div><button type="button" class="pg-btn go big" data-pg-lock>Lock in shot</button>';
+  }
+  if(ph==='aim'){const who=g.turn?g.players.find(p=>p.id===g.turn):null;
+   const msg=me?.holed?'You’re in! Watch the others.':me?.picked?'Picked up on this hole.':me?.locked?'Locked in ✓ Waiting for the others.':who?esc(who.name)+' is taking their shot.':'Waiting…';
+   const card=g.card&&m.settings.mode==='turns'&&!me?.holed?'<button type="button" class="pg-btn card" data-pg-card>'+(ICON[g.card]||'🎁')+' Play '+esc(g.cardName)+'</button>':'';
+   return '<div class="pg-watch"><h2>'+msg+'</h2><p>Eyes on the TV.</p></div>'+card;}
+  if(ph==='roll')return '<div class="pg-watch"><div class="pg-big">📺</div><h2>Eyes on the TV!</h2></div>';
+  if(ph==='holeDone'){const lh=g.lastHole,r=lh?.results.find(x=>x.id===me?.id);
+   const word=!r?'':!r.holed?'Picked up':r.strokes===1?'HOLE IN ONE!':r.strokes-lh.par<=-2?'Eagle!':r.strokes-lh.par===-1?'Birdie!':r.strokes===lh.par?'Par':r.strokes-lh.par===1?'Bogey':'+'+(r.strokes-lh.par);
+   return '<div class="pg-result"><small>HOLE '+(lh?.number||'')+' COMPLETE</small><div class="pg-word">'+word+'</div>'+(r?'<p>'+r.strokes+' strokes · +'+money(r.cash)+'</p>':'')+'<div class="pg-list">'+g.standings.map((s,i)=>{const p=g.players.find(x=>x.id===s.id);return '<div class="pg-li" style="--pc:'+p.colour+'"><span class="pg-dot"></span>'+(i+1)+'. '+esc(p.name)+'<b>'+toPar(s.toPar)+'</b>'+(p.ready?' ✓':'')+'</div>'}).join('')+'</div></div>'+
+    (me?'<button type="button" class="pg-btn '+(me.ready?'sec':'go')+' big" data-pg-cmd="golfReady" data-pg-val=\''+JSON.stringify(!me.ready)+'\'>'+(me.ready?'Ready ✓ (tap to undo)':'Ready for the next hole')+'</button>':'')+hostBtns([['golfNext',undefined,'Start next hole now']]);}
+  if(ph==='final'||ph==='done')return '<div class="pg-result"><small>FINAL SCORES</small><div class="pg-list">'+g.standings.map((s,i)=>{const p=g.players.find(x=>x.id===s.id);return '<div class="pg-li" style="--pc:'+p.colour+'"><span class="pg-dot"></span>'+(i+1)+'. '+esc(p.name)+'<b>'+s.total+' ('+toPar(s.toPar)+')</b></div>'}).join('')+'</div></div>';
+  return '<div class="pg-watch"><h2>Watch the TV</h2></div>';
+ }
+ function phoneUpdate(el,m,opts){
+  const g=m.golf,me=g.players.find(p=>p.id===g.me),h=holeOf(g.holeId);
+  el.querySelector('[data-pg-mename]').textContent=me?.name||'Spectator';
+  const avEl=el.querySelector('[data-pg-meav]');if(me&&avEl.dataset.id!==me.id){avEl.dataset.id=me.id;avEl.innerHTML=L.avatar?L.avatar(me):''}
+  el.querySelector('[data-pg-meinfo]').innerHTML=h?'Hole '+g.holeNumber+'/'+g.holeCount+(me?' · Stroke '+(me.strokes+(me.holed?0:1))+'<br>'+toPar(me.toPar)+' total':''):'';
+  const band=el.querySelector('[data-pg-band]');
+  const yourShot=m.phase==='aim'&&me?.aiming&&!me.locked;
+  band.className='pg-band'+(yourShot?' hot':'');band.style.setProperty('--pc',me?.colour||'#ffd43b');
+  band.innerHTML=(yourShot?'YOUR SHOT · PULL BACK TO AIM':m.phase==='holeDone'?'HOLE COMPLETE':m.phase==='roll'?'ROLLING…':h?esc(theme(h.theme).name.toUpperCase())+' · PAR '+h.par:'PARK GOLF')+'<b data-pg-ptimer></b>'+(g.mirror?'<i>🔄 MIRRORED</i>':'');
+  const key=phoneKey(m,g,me),body=el.querySelector('[data-pg-body]');
+  if(body.dataset.key!==key){body.dataset.key=key;body.innerHTML=phoneBody(m,g,me,opts);bindPhone(el,m,opts);el.querySelector('[data-pg-sheet]').hidden=true}
+  el.querySelector('.pg-mini').classList.toggle('fog',!!g.fog);
+ }
+ function bindPhone(el,m,opts){
+  const send=(type,value)=>Promise.resolve(opts.command?.(type,value));
+  el.querySelectorAll('[data-pg-cmd]').forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;b.disabled=true;let v;try{v=b.dataset.pgVal!==undefined?JSON.parse(b.dataset.pgVal):undefined}catch{}send(b.dataset.pgCmd,v).finally(()=>{if(b.isConnected)b.disabled=false})}));
+  const pad=el.querySelector('[data-pg-pad]');
+  if(pad){
+   const st=()=>el.__pg.m,cvs=pad.querySelector('canvas');
+   let dragging=false,lastSent=0;
+   const aimNow=()=>{const m2=st(),g2=m2.golf,me=g2.players.find(p=>p.id===g2.me);return localAim(m2,g2,me)};
+   const sendAim=(force)=>{const a=aimNow();const t=Date.now();if(!force&&t-lastSent<220)return;lastSent=t;send('golfAim',{angle:a.angle,power:a.power}).catch(()=>{})};
+   const fromEvent=ev=>{const r=cvs.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=ev.clientX-cx,dy=ev.clientY-cy;const g2=st().golf;if(g2.mirror)dx=-dx;
+    const len=Math.hypot(dx,dy),max=Math.min(r.width,r.height)*.42,a=aimNow();if(len<6)return;a.angle=Math.atan2(-dy,-dx);a.power=Math.min(1,len/max)};
+   pad.addEventListener('pointerdown',ev=>{ev.preventDefault();dragging=true;pad.setPointerCapture?.(ev.pointerId);fromEvent(ev);sendAim()});
+   pad.addEventListener('pointermove',ev=>{if(!dragging)return;ev.preventDefault();fromEvent(ev);sendAim()});
+   const up=ev=>{if(!dragging)return;dragging=false;sendAim(true)};pad.addEventListener('pointerup',up);pad.addEventListener('pointercancel',up);
+   el.querySelectorAll('[data-pg-nudge]').forEach(b=>b.addEventListener('click',()=>{const a=aimNow();a.angle+=Number(b.dataset.pgNudge)*Math.PI/180*(st().golf.mirror?-1:1);if(!a.power)a.power=.4;sendAim(true)}));
+   el.querySelector('[data-pg-lock]')?.addEventListener('click',ev=>{const b=ev.currentTarget,a=aimNow();if(a.power<.03){b.textContent='Pull back first!';setTimeout(()=>{if(b.isConnected)b.textContent='Lock in shot'},1200);return}b.disabled=true;send('golfShoot',{angle:a.angle,power:a.power}).finally(()=>{if(b.isConnected)b.disabled=false})});
+  }
+  el.querySelector('[data-pg-card]')?.addEventListener('click',()=>openCard(el,m,opts));
+ }
+ function openCard(el,m,opts){
+  const g=el.__pg.m.golf,sheet=el.querySelector('[data-pg-sheet]'),kind=g.card;if(!kind)return;
+  const rivals=g.players.filter(p=>p.id!==g.me&&!p.holed&&!p.picked);
+  const self=g.cardTarget==='self';
+  sheet.innerHTML='<div class="pg-cardview '+(self?'good':'bad')+'"><div class="t">'+(self?'POWER-UP':'PRANK')+'</div><div class="art">'+(ICON[kind]||'🎁')+'</div><div class="n">'+esc(g.cardName)+'</div><div class="d">'+esc(BLURB[kind]||'')+'</div></div>'+
+   (self?'<button type="button" class="pg-btn go big" data-pg-use>Use it now</button>':rivals.length?'<div class="pg-sub">CHOOSE WHO GETS IT</div><div class="pg-targets">'+rivals.map(p=>'<button type="button" class="pg-btn sec" style="--pc:'+p.colour+'" data-pg-target="'+esc(p.id)+'"><span class="pg-dot"></span>'+esc(p.name)+'</button>').join('')+'</div>':'<p>Nobody left to prank on this hole.</p>')+
+   '<button type="button" class="pg-btn sec" data-pg-close>Keep it for later</button>';
+  sheet.hidden=false;
+  const send=(v)=>Promise.resolve(opts.command?.('golfPrank',v)).finally(()=>{sheet.hidden=true});
+  sheet.querySelector('[data-pg-close]').onclick=()=>{sheet.hidden=true};
+  sheet.querySelector('[data-pg-use]')?.addEventListener('click',()=>send({}));
+  sheet.querySelectorAll('[data-pg-target]').forEach(b=>b.addEventListener('click',()=>send({target:b.dataset.pgTarget})));
+ }
+ function phoneLoop(el){
+  const st=el.__pg;if(!st||!el.isConnected){if(st)st.running=false;return}
+  const m=st.m,g=m.golf,now=st.serverNow(),h=holeOf(g.holeId),me=g.players.find(p=>p.id===g.me);
+  const pt=el.querySelector('[data-pg-ptimer]');if(pt)pt.textContent=m.phase==='aim'&&m.deadline&&!m.paused?Math.max(0,Math.ceil((m.deadline-now)/1000))+'s':'';
+  if(h&&(!st.lastMini||now-st.lastMini>120)){st.lastMini=now;const cv=el.querySelector('[data-pg-mini]');if(cv){const ctx=cv.getContext('2d'),s=cv.width/1600;
+   const key=h.id;if(st.miniKey!==key){st.mini=st.mini||document.createElement('canvas');st.mini.width=cv.width;st.mini.height=cv.height;R.drawStatic(st.mini.getContext('2d'),{hole:h,theme:theme(h.theme),scale:s,number:g.holeNumber});st.miniKey=key}
+   ctx.drawImage(st.mini,0,0);
+   const a=me&&me.aiming&&!me.locked&&m.phase==='aim'?localAim(m,g,me):null;
+   const balls=g.players.filter(p=>p.x!=null&&!p.holed&&!p.picked).map(p=>({x:p.x,y:p.y,r:p.id===g.me?(p.shape?.r||9)*1.6:(p.shape?.r||9),shape:p.shape?.shape,colour:p.id===g.me?p.colour:'rgba(255,255,255,.75)',glow:p.id===g.me}));
+   R.drawDynamic(ctx,{hole:h,theme:theme(h.theme),t:(now-g.epoch)/1000,scale:s,boxes:(h.boxes||[]).filter(b=>!g.boxesTaken.includes(b.id)),items:g.items,balls,aims:a&&a.power>0?[{ball:{x:me.x,y:me.y},angle:a.angle,power:a.power,colour:me.colour}]:[]})}}
+  const pad=el.querySelector('[data-pg-padcv]');if(pad&&me){const a=localAim(m,g,me),ctx=pad.getContext('2d'),W=pad.width,H=pad.height,cx=W/2,cy=H/2,max=Math.min(W,H)*.42;
+   ctx.clearRect(0,0,W,H);ctx.lineCap='round';
+   ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=22;ctx.beginPath();ctx.arc(cx,cy,max*.78,0,TAU);ctx.stroke();
+   if(a.power>0){ctx.strokeStyle=me.colour;ctx.beginPath();ctx.arc(cx,cy,max*.78,-Math.PI/2,-Math.PI/2+TAU*a.power);ctx.stroke();
+    const sx=g.mirror?-1:1,ux=Math.cos(a.angle)*sx,uy=Math.sin(a.angle);
+    ctx.setLineDash([4,16]);ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx-ux*max*a.power,cy-uy*max*a.power);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='rgba(255,255,255,.2)';ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.beginPath();ctx.arc(cx-ux*max*a.power,cy-uy*max*a.power,30,0,TAU);ctx.fill();ctx.stroke();
+    ctx.strokeStyle=me.colour;ctx.lineWidth=12;const ex=cx+ux*(60+max*.7*a.power),ey=cy+uy*(60+max*.7*a.power);ctx.beginPath();ctx.moveTo(cx+ux*34,cy+uy*34);ctx.lineTo(ex,ey);ctx.stroke();
+    ctx.fillStyle=me.colour;ctx.beginPath();ctx.moveTo(ex+ux*26,ey+uy*26);ctx.lineTo(ex-uy*20,ey+ux*20);ctx.lineTo(ex+uy*20,ey-ux*20);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='800 34px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText('Power '+Math.round(a.power*100)+'%',cx,H-18)}
+   ctx.fillStyle='#fff';ctx.strokeStyle=me.colour;ctx.lineWidth=10;ctx.beginPath();ctx.arc(cx,cy,26,0,TAU);ctx.fill();ctx.stroke()}
+  setTimeout(()=>requestAnimationFrame(()=>phoneLoop(el)),33);
+ }
+
+ // ------------------------------------------------------------------ entry point
+ function sync(el,m,opts={}){
+  if(!m?.golf)return;
+  L.avatar=opts.avatarMarkup||L.avatar;
+  const mode=m.mainScreen?'tv':'phone',fresh=el.dataset.pgMatch!==m.id||el.dataset.pgMode!==mode||!el.firstChild;
+  if(fresh){el.dataset.pgMatch=m.id;el.dataset.pgMode=mode;el.__pg={m,serverNow:opts.serverNow||(()=>Date.now()),running:false};if(mode==='tv')tvSkeleton(el);else phoneSkeleton(el)}
+  const st=el.__pg;st.m=m;st.serverNow=opts.serverNow||st.serverNow;st.opts=opts;
+  if(mode==='tv'){st.scale=fitTV(el);if(!st.resize){st.resize=()=>{st.scale=fitTV(el);st.staticKey=''};addEventListener('resize',st.resize)}tvUpdate(el,m,opts);if(!st.running){st.running=true;requestAnimationFrame(()=>tvLoop(el))}if(m.settings.sound&&audio()){} }
+  else{phoneUpdate(el,m,opts);if(!st.running){st.running=true;phoneLoop(el)}}
+ }
+ const api={sync,render:sync,money};
+ if(typeof module==='object'&&module.exports)module.exports=api;else root.PAPBGolfUI=api;
+})(typeof globalThis==='object'?globalThis:this);

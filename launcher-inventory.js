@@ -2,8 +2,8 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const definitions=[
  ['launcher','Control Centre','29',['Play Box Launcher.ps1','launcher.xaml','Update Play Box.ps1','launcher-inventory.js']],
- ['server','LAN server','1.0.180',['server.js','family-roles.js','installation-paths.js','lan-client.js','lan-qr.js','launcher-server.js','dev-tools/archive-flat-layout.cjs','session-diagnostics.js','glory.js','player-identity.js','winner-results.js','pages/admin/device-manager.html']],
- ['lobby','Lobby & interface','0.26.81',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
+ ['server','LAN server','1.0.181',['server.js','family-roles.js','installation-paths.js','lan-client.js','lan-qr.js','launcher-server.js','dev-tools/archive-flat-layout.cjs','session-diagnostics.js','glory.js','player-identity.js','winner-results.js','pages/admin/device-manager.html']],
+ ['lobby','Lobby & interface','0.26.82',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
  ['avatars','Bloobies & cosmetics','2.4.2',['avatars']],
  ['voice','Voice Studio & engine','1.0.23',['installation-paths.js','voice-studio.js','voice-bank.js','voice-engine.js','pages/admin/voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],
  ['saves','Session & game saves','1.0.38',['game-save.js','server.js']],
@@ -15,6 +15,7 @@ const definitions=[
  ['lost','Lost in Translation','0.3.1',['games/lost-in-translation/lost-lan.js','games/lost-in-translation/lost-content.js','games/lost-in-translation/lost-ui.js','games/lost-in-translation/lost.css','dialogue/lost.js','assets/lost-in-translation']],
  ['chaos','CHAOS!','0.1.4',['games/chaos/chaos-lan.js','games/chaos/chaos-cards.js','games/chaos/chaos-ui.js','games/chaos/chaos.css','dialogue/chaos.js','assets/chaos']],
  ['vault','Vault Heist','0.3.0',['games/vault/vault-lan.js','games/vault/vault-engine.js','games/vault/vault-elements.js','games/vault/vault-ui.js','games/vault/vault.css','dialogue/vault.js']],
+ ['golf','Park Golf','0.1.0',['games/golf/golf-lan.js','games/golf/golf-physics.js','games/golf/golf-courses.js','games/golf/golf-ai.js','games/golf/golf-render.js','games/golf/golf-ui.js','games/golf/golf.css','dialogue/golf.js']],
  ['avalie',"Avalie's Adventure",'6.6.66',['games/adventure/adventure-preview.html','games/adventure/adventure-engine.js','games/adventure/adventure-lan.js','games/adventure/adventure-guide.js','lan-client.js','index.html','dialogue/avalie.js','assets/adventure','assets/adventure-guide.css']]
 ];
 const required={
@@ -32,6 +33,7 @@ const required={
  lost:['games/lost-in-translation/lost-lan.js','games/lost-in-translation/lost-content.js','games/lost-in-translation/lost-ui.js','dialogue/lost.js'],
  chaos:['games/chaos/chaos-lan.js','games/chaos/chaos-cards.js','games/chaos/chaos-ui.js','dialogue/chaos.js'],
  vault:['games/vault/vault-lan.js','games/vault/vault-engine.js','games/vault/vault-elements.js','games/vault/vault-ui.js','dialogue/vault.js'],
+ golf:['games/golf/golf-lan.js','games/golf/golf-physics.js','games/golf/golf-courses.js','games/golf/golf-ai.js','games/golf/golf-render.js','games/golf/golf-ui.js','dialogue/golf.js'],
  avalie:['games/adventure/adventure-preview.html','games/adventure/adventure-engine.js','games/adventure/adventure-lan.js','games/adventure/adventure-guide.js']
 };
 function inventory(root=__dirname,{persist=true}={}){

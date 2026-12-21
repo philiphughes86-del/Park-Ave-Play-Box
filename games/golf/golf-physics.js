@@ -33,7 +33,10 @@
     fog:      {target:'rival', volleys:1, mods:{}, phoneOnly:'hideCourse'},
     barrier:  {target:'place', volleys:3, item:{kind:'barrier',len:90,width:12}},
     puddle:   {target:'place', volleys:3, item:{kind:'puddle',r:34}},
-    power:    {target:'self',  volleys:1, mods:{powerMul:1.5}},
+    power:    {target:'self',  volleys:1, mods:{powerMul:2}},
+    freeShot: {target:'self',  volleys:1, mods:{}, rule:'freeShot'},
+    noPenalty:{target:'self',  volleys:3, mods:{}, rule:'noPenalty'},
+    bigCup:   {target:'self',  volleys:2, mods:{cupMul:1.6,captureMul:1.25}},
     ghost:    {target:'self',  volleys:1, mods:{ghost:true}},
     magnet:   {target:'self',  volleys:1, mods:{magnet:1}},
     bouncy:   {target:'self',  volleys:1, mods:{restitutionMul:1.32}},
@@ -136,7 +139,7 @@
       if(it.kind==='puddle')puddles.push(it)}
     const balls=state.balls.map(s=>({id:s.id,x:s.x,y:s.y,z:0,vz:0,vx:0,vy:0,spin:s.spin||0,p:ballProps(s.mods),startX:s.x,startY:s.y,holed:false,water:false,rest:true,lipped:false,tpCool:0,travel:0,boxes:[],wobPhase:rand()*6.28}));
     const byId=Object.fromEntries(balls.map(b=>[b.id,b]));
-    for(const s of shots){const b=byId[s.id];if(!b)continue;const sp=Math.max(0,Math.min(1,s.power))*MAX_SPEED*((state.balls.find(x=>x.id===s.id).mods||{}).powerMul||1);b.vx=Math.cos(s.angle)*sp;b.vy=Math.sin(s.angle)*sp;b.rest=sp<STOP_SPEED}
+    for(const s of shots){const b=byId[s.id];if(!b)continue;const sp=Math.max(0,Math.min(1,s.power))*MAX_SPEED*Math.min(2,(state.balls.find(x=>x.id===s.id).mods||{}).powerMul||1);b.vx=Math.cos(s.angle)*sp;b.vy=Math.sin(s.angle)*sp;b.rest=sp<STOP_SPEED}
     const events=[],frames=[];const lastHit={};let t=0,nextFrame=0,quiet=0,sweepWait=0;const clock0=state.clock||0;
     const ev=(type,b,extra)=>{events.push({t:+t.toFixed(3),type,ball:b?.id,...extra})};
     const hitEv=(type,b,imp,extra)=>{if(imp<60)return;const k=b.id+type;if(lastHit[k]&&t-lastHit[k]<.06)return;lastHit[k]=t;ev(type,b,{power:+Math.min(1,imp/900).toFixed(2),...extra})};

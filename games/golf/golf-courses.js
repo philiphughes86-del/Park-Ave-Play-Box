@@ -25,12 +25,13 @@
     throw Error('Unknown course '+kind);
   }
 
-  // ===================== THE KOP (football) =====================
+  // ===================== STADIUM FIELD (football) =====================
+  // Phil, 20 December: called Stadium Field, in red, white and green. No club names, crests or songs.
   registerTheme({
-    id:'football',name:'The Kop',tagline:'Red shirts, big stands, bigger bounces',
-    palette:{grass:'#2f9e44',grass2:'#37b24d',wall:'#c8102e',wallTop:'#ff4d5e',line:'#ffffff',accent:'#f6eb61',sky:'#1a0b10'},
+    id:'football',name:'Stadium Field',tagline:'Red, white and green: big stands, bigger bounces',
+    palette:{grass:'#2f9e44',grass2:'#37b24d',wall:'#c8102e',wallTop:'#ff4d5e',line:'#ffffff',accent:'#ffffff',sky:'#1a0b10',crowd:['#c8102e','#ffffff','#2f9e44','#c8102e','#e8e8e8','#69db7c']},
     surface:'fairway',
-    prankNames:{cube:'Square Ball',bigBall:'Beach Ball',tinyBall:'Marble',iceBall:'Wet Pitch',glueBall:'Muddy Boots',wonky:'Swerve',shrinkCup:'Tiny Net',reverse:'Wrong Way Round',fog:'Floodlight Failure',barrier:'Defensive Wall',puddle:'Rain Puddle',power:'Thunderbolt',ghost:'Ghost Striker',magnet:'Magnet Net',bouncy:'Bouncy Boots',shield:'Shin Pads',shockwave:'Mexican Wave'},
+    prankNames:{cube:'Square Ball',bigBall:'Beach Ball',tinyBall:'Marble',iceBall:'Wet Pitch',glueBall:'Muddy Boots',wonky:'Swerve',shrinkCup:'Tiny Net',reverse:'Wrong Way Round',fog:'Floodlight Failure',barrier:'Defensive Wall',puddle:'Rain Puddle',power:'Thunderbolt',freeShot:'Free Kick',noPenalty:'VAR Check',bigCup:'Open Goal',ghost:'Ghost Striker',magnet:'Magnet Net',bouncy:'Bouncy Boots',shield:'Shin Pads',shockwave:'Mexican Wave'},
     holes:[
       {name:'Kick-Off',par:2,tee:{x:230,y:450,dir:[1,0]},cup:{x:1350,y:450},
         bounds:[R(120,250,1360,400)],
@@ -52,7 +53,7 @@
         movers:[{kind:'slider',size:[24,74],from:[1125,395],to:[1125,505],period:2.2,art:'keeper'}],
         bumpers:[{x:900,y:250,r:22,bounce:1.2,kind:'ball'},{x:900,y:650,r:22,bounce:1.2,kind:'ball'}],
         boxes:[{id:'b1',x:700,y:230}],deco:[{kind:'penaltySpot',x:470,y:450},{kind:'box6',x:1300,y:450}]},
-      {name:'The Kop End',par:3,tee:{x:260,y:690,dir:[1,0]},cup:{x:1320,y:230},
+      {name:'The Terrace',par:3,tee:{x:260,y:690,dir:[1,0]},cup:{x:1320,y:230},
         bounds:[R(150,120,1300,660)],
         zones:[{kind:'slope',rect:[150,120,1300,250],force:[0,640],art:'terrace'},{kind:'boost',rect:[600,620,120,60],force:[2600,0],art:'arrows'}],
         solids:[R(820,430,90,160,{kind:'dugout'})],
@@ -72,7 +73,7 @@
     id:'racing',name:'Grand Prix',tagline:'Kerbs, chicanes and a pit lane full of chaos',
     palette:{grass:'#3d4148',grass2:'#464b53',wall:'#e8e8e8',wallTop:'#ffffff',line:'#ffffff',accent:'#e10600',sky:'#0b0d12',kerbA:'#e10600',kerbB:'#ffffff',verge:'#2b8a3e'},
     surface:'fairway',
-    prankNames:{cube:'Square Tyres',bigBall:'Monster Truck',tinyBall:'Go-Kart',iceBall:'Oil Slick',glueBall:'Flat Tyre',wonky:'Wonky Steering',shrinkCup:'Narrow Garage',reverse:'Reverse Gear',fog:'Spray Out',barrier:'Safety Barrier',puddle:'Oil Spill',power:'Turbo',ghost:'Slipstream',magnet:'Tractor Beam',bouncy:'Rubber Bumpers',shield:'Halo',shockwave:'Sonic Boom'},
+    prankNames:{freeShot:'Pit Pass',noPenalty:'Safety Car',bigCup:'Wide Garage',cube:'Square Tyres',bigBall:'Monster Truck',tinyBall:'Go-Kart',iceBall:'Oil Slick',glueBall:'Flat Tyre',wonky:'Wonky Steering',shrinkCup:'Narrow Garage',reverse:'Reverse Gear',fog:'Spray Out',barrier:'Safety Barrier',puddle:'Oil Spill',power:'Double Turbo',ghost:'Slipstream',magnet:'Tractor Beam',bouncy:'Rubber Bumpers',shield:'Halo',shockwave:'Sonic Boom'},
     holes:[
       {name:'Starting Grid',par:2,tee:{x:220,y:450,dir:[1,0]},cup:{x:1380,y:450},
         bounds:[R(120,300,1360,300)],
@@ -119,7 +120,7 @@
     id:'christmas',name:'Winter Wonderland',tagline:'Ice, snowmen and Santa’s busiest workshop',
     palette:{grass:'#e9f2fb',grass2:'#dbe8f5',wall:'#b3262e',wallTop:'#f4f4f4',line:'#ffffff',accent:'#2f9e44',sky:'#0b1a2e',ice:'#9fd8f5'},
     surface:'snow',
-    prankNames:{cube:'Ice Cube',bigBall:'Giant Snowball',tinyBall:'Snowflake',iceBall:'Black Ice',glueBall:'Deep Snow',wonky:'Too Much Sherry',shrinkCup:'Stocking Filler',reverse:'Topsy-Turvy',fog:'Blizzard',barrier:'Snow Wall',puddle:'Slush Puddle',power:'Rocket Sleigh',ghost:'Ghost of Christmas Past',magnet:'Christmas Magic',bouncy:'Bouncy Baubles',shield:'Earmuffs',shockwave:'Avalanche'},
+    prankNames:{freeShot:'Christmas Bonus',noPenalty:'Guardian Angel',bigCup:'Big Stocking',cube:'Ice Cube',bigBall:'Giant Snowball',tinyBall:'Snowflake',iceBall:'Black Ice',glueBall:'Deep Snow',wonky:'Too Much Sherry',shrinkCup:'Stocking Filler',reverse:'Topsy-Turvy',fog:'Blizzard',barrier:'Snow Wall',puddle:'Slush Puddle',power:'Rocket Sleigh',ghost:'Ghost of Christmas Past',magnet:'Christmas Magic',bouncy:'Bouncy Baubles',shield:'Earmuffs',shockwave:'Avalanche'},
     holes:[
       {name:'Snowy Start',par:2,tee:{x:230,y:450,dir:[1,0]},cup:{x:1380,y:450},
         bounds:[R(120,280,1360,340)],

@@ -1,0 +1,315 @@
+'use strict';
+// Park Golf 0.1 — party-server wrapper around golf-physics.js (first playable build, Under Development).
+// Phases: intro → howto → guide → holeIntro → aim ⇄ roll → holeDone (everyone readies up) → … → final → done.
+// The server owns the only physics run: when an aim window closes it simulates the whole volley and the TV
+// replays the keyframes. Phones only send an aim (angle + power) and lock in.
+// Phil, 20 December: both modes in settings (Together = everyone at once, Turns = lowest total first, random
+// when tied); pranks can be switched off; power-ups that help the player too; 20 s to aim; ready up between holes.
+const {randomBytes}=require('node:crypto');
+const G=require('./golf-physics');
+const C=require('./golf-courses');
+const AI=require('./golf-ai');
+const D=require('../../dialogue/golf');
+const fail=(message,status=409)=>{throw Object.assign(Error(message),{status});};
+const T=Object.freeze({holeMin:4000,intro:9000,howto:15000,holeIntro:7000,afterRoll:1400,final:9000,botMin:1800,botMax:5000,banner:4500});
+const MIN_PLAYERS=1,MAX_PLAYERS=8;
+const COLOURS=['#4f8ff0','#ff7ab8','#2fd0c4','#5fe08f','#ffd84a','#b18cff','#ff9f43','#ff5c5c'];
+const HOLE_PRIZES=[4000,3000,2000,1000];const HOLE_OTHER=500;const ACE_BONUS=5000,BIRDIE_BONUS=1500;const FINAL_PRIZES=[10000,6000,4000];
+const POSITIVE=['power','freeShot','noPenalty','bigCup','ghost','magnet','bouncy','shield'];
+const RIVAL=['cube','bigBall','tinyBall','iceBall','glueBall','wonky','shrinkCup','reverse','fog','barrier','puddle'];
+const GUIDE=Object.freeze([
+ {title:'Your phone is your putter',body:'Every hole fits on the TV. Your phone shows the hole and a big pad with your ball in the middle.'},
+ {title:'Pull back like a slingshot',body:'Drag away from where you want the ball to go. The further you pull, the harder you hit. Fine-tune with the nudge buttons, then lock in.'},
+ {title:'Together or Turns',body:'Together: everyone aims at the same time, then all the balls go at once and crash into each other. Turns: one player at a time, lowest score first.'},
+ {title:'Mystery boxes',body:'Roll through a ? box to win a card. Power-ups help you (double power, a free shot, a bigger cup, a penalty shield). Pranks are for rivals (square ball, beach ball, a wall in their way).'},
+ {title:'Scoring',body:'Water costs a stroke. Fewest strokes wins each hole and the cash; lowest total wins the match. After each hole everyone readies up for the next.'}
+]);
+
+function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},onResult=()=>{},chooseVoice=()=>null}={}){
+ let s=null;const voiceRotation={};
+ const wait=ms=>fast?Math.min(ms,50):ms;
+ const active=()=>!!s;
+ const P=id=>s.players.find(p=>p.id===id);
+ const clockAt=t=>(t-s.epoch)/1000;
+ // ---- commentary ----
+ const variants=id=>D.lines.filter(l=>l.id===id||l.id.startsWith(id+'-v'));
+ function cue(id,rank=1){if(s.pendingCue&&s.pendingCue.rank>rank)return;s.pendingCue={id,rank}}
+ function flushCue(){
+  if(!s?.pendingCue)return;const {id}=s.pendingCue;s.pendingCue=null;
+  const pool=variants(id);if(!pool.length)return;
+  const n=s.voiceRotation[id]||0,line=pool[n%pool.length];s.voiceRotation[id]=n+1;
+  let clip=null;if(s.settings.voice)try{clip=chooseVoice(line.text,{slot:1,fallback:pool.map(l=>l.id)})}catch{}
+  const text=clip?.bank&&clip.text?clip.text:line.text;
+  s.cues=[{id:++s.cueSeq,line:D.lines.find(l=>l.text===text)?.id||line.id,slot:1,speak:true,preparedOnly:true,...(clip?.bank?clip:{bank:false}),text,speaker:D.presenter}];
+ }
+ const notify=()=>{flushCue();onChange()};
+ function phase(name,ms=0){s.phase=name;s.serial++;s.deadline=ms?now()+wait(ms):0;notify()}
+
+ // ---- setup ----
+ function start(players,config={}){
+  if(s)fail('Park Golf is already running.');
+  if(!Array.isArray(players)||players.length<MIN_PLAYERS||players.length>MAX_PLAYERS||new Set(players.map(p=>p.id)).size!==players.length)fail('Park Golf needs 1–8 players.',400);
+  if(players.every(p=>p.bot)&&config.simulation!==true)fail('Park Golf needs at least one human player.',400);
+  const length=['theme6','mixed9','full18'].includes(config.length)?config.length:'mixed9';
+  const theme=C.order.includes(config.theme)?config.theme:C.order[0];
+  const seed=Number.isInteger(config.seed)?config.seed:Math.floor(rng()*2**32);
+  const holes=C.buildCourse(length,theme,seed);
+  const settings={mode:config.mode==='turns'?'turns':'together',length,theme,aimSeconds:[10,20,30].includes(Number(config.aimSeconds))?Number(config.aimSeconds):20,
+   pranks:config.pranks!==false,showHowTo:config.showHowTo!==false,voice:config.voice!==false,music:config.music!==false,sound:config.sound!==false};
+  s={id:randomBytes(12).toString('hex'),phase:'intro',serial:0,deadline:0,paused:false,remaining:0,seed,settings,epoch:now(),guidePage:0,
+   holes:holes.map(h=>h.id),holeIndex:-1,course:null,field:null,volleyNo:0,volley:null,items:[],boxesTaken:[],banner:null,turnOrder:[],turn:null,
+   players:players.map((p,i)=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,profileId:p.profileId,bot:!!p.bot,colour:COLOURS[i%COLOURS.length],
+    x:0,y:0,holed:false,picked:false,strokes:0,scores:[],cash:0,holeCash:[],card:null,effects:{},aim:null,locked:false,ready:false,botAt:0,
+    stats:{aces:0,birdies:0,bonks:0,water:0,pranks:0,boxes:0,holed:0}})),
+   cues:[],cueSeq:0,voiceRotation,pendingCue:null,recorded:false,endedEarly:false,lastHole:null};
+  cue('welcome',5);phase('intro',T.intro);
+ }
+ const holeData=()=>C.allHoles().find(h=>h.id===s.holes[s.holeIndex]);
+ const total=p=>p.scores.reduce((a,b)=>a+b,0);
+ const parSoFar=()=>s.holes.slice(0,s.players[0].scores.length).reduce((a,id)=>a+C.allHoles().find(h=>h.id===id).par,0);
+ const playing=p=>!p.holed&&!p.picked;
+
+ function afterIntro(){if(s.settings.showHowTo){cue('howto-offer',5);phase('howto',T.howto)}else nextHole()}
+ function nextHole(){
+  s.holeIndex++;
+  if(s.holeIndex>=s.holes.length)return finish();
+  const hole=holeData();s.course=G.compileHole(hole);s.field=null;s.items=[];s.boxesTaken=[];s.volley=null;s.volleyNo=0;s.banner=null;
+  const tees=G.teeSlots(hole,s.players.length);
+  s.players.forEach((p,i)=>{Object.assign(p,{x:tees[i].x,y:tees[i].y,holed:false,picked:false,strokes:0,aim:null,locked:false,ready:false})});
+  // Turns: lowest total first, random when tied (Phil, 20 December).
+  const order=s.players.map(p=>({p,k:total(p),r:rng()})).sort((a,b)=>a.k-b.k||a.r-b.r).map(x=>x.p.id);
+  s.turnOrder=order;s.turn=null;
+  cue(s.holeIndex===s.holes.length-1?'hole-last':'hole',4);phase('holeIntro',T.holeIntro);
+ }
+ function startAim(){
+  s.volleyNo++;s.volley=null;
+  for(const p of s.players){p.aim=null;p.locked=false;p.botAt=0}
+  if(s.settings.mode==='turns'){
+   const live=s.turnOrder.filter(id=>playing(P(id)));if(!live.length)return holeDone();
+   const prev=s.turn?s.turnOrder.indexOf(s.turn):-1;
+   s.turn=s.turnOrder.slice(prev+1).concat(s.turnOrder.slice(0,prev+1)).find(id=>playing(P(id)));
+   cue('turn',2);
+  }else cue('aim',1);
+  phase('aim',s.settings.aimSeconds*1000);
+ }
+ const aimers=()=>s.settings.mode==='turns'?[P(s.turn)].filter(Boolean):s.players.filter(playing);
+
+ function mods(p){const m={};for(const [k,n] of Object.entries(p.effects))if(n>0)Object.assign(m,G.PRANKS[k]?.mods||{});return m}
+ function useEffect(p,k){if(p.effects[k]>0){p.effects[k]--;if(!p.effects[k])delete p.effects[k];return true}return false}
+
+ function launch(){
+  const shooters=aimers();if(!shooters.length)return holeDone();
+  const hole=holeData();
+  const shots=[];
+  for(const p of shooters){
+   let a=p.aim;
+   if(!a){const ang=Math.atan2(hole.cup.y-p.y,hole.cup.x-p.x);a={angle:ang,power:.3,auto:true}} // nobody home: a gentle putt at the flag
+   shots.push({id:p.id,angle:a.angle,power:a.power});
+  }
+  const balls=s.players.filter(playing).map(p=>({id:p.id,x:p.x,y:p.y,mods:mods(p)}));
+  const startAt=now()+wait(600);
+  const r=G.simulateVolley(s.course,{clock:clockAt(startAt),balls,items:s.items},shots,{seed:G.hashSeed(String(s.seed),String(s.holeIndex),String(s.volleyNo)),fps:30});
+  s.volley={no:s.volleyNo,startAt,duration:r.duration,ids:balls.map(b=>b.id),frames:r.frames,events:r.events,shooters:shooters.map(p=>p.id),
+   shapes:Object.fromEntries(balls.map(b=>[b.id,{r:+(G.BALL_R*(b.mods.radiusMul||1)).toFixed(1),shape:b.mods.shape||null}]))};
+  // apply results now; phones and the rail only reveal them when playback ends
+  const lines=[];
+  for(const p of shooters){p.strokes+=useEffect(p,'freeShot')?0:1;for(const k of Object.keys(p.effects))if(!['shield','noPenalty','freeShot'].includes(k))useEffect(p,k)}
+  const boxOrder=r.events.filter(e=>e.type==='box');
+  for(const e of boxOrder){if(s.boxesTaken.includes(e.box))continue;s.boxesTaken.push(e.box);const p=P(e.ball);p.stats.boxes++;
+   if(s.settings.pranks&&!p.card){p.card=dealCard(p);lines.push('box')}else p.cash+=500}
+  let holedNow=[],water=0;
+  for(const res of r.results){const p=P(res.id);
+   if(res.holed){p.holed=true;p.x=s.course.cup.x;p.y=s.course.cup.y;p.stats.holed++;holedNow.push(p)}
+   else if(res.water){p.x=res.returnTo[0];p.y=res.returnTo[1];p.stats.water++;water++;if(!useEffect(p,'noPenalty'))p.strokes++}
+   else{p.x=res.x;p.y=res.y}}
+  const bonks=r.events.filter(e=>e.type==='ball');for(const e of bonks){P(e.ball).stats.bonks++}
+  for(const it of s.items)it.volleys--;s.items=s.items.filter(it=>it.volleys>0);
+  // stroke cap: par + 3, then picked up (scores par + 4)
+  const cap=hole.par+3;let picked=0;
+  for(const p of s.players)if(playing(p)&&p.strokes>=cap){p.picked=true;picked++}
+  const ace=holedNow.find(p=>p.strokes===1),birdie=holedNow.find(p=>p.strokes<hole.par);
+  for(const p of holedNow){if(p.strokes===1)p.stats.aces++;else if(p.strokes<hole.par)p.stats.birdies++}
+  s.lastRoll={holed:holedNow.map(p=>p.id),water,bonks:bonks.length,picked,ace:ace?.id||null,boxes:lines.length};
+  cue(ace?'ace':birdie?'birdie':holedNow.length?'holed':water?'water':r.events.some(e=>e.type==='lip')?'lip':lines.length?'box':bonks.length>1?'bonk':picked?'pickup':'go',ace?9:birdie?7:holedNow.length?6:4);
+  phase('roll',600+r.duration*1000+T.afterRoll);
+ }
+ function dealCard(p){
+  // trailing players are dealt more power-ups (rubber-banding)
+  const ranked=[...s.players].sort((a,b)=>(total(a)+a.strokes)-(total(b)+b.strokes));const behind=ranked.indexOf(p)>=ranked.length/2;
+  const solo=s.players.length<2;
+  const pool=solo||rng()<(behind?.7:.45)?POSITIVE:RIVAL;
+  return pool[Math.floor(rng()*pool.length)];
+ }
+ function afterRoll(){
+  s.volley=null;
+  if(s.players.every(p=>!playing(p)))return holeDone();
+  startAim();
+ }
+ function holeDone(){
+  const hole=holeData();
+  const scores=s.players.map(p=>({p,sc:p.holed?p.strokes:hole.par+4}));
+  // placing cash, ties share the prizes of the places they cover
+  const sorted=[...scores].sort((a,b)=>a.sc-b.sc);const prize=i=>i<HOLE_PRIZES.length?HOLE_PRIZES[i]:HOLE_OTHER;
+  for(let i=0;i<sorted.length;){let j=i;while(j<sorted.length&&sorted[j].sc===sorted[i].sc)j++;let pot=0;for(let k=i;k<j;k++)pot+=prize(k);const each=Math.round(pot/(j-i)/50)*50;for(let k=i;k<j;k++)sorted[k].won=each;i=j}
+  for(const x of sorted){const p=x.p;let cash=x.won||0;if(p.holed&&p.strokes===1)cash+=ACE_BONUS;else if(p.holed&&p.strokes<hole.par)cash+=BIRDIE_BONUS;p.cash+=cash;p.holeCash.push(cash);p.scores.push(x.sc);p.ready=!!p.bot}
+  s.lastHole={id:hole.id,name:hole.name,par:hole.par,number:s.holeIndex+1,results:sorted.map(x=>({id:x.p.id,strokes:x.sc,holed:x.p.holed,cash:x.p.holeCash.at(-1)}))};
+  s.items=[];
+  cue((s.holeIndex+1)%3===0?'scorecard':'hole-done',3);phase('holeDone',T.holeMin);
+ }
+ function finish(){
+  const ranked=[...s.players].sort((a,b)=>total(a)-total(b));
+  for(let i=0;i<ranked.length;){let j=i;while(j<ranked.length&&total(ranked[j])===total(ranked[i]))j++;let pot=0;for(let k=i;k<j;k++)pot+=FINAL_PRIZES[k]||0;const each=Math.round(pot/(j-i)/50)*50;for(let k=i;k<j;k++)ranked[k].cash+=each;i=j}
+  recordResult();cue('final',10);phase('final',T.final);
+ }
+ function stop(){s=null;onChange()}
+
+ // ---- bots (development lobbies) ----
+ function botAim(p){
+  const hole=holeData();if(!s.field)s.field=AI.distanceField(s.course);
+  const r=AI.bestShots(s.course,s.field,{id:p.id,x:p.x,y:p.y,mods:mods(p)},{angles:40,powers:[.15,.25,.35,.5,.65,.8,1],keep:1,clock:clockAt(now()),items:s.items});
+  const best=r.picked[0]||{angle:Math.atan2(hole.cup.y-p.y,hole.cup.x-p.x),power:.5};
+  return {angle:best.angle+(rng()-.5)*.08,power:Math.max(.08,Math.min(1,best.power*(1+(rng()-.5)*.12)))};
+ }
+ function botTurn(){
+  for(const p of aimers()){if(!p.bot||p.locked)continue;if(!p.botAt){p.botAt=now()+wait(T.botMin+Math.floor(rng()*(T.botMax-T.botMin)));continue}
+   if(now()>=p.botAt){p.aim=botAim(p);p.locked=true;s.serial++;return true}}
+  return false;
+ }
+
+ function tick(){
+  if(!s||s.paused)return;
+  if(s.banner&&now()>=s.banner.until){s.banner=null;s.serial++;onChange()}
+  if(s.phase==='aim'){
+   if(botTurn()){if(aimers().every(p=>p.locked))return launch();return notify()}
+   if(now()>=s.deadline)return launch();
+   return;
+  }
+  if(s.phase==='holeDone'){if((!s.deadline||now()>=s.deadline)&&s.players.every(p=>p.ready))nextHole();return}
+  if(!s.deadline||now()<s.deadline)return;
+  if(s.phase==='intro')return afterIntro();
+  if(s.phase==='howto')return nextHole();
+  if(s.phase==='holeIntro')return startAim();
+  if(s.phase==='roll')return afterRoll();
+  if(s.phase==='final'){phase('done');return}
+ }
+
+ function command(m,c={}){
+  if(!s)fail('Park Golf is not running.');
+  if(c.matchId!==undefined&&c.matchId!==s.id)fail('Match changed.');
+  const host=m.role==='host';
+  if(c.type==='golfPause'){
+   if(!host)fail('Host only.',403);if(['done','final'].includes(s.phase))fail('Nothing to pause.');
+   const want=c.value===undefined?!s.paused:!!c.value;if(want===s.paused)return;
+   if(want){s.paused=true;s.remaining=s.deadline?Math.max(0,s.deadline-now()):0}else{s.paused=false;if(s.remaining)s.deadline=now()+s.remaining;s.remaining=0}
+   s.serial++;return notify();
+  }
+  if(c.type==='finishEarly'){if(!host)fail('Host only.',403);if(s.phase==='done')fail('Already finished.');if(s.phase==='final')return phase('done');s.endedEarly=true;return finish()}
+  if(s.paused)fail('The game is paused.');
+  if(c.type==='golfNext'){if(!host)fail('Host only.',403);
+   if(s.phase==='intro')return afterIntro();if(s.phase==='holeIntro')return startAim();if(s.phase==='holeDone')return nextHole();if(s.phase==='final')return phase('done');fail('Nothing to skip.')}
+  if(c.type==='golfHowTo'){if(!host)fail('Host only.',403);if(s.phase!=='howto')fail('No How to Play offer right now.');if(c.value===true){s.guidePage=0;cue('guide-1',5);return phase('guide')}return nextHole()}
+  if(c.type==='golfGuide'){if(!host)fail('Host only.',403);if(s.phase!=='guide')fail('No guide open.');
+   if(c.value==='skip'||c.value==='next'&&s.guidePage>=GUIDE.length-1)return nextHole();
+   if(c.value==='next')s.guidePage++;else if(c.value==='back')s.guidePage=Math.max(0,s.guidePage-1);else fail('Unknown guide action.',400);
+   cue('guide-'+(s.guidePage+1),5);s.serial++;return notify()}
+  const me=P(m.id);if(!me)fail('Players only.',403);
+  if(c.type==='golfAim'||c.type==='golfShoot'){
+   if(s.phase!=='aim')fail('Not aiming right now.');
+   if(!aimers().includes(me))fail(s.settings.mode==='turns'?'It is not your turn.':'You have finished this hole.');
+   if(me.locked)fail('Your shot is locked in.');
+   const v=c.value||{},angle=Number(v.angle),power=Number(v.power);
+   if(!Number.isFinite(angle)||!Number.isFinite(power))fail('Aim needs an angle and power.',400);
+   me.aim={angle:((angle%(2*Math.PI))+2*Math.PI)%(2*Math.PI),power:Math.max(0,Math.min(1,power))};
+   if(c.type==='golfShoot'){if(me.aim.power<.03)fail('Pull back further to shoot.',400);me.locked=true;s.serial++;if(aimers().every(p=>p.locked)){launch();return {locked:true}}notify();return {locked:true}}
+   onChange();return {ok:true};
+  }
+  if(c.type==='golfPrank'){
+   if(s.phase!=='aim')fail('Cards can be played while aiming.');
+   if(!me.card)fail('You have no card.');
+   if(s.settings.mode==='together'&&me.locked)fail('Play your card before you lock in.');
+   const kind=me.card,def=G.PRANKS[kind];
+   let target=me;
+   if(def.target!=='self'){target=P(c.value?.target);if(!target||target===me)fail('Choose a rival.',400);if(!playing(target))fail('That player has finished this hole.')}
+   me.card=null;me.stats.pranks++;
+   const name=C.themes[holeData().theme].prankNames[kind]||kind;
+   if(def.target!=='self'&&target.effects.shield>0){useEffect(target,'shield');s.banner={by:me.id,target:target.id,kind,name,blocked:true,until:now()+wait(T.banner)};cue('blocked',6);s.serial++;return notify()}
+   if(def.target==='place'){const spot=placeItem(target,def.item);if(spot)s.items.push({...def.item,...spot,volleys:def.volleys,owner:me.id})}
+   else target.effects[kind]=Math.max(target.effects[kind]||0,def.volleys);
+   s.banner={by:me.id,target:target.id,kind,name,self:def.target==='self',until:now()+wait(T.banner)};
+   cue(def.target==='self'?'boost':'prank',6);s.serial++;return notify();
+  }
+  if(c.type==='golfReady'){
+   if(s.phase!=='holeDone')fail('Nothing to ready up for.');
+   me.ready=c.value!==false;s.serial++;
+   if(s.players.every(p=>p.ready)&&now()>=s.deadline)return nextHole();
+   return notify();
+  }
+  fail('Unknown command.',400);
+ }
+ // a barrier or puddle lands between the target's ball and the cup, on open ground
+ function placeItem(target,item){
+  const hole=holeData(),ang=Math.atan2(hole.cup.y-target.y,hole.cup.x-target.x);
+  for(const d of [110,85,140,60,170]){const x=target.x+Math.cos(ang)*d,y=target.y+Math.sin(ang)*d;
+   if(Math.hypot(x-hole.cup.x,y-hole.cup.y)<50)continue;
+   if(!s.course.bounds.some(b=>G.pointInPoly(x,y,b))||s.course.solids.some(q=>G.pointInPoly(x,y,q.poly)))continue;
+   return {x:+x.toFixed(1),y:+y.toFixed(1),angle:+(ang+Math.PI/2).toFixed(3)}}
+  return null;
+ }
+
+ // ---- results ----
+ function awards(){
+  const humans=s.players.filter(p=>!p.bot),out=[];
+  const best=(title,icon,score)=>{const vals=humans.map(p=>[p,score(p)]);if(!vals.length)return;const top=Math.max(...vals.map(([,x])=>x));if(top<=0)return;const ids=vals.filter(([,x])=>x===top).map(([p])=>p.id);out.push({title,icon,recipientIds:ids,recipients:ids.map(id=>P(id).name)})};
+  best('Sharpshooter','🎯',p=>p.stats.aces*3+p.stats.birdies);
+  best('Bulldozer','💥',p=>p.stats.bonks);
+  best('Prankster','🃏',p=>p.stats.pranks);
+  best('Water magnet','💦',p=>p.stats.water);
+  return out.slice(0,3);
+ }
+ function standings(){const done=s.players[0].scores.length,par=parSoFar();return [...s.players].map(p=>({id:p.id,total:total(p),toPar:total(p)-par,cash:p.cash,holes:done})).sort((a,b)=>a.total-b.total||b.cash-a.cash)}
+ function result(){
+  const bots=s.players.some(p=>p.bot),st=standings(),best=st[0]?.total;
+  return {gameId:'golf',matchId:s.id,mode:'solo',contentMode:bots?'demo':'full',gloryEligible:false,winnerIds:s.endedEarly&&!s.players[0].scores.length?[]:st.filter(x=>x.total===best).map(x=>x.id),
+   holesPlayed:s.players[0].scores.length,holes:s.holes.slice(),settings:{...s.settings},awards:awards(),
+   players:s.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,profileId:p.profileId,bot:p.bot,
+    stats:{...p.stats,strokes:total(p),toPar:total(p)-parSoFar(),scores:p.scores.slice(),winningsPence:p.cash}}))};
+ }
+ function recordResult(){if(s.recorded)return;s.recorded=true;try{onResult(result())}catch(e){console.error('Park Golf result failed',e.message)}}
+
+ // ---- views ----
+ function view(m,hasTV=true){
+  if(!s)return null;
+  const tv=m.role==='tv',me=tv?null:P(m.id),seat=me?s.players.indexOf(me):-1;
+  const hole=s.holeIndex>=0&&s.holeIndex<s.holes.length?holeData():null;
+  const rolling=s.phase==='roll'&&s.volley;
+  const revealed=!rolling; // during playback the rail keeps the pre-shot numbers
+  const par=parSoFar();
+  const golf={
+   holeId:hole?.id||null,holeNumber:s.holeIndex+1,holeCount:s.holes.length,holes:s.holes.slice(),theme:hole?.theme||s.settings.theme,
+   epoch:s.epoch,items:s.items.map(x=>({...x})),boxesTaken:s.boxesTaken.slice(),
+   turn:s.settings.mode==='turns'?s.turn:null,turnOrder:s.turnOrder.slice(),
+   banner:s.banner?{...s.banner}:null,
+   guide:GUIDE,guidePage:s.guidePage,host:m.role==='host',
+   lastHole:s.lastHole,lastRoll:s.phase==='roll'||s.phase==='aim'?s.lastRoll||null:null,
+   volley:rolling?{no:s.volley.no,startAt:s.volley.startAt,duration:s.volley.duration,ids:s.volley.ids,shapes:s.volley.shapes,shooters:s.volley.shooters,
+    ...(tv||!hasTV&&m.role==='host'?{frames:s.volley.frames,events:s.volley.events}:{})}:null,
+   players:s.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,bot:p.bot,colour:p.colour,
+    x:rolling&&s.volley.ids.includes(p.id)?null:p.x,y:rolling&&s.volley.ids.includes(p.id)?null:p.y,
+    holed:revealed?p.holed:false,picked:revealed?p.picked:false,strokes:p.strokes,total:total(p),toPar:total(p)-par,cash:p.cash,
+    scores:p.scores.slice(),holeCash:p.holeCash.slice(),hasCard:!!p.card,effects:{...p.effects},ready:p.ready,locked:p.locked,
+    aiming:s.phase==='aim'&&aimers().includes(p),aim:s.phase==='aim'&&p.aim?{...p.aim}:null,
+    shape:{r:+(G.BALL_R*(mods(p).radiusMul||1)).toFixed(1),shape:mods(p).shape||null}})),
+   awards:['final','done'].includes(s.phase)?awards():null,
+   standings:standings()};
+  if(me){golf.me=me.id;golf.card=me.card;golf.cardName=me.card&&hole?C.themes[hole.theme].prankNames[me.card]:me.card?me.card:null;golf.cardTarget=me.card?G.PRANKS[me.card].target:null;
+   golf.mirror=!!me.effects.reverse;golf.fog=!!me.effects.fog}
+  const eligible=me&&s.phase==='aim'&&aimers().includes(me)&&!me.locked;
+  return {id:s.id,gameId:'golf',phase:s.phase,serial:s.serial,done:s.phase==='done',paused:s.paused,mainScreen:tv,playerIndex:seat,
+   deadline:s.paused?0:s.deadline,remaining:s.paused?s.remaining:0,settings:{...s.settings},
+   actionWindow:eligible?s.id+':'+s.holeIndex+':'+s.volleyNo:s.phase==='holeDone'&&me&&!me.ready?s.id+':ready:'+s.holeIndex:null,
+   cues:tv||!hasTV&&m.role==='host'?s.cues:[],cueSeq:s.cueSeq,golf};
+ }
+ function testState(){return s}
+ return {start,stop,active,tick,command,view,testState};
+}
+module.exports={createGolfLan,GUIDE,timings:T,COLOURS};

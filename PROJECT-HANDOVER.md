@@ -1569,3 +1569,14 @@ Phil asked for a full scope of a mini golf arcade game (working title Park Golf)
 - `games/golf/golf-courses.js` theme registry and 18 holes as data; `golf-render.js` canvas renderer; `golf-ai.js` distance field and shot picker (audit and future bots); `golf-preview.html` playable sandbox (open from disk).
 - `dev-tools/park-golf-audit.cjs` proves every hole holeable in par or better, no stuck shots, no mover squeeze traps. `games/golf/golf.test.cjs` (6 tests, in preflight).
 - Mockups in project files `park-golf/` (6 TV, 4 phones, all 18 holes).
+
+## 21 December — Park Golf 0.1.0 first playable LAN build (Under Development, server 1.0.181 / interface 0.26.82)
+Built from Phil's six answers of 20 December (recorded in `design/PARK-GOLF-SCOPE.md`). Not physically signed off.
+- `games/golf/golf-lan.js` room adapter (Vault/CHAOS pattern). Phases intro → How to Play offer → guide → hole intro → aim ⇄ roll → hole done (everyone readies up) → final. The server simulates each volley once and only the TV (or a TV-less host) receives the 30 fps keyframes; phones send angle + power and lock in.
+- Settings: Together / Turns (lowest total first, random ties), 9 mixed / 18 / 6 per theme, aim 10/20/30 s (default 20), pranks on/off, How to Play, voice, sound. Stroke cap par+3 (scored par+4). Cash per hole £40/30/20/10 then £5, ace +£50, birdie +£15, final £100/60/40. `gloryEligible:false` while Under Development.
+- Cards: 11 rival pranks and 8 power-ups (new: `freeShot`, `noPenalty`, `bigCup`; `power` is now double power). Trailing players get power-ups 70% of the time. Shield blocks the next prank.
+- `games/golf/golf-ui.js` + `golf.css`: persistent DOM `sync()` so the TV animation and phone drags survive polling. TV 1920×1080 stage (field, rail, banner, scorecard every 3 holes, Clive caption, synthesised sounds). Phone: mini map, slingshot pad with ±1° nudge, card sheet, ready toggle.
+- Football theme renamed Stadium Field (red/white/green). `dialogue/golf.js` (Clive, working name until Phil picks the voice) and lobby narration in `dialogue/lobby.js`.
+- Wiring: server.js (start, TV required, pause/finish, static routes), index.html (CSS + 4 scripts), lan-client.js (catalogue, Arcade category, logo, presenter panel, setup modal, `drawGolf`), glory.js, voice-bank.js, launcher-inventory.js (golf 0.1.0), game-save.js (golf rules 1).
+- Tests: Park Golf room test (tests/lan.test.js), Park Golf browser test (tests/lan.browser.test.js; `GOLF_SHOTS=<dir>` saves TV/phone screenshots), library tile counts 9 → 10 with one Under Development badge, launcher inventory 10 games. Preflight 364/364. The existing "host PC, TV and two phone browsers" browser test fails in this cloud container on `setViewportSize` (fullscreen window) on clean HEAD too, so its updated tile counts are untested here.
+- Next: Phil's playtest; commentator voice; music slot; Glory once signed off; bot AI is about 150 ms a shot (reduce angles if the Pi struggles).

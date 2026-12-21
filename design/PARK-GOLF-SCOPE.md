@@ -1,6 +1,6 @@
 # Park Golf — full scope (game 10, working title)
 
-**Status (20 December 2026): scope and physics prototype for Phil's review. Not in the lobby yet.** Nothing here is approved game design until Phil signs it off; the open decisions are listed at the end.
+**Status (21 December 2026): first playable LAN build (0.1.0, Under Development) in the Arcade category.** Phil's answers to the six decisions (20 December) are recorded at the end. Not yet signed off after a physical playtest.
 
 Park Golf is our first arcade game: top-down mini golf on the TV where **every player shoots at the same time**, balls crash into each other, and Mystery Boxes hand out pranks such as square balls, giant balls and barriers. Phones are slingshot controllers. Three themed areas of six holes give 18 holes; a new theme is one data file.
 
@@ -66,7 +66,7 @@ What the engine models today:
 | Walls | Any polygon edge; bounce 0.72 with slight scrub. Low walls can be jumped. |
 | Bumpers | Circles with bounce above 1 and a minimum kick (tyre stacks, snowmen, corner flags, baubles). |
 | Ball to ball | Elastic collisions with mass, restitution 0.9, overlap correction. Big balls really barge; tiny balls fly. |
-| Slopes and boosts | Force zones (Kop terrace, banked hairpin, DRS strip, ski slope). Strong slopes keep a ball rolling until it leaves them. |
+| Slopes and boosts | Force zones (terrace, banked hairpin, DRS strip, ski slope). Strong slopes keep a ball rolling until it leaves them. |
 | Ramps and jumps | A ramp lifts the ball into the air; while airborne it ignores friction, low walls and water, and lands with a bounce. |
 | Tunnels | Enter anywhere at any speed, exit at the far end with 90% of the speed (Monaco tunnel, the chimney). |
 | Movers | Sliders (defensive wall, goalkeeper, safety car, lollipop man, reindeer) and rotors (turnstile, toy windmill) push balls using their own velocity. |
@@ -88,7 +88,7 @@ What the engine models today:
 | football-2 | The Wall | 3 | 1 | 2 | 0 |
 | football-3 | Corner Kick | 3 | 2 | 0 | 0 |
 | football-4 | Penalty! | 2 | 1 | 2 | 0 |
-| football-5 | The Kop End | 3 | 2 | 0 | 0 |
+| football-5 | The Terrace | 3 | 2 | 0 | 0 |
 | football-6 | Trophy Parade | 4 | 4 | 0 | 0 |
 | racing-1 | Starting Grid | 2 | 1 | 5 | 0 |
 | racing-2 | The Chicane | 3 | 2 | 0 | 0 |
@@ -109,7 +109,7 @@ What the engine models today:
 
 Every hole is a 1600 × 900 playfield: it fits one TV screen with no scrolling or camera moves, which is what lets eight people watch eight balls at once. See `park-golf/all-18-holes.png`.
 
-**The Kop (football, Liverpool-inspired).** Red walls, striped pitch, packed red stands. To keep it ours and safe to share, it uses the red palette, a Kop terrace and Anfield-style atmosphere but no club crest, club name, player names or song lyrics.
+**Stadium Field (football).** Red walls, striped pitch, packed red, white and green stands. No club crest, club name, player names or song lyrics.
 
 | # | Hole | Par | Feature |
 |---|---|---|---|
@@ -117,7 +117,7 @@ Every hole is a 1600 × 900 playfield: it fits one TV screen with no scrolling o
 | 2 | The Wall | 3 | A sliding defensive wall in front of the goal; cup in the net |
 | 3 | Corner Kick | 3 | L-shaped; bank off the bouncy corner flag |
 | 4 | Penalty! | 2 | A goalkeeper slides across the goal mouth |
-| 5 | The Kop End | 3 | Cup up on the terrace; the slope rolls you back down; counter-attack boost pad |
+| 5 | The Terrace | 3 | Cup up on the terrace; the slope rolls you back down; counter-attack boost pad |
 | 6 | Trophy Parade | 4 | Serpentine with a turnstile; cup on the trophy podium |
 
 **Grand Prix (F1-inspired motor racing).** Asphalt, red and white kerbs, tyre stacks, grandstands. Generic livery, no F1 or team marks.
@@ -212,14 +212,14 @@ Both follow the Game Build Standard: no TV scroll at 1280 × 720 to 3840 × 2160
 6. **Presentation**: Clive's dialogue pack, loading screen, How to Play, music, SFX, theme art pass (ChatGPT asset brief like Vault's).
 7. **Playtest and balance**: real phones, pars, aim clock, cash simulation, readiness audit.
 
-## Open decisions for Phil
+## Phil's decisions (20 December 2026)
 
-1. **Simultaneous volleys** as the default (recommended) or one-at-a-time turns?
-2. **Football theme name and branding**: “The Kop” with red Liverpool-style atmosphere but no official crest, name or songs (recommended), or something else?
-3. **Presenter**: Clive the golf commentator, or reuse an existing voice?
-4. **Hub category**: new Arcade tab, or put it under Party games?
-5. **Prank intensity default**: Normal (recommended), with Off and Chaos as options?
-6. **Aim clock default**: 20 seconds?
+1. **Both modes, chosen in settings.** Together (everyone at once, default) or Turns. In Turns the lowest total goes first; ties are random.
+2. **Football theme is “Stadium Field”** in red, white and green. No club names, crests or songs. Hole 5 is now “The Terrace”.
+3. **Presenter**: a hushed golf commentator. Phil will find the reference voice; Clive is the working name and `dialogue/golf.js` holds the fixed lines.
+4. **New Arcade category** in the lobby, with room for more arcade games.
+5. **Pranks can be switched off**, and cards are not all nasty: power-ups help the player (Double Power, Free Shot, Penalty Shield, Bigger Cup, Ghost, Magnet, Bouncy, Shield). Trailing players are dealt power-ups more often.
+6. **20 seconds to aim** (10 and 30 also offered), and **everyone readies up** on their phone before the next hole.
 
 ## Risks
 

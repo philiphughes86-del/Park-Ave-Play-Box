@@ -16,7 +16,7 @@
     if(theme.id==='football'){g.fillStyle='#14070b';g.fillRect(0,0,1600,900);
       // stands: rows of red seats with a crowd
       for(let row=0;row<26;row++){const y=row*36;g.fillStyle=row%2?'#5c0d18':'#4a0a14';g.fillRect(0,y,1600,36);
-        for(let x=0;x<1600;x+=14){const c=r();if(c<.55){g.fillStyle=['#c8102e','#ffffff','#f6eb61','#c8102e','#e8e8e8','#ff8a96'][Math.floor(r()*6)];g.beginPath();g.arc(x+r()*6,y+12+r()*10,4.2,0,TAU);g.fill()}}}
+        for(let x=0;x<1600;x+=14){const c=r();if(c<.55){g.fillStyle=(p.crowd||['#c8102e','#ffffff','#f6eb61','#c8102e','#e8e8e8','#ff8a96'])[Math.floor(r()*6)];g.beginPath();g.arc(x+r()*6,y+12+r()*10,4.2,0,TAU);g.fill()}}}
       const grad=g.createRadialGradient(800,450,200,800,450,900);grad.addColorStop(0,'rgba(255,255,255,0.06)');grad.addColorStop(1,'rgba(0,0,0,0.55)');g.fillStyle=grad;g.fillRect(0,0,1600,900)}
     else if(theme.id==='racing'){g.fillStyle=p.verge;g.fillRect(0,0,1600,900);
       for(let i=0;i<1600;i+=40){g.fillStyle=i%80?'rgba(255,255,255,.035)':'rgba(0,0,0,.05)';g.fillRect(i,0,40,900)}
@@ -59,8 +59,8 @@
       g.strokeStyle='rgba(255,255,255,.28)';g.lineWidth=5;g.lineCap='round';
       for(let x=b.x0+40;x<b.x1;x+=110)for(let y=b.y0+40;y<b.y1;y+=110){chev(g,x,y,ux,uy,16)}}
     else if(z.kind==='boost'){const b=bboxOf(sPts(z));const[fx,fy]=z.force,l=Math.hypot(fx,fy),ux=fx/l,uy=fy/l;
-      const gr=g.createLinearGradient(b.x0,b.y0,b.x1,b.y1);const col=theme.id==='racing'?['#00c2ff','#7ae3ff']:theme.id==='christmas'?['#2f9e44','#8ce99a']:['#f6eb61','#fff6a8'];gr.addColorStop(0,col[0]);gr.addColorStop(1,col[1]);g.fillStyle=gr;g.globalAlpha=.85;rr(g,b.x0,b.y0,b.x1-b.x0,b.y1-b.y0,10);g.fill();g.globalAlpha=1;
-      g.strokeStyle='#fff';g.lineWidth=6;g.lineCap='round';const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2;for(let k=-1;k<=1;k++)chev(g,cx+ux*k*28,cy+uy*k*28,ux,uy,14);
+      const gr=g.createLinearGradient(b.x0,b.y0,b.x1,b.y1);const col=theme.id==='racing'?['#00c2ff','#7ae3ff']:theme.id==='christmas'?['#2f9e44','#8ce99a']:['#ffffff','#b2f2bb'];gr.addColorStop(0,col[0]);gr.addColorStop(1,col[1]);g.fillStyle=gr;g.globalAlpha=.85;rr(g,b.x0,b.y0,b.x1-b.x0,b.y1-b.y0,10);g.fill();g.globalAlpha=1;
+      g.strokeStyle=theme.id==='football'?'#c8102e':'#fff';g.lineWidth=6;g.lineCap='round';const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2;for(let k=-1;k<=1;k++)chev(g,cx+ux*k*28,cy+uy*k*28,ux,uy,14);
       if(z.art==='drs'){g.fillStyle='#fff';g.font='800 20px sans-serif';g.textAlign='center';g.fillText('DRS',cx,b.y0-8)}}
     g.restore()}
   function chev(g,x,y,ux,uy,s){const px=-uy,py=ux;g.beginPath();g.moveTo(x-ux*s+px*s,y-uy*s+py*s);g.lineTo(x,y);g.lineTo(x-ux*s-px*s,y-uy*s-py*s);g.stroke()}
@@ -118,7 +118,7 @@
     else if(b.kind==='snowman'){g.fillStyle='#fff';g.beginPath();g.arc(x,y,r,0,TAU);g.fill();g.shadowColor='transparent';g.beginPath();g.arc(x,y-r*.15,r*.6,0,TAU);g.fillStyle='#f8fbff';g.fill();g.strokeStyle='rgba(120,150,190,.45)';g.lineWidth=2;g.stroke();
       g.fillStyle='#1b1b1b';g.beginPath();g.arc(x,y-r*.15,r*.36,0,TAU);g.fill();g.fillStyle='#d6262f';g.fillRect(x-r*.38,y-r*.2,r*.76,r*.12);g.fillStyle='#f76707';g.beginPath();g.moveTo(x,y-r*.15);g.lineTo(x+r*.5,y);g.lineTo(x,y+r*.0);g.fill()}
     else if(b.kind==='bauble'){const gr=g.createRadialGradient(x-r*.35,y-r*.35,2,x,y,r);gr.addColorStop(0,'#fff');gr.addColorStop(.25,'#ff6b6b');gr.addColorStop(1,'#a51111');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,TAU);g.fill();g.shadowColor='transparent';g.fillStyle='#ffd43b';g.fillRect(x-5,y-r-6,10,8)}
-    else if(b.kind==='cornerFlag'){g.fillStyle='rgba(255,255,255,.25)';g.beginPath();g.arc(x,y,r,0,TAU);g.fill();g.shadowColor='transparent';g.strokeStyle='#fff';g.lineWidth=3;g.stroke();g.fillStyle='#ddd';g.fillRect(x-2,y-r-14,4,r+14);g.fillStyle='#f6eb61';poly(g,[[x+2,y-r-14],[x+26,y-r-6],[x+2,y-r+2]]);g.fill()}
+    else if(b.kind==='cornerFlag'){g.fillStyle='rgba(255,255,255,.25)';g.beginPath();g.arc(x,y,r,0,TAU);g.fill();g.shadowColor='transparent';g.strokeStyle='#fff';g.lineWidth=3;g.stroke();g.fillStyle='#ddd';g.fillRect(x-2,y-r-14,4,r+14);g.fillStyle='#c8102e';poly(g,[[x+2,y-r-14],[x+26,y-r-6],[x+2,y-r+2]]);g.fill()}
     else if(b.kind==='ball'){g.fillStyle='#fff';g.beginPath();g.arc(x,y,r,0,TAU);g.fill();g.shadowColor='transparent';g.fillStyle='#111';for(let k=0;k<5;k++){const a=k/5*TAU;pent(g,x+Math.cos(a)*r*.62,y+Math.sin(a)*r*.62,r*.22)}pent(g,x,y,r*.3)}
     else{g.fillStyle=theme.palette.accent;g.beginPath();g.arc(x,y,r,0,TAU);g.fill();g.shadowColor='transparent';g.strokeStyle='#fff';g.lineWidth=4;g.stroke()}
     g.restore()}
@@ -181,13 +181,15 @@
   function barrier(g,it,theme){g.save();g.translate(it.x,it.y);g.rotate(it.angle||0);g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=10;rr(g,-it.len/2,-it.width/2-2,it.len,it.width+4,8);g.fillStyle=theme.id==='christmas'?'#f8fbff':theme.id==='racing'?'#e10600':'#c8102e';g.fill();g.shadowColor='transparent';g.strokeStyle='#fff';g.lineWidth=3;g.setLineDash([10,8]);g.stroke();g.setLineDash([]);g.restore()}
   function puddle(g,it){g.save();const gr=g.createRadialGradient(it.x,it.y,2,it.x,it.y,it.r);gr.addColorStop(0,'rgba(40,40,40,.9)');gr.addColorStop(1,'rgba(90,60,140,.5)');g.fillStyle=gr;g.beginPath();g.ellipse(it.x,it.y,it.r,it.r*.8,0,0,TAU);g.fill();g.restore()}
 
-  // ---------- one call to draw a full frame ----------
-  function draw(g,o){const{hole,theme,t=0}=o;g.save();if(o.scale)g.scale(o.scale,o.scale);
+  // ---------- frames: a static layer (drawn once per hole) and a dynamic layer (every frame) ----------
+  function drawStatic(g,o){const{hole,theme}=o;g.save();if(o.scale)g.scale(o.scale,o.scale);
     scenery(g,theme,7);surface(g,hole,theme);
-    features(g,hole,theme,t);cup(g,hole,theme,o.number);
+    features(g,{...hole,boxes:[]},theme,0);cup(g,hole,theme,o.number);
     for(const s of hole.solids||[])solid(g,s,theme);
     for(const b of hole.bumpers||[])bumper(g,b,theme);
-    rims(g,hole,theme);
+    rims(g,hole,theme);g.restore()}
+  function drawDynamic(g,o){const{hole,theme,t=0}=o;g.save();if(o.scale)g.scale(o.scale,o.scale);
+    features(g,{boxes:o.boxes||hole.boxes||[]},theme,t);
     for(const it of o.items||[])it.kind==='barrier'?barrier(g,it,theme):puddle(g,it);
     for(const tr of o.trails||[])trail(g,tr.pts,tr.colour);
     for(const m of hole.movers||[])mover(g,m,t,theme);
@@ -195,5 +197,6 @@
     for(const b of o.balls||[])ball(g,b);
     for(const bu of o.bursts||[])burst(g,bu.x,bu.y,bu.text,bu.colour);
     g.restore()}
-  return {draw,ball,aim,trail,burst};
+  function draw(g,o){drawStatic(g,o);drawDynamic(g,o)}
+  return {draw,drawStatic,drawDynamic,ball,aim,trail,burst};
 });
