@@ -104,29 +104,18 @@ test('Park Golf balls wear Bloobie colours, duplicates get a free house colour, 
   for(const list of Object.values(THEME_TRAILS))for(const k of list)assert.ok(TRAILS[k],k);
 });
 
-test('Park Golf ball locker: looks and earned trails are kept per profile; one new trail per full 18 holes',()=>{
-  const os=require('node:os'),fs=require('node:fs'),path=require('node:path');
-  const {createGolfLocker}=require('./golf-locker'),{createGolfLan}=require('./golf-lan');
-  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'golf-locker-')),file=path.join(dir,'locker.json'),lk2=()=>createGolfLocker(file);
-  try{
-    const lk=createGolfLocker(file);
-    assert.deepEqual(lk.get('ava').owned,['none','sparkle']);
-    lk.setLook('ava',{colour:'#ff5c5c',pattern:'star',trail:'comet'});assert.equal(lk.get('ava').look.trail,'none','an unearned trail is never saved');
-    assert.deepEqual(lk.unlock('ava',['comet','comet','bogus']),['comet']);lk.setLook('ava',{trail:'comet'});
-    const again=createGolfLocker(file).get('ava');assert.equal(again.look.trail,'comet');assert.equal(again.look.pattern,'star');assert.equal(again.look.colour,'#ff5c5c');
-    // a full 6-hole round: Ava wears her saved look and earns trails at the end
-    let t=1e6;const room=createGolfLan({now:()=>t,fast:true,rng:()=>.42,locker:lk,lockerKey:p=>p.profileId||null});
-    room.start([{id:'a',name:'Ava',avatar:'colour:blue',profileId:'ava'},{id:'b',name:'Bot',bot:true,avatar:'colour:red'}],{length:'theme18',theme:'christmas',showHowTo:false,seed:3});
-    const ava=room.testState().players[0];assert.equal(ava.colour,'#ff5c5c');assert.equal(ava.pattern,'star');assert.equal(ava.trail,'comet');
-    for(let i=0;i<80000&&room.testState().phase!=='final'&&room.testState().phase!=='done';i++){t+=60;const s=room.testState();if(s.phase==='holeDone'&&!s.players[0].ready)room.command({id:'a',role:'host'},{type:'golfReady',value:true});room.tick()}
-    const s=room.testState();assert.ok(['final','done'].includes(s.phase));
-    const owned=createGolfLocker(file).get('ava').owned;assert.equal(owned.length,4,'one new trail for a full 18 holes: '+owned);assert.equal(s.unlocks.a.length,1);assert.ok(!['none','sparkle','comet'].includes(s.unlocks.a[0]));
-    // a shorter round earns nothing
-    {let t2=1e6;const short=createGolfLan({now:()=>t2,fast:true,rng:()=>.42,locker:lk2(),lockerKey:p=>p.profileId||null});short.start([{id:'a',name:'Ava',avatar:'colour:blue',profileId:'ava'},{id:'b',name:'Bot',bot:true,avatar:'colour:red'}],{length:'theme6',theme:'racing',showHowTo:false,seed:4});
-     for(let i=0;i<30000&&!['final','done'].includes(short.testState().phase);i++){t2+=60;const q=short.testState();if(q.phase==='holeDone'&&!q.players[0].ready)short.command({id:'a',role:'host'},{type:'golfReady',value:true});short.tick()}
-     assert.ok(['final','done'].includes(short.testState().phase));assert.deepEqual(short.testState().unlocks,{});assert.equal(createGolfLocker(file).get('ava').owned.length,4)}
-    assert.deepEqual(room.view({id:'tv',role:'tv'}).golf.players[0].unlocked,s.unlocks.a);
-  }finally{fs.rmSync(dir,{recursive:true,force:true})}
+test('Bloobie ball is mandatory; legacy cosmetic saves are preserved',()=>{
+ const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+ const {createGolfLocker}=require('./golf-locker'),{createGolfLan}=require('./golf-lan');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'golf-locker-')),file=path.join(dir,'locker.json');
+ try{const lk=createGolfLocker(file);lk.unlock('ava',['comet']);lk.setLook('ava',{colour:'#ff5c5c',pattern:'star',trail:'comet'});
+ const before=fs.readFileSync(file,'utf8'),room=createGolfLan({now:()=>1000,fast:true,locker:lk,lockerKey:p=>p.profileId});
+ room.start([{id:'a',name:'Ava',avatar:'colour:blue',profileId:'ava'},{id:'b',name:'Bot',bot:true,avatar:'colour:red'}],{showHowTo:false});
+ room.command({id:'a',role:'host'},{type:'golfNext'});
+ const v=room.view({role:'tv'}).golf;assert.ok(v.players.every(p=>p.ball==='bloobie'&&p.trail===null));assert.equal(v.players[0].colour,'#6199e5');
+ assert.throws(()=>room.command({id:'a',role:'host'},{type:'golfLook',value:{ball:'golf'}}),/Bloobie is your ball/);
+ room.command({id:'a',role:'host'},{type:'finishEarly'});assert.equal(fs.readFileSync(file,'utf8'),before);
+ }finally{fs.rmSync(dir,{recursive:true,force:true})}
 });
 
 test('Clive only publishes outcome commentary at the replay end, including genuine ace, eagle, water and single-ball collision',()=>{
@@ -159,7 +148,7 @@ test('Clive only publishes outcome commentary at the replay end, including genui
   assert.equal(g.view(tv).cues.at(-1).bank,voice&&available);assert.deepEqual(g.view(players[0]).cues,[]);
   if(!pause)assert.equal(s.deadline,deadline,'commentary never extends the shot deadline');
   if(shield)assert.equal(s.players[0].strokes,strokes+1,'protected water did not cost a penalty');
-  if(collision)assert.equal(s.lastRoll.bonks,1,'a single collision is enough');
+  if(collision){assert.equal(s.lastRoll.bonks,1,'a single collision is enough');for(const p of s.players){assert.equal(p.stats.bonks,1);assert.equal(p.cash,100)}assert.ok(g.view(tv).golf.players.every(p=>p.cash===0),'no replay spoilers')}
  };
  run({expected:'ace',seconds:10,pause:true});
  run({expected:'eagle',seconds:20});
@@ -168,7 +157,7 @@ test('Clive only publishes outcome commentary at the replay end, including genui
  run({expected:'bonk',power:.3,collision:true});
 });
 
-test('Clive distinguishes shared victory, an early stop, and new trail rewards',()=>{
+test('Clive distinguishes shared victory, an early stop, and narrated awards',()=>{
  const {createGolfLan}=require('./golf-lan'),tv={role:'tv'},p=[{id:'a',role:'host',name:'A'},{id:'b',role:'player',name:'B'}];
  for(const early of [true,false]){
   let t=1000;const g=createGolfLan({now:()=>t,fast:true,rng:()=>.42});g.start(p,{showHowTo:false});
@@ -179,7 +168,7 @@ test('Clive distinguishes shared victory, an early stop, and new trail rewards',
  const locker=require('./golf-locker').createGolfLocker();
  const g=createGolfLan({now:()=>5000,fast:true,rng:()=>.42,locker,lockerKey:m=>m.id});g.start(p.slice(0,1),{length:'theme18',theme:'christmas'});
  const s=g.testState();s.holeIndex=s.holes.length-1;s.phase='holeDone';s.players[0].scores=Array(s.holes.length).fill(3);s.players[0].ready=true;s.deadline=5000;g.tick();
- assert.equal(s.unlocks.a.length,1,'a full 18 holes unlocks one new trail');assert.match(g.view(tv).cues.at(-1).line,/^final-trails/);
+ assert.match(g.view(tv).cues.at(-1).line,/^final/);s.players[0].stats.birdies=3;g.command(p[0],{type:'golfNext'});assert.equal(s.phase,'awards');assert.equal(g.view(tv).golf.awards[0].key,'sharp');assert.match(g.view(tv).cues.at(-1).line,/^award-sharp/);
 });
 
 test('Clive samples routine commentary across real 6, 9 and 18-hole LAN simulations without gating play',()=>{
@@ -190,7 +179,7 @@ test('Clive samples routine commentary across real 6, 9 and 18-hole LAN simulati
   g=createGolfLan({now:()=>t,rng:()=>.42,chooseVoice:text=>({bank:true,text,duration:900}),onChange:()=>{
    const v=g.view(tv),c=v?.cues.at(-1);if(!c||c.id===lastId)return;lastId=c.id;heard.add(c.line);
    if(/^(turn|aim)(?:-v\d+)?$/.test(c.line)){routine.add(c.line);routineCount++}
-   if(v.phase==='roll'&&!/^go(?:-v\d+)?$/.test(c.line)&&t<v.golf.volley.startAt+v.golf.volley.duration*1000)preReplay++;
+   if(v.phase==='roll'&&!/^(go(?:-v\d+)?|effect-.*)$/.test(c.line)&&t<v.golf.volley.startAt+v.golf.volley.duration*1000)preReplay++;
   }});
   g.start(p,{length,mode,aimSeconds,seed:42,showHowTo:false});
   const s=g.testState();
@@ -303,4 +292,47 @@ test('Park Golf Turns: only the player whose go it is stands on the tee; waiting
  let t2=1000;const h2=createGolfLan({now:()=>t2,rng:G.rng(4)});h2.start(ps,{length:'theme6',theme:'football',mode:'together',showHowTo:false,voice:false,pranks:false});
  const s2=h2.testState();for(let i=0;i<3;i++){t2=s2.deadline+1;h2.tick()}
  assert.equal(h2.view(tv).golf.players.filter(p=>p.x!=null).length,3);
+});
+
+test('17% launch preview, double power, and tunnel deflection use the same engine',()=>{
+ const course=G.compileHole({id:'fairway',par:4,tee:{x:200,y:450,dir:[1,0]},cup:{x:1400,y:650},bounds:[{rect:[100,200,1400,500]}]});
+ const ball={id:'a',x:200,y:450};const distance=G.previewDistance(course,ball,.17);
+ const res=G.simulateVolley(course,{clock:0,balls:[ball]},[{id:'a',angle:0,power:.17}],{record:false}).results[0];
+ assert.ok(distance>85);assert.ok(Math.abs(res.x-200-distance)<5);
+ assert.equal(G.launchSpeed(.5,{powerMul:2}),G.launchSpeed(.5)*2);
+ const [vx,vy]=G.tunnelVelocity({inDir:[1,0],out:[10,20,0,1]},300,150);assert.ok(vx<0&&vy>0);assert.ok(Math.abs(vx/vy+.5)<.001);
+});
+test('all twenty cards can be applied, with public effects and matching cup/power controls',()=>{
+ const {createGolfLan}=require('./golf-lan'),ps=['a','b','c'].map((id,i)=>({id,name:id,role:i?'player':'host',avatar:'colour:blue'}));
+ for(const [kind,def] of Object.entries(G.PRANKS)){
+  let t=1000;const g=createGolfLan({now:()=>t,rng:G.rng(3),fast:true});
+  g.start(ps,{length:'theme6',theme:'football',mode:'turns',showHowTo:false,voice:false});
+  const s=g.testState();for(let i=0;i<3;i++){t=s.deadline+1;g.tick()}
+  s.course=G.compileHole({id:'lab',par:4,tee:{x:200,y:450,dir:[1,0]},cup:{...hole(s.holes[0]).cup},bounds:[{rect:[50,50,1500,800]}]});
+  s.players.forEach((p,i)=>Object.assign(p,{teed:true,x:200+i*120,y:450}));const [a,b]=s.players;a.card=kind;
+  const bx=b.x,by=b.y;g.command(ps[0],{type:'golfPrank',value:{target:'b'}});assert.equal(a.card,null,kind);
+  const v=g.view({role:'tv'}).golf,me=g.view(ps[0]).golf,target=v.players.find(p=>p.id==='b');
+  if(def.target==='place'){assert.equal(v.items[0].kind,kind);assert.equal(target.effects[kind],3)}
+  else if(def.instant){assert.ok(b.x!==bx||b.y!==by,kind+' moves rival')}
+  else assert.ok((def.target==='self'?v.players[0]:target).effects[kind]>0,kind);
+  if(kind==='bigCup')assert.equal(v.players[0].shape.cup,24);
+  if(kind==='shrinkCup')assert.equal(target.shape.cup,9);
+  if(kind==='power')assert.equal(me.powerMul,2);
+  if(kind==='fog')assert.equal(g.view(ps[1]).golf.fog,true);
+  if(kind==='reverse')assert.equal(g.view(ps[1]).golf.mirror,true);
+ }
+});
+test('all 54 holes have specific Clive lines, money is formatted in pounds and pence',()=>{
+ const D=require('../../dialogue/golf'),U=require('./golf-ui');
+ for(const h of C.allHoles())assert.ok(D.lines.some(l=>l.id==='course-'+h.id));
+ assert.equal(U.money(750),'£7.50');assert.equal(U.money(700),'£7');
+});
+
+test('a free shot never evades attempt limit, and insurance lasts three shots',()=>{
+ const {createGolfLan}=require('./golf-lan');const a={id:'a',name:'Ava',role:'host'};let t=1000;
+ const g=createGolfLan({now:()=>t,fast:true,rng:()=>.42});g.start([a],{length:'theme6',theme:'football',showHowTo:false,pranks:false});
+ const s=g.testState();for(let i=0;i<3;i++){t=s.deadline+1;g.tick()}
+ const p=s.players[0];p.attempts=7;p.strokes=0;p.effects={freeShot:1,noPenalty:3};
+ g.command(a,{type:'golfShoot',value:{angle:0,power:.03}});assert.equal(p.attempts,8);assert.equal(p.picked,true);assert.equal(p.strokes,0);assert.equal(p.effects.noPenalty,2);assert.equal(p.effects.freeShot,undefined);
+ const v=g.view({role:'tv'}).golf;assert.equal(v.players[0].attempts,7);assert.equal(v.players[0].effects.noPenalty,3);
 });

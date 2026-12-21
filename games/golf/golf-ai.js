@@ -24,7 +24,7 @@
 
   // Try a fan of shots and keep the best few landing spots (by walking distance to the cup).
   function bestShots(course,field,ball,opts={}){
-    const angles=opts.angles||180,powers=opts.powers||[.12,.18,.25,.32,.4,.5,.6,.72,.86,1],keep=opts.keep||5,state={clock:opts.clock||0,balls:[ball],items:opts.items||[]};
+    const angles=opts.angles||180,powers=opts.powers||[.06,.09,.12,.18,.25,.32,.4,.5,.6,.72,.86,1],keep=opts.keep||5,state={clock:opts.clock||0,balls:[ball],items:opts.items||[]};
     const out=[];
     for(let a=0;a<angles;a++){const angle=a/angles*Math.PI*2;for(const power of powers){
       const r=G.simulateVolley(course,state,[{id:ball.id,angle,power}],{record:false,maxTime:12,seed:opts.seed||7});const res=r.results[0];

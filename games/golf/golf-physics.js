@@ -14,6 +14,22 @@
   const WALL_E=.72, BALL_E=.9;    // restitution
   const LINEAR_DAMP=.12;          // gentle air/grass drag on top of rolling friction
   const STOP_SPEED=7;
+  const powerMultiplier=mods=>Math.max(0,Math.min(2,mods?.powerMul||1));
+  function launchSpeed(power,mods){return Math.pow(Math.max(0,Math.min(1,power)),.8)*MAX_SPEED*powerMultiplier(mods)}
+  // Estimate unobstructed travel on the current surface, using the same drag as the simulation.
+  function previewDistance(course,ball,power,clock=0){
+    const p=ballProps(ball.mods),s=surfaceAt(course,ball.x,ball.y,clock),v=launchSpeed(power,ball.mods),d=s.decel*p.fr;
+    if(v<=STOP_SPEED)return 0;
+    const dist=u=>u/LINEAR_DAMP-d/(LINEAR_DAMP*LINEAR_DAMP)*Math.log1p(LINEAR_DAMP*u/d);
+    return Math.max(0,dist(v)-dist(STOP_SPEED));
+  }
+  // Preserve angle relative to the tube's entrance axis, rotating into its exit direction.
+  function tunnelVelocity(tp,vx,vy){
+    const enter=tp.inDir||[1,0],out=tp.out.slice(2),a=Math.atan2(out[1],out[0])-Math.atan2(enter[1],enter[0]);
+    const speed=Math.hypot(vx,vy),scale=Math.max(260,speed*.9)/(speed||1);
+    if(speed<1)return [out[0]*260,out[1]*260];
+    return [(vx*Math.cos(a)-vy*Math.sin(a))*scale,(vx*Math.sin(a)+vy*Math.cos(a))*scale];
+  }
   const GRAVITY_Z=1500;           // for ramps
   const SURFACES={
     fairway:{decel:520}, snow:{decel:640}, kerb:{decel:560},
@@ -138,7 +154,7 @@
   function collideBalls(a,b){if(a.p.ghost||b.p.ghost)return 0;if(a.z>2||b.z>2)return 0;const dx=b.x-a.x,dy=b.y-a.y,R=a.p.r+b.p.r,d2=dx*dx+dy*dy;if(d2>=R*R)return 0;
     const d=Math.sqrt(d2)||1e-6,nx=d2?dx/d:1,ny=d2?dy/d:0,ia=1/a.p.mass,ib=1/b.p.mass,over=(R-d)/(ia+ib);
     a.x-=nx*over*ia;a.y-=ny*over*ia;b.x+=nx*over*ib;b.y+=ny*over*ib;
-    const vn=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(vn>=0)return 0;const j=-(1+BALL_E)*vn/(ia+ib);
+    const vn=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(vn>=0)return 0;const j=-(1+Math.min(1.45,BALL_E*Math.sqrt(a.p.e*b.p.e)))*vn/(ia+ib);
     a.vx-=j*ia*nx;a.vy-=j*ia*ny;b.vx+=j*ib*nx;b.vy+=j*ib*ny;a.rest=b.rest=false;return -vn}
 
   // ---- volley simulation ----
@@ -152,7 +168,7 @@
       if(it.kind==='puddle')puddles.push(it)}
     const balls=state.balls.map(s=>({id:s.id,x:s.x,y:s.y,z:0,vz:0,vx:0,vy:0,spin:s.spin||0,p:ballProps(s.mods),startX:s.x,startY:s.y,holed:false,water:false,rest:true,lipped:false,tpCool:0,travel:0,boxes:[],wobPhase:rand()*6.28}));
     const byId=Object.fromEntries(balls.map(b=>[b.id,b]));
-    for(const s of shots){const b=byId[s.id];if(!b)continue;const sp=Math.max(0,Math.min(1,s.power))*MAX_SPEED*Math.min(2,(state.balls.find(x=>x.id===s.id).mods||{}).powerMul||1);b.vx=Math.cos(s.angle)*sp;b.vy=Math.sin(s.angle)*sp;b.rest=sp<STOP_SPEED}
+    for(const s of shots){const b=byId[s.id];if(!b)continue;const sp=launchSpeed(s.power,state.balls.find(x=>x.id===s.id).mods);b.vx=Math.cos(s.angle)*sp;b.vy=Math.sin(s.angle)*sp;b.rest=sp<STOP_SPEED}
     const events=[],frames=[];const lastHit={};let t=0,nextFrame=0,quiet=0,sweepWait=0;const clock0=state.clock||0;
     const ev=(type,b,extra)=>{events.push({t:+t.toFixed(3),type,ball:b?.id,...extra})};
     const hitEv=(type,b,imp,extra)=>{if(imp<60)return;const k=b.id+type;if(lastHit[k]&&t-lastHit[k]<.06)return;lastHit[k]=t;ev(type,b,{power:+Math.min(1,imp/900).toFixed(2),...extra})};
@@ -173,7 +189,7 @@
             for(const pd of puddles)if((b.x-pd.x)**2+(b.y-pd.y)**2<pd.r*pd.r){decel*=.25;const sp=Math.hypot(b.vx,b.vy);if(sp>40){const a=(pd.spin||2.4)*h;const c=Math.cos(a),sn=Math.sin(a);const vx=b.vx*c-b.vy*sn;b.vy=b.vx*sn+b.vy*c;b.vx=vx}}
             const dc=Math.hypot(b.x-course.cup.x,b.y-course.cup.y),sp=Math.hypot(b.vx,b.vy);
             if(b.p.magnet&&dc<130&&dc>1){ax+=(course.cup.x-b.x)/dc*700;ay+=(course.cup.y-b.y)/dc*700}
-            else if(dc<CUP_R*2.2&&dc>1&&sp<CAPTURE_SPEED){ax+=(course.cup.x-b.x)/dc*260;ay+=(course.cup.y-b.y)/dc*260} // the cup's lip slopes in
+            else if(dc<CUP_R*b.p.cup*2.2&&dc>1&&sp<CAPTURE_SPEED*b.p.cap){ax+=(course.cup.x-b.x)/dc*260;ay+=(course.cup.y-b.y)/dc*260} // the cup's lip slopes in
             if(b.p.wobble&&sp>30){b.wobPhase+=h*9;const f=Math.sin(b.wobPhase)*Math.min(520,sp*.9);ax+=-b.vy/sp*f;ay+=b.vx/sp*f}}
           b.vx+=ax*h;b.vy+=ay*h;
           let sp=Math.hypot(b.vx,b.vy);
@@ -190,7 +206,7 @@
         for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){const a=live[i],c=live[j];if(a.holed||a.water||c.holed||c.water)continue;const imp=collideBalls(a,c);if(imp>40)hitEv('ball',a,imp,{other:c.id})}
         // zones, cup, pickups
         for(const b of live){if(b.holed||b.water)continue;const grounded=b.z<=0.01,sp=Math.hypot(b.vx,b.vy);
-          if(grounded&&b.tpCool<=0)for(const tp of course.teleports){if((b.x-tp.in[0])**2+(b.y-tp.in[1])**2<tp.in[2]**2){const s2=Math.max(260,sp*.9);b.x=tp.out[0];b.y=tp.out[1];b.vx=tp.out[2]*s2;b.vy=tp.out[3]*s2;b.tpCool=.4;ev('teleport',b,{to:tp.id});break}}
+          if(grounded&&b.tpCool<=0)for(const tp of course.teleports){if((b.x-tp.in[0])**2+(b.y-tp.in[1])**2<tp.in[2]**2){const [vx,vy]=tunnelVelocity(tp,b.vx,b.vy);b.x=tp.out[0];b.y=tp.out[1];b.vx=vx;b.vy=vy;b.tpCool=.4;ev('teleport',b,{to:tp.id,vx:+vx.toFixed(1),vy:+vy.toFixed(1)});break}}
           if(grounded)for(const rp of course.ramps){if(!inShape(b.x,b.y,rp))continue;const[dx,dy]=rp.dir;if((b.vx*dx+b.vy*dy)>sp*.55&&sp>200&&b.vz<=0){b.vz=sp*(rp.lift||.42);b.z=.5;ev('jump',b)}}
           for(const bx of course.boxes){if(b.boxes.includes(bx.id))continue;if((b.x-bx.x)**2+(b.y-bx.y)**2<(b.p.r+16)**2){b.boxes.push(bx.id);ev('box',b,{box:bx.id})}}
           if(grounded){const cr=CUP_R*b.p.cup,dc=Math.hypot(b.x-course.cup.x,b.y-course.cup.y);
@@ -217,8 +233,8 @@
     if(recording)record();
     const capped=t>=maxTime;
     return {duration:+t.toFixed(3),clockEnd:clock0+t,capped,frames,events,
-      results:balls.map(b=>({id:b.id,x:+b.x.toFixed(1),y:+b.y.toFixed(1),holed:b.holed,water:b.water,boxes:b.boxes,returnTo:b.water?[b.startX,b.startY]:null}))};
+      results:balls.map(b=>({id:b.id,x:+b.x.toFixed(1),y:+b.y.toFixed(1),holed:b.holed,water:b.water,spin:+b.spin.toFixed(2),boxes:b.boxes,returnTo:b.water?[b.startX,b.startY]:null}))};
   }
 
-  return {DT,MAX_SPEED,BALL_R,CUP_R,CAPTURE_SPEED,SURFACES,PRANKS,compileHole,teeSlots,simulateVolley,sliderAt,moverSegments,inShape,pointInPoly,shapePoly,rectPoly,ellipsePoly,rng,hashSeed,zoneForce,lightsOn};
+  return {DT,MAX_SPEED,BALL_R,CUP_R,CAPTURE_SPEED,launchSpeed,previewDistance,powerMultiplier,tunnelVelocity,SURFACES,PRANKS,compileHole,teeSlots,simulateVolley,sliderAt,moverSegments,inShape,pointInPoly,shapePoly,rectPoly,ellipsePoly,rng,hashSeed,zoneForce,lightsOn};
 });

@@ -176,7 +176,7 @@
         boxes:[{id:'b1',x:1250,y:450}],deco:[{kind:'pitBoxes',y:700}]},
       {name:'The Tunnel',par:3,tee:{x:230,y:640,dir:[1,0]},cup:{x:1360,y:250},
         bounds:[lane([[130,640],[640,640],[640,140]],200),lane([[860,640],[1360,640],[1360,140]],200)],
-        teleports:[{id:'tunnel',in:[640,240,30],out:[930,640,1,0]}],
+        teleports:[{id:'tunnel',in:[640,240,30],inDir:[0,-1],out:[930,640,1,0]}],
         bumpers:[{x:600,y:430,r:24,kind:'tyres'},{x:1150,y:600,r:26,kind:'tyres'},{x:1310,y:430,r:24,kind:'tyres'}],
         boxes:[{id:'b1',x:600,y:600},{id:'b2',x:1400,y:560}],deco:[{kind:'tunnelMouth',x:640,y:240},{kind:'tunnelExit',x:900,y:640},{kind:'harbour',x:800}]},
       {name:'Chequered Flag',par:4,tee:{x:880,y:680,dir:[-1,0]},cup:{x:1140,y:660},

@@ -1759,10 +1759,10 @@ test('Park Golf prototype: Arcade tile, setup start, TV hole with live aim, phon
  await screen.locator('.pg-tv .pg-hero').waitFor();
  const view=x=>room.state(x.token).match;assert.equal(view(tv).golf.holeCount,9);assert.equal(view(tv).settings.length,'mixed9');assert.equal(view(tv).settings.mode,'turns');assert.equal(view(tv).settings.aimSeconds,20);
  await host.getByRole('button',{name:'Skip intro',exact:true}).click();
- await screen.locator('.pg-locker').waitFor();await player.locator('[data-pg-look-pattern=star]').click();
- for(let i=0;i<30&&view(tv).golf.players.find(x=>x.name==='Ava').pattern!=='star';i++)await player.waitForTimeout(100);assert.equal(view(tv).golf.players.find(x=>x.name==='Ava').pattern,'star');
- assert.ok(await player.locator('[data-pg-look-trail=rainbow]').isDisabled(),'unearned trails are locked');
- await player.locator('[data-pg-look-ball=bloobie]').click();for(let i=0;i<30&&view(tv).golf.players.find(x=>x.name==='Ava').ball!=='bloobie';i++)await player.waitForTimeout(100);assert.equal(view(tv).golf.players.find(x=>x.name==='Ava').ball,'bloobie','Ava putts her Bloobie');
+ await screen.locator('.pg-locker').waitFor();await player.getByText('Your Bloobie is your ball',{exact:true}).waitFor();
+ assert.ok(view(tv).golf.players.every(x=>x.ball==='bloobie'),'all players use their own Bloobie');
+ assert.equal(await player.locator('[data-pg-look-ball],[data-pg-look-pattern],[data-pg-look-trail]').count(),0);
+ const round=await screen.evaluate(()=>{const source=document.querySelector('.pg-av svg')?.outerHTML;const r=window.PAPBGolfUI.roundBloobieSvg(source);return !!r&&r.full.includes('M50 9 A41 41')});assert.ok(round,'Bloobie body itself is a circle');
  if(process.env.GOLF_SHOTS){await screen.waitForTimeout(400);await screen.screenshot({path:process.env.GOLF_SHOTS+'/lan-tv-locker.png'});await player.screenshot({path:process.env.GOLF_SHOTS+'/lan-phone-locker.png',fullPage:true});}
  await host.getByRole('button',{name:'Start now',exact:true}).click();
  await screen.getByText('Would you like a quick How to Play?').waitFor();await host.getByRole('button',{name:'No, tee off',exact:true}).click();

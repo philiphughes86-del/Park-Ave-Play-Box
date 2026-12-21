@@ -186,3 +186,18 @@
 .pg-cardtime em{font-style:normal;font-weight:900;font-size:34px;min-width:70px;text-align:right}
 .pg-banner small{display:block;font-size:24px;font-weight:700;color:#fff;opacity:.92;margin-top:4px;text-align:center}
 .pg-banner:has(small){border-radius:28px}
+
+/* 0.7: active card stack and compact eight-player results */
+.pg-rn{min-width:0;flex:1}.pg-rn>b{font-size:23px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg-fx{position:static;display:flex;flex-wrap:wrap;gap:3px;align-items:center;font-size:14px;max-width:100%}
+.pg-effect{display:inline-flex;align-items:center;gap:1px;border:1px solid #94a3b8;border-radius:6px;background:#1c3030;padding:1px 3px;line-height:1.1;white-space:nowrap}
+.pg-effect sup{font-size:10px;font-weight:800}.pg-effect.good{border-color:#84dfab}.pg-effect.bad{border-color:#ec939a}.pg-effect.held{border-color:#ffd43b}
+.pg-rowtext{gap:6px}.pg-sc{flex-shrink:0}.pg-sc i{font-size:15px}
+.pg-leader{font-size:24px;color:#ffd43b;font-weight:800;text-align:center;max-width:100%;overflow-wrap:anywhere}
+.pg-resrow{grid-template-columns:24px minmax(130px,1fr) minmax(170px,1fr) minmax(130px,auto) 24px;gap:10px;font-size:26px;padding:7px 14px}.pg-resrow em small{display:block;font-size:16px;color:#b6e3c4}.pg-resrow.pg-finalrow{grid-template-columns:24px minmax(160px,1fr) minmax(130px,1fr) minmax(130px,auto)}
+.pg-awardicon{font-size:100px}.pg-award p{font-size:36px}.pg-award b{font-size:42px;color:#ffd43b}
+.pg-phonefx{display:flex;flex-wrap:wrap;gap:3px;flex-basis:100%;letter-spacing:0}.pg-band{flex-wrap:wrap}.pg-band .pg-effect{font-size:13px}
+
+.pg-resrow em small{margin:0;letter-spacing:0;font-weight:600}.pg-rn small{font-size:17px}.pg-leader{margin-bottom:8px}.pg-row{padding:5px 10px;gap:8px}.pg-fx{gap:2px}.pg-effect{padding:0 2px;font-size:13px}.pg-phone .pg-lockerph h2{font-size:22px;text-align:center;margin:0}
+
+.pg-tv .pg-result{padding:24px 36px;max-height:100%;width:min(1120px,100%)}.pg-tv .pg-resrow{min-height:41px}.pg-tv .pg-count{font-size:25px;margin:8px 0 0}.pg-tv .pg-champ h2{font-size:42px}.pg-tv .pg-champ{margin-bottom:8px}

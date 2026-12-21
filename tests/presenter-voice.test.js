@@ -24,7 +24,7 @@ test('Clive, Sheila and Nova have usable variation banks with truthful named int
  const g=require('../dialogue/golf'),l=require('../dialogue/lost'),v=require('../dialogue/vault');
  const pool=(m,id)=>m.lines.filter(x=>x.id===id||x.id.startsWith(id+'-v'));
  for(const [m,min,groups] of [
-  [g,128,{'welcome':3,'aim':7,'turn':7,'go':7,'hole-football':3,'hole-racing':3,'hole-christmas':3,'ace':4,'eagle':3,'birdie':4,'par':3,'bogey':3,'water-protected':3,'bonk':5,'quiet':5,'final-early':2,'final-tie':2,'final-trails':2}],
+  [g,254,{'welcome':3,'aim':7,'turn':13,'go':12,'score-leader':5,'score-tie':3,'award-sharp':2,'award-bonks':2,'award-pranks':2,'award-wins':2,'award-water':2,'hole-football':3,'hole-racing':3,'hole-christmas':3,'ace':4,'eagle':3,'birdie':4,'par':3,'bogey':3,'water-protected':3,'bonk':5,'quiet':5,'final-early':2,'final-tie':2,'final-trails':2}],
   [l,119,{'welcome':3,'ready':3,'ready-mic':3,'ready-mic-2':4,'ready-mic-go':4,'hint':4,'pass':5,'closing-early':3}],
   [v,100,{'welcome':3,'crew':3,'briefing':2,'start':4,'halfway':4,'last-step':4,'open':4,'lockdown-early':3,'results':4}]
  ]) {

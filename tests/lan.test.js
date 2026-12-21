@@ -839,9 +839,8 @@ test('Park Golf 0.1: needs the TV, starts from the shared setup, only the TV get
   const view=x=>room.state(x.token).match,act=(x,type,value)=>{const v=view(x);return room.action(x.token,{type:'matchCommand',value:{type,value,matchId:v.id,serial:v.serial,phase:v.phase}})};
   assert.equal(view(tv).gameId,'golf');assert.equal(view(tv).phase,'intro');assert.equal(view(tv).settings.aimSeconds,10);assert.equal(view(tv).golf.holeCount,6);
   assert.ok(view(tv).golf.holes.every(id=>id.startsWith('racing-')));
-  act(h,'golfNext');assert.equal(view(h).phase,'locker');assert.equal(view(a).golf.lockerInfo.trails.sparkle,'Sparkle Trail');
-  act(a,'golfLook',{pattern:'stripe',trail:'sparkle'});assert.equal(view(tv).golf.players.find(p=>p.name==='Ada').pattern,'stripe');
-  assert.throws(()=>act(a,'golfLook',{trail:'rainbow'}),/Earn that trail/);
+  act(h,'golfNext');assert.equal(view(h).phase,'locker');assert.ok(view(tv).golf.players.every(p=>p.ball==='bloobie'&&p.trail===null));
+  assert.throws(()=>act(a,'golfLook',{trail:'rainbow'}),/Bloobie is your ball/);
   act(h,'golfNext');assert.equal(view(h).phase,'holeIntro');act(h,'golfNext');assert.equal(view(h).phase,'aim');
   assert.ok(view(a).actionWindow,'Ada can aim');
   const me=view(a).golf.players.find(p=>p.id===view(a).golf.me),hole=view(a).golf.holeId;
