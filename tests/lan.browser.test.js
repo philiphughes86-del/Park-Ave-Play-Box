@@ -299,6 +299,21 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   // Wait for the phone's success acknowledgement before typing on the replacement keyboard.
   await a.locator('#toast').filter({hasText:'Display name saved.'}).waitFor({state:'visible'});
   assert.equal(await a.locator('#editPlayerName').inputValue(),'Alicia');
+  // Force the same lobby redraw that a remote update can cause, between a mode switch and the next letter.
+  const namePad=a.locator('.pav-answer-keyboard[data-pav-field="editPlayerName"]');
+  await namePad.locator('[data-pav-letter="Clear"]').click();
+  if(!await namePad.locator('[data-pav-letter="A"]').count())await namePad.locator('[data-pav-letter="Shift"]').click();
+  await namePad.locator('[data-pav-letter="A"]').waitFor();
+  await a.evaluate(()=>window.phoneDestination('bloobie'));
+  assert.equal(await namePad.locator('[data-pav-letter="Shift"]').getAttribute('aria-pressed'),'true','Shift must survive a same-view redraw');
+  await namePad.locator('[data-pav-letter="A"]').click();
+  await namePad.locator('[data-pav-letter="123"]').click();
+  await a.evaluate(()=>window.phoneDestination('bloobie'));
+  assert.equal(await a.locator('#editPlayerName').inputValue(),'A','the edited name draft survives the redraw');
+  await namePad.locator('[data-pav-letter="1"]').click();
+  assert.equal(await a.locator('#editPlayerName').inputValue(),'A1','symbol entry works after redraw');
+  await namePad.locator('[data-pav-letter="ABC"]').click();
+  assert.equal(await namePad.locator('[data-pav-letter="Shift"]').getAttribute('aria-pressed'),'true','returning from symbols retains Shift');
   await typeOnPad(a,'editPlayerName','Alice');await a.getByRole('button',{name:'Save name',exact:true}).click();await tv.locator('[data-voter]').filter({hasText:'Alice'}).waitFor();
   assert.equal(await a.evaluate(async()=>{const token=sessionStorage.getItem('pav-lan-session');return (await (await fetch('/api/state',{headers:{Authorization:'Bearer '+token}})).json()).self.profileId;}),stableId);
   await a.getByRole('button',{name:'🎮 Lobby',exact:true}).click();
