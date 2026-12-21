@@ -1710,3 +1710,4 @@ Phil's choices on two cards.
 - Golf 0.6.0, rules 9. Not playtested; no physical sign-off.
 - Follow-up (interface 0.26.93): like Sheep, Lost, Vault and Park Golf now paint their background on `#main>.pav-phone-shell` (via `:has(.lit-live-phone|.vh-live-phone|.pg-live-phone)`) and their stage is transparent, so the shared header sits on the game background with no separate bar.
 - Vault 0.4.3 (Phil, 21 Dec): the phone's player strip (`.vh-top`) and the tab body (`.vh-pbody`) no longer draw their own navy panel and borders; cards sit on the game background like Sheep's, and the Briefing / Blueprint / Controls tabs are rounded buttons (active one outlined in orange).
+- Vault 0.4.4 / interface 0.26.94: lock cards (`.vh-ctl`) lose their navy box too (a thin divider separates two locks). The Lost/Vault/Golf phone stage wrapper now scrolls inside itself (`overflow-y:auto`), so tall content such as a keypad no longer runs under the reactions bar.

@@ -1727,7 +1727,7 @@ body[data-pav-tv-canvas=yes] .party-stage:not(.neutral):not(.shared-guide) .stag
 /* Full-bleed phone stages (Lost in Translation, Vault Heist, Park Golf): these games paint their own background, so they fill the phone edge to edge instead of sitting in an inset rounded card. Vault no longer overflows the screen and hides the reactions. */
 #main .pav-phone-content:has(>.pav-match-body>:is(.lit-live-phone,.vh-live-phone,.pg-live-phone)){padding:0!important}
 #main .pav-match-body:has(>:is(.lit-live-phone,.vh-live-phone,.pg-live-phone)){gap:0}
-#main .pav-match-body>:is(.lit-live-phone,.vh-live-phone,.pg-live-phone){flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+#main .pav-match-body>:is(.lit-live-phone,.vh-live-phone,.pg-live-phone){flex:1 1 auto;display:flex;flex-direction:column;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 #main .pav-match-body>:is(.lit-live-phone,.vh-live-phone,.pg-live-phone)>:is(.lit-stage,.vh-phone,.pg-phone){flex:1 0 auto;min-height:100%;border-radius:0!important}
 /* Like Sheep, the game's own background covers the whole phone, header included, so there is no separate header bar. */
 #main>.pav-phone-shell:has(.lit-live-phone){background:radial-gradient(ellipse at 15% -5%,#285c7c99,transparent 55%),radial-gradient(ellipse at 100% 0%,#a94b5677,transparent 50%),linear-gradient(160deg,#132b40,#0b1524 70%)!important}

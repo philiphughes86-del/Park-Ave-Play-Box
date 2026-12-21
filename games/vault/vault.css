@@ -161,7 +161,7 @@
 .vh-mini i{display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px;border-radius:6px;background:#3a5182;color:#c9d3dc}
 .vh-mini i.plate{background:#15223f;color:#7d8c99;font-size:11px}
 .vh-mini i.mine{background:var(--teal);color:#2a1205;box-shadow:0 0 0 2px #fff}
-.vh-ctl{padding:12px;border-radius:14px;background:#102040;border:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.vh-ctl{padding:6px 2px;background:none;border:0;display:flex;flex-direction:column;gap:10px}.vh-ctl+.vh-ctl{border-top:1px solid var(--line);padding-top:14px}
 .vh-ctl h4{margin:0;font-size:17px}
 .vh-ctl h4 span{font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--gold);text-transform:uppercase;margin-left:4px}
 .vh-ctl h4 em{font-style:normal;color:var(--green);font-size:14px;margin-left:6px}
