@@ -184,3 +184,5 @@
  .lit-strip{grid-column:1/-1}.lit-body{grid-column:1/-1;grid-row:2}.lit-actions{grid-column:1/-1}
  .lit-big-emoji{font-size:34px;margin-top:0}.lit-pcard{padding:10px}.lit-pcard strong{font-size:24px}.lit-buzz{width:120px;font-size:26px}
 }
+/* Landscape phones: all sixteen team colours fit in two rows of eight above Confirm. */
+@media(max-height:520px) and (orientation:landscape){.lit-phone .lit-colour-grid{grid-template-columns:repeat(8,1fr);gap:5px}.lit-phone .lit-colour-grid .lit-swatch{min-height:34px;padding:2px 4px;font-size:12px}}
