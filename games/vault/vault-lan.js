@@ -237,6 +237,7 @@ function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
    order:structuredClone(s.vault.order),roleInfo:require('./vault-elements').ROLES,
    guide:GUIDE,guidePage:s.guidePage,host:m.role==='host',
    power:!(s.powerUntil&&now()<s.powerUntil),
+   review:s.run&&s.run.status!=='open'&&s.run.status!=='crack'?V.explain(s.run):null,
    awards:s.phase==='done'||s.phase==='open'||s.phase==='lockdown'?(s.run?awards():[]):null};
   if(me){vault.pages=V.playerPages(s.run||{vault:s.vault},me.id);vault.me=me.id;vault.mine=s.run?V.myElements(s.run,me.id):s.vault.elements.filter(e=>e.operators.includes(me.id)).map(e=>({id:e.id,type:e.type,title:require('./vault-elements').ELEMENTS[e.type].title,slot:e.slot,state:structuredClone(e.params),cracked:false,partner:e.operators.length>1?e.operators.find(id=>id!==me.id):null}));vault.hint=s.hints[me.id]?.hint||null;vault.canHint=s.settings.hints&&me.child}
   return {id:s.id,gameId:'vault',phase:s.phase,serial:s.serial,done:s.phase==='done',paused:s.paused,mainScreen:tv,playerIndex:seat,

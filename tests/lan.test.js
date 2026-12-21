@@ -428,7 +428,7 @@ test('Capybara uses Sunshine at 30 degrees to steal a board treat and retain nor
 
  test('Adventure mystery card is a separate legendary discovery, not a normal weighted card or prank',()=>{const A=require('../games/adventure/adventure-engine');assert.equal(A.rarity('mysteryBox'),'Legendary');assert.match(A.cardFor('mysteryBox')[2],/free Mystery Box/);assert(!A.eligibleCardIds('classic').includes('mysteryBox'));assert(!A.eligibleCardIds('classic',true,true).includes('mysteryBox'));});
 
-test('Fortune Wheel and Lost in Translation records count for Glory only with full content and no bots',()=>{const G=require('../glory');for(const gameId of ['fortunewheel','lost','chaos','vault']){const fake={gameId,contentMode:'full',gloryEligible:true,winnerIds:['a'],players:[{id:'a',name:'A',stats:{winningsPence:10000}},{id:'b',name:'B',stats:{winningsPence:5000}}]};assert.equal(G.developmentGame(gameId),false,'release pass: no game keeps the preview label');assert.equal(G.eligible(fake),true);const glory=G.buildGlory([fake]);assert.equal(glory.all.played,1);assert.equal(glory.games[gameId].played,1);assert.equal(glory.games[gameId].players.find(p=>p.name==='A').wins,1);assert.equal(G.eligible({...fake,contentMode:'demo'}),false);assert.equal(G.eligible({...fake,gloryEligible:false}),false);assert.equal(G.eligible({...fake,players:[...fake.players,{id:'bot',name:'Bot',bot:true}]}),false);}});
+test('Fortune Wheel and Lost in Translation records count for Glory only with full content and no bots',()=>{const G=require('../glory');for(const gameId of ['fortunewheel','lost','vault']){const fake={gameId,contentMode:'full',gloryEligible:true,winnerIds:['a'],players:[{id:'a',name:'A',stats:{winningsPence:10000}},{id:'b',name:'B',stats:{winningsPence:5000}}]};assert.equal(G.developmentGame(gameId),false,'release pass: no game keeps the preview label');assert.equal(G.eligible(fake),true);const glory=G.buildGlory([fake]);assert.equal(glory.all.played,1);assert.equal(glory.games[gameId].played,1);assert.equal(glory.games[gameId].players.find(p=>p.name==='A').wins,1);assert.equal(G.eligible({...fake,contentMode:'demo'}),false);assert.equal(G.eligible({...fake,gloryEligible:false}),false);assert.equal(G.eligible({...fake,players:[...fake.players,{id:'bot',name:'Bot',bot:true}]}),false);}});
 
 test('Fortune Wheel records one family result at the end of a full no-bot show, and none for demo or early finish',()=>{const {createFortuneWheel}=require('../games/fortune-wheel/fortune-wheel-lan');const play=(draw,early,bots=false)=>{let t=0;const results=[],a=createFortuneWheel({now:()=>t,rng:()=>0,onResult:r=>results.push(r)}),roster=[{id:'a',name:'A',online:true,contestant:true,role:'host'},{id:'b',name:'B',online:true,contestant:true,bot:bots}],tv={role:'tv'};a.start(roster,{rounds:3,voice:false},draw);const st=a.testState();st.players[0].cash=2000;st.players[0].spins=4;st.players[0].solved=2;if(early){const v=a.view(tv,true);a.command(roster[0],{type:'finishEarly',matchId:v.id});}else{st.phase='bonusEnd';st.paused=false;st.voiceGate=false;st.actionAt=0;st.deadline=t+1;t+=2;a.tick();}assert.equal(a.view(tv,true).phase,'done');for(let i=0;i<40;i++){t+=20000;a.tick();}a.stop();return results;};const main=['BLUE KITE','BAKING BREAD','SEA LION','TOWN HALL','LEMON CAKE'].map((answer,i)=>['An object',answer,'fixture-'+i]),draw={id:'family',label:'Family',main,finale:['An object','MAGIC LAMP','bonus-one']};
  const full=play(draw,false);assert.equal(full.length,1,'one record per show, even after stop');const r=full[0];assert.equal(r.gameId,'fortunewheel');assert.equal(r.contentMode,'full');assert.equal(r.gloryEligible,true);assert.deepEqual(r.winnerIds,['a']);assert.equal(r.awards.length,3,'record waits for every award');assert.ok(r.players.every(p=>Number.isFinite(p.stats.winningsPence)&&p.stats.fortunePoints!=null));assert.equal(require('../glory').buildGlory(full).games.fortunewheel.players.find(p=>p.name==='A').fortune.solved,2);
@@ -826,29 +826,6 @@ test('Lost in Translation lobby starts with one human and three bots and never l
  room.action(h.token,{type:'partyControl',value:{matchId:view(h).id,action:'finish'}});assert.equal(view(tv).done,true);assert.equal(view(tv).ceremonyResult.gloryEligible,false);
 });
 
-test('Vault Heist 0.1: needs the TV, starts from the shared setup, keeps blueprints off the TV, records a non-Glory team result',()=>{
-  let t=1e6;const room=createRoom(()=>t,{fast:false}),h=room.join({role:'host',name:'Host'}),a=room.join({role:'player',name:'Ada'});
-  room.action(h.token,{type:'game',value:'vault'});
-  assert.throws(()=>room.action(h.token,{type:'matchStart',value:{difficulty:'easy'}}),/needs the TV/);
-  const tv=room.join({role:'tv',name:'TV'});
-  room.action(h.token,{type:'bots',value:1});
-  room.action(h.token,{type:'setup',value:{game:'vault',screen:'menu'}});
-  room.action(a.token,{type:'ready',value:true});
-  assert.equal(room.state(h.token).setup.canStart,true);
-  room.action(h.token,{type:'matchStart',value:{difficulty:'easy',hints:true}});
-  const view=x=>room.state(x.token).match;
-  assert.equal(view(tv).gameId,'vault');assert.equal(view(tv).phase,'intro');assert.equal(view(tv).settings.difficulty,'easy');
-  assert.equal(JSON.stringify(room.state(tv.token)).includes('"pages"'),false,'the TV never receives a blueprint');
-  const pa=view(a).vault.pages;assert.ok(pa.length>=2);assert.equal(pa[0].kind,'role');
-  assert.equal(JSON.stringify(pa).includes('decoy'),false,'phones are never told which pages are fakes');
-  assert.ok(view(tv).vault.door.elements.length>=3);
-  for(let i=0;i<200&&view(h).phase!=='crack';i++)t+=1000;assert.equal(view(h).phase,'crack','the show walks itself to the clock');
-  for(let i=0;i<900&&!view(tv).done;i++)t+=1000;
-  assert.equal(view(tv).done,true);
-  const s=room.state(h.token),rec=s.results.filter(r=>r.gameId==='vault');
-  assert.equal(rec.length,1);assert.equal(rec[0].gloryEligible,false);
-});
-
 test('Park Golf 0.1: needs the TV, starts from the shared setup, only the TV gets volley keyframes, everyone readies up, records a non-Glory result',()=>{
   let t=1e6;const room=createRoom(()=>t,{fast:false}),h=room.join({role:'host',name:'Host'}),a=room.join({role:'player',name:'Ada'});
   room.action(h.token,{type:'game',value:'golf'});
@@ -883,24 +860,27 @@ test('Park Golf 0.1: needs the TV, starts from the shared setup, only the TV get
   assert.notEqual(hole,null);
 });
 
-test('CHAOS! 0.1 prototype: needs the TV, starts from the shared setup, keeps hands off the TV, records a non-Glory result with a shared winner scene',()=>{
+
+test('Vault Heist 0.1: needs the TV, starts from the shared setup, keeps blueprints off the TV, records a non-Glory team result',()=>{
   let t=1e6;const room=createRoom(()=>t,{fast:false}),h=room.join({role:'host',name:'Host'}),a=room.join({role:'player',name:'Ada'});
-  room.action(h.token,{type:'game',value:'chaos'});
-  assert.throws(()=>room.action(h.token,{type:'matchStart',value:{target:5}}),/needs the TV/);
+  room.action(h.token,{type:'game',value:'vault'});
+  assert.throws(()=>room.action(h.token,{type:'matchStart',value:{difficulty:'easy'}}),/needs the TV/);
   const tv=room.join({role:'tv',name:'TV'});
-  room.action(h.token,{type:'bots',value:2});
-  room.action(h.token,{type:'setup',value:{game:'chaos',screen:'menu'}});
+  room.action(h.token,{type:'bots',value:1});
+  room.action(h.token,{type:'setup',value:{game:'vault',screen:'menu'}});
   room.action(a.token,{type:'ready',value:true});
   assert.equal(room.state(h.token).setup.canStart,true);
-  room.action(h.token,{type:'matchStart',value:{target:3,seconds:30,simulation:true}});
+  room.action(h.token,{type:'matchStart',value:{difficulty:'easy',hints:true}});
   const view=x=>room.state(x.token).match;
-  assert.equal(view(tv).gameId,'chaos');assert.equal(view(tv).phase,'intro');assert.equal(view(tv).settings.target,3);
-  assert.equal(JSON.stringify(room.state(tv.token)).includes('"hand"'),false,'the TV never receives a hand');
-  assert.equal(view(a).chaos.me.hand.length,5);
-  t+=6000;assert.equal(view(h).phase,'turn');
-  for(let i=0;i<6000&&!view(tv).done;i++){t+=500;const mine=[h,a].find(x=>view(x).chaos.me?.myTurn);const v=mine&&view(mine);if(v&&v.phase==='turn')room.action(mine.token,{type:'matchCommand',value:{type:'chaosDraw',value:{},matchId:v.id,serial:v.serial,phase:v.phase}});}
+  assert.equal(view(tv).gameId,'vault');assert.equal(view(tv).phase,'intro');assert.equal(view(tv).settings.difficulty,'easy');
+  assert.equal(JSON.stringify(room.state(tv.token)).includes('"pages"'),false,'the TV never receives a blueprint');
+  const pa=view(a).vault.pages;assert.ok(pa.length>=2);assert.equal(pa[0].kind,'role');
+  assert.equal(JSON.stringify(pa).includes('decoy'),false,'phones are never told which pages are fakes');
+  assert.ok(view(tv).vault.door.elements.length>=3);
+  for(let i=0;i<200&&view(h).phase!=='crack';i++)t+=1000;assert.equal(view(h).phase,'crack','the show walks itself to the clock');
+  for(let i=0;i<900&&!view(tv).done;i++)t+=1000;
   assert.equal(view(tv).done,true);
-  const s=room.state(h.token),rec=s.results.filter(r=>r.gameId==='chaos');
-  assert.equal(rec.length,1);assert.equal(rec[0].gloryEligible,false);assert.ok(rec[0].winnerIds.length>=1);
-  assert.ok(s.winner,'shared winner scene is offered');
+  const s=room.state(h.token),rec=s.results.filter(r=>r.gameId==='vault');
+  assert.equal(rec.length,1);assert.equal(rec[0].gloryEligible,false);
 });
+

@@ -1,5 +1,5 @@
 'use strict';
-const gameNames={wizardingworld:'Wizarding World',fortunewheel:'Fortune Wheel',fortunes:'Survey Says!',avalie:"Avalie's Adventure",sheep:"Don't Be a Sheep!",dicebluff:'Dice Bluff',stupidity:'Cards of Stupidity',lost:'Lost in Translation',chaos:'CHAOS!',vault:'Vault Heist',golf:'Park Golf'};
+const gameNames={wizardingworld:'Wizarding World',fortunewheel:'Fortune Wheel',fortunes:'Survey Says!',avalie:"Avalie's Adventure",sheep:"Don't Be a Sheep!",dicebluff:'Dice Bluff',stupidity:'Cards of Stupidity',lost:'Lost in Translation',vault:'Vault Heist',golf:'Park Golf'};
 // Preview label only (launcher status, lobby badge). Since 19 Dec every game records Glory under the same no-bot, full-content rules.
 // Release pass (20 Dec): no game is a preview any more; Lost in Translation, CHAOS! and Vault Heist joined the full library.
 const developmentGame=()=>false;

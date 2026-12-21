@@ -267,3 +267,9 @@ body:has(.pav-shared-pause) .fw-splash-rays{animation-play-state:paused}
 .fwr-tv .fwr-howto-tiles i{width:calc(58 * var(--h));height:calc(72 * var(--h));border-radius:calc(8 * var(--h));background:linear-gradient(#fff8e6,#f1dfb6);box-shadow:inset 0 2px 0 #fff,0 calc(5 * var(--h)) 0 #a8794a;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:calc(40 * var(--h));color:#2a0d18}
 .fwr-tv .fwr-howto-tiles i.on{background:linear-gradient(#ffffff,#e9e2d0)}
 .fwr-tv .fwr-howto .pav-howto-art>.fwr-howto-tiles{position:relative!important}
+/* Playtest 20 Dec: the round logo kept one size between the splash and the category/prize scenes. The host pair is as tall as
+   its logo, so the logo never spills over the category title, and the splash logo stays inside its own grid row. */
+.fwr-tv .fw-host-pair{height:calc(225 * var(--u));max-height:none}
+.fwr-tv .fw-splash-logo{height:100%;max-height:100%;overflow:hidden}
+.fwr-tv .fw-splash-logo .fw-round-brand{height:100%;width:auto;max-width:100%;aspect-ratio:480/405}
+.fwr-tv .fw-round-splash.fw-splash-seen .fw-splash-logo .fw-round-brand{animation:none}

@@ -12,9 +12,9 @@ const {ELEMENTS,pick,shuffle,sample}=E;
 const MODEL_LETTERS='ABCDEFGHJKLMNPRSTUVWXYZ';
 const LOOK_ALIKE=Object.freeze({K:'R',R:'K',M:'N',N:'M',P:'R',B:'R',E:'F',F:'E',C:'G',G:'C',U:'V',V:'U',W:'M',X:'K',H:'N',T:'Y',Y:'T',L:'J',J:'L',D:'B',A:'R',S:'Z',Z:'S'});
 const DIFFICULTY=Object.freeze({
- easy:{timer:1.25,strikePence:5000,bonusMult:0.75,rungs:1,duplicate:.5,decoys:[0,1]},
- normal:{timer:1,strikePence:10000,bonusMult:1,rungs:2,duplicate:.15,decoys:[1,2]},
- hard:{timer:0.8,strikePence:15000,bonusMult:1.5,rungs:3,duplicate:0,decoys:[2,3]}
+ easy:{timer:1.25,strikePence:5000,bonusMult:0.75,rungs:2,duplicate:.5,decoys:[0,1]},
+ normal:{timer:1,strikePence:10000,bonusMult:1,rungs:3,duplicate:.15,decoys:[1,2]},
+ hard:{timer:0.8,strikePence:15000,bonusMult:1.5,rungs:4,duplicate:0,decoys:[2,3]}
 });
 const ELEMENT_COUNT=Object.freeze({1:[3,3],2:[3,4],3:[4,5],4:[5,6],5:[6,7],6:[7,8],7:[8,9],8:[9,10]});
 const TIMER_SECONDS=Object.freeze({1:240,2:270,3:300,4:300,5:360,6:360,7:420,8:420});
@@ -235,9 +235,10 @@ const elementOf=(run,id)=>run.vault.elements.find(e=>e.id===id);
 const currentStep=run=>run.vault.steps[run.step]||null;
 function bagShare(run,e){const n=run.vault.elements.length,base=Math.floor(BAG_PENCE/n);return e.id===run.vault.elements.at(-1).id?BAG_PENCE-base*(n-1):base}
 
-function strike(run,playerId,reason,t){
+function strike(run,playerId,reason,t,element=null){
  run.strikes++;run.stats[playerId]&&run.stats[playerId].strikes++;
- run.events.push({kind:'strike',playerId,reason,at:t});
+ const s=currentStep(run);
+ run.events.push({kind:'strike',playerId,reason,at:t,element,expected:s?{element:s.el,part:s.part,n:run.step+1}:null});
  if(run.strikes>=run.vault.maxStrikes){run.status='lockdown';run.endedAt=t;run.events.push({kind:'lockdown',reason:'strikes',at:t})}
  return {ok:false,strike:true,reason,lockdown:run.status==='lockdown'};
 }
@@ -266,15 +267,15 @@ function act(run,playerId,action,t){
   const h=run.holding[e.id]||(run.holding[e.id]={});
   if(action.hold===false){delete h[playerId];return {ok:true,holding:Object.keys(h)}}
   if(action.hold!==true)return {ok:false,error:'Hold or release the handle.'};
-  if(!s||s.el!==e.id)return strike(run,playerId,'order',t);
+  if(!s||s.el!==e.id)return strike(run,playerId,'order',t,e.id);
   h[playerId]=t;return {ok:true,holding:Object.keys(h)};
  }
- if(!s||s.el!==e.id)return strike(run,playerId,'order',t);
+ if(!s||s.el!==e.id)return strike(run,playerId,'order',t,e.id);
  const child=run.vault.childIds.includes(playerId);
  const ctx={prevDoneAt:run.lastDoneAt,tolerance:child?2000:1000,stepIndex:run.step};
  const value=e.type==='button'?{at:t}:action.value;
  applyPublic(run,e,s.part,action.value);
- if(!def.check(e.answers[s.part],value,ctx))return strike(run,playerId,'wrong',t);
+ if(!def.check(e.answers[s.part],value,ctx))return strike(run,playerId,'wrong',t,e.id);
  return complete(run,[playerId],t);
 }
 function applyPublic(run,e,part,value){
@@ -310,8 +311,10 @@ function payout(run){
  const time=opened?Math.round(TIME_BONUS_PENCE*v.bonusMult*left):0;
  const strikes=run.strikes*v.strikePence;
  const bonuses=Math.max(0,bonus+time-strikes);
- const total=Math.round((run.banked+bonuses)/100)*100; // whole pounds
- return {bagPence:run.banked,vaultBonusPence:bonus,timeBonusPence:time,strikePence:Math.min(strikes,bonus+time),totalPence:total,timeLeft:left,opened};
+ // Phil (family playtest, 20 Dec): a failed vault pays less. A lockdown keeps half the bag (at most £150).
+ const lost=opened?0:Math.ceil(run.banked/2);
+ const total=Math.round((run.banked-lost+bonuses)/100)*100; // whole pounds
+ return {lockdownPence:lost,bagPence:run.banked,vaultBonusPence:bonus,timeBonusPence:time,strikePence:Math.min(strikes,bonus+time),totalPence:total,timeLeft:left,opened};
 }
 
 // ---------- views ----------
@@ -326,8 +329,36 @@ function playerPages(run,playerId){
  const v=run.vault;
  return (v.pages[playerId]||[]).map(pg=>{const {decoy,duplicate,...shown}=pg;return structuredClone(shown)}); // decoys look real
 }
+// After a lockdown (family playtest, 20 Dec): the step the crew was on, the real manual's lines for it with which
+// conditions were true on this door, the line that applied and the right answer, plus who carried that page.
+function answerText(e,part){
+ const a=e.answers[part],p=e.params;
+ if(e.type==='dial')return 'Set the dial to '+a;
+ if(e.type==='keypad')return 'Enter '+a;
+ if(e.type==='wires')return 'Cut the '+['first','second','third','fourth','fifth','sixth'][a]+' wire ('+p.wires[a]+')';
+ if(e.type==='keyring')return 'Turn the '+p.keys[a].colour+' '+p.keys[a].shape+' key';
+ if(e.type==='switches')return 'Switches: '+a.map(x=>x?'UP':'DOWN').join(', ');
+ if(e.type==='colours')return 'Tap '+a.join(', ');
+ if(e.type==='symbols')return 'Press the '+a;
+ if(e.type==='bloobie')return 'Make it '+a.colour+', '+a.pattern+', '+a.face;
+ if(e.type==='button')return a.kind==='now'?'Press it straight away':'Press it '+a.secs+' seconds after the step before';
+ if(e.type==='handles')return 'Both hold for '+a.secs+' seconds';
+ return '';
+}
+function explain(run){
+ const v=run.vault,s=currentStep(run);if(!s)return null;
+ const e=elementOf(run,s.el),def=ELEMENTS[e.type],extra=def.extra||[],p={...e.params,slot:e.slot},f=v.facts;
+ const rungs=ladder=>{let hit=false;return ladder.map((r,i)=>{const truth=r.cond?E.conditionTrue(r.cond,f,p,extra):null;const applied=!hit&&(truth!==false);if(applied)hit=true;return {truth,applied,i}})};
+ const lines=(ladder,describe)=>{const words=E.ladderLines(ladder,describe,extra),info=rungs(ladder);return words.map((text,i)=>({text,truth:info[i]?.truth??null,applied:!!info[i]?.applied}))};
+ const sections=def.facets?def.facets.map((fc,i)=>({heading:fc.heading,lines:lines(e.ladders[i],o=>fc.describe(o))})):[{heading:e.parts===2?(s.part?'Second number':'First number'):null,lines:lines(e.ladders[s.part],o=>def.describe(o))}];
+ const holders=v.players.filter(pl=>v.pages[pl.id].some(pg=>pg.kind==='manual'&&!pg.decoy&&pg.element===e.id)).map(pl=>pl.name);
+ const strikes=run.events.filter(x=>x.kind==='strike').map(x=>({who:playerName(v,x.playerId),reason:x.reason,element:x.element?ELEMENTS[elementOf(run,x.element).type].title+' (slot '+elementOf(run,x.element).slot.n+')':null,expected:x.expected?stepLabel(elementOf(run,x.expected.element),x.expected.part)+' (step '+x.expected.n+')':null}));
+ return {n:run.step+1,title:def.title,slot:e.slot.n,part:e.parts===2?(s.part?'second number':'first number'):null,brand:f.brandName,model:f.model,
+  operators:e.operators.map(id=>playerName(v,id)),holders,sections,answer:answerText(e,s.part),strikes};
+}
 function myElements(run,playerId){
- return run.vault.elements.filter(e=>e.operators.includes(playerId)).map(e=>({id:e.id,type:e.type,title:ELEMENTS[e.type].title,slot:e.slot,state:structuredClone(run.pub[e.id]),cracked:run.crackedElements.includes(e.id),partner:e.operators.length>1?e.operators.find(id=>id!==playerId):null}));
+ const left=run.vault.steps.slice(run.step);
+ return run.vault.elements.filter(e=>e.operators.includes(playerId)).map(e=>({id:e.id,nextPart:e.parts===2?(left.find(x=>x.el===e.id)?.part??null):null,type:e.type,title:ELEMENTS[e.type].title,slot:e.slot,state:structuredClone(run.pub[e.id]),cracked:run.crackedElements.includes(e.id),partner:e.operators.length>1?e.operators.find(id=>id!==playerId):null}));
 }
 // Kids' hints: first which phone holds the page for their current job, then the answer itself.
 function hint(run,playerId,level=1){
@@ -340,5 +371,5 @@ function hint(run,playerId,level=1){
  return {kind:'answer',element:e.id,answer:e.type==='button'?null:structuredClone(a),text:'Look for the glowing option.'};
 }
 
-module.exports={assignRoles,generate,verify,createRun,act,tick,payout,publicDoor,playerPages,myElements,hint,seededRng,layout,
+module.exports={explain,assignRoles,generate,verify,createRun,act,tick,payout,publicDoor,playerPages,myElements,hint,seededRng,layout,
  DIFFICULTY,ELEMENT_COUNT,TIMER_SECONDS,MAX_STRIKES,BAG_PENCE,VAULT_BONUS_PENCE,TIME_BONUS_PENCE,LOOK_ALIKE};

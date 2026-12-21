@@ -202,3 +202,19 @@ test('Sheila gives varied pass and correct fallback lines without delaying timed
  assert.equal(correct.size,3);
  assert.deepEqual(x.view(p[2]).cues,[]);
 });
+
+test('after a Pass the Mic reveal the host gets a fresh view when the short hold ends, so Next is never stuck faded',()=>{
+ let t=1000,pushed=null;const a=createLostLan({fast:false,now:()=>t,rng:()=>0.9,onChange:()=>{pushed=a.view(p[0])}});
+ a.start(p,{seconds:60,howToOffer:false,voice:false});
+ const cmd=(m,type,value)=>{const v=a.view(m);return a.command(m,{matchId:v.id,phase:v.phase,serial:v.serial,type,value})};
+ const step=ms=>{for(let i=0;i<ms;i+=250){t+=250;a.tick()}};
+ for(let i=0;i<200&&a.view(tv).phase!=='micReveal';i++){const v=a.view(tv),ph=v.phase;
+  if(ph==='colours')for(const id of v.lost.captains){if(!a.view(tv).lost.colourConfirmed[v.lost.captains.indexOf(id)])cmd(p.find(x=>x.id===id),'lostColourConfirm')}
+  else if(ph==='ready'){step(a.view(p[0]).lost.canHostAct?0:10000);cmd(p[0],'lostBegin')}
+  else if(ph==='play')step(61000);
+  else if(ph==='mic')while(a.view(tv).phase==='mic'){t+=250;a.tick()}
+  else{step(a.view(p[0]).lost.canHostAct?0:10000);cmd(p[0],'lostAdvance')}}
+ assert.equal(a.view(tv).phase,'micReveal');assert.equal(pushed.lost.canHostAct,false,'Next waits for the reveal');
+ step(2000);assert.equal(pushed.phase,'micReveal');assert.equal(pushed.lost.canHostAct,true,'the last view sent to the host enables Next');
+ cmd(p[0],'lostAdvance');assert.notEqual(a.view(tv).phase,'micReveal');
+});

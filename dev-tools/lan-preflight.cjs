@@ -6,7 +6,7 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const args=process.argv.slice(2);
 if(args.some(a=>a!=='--browser'))throw Error('Usage: node dev-tools/lan-preflight.cjs [--browser]');
-const syntax=['server.js','games/vault/vault-elements.js','games/vault/vault-engine.js','games/vault/vault-lan.js','games/vault/vault-ui.js','dialogue/vault.js','dev-tools/vault-sim.cjs','games/chaos/chaos-lan.js','games/chaos/chaos-cards.js','games/chaos/chaos-ui.js','dialogue/chaos.js','games/lost-in-translation/lost-lan.js','dialogue/lost.js','games/adventure/adventure-engine.js','games/adventure/adventure-lan.js','games/adventure/adventure-guide.js','dialogue/avalie.js','glory.js','lan-client.js','voice-engine.js','voice-studio.js','voice-bank.js','launcher-inventory.js','game-save.js','games/survey/survey-engine.js','games/cards/cards-engine.js','games/cards/cards-browser.js','dialogue/stupidity.js','games/sheep/sheep-engine.js','games/sheep/sheep-lan.js','games/sheep/sheep-browser.js','games/sheep/sheep-shared.js','games/wizarding/wizarding-engine.js','games/wizarding/wizarding-trials.js','games/wizarding/wizarding-lan.js','games/wizarding/wizarding-lan-ui.js','dialogue/wizardingworld.js','avatars/cosmetics.js','family-roles.js','player-identity.js','avatars/blob-renderer.js','avatars/legacy-bridge.js','games/fortune-wheel/fortune-wheel-geometry.js','games/fortune-wheel/fortune-wheel-ui.js','games/fortune-wheel/fortune-wheel-lan.js','tests/lan.browser.test.js','dev-tools/lost-pack-audit.cjs'];
+const syntax=['server.js','games/vault/vault-elements.js','games/vault/vault-engine.js','games/vault/vault-lan.js','games/vault/vault-ui.js','dialogue/vault.js','dev-tools/vault-sim.cjs','games/lost-in-translation/lost-lan.js','dialogue/lost.js','games/adventure/adventure-engine.js','games/adventure/adventure-lan.js','games/adventure/adventure-guide.js','dialogue/avalie.js','glory.js','lan-client.js','voice-engine.js','voice-studio.js','voice-bank.js','launcher-inventory.js','game-save.js','games/survey/survey-engine.js','games/cards/cards-engine.js','games/cards/cards-browser.js','dialogue/stupidity.js','games/sheep/sheep-engine.js','games/sheep/sheep-lan.js','games/sheep/sheep-browser.js','games/sheep/sheep-shared.js','games/wizarding/wizarding-engine.js','games/wizarding/wizarding-trials.js','games/wizarding/wizarding-lan.js','games/wizarding/wizarding-lan-ui.js','dialogue/wizardingworld.js','avatars/cosmetics.js','family-roles.js','player-identity.js','avatars/blob-renderer.js','avatars/legacy-bridge.js','games/fortune-wheel/fortune-wheel-geometry.js','games/fortune-wheel/fortune-wheel-ui.js','games/fortune-wheel/fortune-wheel-lan.js','tests/lan.browser.test.js','dev-tools/lost-pack-audit.cjs'];
 const suites=[
  ['dev-tools/sheep-test.cjs'],
  ['tests/sheep-audit.cjs'],
@@ -14,7 +14,6 @@ const suites=[
  ['tests/adventure-audit.cjs'],
  ['--test','tests/sheep-lan.test.js'],
  ['--test','games/lost-in-translation/lost.test.cjs'],
- ['--test','games/chaos/chaos.test.cjs'],
  ['--test','games/vault/vault.test.cjs'],
  ['--test','games/golf/golf.test.cjs'],
  ['--test','tests/presenter-voice.test.js'],

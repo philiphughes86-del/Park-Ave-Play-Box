@@ -488,6 +488,15 @@ function createSheepLan({
   }
   function ready() {
     m.luckyRevealPlayer = null;
+    if (m.fixing) {
+      m.phase = "ready";
+      m.serial++;
+      m.until = 0;
+      m.deadline = 0;
+      m.after = null;
+      onChange();
+      return;
+    }
     m.phase = "ready";
     m.serial++;
     m.caption = "";
@@ -607,6 +616,7 @@ function createSheepLan({
   }
   function advance() {
     if (m.phase === "ready") {
+      m.fixing = false;
       m.engine.next();
       if (g().phase === "finish") {
         const top = g().final.filter((x) => x.rank === 1).map((x) => x.name),
@@ -759,6 +769,32 @@ function createSheepLan({
       if (m.phase !== "howTo" || m.howTo?.index < 0) fail("Not showing How to Play.");
       m.howTo.index = -1;
       scene("howTo", varied("howto-done"), roundIntro);
+      return;
+    }
+    // Host fixes the flocks after a round: open the panel (stops auto-advance), move one answer group into another, done.
+    if (c.type === "sheepFix") {
+      if (!host) fail("Host only", 403);
+      if (!["result", "ready"].includes(m.phase) || !g().result) fail("Groups can be fixed after a round.");
+      m.fixing = c.value !== false;
+      if (m.phase === "ready") m.deadline = !m.fixing && m.settings.autoAdvance ? now() + 5000 : 0;
+      m.serial++;
+      onChange();
+      return;
+    }
+    if (c.type === "sheepGroup") {
+      if (!host) fail("Host only", 403);
+      if (!["result", "ready"].includes(m.phase) || !g().result) fail("Groups can be fixed after a round.");
+      const from = c.value?.from,
+        to = c.value?.to,
+        groups = g().result.groups.map((y) => y.answer);
+      if (typeof from !== "string" || typeof to !== "string" || from === to || !groups.includes(from) || !groups.includes(to)) fail("Choose two different answers.", 400);
+      const corrections = Object.fromEntries(g().players.filter((y) => g().answers[y.id] === from).map((y) => [y.id, to]));
+      if (!m.engine.review({ corrections })) fail("That round can no longer be changed.");
+      m.fixes = (m.fixes || 0) + 1;
+      m.caption = "The host has grouped “" + from + "” with “" + to + "”.";
+      m.cues = [];
+      m.serial++;
+      onChange();
       return;
     }
     if (c.type === "sheepSubmit") {
@@ -1191,6 +1227,34 @@ function createSheepLan({
           '">' +
           s.questions.map((_, i) => '<i class="' + (i < s.round ? "past" : i === s.round ? "now" : "") + '"></i>').join("") +
           "</span>";
+    if (host && m.fixing && ["result", "ready"].includes(phase) && s.result) {
+      const groups = s.result.groups,
+        options = (skip) =>
+          groups
+            .filter((y) => y.answer !== skip)
+            .map((y) => '<option value="' + esc(y.answer) + '">' + esc(y.answer) + "</option>")
+            .join("");
+      kind = "fix";
+      body =
+        '<div class="shp-fix"><small class="shp-eyebrow">GROUP ANSWERS</small><h2>Do any of these mean the same thing?</h2><p>Move an answer into another group. Cash and the Sheep are worked out again.</p>' +
+        groups
+          .map(
+            (y) =>
+              '<div class="shp-fix-row"><span><b>' +
+              esc(y.answer) +
+              "</b><small>" +
+              y.players.map((id) => esc(name(id))).join(", ") +
+              '</small></span><select aria-label="Move ' +
+              esc(y.answer) +
+              ' into" onchange="if(this.value)lanSheepCommand(\'sheepGroup\',{from:this.dataset.from,to:this.value})" data-from="' +
+              esc(y.answer) +
+              '"><option value="">Move into…</option>' +
+              options(y.answer) +
+              "</select></div>",
+          )
+          .join("") +
+        '<button class="btn" onclick="lanSheepCommand(\'sheepFix\',false)">Done</button></div>';
+    }
     const strip =
       host && phase !== "done"
         ? '<div class="shp-host"><small>HOST CONTROLS</small><div><button class="chip" onclick="lanSheepCommand(\'sheepPause\')">' +
@@ -1199,7 +1263,11 @@ function createSheepLan({
           (m.paused ? "disabled" : "") +
           " onclick=\"lanSheepCommand('sheepAdvance')\">" +
           (phase === "answer" ? "Close answers" : phase === "ready" ? ((round === total || m.engine.raceWon?.()) ? "Final results" : "Next round") : "Continue ▶") +
-          '</button><button class="chip" onclick="lanSheepAbort()">End game</button></div></div>'
+          '</button>' +
+          (["result", "ready"].includes(phase) && s.result && s.result.groups.length > 1 && !m.fixing
+            ? '<button class="chip" ' + (m.paused ? "disabled" : "") + " onclick=\"lanSheepCommand('sheepFix',true)\">Group answers</button>"
+            : "") +
+          '<button class="chip" onclick="lanSheepAbort()">End game</button></div></div>'
         : "";
     return (
       '<div class="shp" data-shp="' +
@@ -1392,15 +1460,16 @@ function createSheepLan({
             caption += " · " + m.caption;
         }
       }
+      // On the TV, Rich's portrait sits inside the subtitle bar so it is always centred on it.
       if (farmScene || (m.settings.subtitles && caption))
         html +=
           '<p class="sheep-caption" aria-live="polite">' +
           (m.settings.subtitles ? esc(caption) : "") +
           (phase === "roundtable" && !special ? reactionCounts() : "") +
+          (actor.role === "tv" && farmScene
+            ? '<span class="sheep-commentary-host" aria-label="Rich"><img src="assets/sheep/presenter.png" alt="Rich" onerror="this.hidden=true"></span>'
+            : "") +
           "</p>";
-      if (actor.role === "tv" && farmScene)
-        html +=
-          '<div class="sheep-commentary-host" aria-label="Rich"><span aria-hidden="true">R</span><img src="assets/sheep/presenter.png" alt="Rich" onerror="this.hidden=true"></div>';
     }
     if (host) {
       if (phase === "answer" && main && x && !Object.hasOwn(s.answers, x.id)) html += form();

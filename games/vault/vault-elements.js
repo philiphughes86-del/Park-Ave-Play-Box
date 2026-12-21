@@ -44,8 +44,8 @@ function makeLamps(rng){
 const CONDITIONS=[
  {id:'serial-vowel',text:()=>'the serial contains a vowel (A, E or U)',test:f=>serialChars(f).some(c=>VOWELS.has(c))},
  {id:'serial-ends-number',text:()=>'the serial ends in a number',test:f=>/\d$/.test(f.serial)},
- {id:'serial-first-digit-odd',text:()=>'the first number in the serial is odd',test:f=>serialDigits(f)[0]%2===1},
- {id:'serial-more-letters',text:()=>'the serial has more letters than numbers',test:f=>serialDigits(f).length<3},
+ {id:'serial-first-digit-odd',text:()=>'the first digit in the serial is odd',test:f=>serialDigits(f)[0]%2===1},
+ {id:'serial-more-letters',text:()=>'the serial has more letters than digits',test:f=>serialDigits(f).length<3},
  {id:'two-dark',text:()=>'two or more lamps are dark',test:f=>darkLamps(f)>=2},
  {id:'lamp-colour',make:rng=>({colour:pick(rng,LAMP_COLOURS)}),text:a=>'a '+a.colour+' lamp is lit',test:(f,p,a)=>f.lamps.includes(a.colour)},
  {id:'no-lamp-colour',make:rng=>({colour:pick(rng,LAMP_COLOURS)}),text:a=>'no '+a.colour+' lamp is lit',test:(f,p,a)=>!f.lamps.includes(a.colour)},
@@ -73,9 +73,14 @@ function makeLadderFallback(rng,f,p,{rungs,extra,outcome}){return rungs>1?makeLa
 function makeLadder(rng,f,p,{rungs=2,extra=[],outcome}){
  // Playtest fix (Phil, 20 December): every rung gives a different outcome ("if X, no pattern; otherwise no pattern"
  // read as broken), and no two rungs test the same thing ("a white lamp is lit … otherwise if no white lamp is lit").
+ // Family playtest (20 Dec): "the top one always seemed right". Pick which line will apply first (any rung or the
+ // final "Otherwise", evenly), then choose conditions so the earlier ones are false on this door and that one is true.
  const subjects=new Set(),outcomes=new Set(),out=[];
+ const target=Math.floor(rng()*(rungs+1));
  const fresh=()=>{for(let t=0;t<40;t++){const o=outcome(rng),k=JSON.stringify(o);if(!outcomes.has(k)){outcomes.add(k);return o}}return null};
- for(let guard=0;out.length<rungs&&guard<200;guard++){const c=makeCondition(rng,f,extra);const key=conditionSubject(c);if(subjects.has(key))continue;const o=fresh();if(o===null)break;subjects.add(key);out.push({cond:{id:c.id,args:c.args},outcome:o})}
+ for(let guard=0;out.length<rungs&&guard<600;guard++){const c=makeCondition(rng,f,extra);const key=conditionSubject(c);if(subjects.has(key))continue;
+  const i=out.length,want=i<target?false:i===target?true:null;if(want!==null&&guard<500&&conditionTrue(c,f,p,extra)!==want)continue;
+  const o=fresh();if(o===null)break;subjects.add(key);out.push({cond:{id:c.id,args:c.args},outcome:o})}
  const last=fresh();
  if(last===null||out.length<rungs)return makeLadderFallback(rng,f,p,{rungs,extra,outcome});
  out.push({outcome:last});
@@ -91,9 +96,9 @@ function ladderLines(ladder,describe,extra=[]){
 const DIGIT_SOURCES=[
  {id:'lit',text:'the number of lit lamps',value:f=>litLamps(f)%10},
  {id:'dark',text:'the number of dark lamps',value:f=>darkLamps(f)%10},
- {id:'serial1',text:'the first number in the serial',value:f=>serialDigits(f)[0]},
- {id:'serial2',text:'the second number in the serial',value:f=>serialDigits(f)[1]},
- {id:'serialLast',text:'the last number in the serial',value:f=>serialDigits(f).at(-1)},
+ {id:'serial1',text:'the first digit in the serial (skip the letters)',value:f=>serialDigits(f)[0]},
+ {id:'serial2',text:'the second digit in the serial (skip the letters)',value:f=>serialDigits(f)[1]},
+ {id:'serialLast',text:'the last digit in the serial',value:f=>serialDigits(f).at(-1)},
  {id:'players',text:'the number of players',value:f=>f.players.length%10},
  {id:'elements',text:'the number of puzzles on the door (not counting the lamp board)',value:f=>f.elementCount%10}
 ];
