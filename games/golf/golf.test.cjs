@@ -202,3 +202,44 @@ test('Clive samples routine commentary across real 6, 9 and 18-hole LAN simulati
   assert.ok(routine.size>=3,mode+' rotating prompts');assert.ok(heard.size>=12,mode+' meaningful variation');
  }
 });
+
+test('Park Golf playtest fixes: one card at a time, card time after a win, boxes vanish on contact, holed balls stay hidden',()=>{
+ const {createGolfLan}=require('./golf-lan');
+ const lab={id:'box-lab',par:4,tee:{x:300,y:450,dir:[1,0]},cup:{x:1400,y:650},bounds:[{rect:[100,300,1400,300]}],boxes:[{id:'b1',x:700,y:450}]};
+ const A={id:'a',name:'Ava',role:'host',avatar:'colour:blue'},B={id:'b',name:'Ben',role:'player',avatar:'colour:red'},tv={id:'tv',role:'tv'};
+ let t=1000;const g=createGolfLan({now:()=>t,rng:()=>.42});
+ g.start([A,B],{length:'theme6',theme:'football',mode:'turns',showHowTo:false,voice:false,pranks:true,seed:1});
+ const s=g.testState(),tickAt=n=>{t=n;g.tick()};
+ for(let i=0;i<3;i++)tickAt(s.deadline+1);
+ assert.equal(s.phase,'aim');
+ s.course=G.compileHole(lab);s.turn='a';
+ const [a,b]=s.players;a.x=400;a.y=450;b.x=400;b.y=520;a.card='power';a.cardNew=false;
+ // Ava already holds a card, so rolling over the box does nothing and leaves it for Ben
+ g.command(A,{type:'golfShoot',value:{angle:0,power:.45}});
+ assert.equal(s.phase,'roll');assert.deepEqual(s.boxesTaken,[]);assert.equal(a.card,'power');
+ assert.ok(!s.volley.events.some(e=>e.type==='box'),'no box event for a ball that could not take the box');
+ a.holed=true;a.x=s.course.cup.x;a.y=s.course.cup.y; // as if Ava had holed earlier on this hole
+ tickAt(s.deadline+1);if(s.phase==='roll')tickAt(s.deadline+1);
+ assert.equal(s.phase,'aim','no card was won, so no card time');assert.equal(s.turn,'b');
+ b.x=400;b.y=450;
+ g.command(B,{type:'golfShoot',value:{angle:0,power:.45}});
+ assert.equal(s.phase,'roll');assert.deepEqual(s.boxesTaken,['b1']);assert.ok(b.card,'Ben takes the box');
+ const rolling=g.view(tv).golf;
+ assert.deepEqual(rolling.boxesTaken,[],'the TV keeps the box until the replay reaches it');
+ const ev=rolling.volley.events.find(e=>e.type==='box');assert.ok(ev&&ev.box==='b1'&&ev.ball==='b'&&ev.t>0);
+ assert.equal(rolling.players[0].holed,true,'a ball holed earlier stays hidden during the next replay');
+ assert.equal(rolling.players[1].holed,false);
+ tickAt(s.deadline+1);if(s.phase==='roll')tickAt(s.deadline+1); // the first tick may only release Clive's line
+ assert.equal(s.phase,'cards','winning a card opens card time');
+ assert.ok(g.view(B).actionWindow.includes(':cards:'));assert.equal(g.view(A).actionWindow,null,'Ava has nothing new to decide');
+ g.command(B,{type:'golfCardKeep'});
+ assert.equal(s.phase,'aim','everyone decided, so play carries on at once');assert.ok(b.card,'kept for later');
+ // a kept card can still be played while aiming; a new hole offers it again at card time
+ b.cardNew=true;s.phase='holeIntro';tickAt(s.deadline+1);
+ assert.equal(s.phase,'cards');
+ const kind=b.card,def=G.PRANKS[kind];
+ a.holed=false;
+ g.command(B,{type:'golfPrank',value:def.target==='self'?{}:{target:'a'}});
+ assert.equal(b.card,null);assert.equal(s.phase,'aim','playing the card ends card time');assert.equal(s.banner.by,'b');
+ assert.throws(()=>g.command(B,{type:'golfCardKeep'}),/not card time/);
+});

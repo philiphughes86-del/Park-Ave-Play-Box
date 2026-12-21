@@ -229,9 +229,11 @@
   function drawStatic(g,o){const{hole,theme}=o;g.save();if(o.scale)g.scale(o.scale,o.scale);
     scenery(g,theme,7);surface(g,hole,theme);
     features(g,{...hole,boxes:[]},theme,0);cup(g,hole,theme,o.number);
-    for(const s of hole.solids||[])solid(g,s,theme);
+    // kind 'out': a hole cut out of the course, showing the scenery underneath (for loops and rings)
+    for(const s of hole.solids||[])if(s.kind!=='out')solid(g,s,theme);
     for(const b of hole.bumpers||[])bumper(g,b,theme);
-    rims(g,hole,theme);g.restore()}
+    for(const s of hole.solids||[])if(s.kind==='out'){g.save();poly(g,sPts(s));g.clip();scenery(g,theme,7);g.restore()}
+    rims(g,{bounds:(hole.bounds||[]).concat((hole.solids||[]).filter(s=>s.kind==='out'))},theme);g.restore()}
   function drawDynamic(g,o){const{hole,theme,t=0}=o;g.save();if(o.scale)g.scale(o.scale,o.scale);
     features(g,{boxes:o.boxes||hole.boxes||[]},theme,t);
     for(const z of hole.zones||[])if(z.kind==='sprinkler'||z.kind==='lights'||z.kind==='gust')liveZone(g,z,t);

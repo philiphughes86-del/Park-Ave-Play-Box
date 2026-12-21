@@ -63,7 +63,7 @@
  }
  function fitTV(el){const c=el.querySelector('.pg-canvas');if(!c)return;const k=Math.min(innerWidth/1920,innerHeight/1080);c.style.transform='translate(-50%,-50%) scale('+k+')';return k}
  function tvRow(p,g,m){
-  const st=m.phase==='aim'&&p.aiming?(p.locked?'<span class="ok">Locked in ✓</span>':g.turn===p.id?'<span class="go">Your shot</span>':'Aiming…'):p.holed?'<span class="gold">Holed · '+p.strokes+'</span>':p.picked?'Picked up':m.phase==='holeDone'?(p.ready?'<span class="ok">Ready ✓</span>':'Not ready'):m.phase==='roll'?'Rolling':g.turn&&m.phase==='aim'?'Waiting':'';
+  const st=m.phase==='aim'&&p.aiming?(p.locked?'<span class="ok">Locked in ✓</span>':g.turn===p.id?'<span class="go">Your shot</span>':'Aiming…'):p.holed?'<span class="gold">Holed · '+p.strokes+'</span>':p.picked?'Picked up':m.phase==='holeDone'?(p.ready?'<span class="ok">Ready ✓</span>':'Not ready'):m.phase==='roll'?'Rolling':m.phase==='cards'&&!p.cardPass?'<span class="go">Card time…</span>':g.turn&&m.phase==='aim'?'Waiting':'';
   const fx=Object.keys(p.effects||{}).map(k=>ICON[k]||'').join('')+(p.trail?'✨':'');
   return '<div class="pg-rn"><b>'+esc(p.name)+(p.bot?' 🤖':'')+'</b><small>'+st+'</small></div>'+(fx||p.hasCard?'<span class="pg-fx">'+fx+(p.hasCard?'🎁':'')+'</span>':'')+'<div class="pg-sc"><b>'+(p.holed?'⛳':p.strokes)+'</b><i>'+toPar(p.toPar)+' total</i></div>';
  }
@@ -77,6 +77,7 @@
    const word=(n,par,holed)=>!holed?'Picked up':n===1?'Hole in one!':n-par<=-2?'Eagle':n-par===-1?'Birdie':n===par?'Par':n-par===1?'Bogey':'+'+(n-par);
    const card=(g.holeNumber%3===0||g.holeNumber===g.holeCount)?scorecard(g):'';
    return '<div class="pg-card pg-result"><small>HOLE '+lh.number+' · '+esc(lh.name)+' · PAR '+lh.par+'</small><div class="pg-res">'+ps.map(({r,p})=>'<div class="pg-resrow" style="--pc:'+p.colour+'"><span class="pg-dot"></span><b>'+esc(p.name)+'</b><span>'+r.strokes+' · '+word(r.strokes,lh.par,r.holed)+'</span><em>+'+money(r.cash)+'</em><i>'+(p.ready?'✓':'')+'</i></div>').join('')+'</div>'+card+'<p class="pg-count">Ready up on your phones for the next hole</p></div>'}
+  if(ph==='cards'){const who=g.players.filter(p=>!p.cardPass);return '<div class="pg-cardtime"><b>🎁 CARD TIME</b><span>'+(who.length?who.map(p=>'<i style="--pc:'+p.colour+'"><span class="pg-dot"></span>'+esc(p.name)+'</i>').join('')+' choosing on their phone'+(who.length>1?'s':''):'')+'</span><em data-pg-count>—</em></div>'}
   if(ph==='holeIntro'&&h){const tips=holeTips(h);return '<div class="pg-holecard" style="--th:'+th.palette.wall+'"><div class="pg-holeart">'+ART('theme-'+th.id+'.webp','pg-themeart','')+'</div><div class="pg-holetext"><small>'+esc(th.name.toUpperCase())+' · HOLE '+g.holeNumber+' OF '+g.holeCount+'</small><h2>'+esc(h.name)+'</h2><b>PAR '+h.par+'</b>'+(tips.length?'<ul>'+tips.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':'')+'</div></div>'}
   if(ph==='final'||ph==='done'){const win=[...g.players].sort((a,b)=>a.total-b.total)[0];return '<div class="pg-card pg-result"><div class="pg-champ">'+ART('trophy.png','pg-trophy','🏆')+'<div><small>CHAMPION</small><h2 style="color:'+(win?.colour||'#fff')+'">'+esc(win?.name||'')+'</h2></div></div><small>FINAL SCORES</small>'+scorecard(g,true)+(g.players.some(p=>p.unlocked?.length)?'<div class="pg-unlocks"><small>NEW TRAILS UNLOCKED</small>'+g.players.filter(p=>p.unlocked?.length).map(p=>'<span style="--pc:'+p.colour+'"><span class="pg-dot"></span>'+esc(p.name)+': '+p.unlocked.map(k=>esc(trailName(g,k))).join(', ')+'</span>').join('')+'</div>':'')+'</div>'}
   return '';
@@ -94,7 +95,7 @@
   const rail=el.querySelector('[data-pg-rail]');
   if(rail.dataset.ids!==g.players.map(p=>p.id).join('|')){rail.dataset.ids=g.players.map(p=>p.id).join('|');rail.innerHTML=g.players.map(p=>'<div class="pg-row" data-pg-row="'+esc(p.id)+'" style="--pc:'+p.colour+'"><span class="pg-av">'+(L.avatar?L.avatar(p):'')+'</span><div class="pg-rowtext"></div></div>').join('')}
   for(const p of g.players){const row=rail.querySelector('[data-pg-row="'+CSS.escape(p.id)+'"]');if(!row)continue;const html=tvRow(p,g,m);const on=g.turn===p.id&&m.phase==='aim';if(row.classList.contains('on')!==on)row.classList.toggle('on',on);const tx=row.lastChild;if(tx.dataset.html!==html){tx.dataset.html=html;tx.innerHTML=html}}
-  const ov=el.querySelector('[data-pg-overlay]'),html=tvOverlay(m,g);ov.hidden=!html;ov.classList.toggle('clear',m.phase==='holeIntro');if(ov.dataset.html!==html){ov.innerHTML=html;ov.dataset.html=html}
+  const ov=el.querySelector('[data-pg-overlay]'),html=tvOverlay(m,g);ov.hidden=!html;ov.classList.toggle('clear',m.phase==='holeIntro'||m.phase==='cards');if(ov.dataset.html!==html){ov.innerHTML=html;ov.dataset.html=html}
   const cue=m.cues?.at(-1);if(cue)el.querySelector('[data-pg-say]').textContent=cue.text;
   const bn=el.querySelector('[data-pg-banner]'),b=g.banner;
   const st=el.__pg;
@@ -124,7 +125,9 @@
    if(v){t=(now-v.startAt)/1000;
     if(st.volleyNo!==v.no){st.volleyNo=v.no;st.evIndex=0;if(m.settings.sound)tone('go')}
     if(m.settings.sound&&v.events)while(st.evIndex<v.events.length&&v.events[st.evIndex].t<=t){const e=v.events[st.evIndex++];tone(e.type==='out'?'water':e.type,e.power||.5)}}
-   const boxes=(h.boxes||[]).filter(b=>!g.boxesTaken.includes(b.id));
+   // a box only vanishes when the replay reaches the ball that takes it
+   const gone=new Set(g.boxesTaken);if(v?.events)for(const e of v.events)if(e.type==='box'&&e.t<=t)gone.add(e.box);
+   const boxes=(h.boxes||[]).filter(b=>!gone.has(b.id));
    st.aimView=st.aimView||{};const aims=[];
    if(m.phase==='aim')for(const p of g.players){if(!p.aim||p.x==null||p.holed||p.effects?.fog)continue;
     // ease the arrow toward the latest aim so 8 polls a second still look smooth
@@ -139,7 +142,7 @@
  function phoneSkeleton(el){
   el.innerHTML='<div class="pg-phone"><header class="pg-ph"><span class="pg-av" data-pg-meav></span><b data-pg-mename></b><span class="pg-phr" data-pg-meinfo></span></header><div class="pg-band" data-pg-band></div><div class="pg-pbody" data-pg-body></div><div class="pg-sheet" data-pg-sheet hidden></div></div>';
  }
- function phoneKey(m,g,me){return [me?.colour,me?.pattern,me?.trail,me?.lockerReady,(g.owned||[]).length,m.phase==='locker'?g.players.map(p=>p.colour).join(','):'',g.holeId,g.volley?.no||'',me?.locked,me?.aiming,g.turn===me?.id,g.card||'',me?.ready,m.paused,g.guidePage,g.host,me?.holed,me?.picked,g.fog].join('|')}
+ function phoneKey(m,g,me){return [me?.colour,me?.pattern,me?.trail,me?.lockerReady,(g.owned||[]).length,m.phase==='locker'?g.players.map(p=>p.colour).join(','):'',g.holeId,g.volley?.no||'',me?.locked,me?.aiming,g.turn===me?.id,g.card||'',me?.ready,m.paused,g.guidePage,g.host,me?.holed,me?.picked,g.fog,me?.cardPass,m.phase==='cards'?g.players.filter(p=>!p.cardPass).map(p=>p.id).join(','):'',m.phase].join('|')}
  function localAim(m,g,me){const key=m.id+':'+g.holeId+':'+(me?.id||'');if(!L.aims)L.aims={};if(!L.aims[key]){const h=holeOf(g.holeId);L.aims[key]={angle:h&&me?.x!=null?Math.atan2(h.cup.y-me.y,h.cup.x-me.x):0,power:0}}return L.aims[key]}
  function phoneBody(m,g,me,opts){
   const ph=m.phase,host=g.host;
@@ -163,6 +166,10 @@
    const msg=me?.holed?'You’re in! Watch the others.':me?.picked?'Picked up on this hole.':me?.locked?'Locked in ✓ Waiting for the others.':who?esc(who.name)+' is taking their shot.':'Waiting…';
    const card=g.card&&m.settings.mode==='turns'&&!me?.holed?'<button type="button" class="pg-btn card" data-pg-card>'+(ICON[g.card]||'🎁')+' Play '+esc(g.cardName)+'</button>':'';
    return '<div class="pg-watch"><h2>'+msg+'</h2><p>Eyes on the TV.</p></div>'+card;}
+  if(ph==='cards'){
+   if(me&&g.card&&!me.cardPass)return cardSheet(g,true);
+   const who=g.players.filter(p=>!p.cardPass).map(p=>esc(p.name));
+   return '<div class="pg-watch"><div class="pg-big">🎁</div><h2>Card time</h2><p>'+(who.length?who.join(', ')+(who.length>1?' are':' is')+' deciding whether to play a card.':'Back to the putting in a moment.')+'</p>'+(g.card?'<p>You’re keeping '+esc(g.cardName)+' for later.</p>':'')+'</div>'+hostBtns([['golfNext',undefined,'Carry on now']]);}
   if(ph==='roll')return '<div class="pg-watch"><div class="pg-big">📺</div><h2>Eyes on the TV!</h2></div>';
   if(ph==='holeDone'){const lh=g.lastHole,r=lh?.results.find(x=>x.id===me?.id);
    const word=!r?'':!r.holed?'Picked up':r.strokes===1?'HOLE IN ONE!':r.strokes-lh.par<=-2?'Eagle!':r.strokes-lh.par===-1?'Birdie!':r.strokes===lh.par?'Par':r.strokes-lh.par===1?'Bogey':'+'+(r.strokes-lh.par);
@@ -179,7 +186,7 @@
   const band=el.querySelector('[data-pg-band]');
   const yourShot=m.phase==='aim'&&me?.aiming&&!me.locked;
   const bandClass='pg-band'+(yourShot?' hot':'');if(band.className!==bandClass)band.className=bandClass;band.style.setProperty('--pc',me?.colour||'#ffd43b');
-  const bandHtml=(yourShot?'YOUR SHOT · PULL BACK TO AIM':m.phase==='holeDone'?'HOLE COMPLETE':m.phase==='roll'?'ROLLING…':h?esc(theme(h.theme).name.toUpperCase())+' · PAR '+h.par:'PARK GOLF')+'<b data-pg-ptimer></b>'+(g.mirror?'<i>🔄 MIRRORED</i>':'')+(g.fog?'<i>🌫️ BLIND</i>':'');if(band.dataset.html!==bandHtml){band.dataset.html=bandHtml;band.innerHTML=bandHtml}
+  const bandHtml=(yourShot?'YOUR SHOT · PULL BACK TO AIM':m.phase==='holeDone'?'HOLE COMPLETE':m.phase==='roll'?'ROLLING…':m.phase==='cards'?'🎁 CARD TIME':h?esc(theme(h.theme).name.toUpperCase())+' · PAR '+h.par:'PARK GOLF')+'<b data-pg-ptimer></b>'+(g.mirror?'<i>🔄 MIRRORED</i>':'')+(g.fog?'<i>🌫️ BLIND</i>':'');if(band.dataset.html!==bandHtml){band.dataset.html=bandHtml;band.innerHTML=bandHtml}
   const key=phoneKey(m,g,me),body=el.querySelector('[data-pg-body]');
   if(body.dataset.key!==key){body.dataset.key=key;body.innerHTML=phoneBody(m,g,me,opts);bindPhone(el,m,opts);el.querySelector('[data-pg-sheet]').hidden=true;drawPad(el)}
  }
@@ -201,20 +208,26 @@
    el.querySelector('[data-pg-lock]')?.addEventListener('click',ev=>{const b=ev.currentTarget,a=aimNow();if(a.power<.03){b.textContent='Pull back first!';setTimeout(()=>{if(b.isConnected)b.textContent='Lock in shot'},1200);return}b.disabled=true;send('golfShoot',{angle:a.angle,power:a.power}).finally(()=>{if(b.isConnected)b.disabled=false})});
   }
   el.querySelector('[data-pg-card]')?.addEventListener('click',()=>openCard(el,m,opts));
+  if(m.phase==='cards'&&el.querySelector('[data-pg-body] [data-pg-keep]'))bindCard(el.querySelector('[data-pg-body]'),opts,()=>{});
   for(const [attr,key] of [['pgLookColour','colour'],['pgLookPattern','pattern'],['pgLookTrail','trail']])el.querySelectorAll('[data-'+attr.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())+']').forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;b.disabled=true;send('golfLook',{[key]:b.dataset[attr]}).catch(()=>{}).finally(()=>{if(b.isConnected)b.disabled=false})}));
  }
- function openCard(el,m,opts){
-  const g=el.__pg.m.golf,sheet=el.querySelector('[data-pg-sheet]'),kind=g.card;if(!kind)return;
-  const rivals=g.players.filter(p=>p.id!==g.me&&!p.holed&&!p.picked);
-  const self=g.cardTarget==='self';
-  sheet.innerHTML='<div class="pg-cardview '+(self?'good':'bad')+'"><div class="t">'+(self?'POWER-UP':'PRANK')+'</div><div class="art">'+(ICON[kind]||'🎁')+'</div><div class="n">'+esc(g.cardName)+'</div><div class="d">'+esc(BLURB[kind]||'')+'</div></div>'+
+ // The card view: used inline at card time, and as a sheet over the pad while aiming.
+ function cardSheet(g,inline){
+  const kind=g.card,self=g.cardTarget==='self',rivals=g.players.filter(p=>p.id!==g.me&&!p.holed&&!p.picked);
+  return '<div class="pg-cardview '+(self?'good':'bad')+'"><div class="t">'+(self?'POWER-UP':'PRANK')+'</div><div class="art">'+(ICON[kind]||'🎁')+'</div><div class="n">'+esc(g.cardName)+'</div><div class="d">'+esc(BLURB[kind]||'')+'</div></div>'+
    (self?'<button type="button" class="pg-btn go big" data-pg-use>Use it now</button>':rivals.length?'<div class="pg-sub">CHOOSE WHO GETS IT</div><div class="pg-targets">'+rivals.map(p=>'<button type="button" class="pg-btn sec" style="--pc:'+p.colour+'" data-pg-target="'+esc(p.id)+'"><span class="pg-dot"></span>'+esc(p.name)+'</button>').join('')+'</div>':'<p>Nobody left to prank on this hole.</p>')+
-   '<button type="button" class="pg-btn sec" data-pg-close>Keep it for later</button>';
-  sheet.hidden=false;
-  const send=(v)=>Promise.resolve(opts.command?.('golfPrank',v)).finally(()=>{sheet.hidden=true});
-  sheet.querySelector('[data-pg-close]').onclick=()=>{sheet.hidden=true};
-  sheet.querySelector('[data-pg-use]')?.addEventListener('click',()=>send({}));
-  sheet.querySelectorAll('[data-pg-target]').forEach(b=>b.addEventListener('click',()=>send({target:b.dataset.pgTarget})));
+   '<button type="button" class="pg-btn sec" '+(inline?'data-pg-keep':'data-pg-close')+'>Keep it for later</button>';
+ }
+ function bindCard(root,opts,done){
+  const send=(type,v)=>Promise.resolve(opts.command?.(type,v)).catch(()=>{}).finally(done);
+  root.querySelector('[data-pg-close]')?.addEventListener('click',done);
+  root.querySelector('[data-pg-keep]')?.addEventListener('click',()=>send('golfCardKeep'));
+  root.querySelector('[data-pg-use]')?.addEventListener('click',()=>send('golfPrank',{}));
+  root.querySelectorAll('[data-pg-target]').forEach(b=>b.addEventListener('click',()=>send('golfPrank',{target:b.dataset.pgTarget})));
+ }
+ function openCard(el,m,opts){
+  const g=el.__pg.m.golf,sheet=el.querySelector('[data-pg-sheet]');if(!g.card)return;
+  sheet.innerHTML=cardSheet(g,false);sheet.hidden=false;bindCard(sheet,opts,()=>{sheet.hidden=true});
  }
  // The phone never draws the hole (that is the TV's job). The pad is only redrawn when the aim changes,
  // and the loop just keeps the countdown text current, so the phone does almost nothing between polls.
@@ -235,7 +248,7 @@
  function phoneLoop(el){
   const st=el.__pg;if(!st||!el.isConnected){if(st)st.running=false;return}
   const m=st.m,now=st.serverNow();
-  const pt=el.querySelector('[data-pg-ptimer]');if(pt){const txt=m.phase==='aim'&&m.deadline&&!m.paused?Math.max(0,Math.ceil((m.deadline-now)/1000))+'s':'';if(pt.textContent!==txt)pt.textContent=txt}
+  const pt=el.querySelector('[data-pg-ptimer]');if(pt){const txt=(m.phase==='aim'||m.phase==='cards')&&m.deadline&&!m.paused?Math.max(0,Math.ceil((m.deadline-now)/1000))+'s':'';if(pt.textContent!==txt)pt.textContent=txt}
   const mine=el.querySelector('[data-pg-mylook]');if(mine){const g=m.golf,me=g.players.find(p=>p.id===g.me);const look=m.phase==='final'||m.phase==='done'?{...me,trail:me?.unlocked?.[0]||me?.trail}:me;drawLook(mine,look,now/1000)}
   setTimeout(()=>phoneLoop(el),mine?66:250);
  }
