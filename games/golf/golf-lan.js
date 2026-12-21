@@ -25,12 +25,12 @@ const THEME_TRAILS=Object.freeze({football:['streamers','confetti'],racing:['fla
 function bloobieHex(p){try{const id=BLOOBIE.colourId(p.avatar);return COS.catalogue.find(x=>x.id===id)?.colour||null}catch{return null}}
 function ballColours(players){const used=[];return players.map((p,i)=>{let c=bloobieHex(p);const near=c&&used.some(u=>u.toLowerCase()===c.toLowerCase());if(!c||near)c=COLOURS.find(x=>!used.includes(x))||COLOURS[i%COLOURS.length];used.push(c);return c})}
 const POSITIVE=['power','freeShot','noPenalty','bigCup','ghost','magnet','bouncy','shield'];
-const RIVAL=['cube','bigBall','tinyBall','iceBall','glueBall','wonky','shrinkCup','reverse','fog','barrier','puddle'];
+const RIVAL=['cube','bigBall','tinyBall','iceBall','glueBall','wonky','shrinkCup','reverse','fog','barrier','puddle','shockwave'];
 const GUIDE=Object.freeze([
  {title:'Your phone is your putter',body:'Every hole fits on the TV. Your phone shows the hole and a big pad with your ball in the middle.'},
  {title:'Pull back like a slingshot',body:'Drag away from where you want the ball to go. The further you pull, the harder you hit. Fine-tune with the nudge buttons, then lock in.'},
  {title:'Together or Turns',body:'Together: everyone aims at the same time, then all the balls go at once and crash into each other. Turns: one player at a time, lowest score first.'},
- {title:'Mystery boxes',body:'Roll through a ? box to win a card. You can hold one card at a time, and boxes ignore you while you hold one. After the shot there is a short card time to play it or keep it. Power-ups help you; pranks are for rivals.'},
+ {title:'Mystery boxes',body:'Roll through a ? box to win a card. You can hold one card at a time, and boxes ignore you while you hold one. After the shot there is a short card time to play it or keep it. Power-ups help you. Some pranks hit one rival you pick, others hit every rival at once.'},
  {title:'Scoring',body:'Water costs a stroke. Fewest strokes wins each hole and the cash; lowest total wins the match. After each hole everyone readies up for the next.'}
 ]);
 
@@ -324,6 +324,7 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
  }
  function playCard(me,targetId){
   const kind=me.card,def=G.PRANKS[kind];
+  if(def.target==='all')return playOnAll(me,kind,def);
   let target=me;
   if(def.target!=='self'){target=P(targetId);if(!target||target===me)fail('Choose a rival.',400);if(!playing(target))fail('That player has finished this hole.')}
   me.card=null;me.cardNew=false;me.cardPass=true;me.stats.pranks++;
@@ -334,10 +335,30 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   s.banner={by:me.id,target:target.id,kind,name,self:def.target==='self',until:now()+wait(T.banner)};
   cue(def.target==='self'?'boost':'prank',6);
  }
+ // Everyone-pranks: each rival still playing gets it, unless their shield blocks it.
+ function playOnAll(me,kind,def){
+  const rivals=s.players.filter(o=>o!==me&&playing(o));if(!rivals.length)fail('Nobody left to prank on this hole.');
+  me.card=null;me.cardNew=false;me.cardPass=true;me.stats.pranks++;
+  const name=C.themes[holeData().theme].prankNames[kind]||kind,blocked=[];
+  for(const o of rivals){if(o.effects.shield>0){useEffect(o,'shield');blocked.push(o.id);continue}
+   if(def.instant==='shockwave')shove(o);else o.effects[kind]=Math.max(o.effects[kind]||0,def.volleys)}
+  s.banner={by:me.id,kind,name,all:true,blockedIds:blocked,blocked:blocked.length===rivals.length,until:now()+wait(T.banner)};
+  cue(blocked.length===rivals.length?'blocked':'prank',6);
+ }
+ // shockwave: knock a ball 70–110 units in a random direction, onto dry open ground away from the cup
+ function shove(p){
+  const hole=holeData(),cup=s.course.cup,wet=(x,y)=>s.course.zones.some(z=>z.kind==='water'&&G.inShape(x,y,z));
+  for(let k=0;k<16;k++){const a=rng()*Math.PI*2,d=70+rng()*40,x=p.x+Math.cos(a)*d,y=p.y+Math.sin(a)*d;
+   if(!s.course.bounds.some(b=>G.pointInPoly(x,y,b))||s.course.solids.some(q=>G.pointInPoly(x,y,q.poly))||wet(x,y)||Math.hypot(x-cup.x,y-cup.y)<60)continue;
+   if(s.course.segments.some(sg=>{const ex=sg.bx-sg.ax,ey=sg.by-sg.ay,l2=ex*ex+ey*ey;let t=l2?((x-sg.ax)*ex+(y-sg.ay)*ey)/l2:0;t=t<0?0:t>1?1:t;return Math.hypot(x-sg.ax-ex*t,y-sg.ay-ey*t)<G.BALL_R*2+(sg.r||0)}))continue;
+   if(s.players.some(o=>o!==p&&playing(o)&&Math.hypot(o.x-x,o.y-y)<G.BALL_R*3))continue;
+   p.x=+x.toFixed(1);p.y=+y.toFixed(1);return true}
+  void hole;return false;
+ }
  // bots at card time: power-ups on themselves while still playing, pranks on a random rival
  function botCard(p){
   const def=G.PRANKS[p.card];
-  try{if(def.target==='self'){if(playing(p))return playCard(p)}else{const rivals=s.players.filter(o=>o!==p&&playing(o));if(rivals.length)return playCard(p,rivals[Math.floor(rng()*rivals.length)].id)}}catch{}
+  try{if(def.target==='self'){if(playing(p))return playCard(p)}else if(def.target==='all'){if(s.players.some(o=>o!==p&&playing(o)))return playCard(p)}else{const rivals=s.players.filter(o=>o!==p&&playing(o));if(rivals.length)return playCard(p,rivals[Math.floor(rng()*rivals.length)].id)}}catch{}
   p.cardPass=true;p.cardNew=false;
  }
  // a barrier or puddle lands between the target's ball and the cup, on open ground
@@ -396,7 +417,7 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
     shape:{r:+(G.BALL_R*(mods(p).radiusMul||1)).toFixed(1),shape:mods(p).shape||null}})),
    awards:['final','done'].includes(s.phase)?awards():null,
    standings:standings()};
-  if(me){golf.me=me.id;golf.card=me.card;golf.cardName=me.card&&hole?C.themes[hole.theme].prankNames[me.card]:me.card?me.card:null;golf.cardTarget=me.card?G.PRANKS[me.card].target:null;
+  if(me){golf.me=me.id;golf.card=me.card;golf.cardName=me.card&&hole?C.themes[hole.theme].prankNames[me.card]:me.card?me.card:null;golf.cardTarget=me.card?G.PRANKS[me.card].target:null;golf.cardAll=me.card?G.PRANKS[me.card].target==='all':false;
    golf.mirror=!!me.effects.reverse;golf.fog=!!me.effects.fog;golf.owned=me.owned.slice();golf.saves=!!(me.key&&locker);golf.homeColour=me.homeColour;golf.colourChoice=me.colourChoice||'bloobie'}
   if(s.phase==='locker'||['final','done'].includes(s.phase))golf.lockerInfo={trails:LK.TRAILS,earn:LK.EARN,patterns:LK.PATTERNS,colours:LK.COLOURS};
   const eligible=me&&s.phase==='aim'&&aimers().includes(me)&&!me.locked;

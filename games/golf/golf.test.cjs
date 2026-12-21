@@ -243,3 +243,24 @@ test('Park Golf playtest fixes: one card at a time, card time after a win, boxes
  assert.equal(b.card,null);assert.equal(s.phase,'aim','playing the card ends card time');assert.equal(s.banner.by,'b');
  assert.throws(()=>g.command(B,{type:'golfCardKeep'}),/not card time/);
 });
+
+test('Park Golf pranks: some hit one chosen rival, some hit every rival (shields still block)',()=>{
+ const {createGolfLan}=require('./golf-lan');
+ const ps=['a','b','c','d'].map((id,i)=>({id,name:id.toUpperCase(),role:i?'player':'host',avatar:'colour:blue'}));
+ let t=1000;const g=createGolfLan({now:()=>t,rng:G.rng(7)});
+ g.start(ps,{length:'theme6',theme:'football',mode:'turns',showHowTo:false,voice:false,pranks:true,seed:1});
+ const s=g.testState();for(let i=0;i<3;i++){t=s.deadline+1;g.tick()}
+ assert.equal(s.phase,'aim');
+ const [a,b,c,d]=s.players;
+ assert.equal(G.PRANKS.fog.target,'all');assert.equal(G.PRANKS.cube.target,'rival');
+ c.effects.shield=1;d.holed=true;
+ a.card='fog';g.command(ps[0],{type:'golfPrank',value:{}});
+ assert.ok(b.effects.fog>0,'every rival still playing is hit');assert.ok(!c.effects.fog,'a shield blocks it');assert.ok(!c.effects.shield,'and is used up');
+ assert.ok(!d.effects.fog,'a player who has finished the hole is left alone');assert.ok(!a.effects.fog,'never the player who played it');
+ assert.equal(s.banner.all,true);assert.deepEqual(s.banner.blockedIds,['c']);
+ b.card='cube';assert.throws(()=>g.command(ps[1],{type:'golfPrank',value:{}}),/Choose a rival/);
+ g.command(ps[1],{type:'golfPrank',value:{target:'c'}});assert.ok(c.effects.cube>0);assert.ok(!a.effects.cube,'single-target pranks hit only the chosen rival');
+ const before=[a.x,a.y,b.x,b.y];c.card='shockwave';g.command(ps[2],{type:'golfPrank',value:{}});
+ assert.ok(a.x!==before[0]||a.y!==before[1]);assert.ok(b.x!==before[2]||b.y!==before[3]);
+ for(const p of [a,b])assert.ok(s.course.bounds.some(q=>G.pointInPoly(p.x,p.y,q)),'shoved balls stay on the course');
+});

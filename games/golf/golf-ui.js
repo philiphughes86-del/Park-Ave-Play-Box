@@ -10,8 +10,8 @@
  const toPar=n=>n===0?'E':n>0?'+'+n:String(n);
  const TAU=Math.PI*2;
  const ICON={cube:'🟥',bigBall:'🏐',tinyBall:'⚪',iceBall:'🧊',glueBall:'🟤',wonky:'〰️',shrinkCup:'🎯',reverse:'🔄',fog:'🌫️',barrier:'🧱',puddle:'💧',power:'⚡',freeShot:'🎟️',noPenalty:'🛟',bigCup:'🕳️',ghost:'👻',magnet:'🧲',bouncy:'🏀',shield:'🛡️',shockwave:'🌊'};
- const BLURB={cube:'Their ball turns square for 2 shots: it tumbles off line and is hard to sink.',bigBall:'Their ball becomes huge and heavy for 2 shots: great for barging, hard to sink.',tinyBall:'Their ball shrinks for 2 shots and gets knocked about.',iceBall:'Their next shot rolls and rolls.',glueBall:'Their next shot stops short.',wonky:'Their next shot snakes from side to side.',shrinkCup:'Their cup shrinks for 2 shots.',reverse:'Their phone aim is mirrored for a shot.',fog:'They aim blind for a shot: no arrow on their phone or the TV.',barrier:'Drop a wall between their ball and the cup for 3 shots.',puddle:'Drop a slippery puddle in their path for 3 shots.',
-  power:'Double power on your next shot.',freeShot:'Your next shot does not count as a stroke.',noPenalty:'Water costs you no stroke for your next 3 shots.',bigCup:'Your cup is much bigger for 2 shots.',ghost:'Your next shot passes through balls and walls players put down.',magnet:'The cup pulls your next shot in from close by.',bouncy:'Extra bouncy walls and balls on your next shot.',shield:'Blocks the next prank aimed at you.',shockwave:'Shoves every ball a little.'};
+ const BLURB={cube:'Their ball turns square for 2 shots: it tumbles off line and is hard to sink.',bigBall:'Their ball becomes huge and heavy for 2 shots: great for barging, hard to sink.',tinyBall:'Their ball shrinks for 2 shots and gets knocked about.',iceBall:'Hits every rival: their next shot rolls and rolls.',glueBall:'Their next shot stops short.',wonky:'Their next shot snakes from side to side.',shrinkCup:'Their cup shrinks for 2 shots.',reverse:'Hits every rival: their phone aim is mirrored for a shot.',fog:'Hits every rival: they aim blind for a shot, with no arrow on their phone or the TV.',barrier:'Drop a wall between their ball and the cup for 3 shots.',puddle:'Drop a slippery puddle in their path for 3 shots.',
+  power:'Double power on your next shot.',freeShot:'Your next shot does not count as a stroke.',noPenalty:'Water costs you no stroke for your next 3 shots.',bigCup:'Your cup is much bigger for 2 shots.',ghost:'Your next shot passes through balls and walls players put down.',magnet:'The cup pulls your next shot in from close by.',bouncy:'Extra bouncy walls and balls on your next shot.',shield:'Blocks the next prank aimed at you.',shockwave:'Hits every rival: knocks their balls off line.'};
  const L={}; // per-device local state
  // Optional art from the asset pack (assets/golf/); every image falls back to the drawn version when missing.
  const ART=(file,cls,fallback)=>'<img class="'+cls+'" src="/assets/golf/'+file+'" alt="" draggable="false" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>'+fallback+'</span>';
@@ -100,7 +100,7 @@
   const bn=el.querySelector('[data-pg-banner]'),b=g.banner;
   const st=el.__pg;
   if(b){const by=g.players.find(p=>p.id===b.by),tg=g.players.find(p=>p.id===b.target);bn.className='pg-banner'+(b.trailPickup?' trail':b.self?' good':'');
-   bn.innerHTML=b.trailPickup?'✨ '+esc(by?.name||'')+' found the <em>'+esc(b.name)+'</em>!':(ICON[b.kind]||'🎁')+' '+esc(by?.name||'')+(b.self?' used ':' played ')+'<em>'+esc(b.name)+'</em>'+(b.self?'':' on '+esc(tg?.name||''))+(b.blocked?' · <em>BLOCKED!</em>':'');
+   bn.innerHTML=b.trailPickup?'✨ '+esc(by?.name||'')+' found the <em>'+esc(b.name)+'</em>!':(ICON[b.kind]||'🎁')+' '+esc(by?.name||'')+(b.self?' used ':' played ')+'<em>'+esc(b.name)+'</em>'+(b.self?'':b.all?' on everyone':' on '+esc(tg?.name||''))+(b.blocked?' · <em>BLOCKED!</em>':b.blockedIds?.length?' · '+b.blockedIds.map(id=>esc(g.players.find(p=>p.id===id)?.name||'')).join(', ')+' <em>BLOCKED</em>':'');
    st.bannerFrom=b.from||0;st.banner=true}else{st.banner=false}
   bn.hidden=!(st.banner&&st.serverNow()>=st.bannerFrom);
   el.querySelector('[data-pg-whost]').hidden=!(['holeDone','howto','guide'].includes(m.phase)||m.phase==='intro');
@@ -213,9 +213,9 @@
  }
  // The card view: used inline at card time, and as a sheet over the pad while aiming.
  function cardSheet(g,inline){
-  const kind=g.card,self=g.cardTarget==='self',rivals=g.players.filter(p=>p.id!==g.me&&!p.holed&&!p.picked);
-  return '<div class="pg-cardview '+(self?'good':'bad')+'"><div class="t">'+(self?'POWER-UP':'PRANK')+'</div><div class="art">'+(ICON[kind]||'🎁')+'</div><div class="n">'+esc(g.cardName)+'</div><div class="d">'+esc(BLURB[kind]||'')+'</div></div>'+
-   (self?'<button type="button" class="pg-btn go big" data-pg-use>Use it now</button>':rivals.length?'<div class="pg-sub">CHOOSE WHO GETS IT</div><div class="pg-targets">'+rivals.map(p=>'<button type="button" class="pg-btn sec" style="--pc:'+p.colour+'" data-pg-target="'+esc(p.id)+'"><span class="pg-dot"></span>'+esc(p.name)+'</button>').join('')+'</div>':'<p>Nobody left to prank on this hole.</p>')+
+  const kind=g.card,self=g.cardTarget==='self',all=g.cardTarget==='all',rivals=g.players.filter(p=>p.id!==g.me&&!p.holed&&!p.picked);
+  return '<div class="pg-cardview '+(self?'good':'bad')+'"><div class="t">'+(self?'POWER-UP':all?'PRANK · EVERYONE':'PRANK')+'</div><div class="art">'+(ICON[kind]||'🎁')+'</div><div class="n">'+esc(g.cardName)+'</div><div class="d">'+esc(BLURB[kind]||'')+'</div></div>'+
+   (self?'<button type="button" class="pg-btn go big" data-pg-use>Use it now</button>':all&&rivals.length?'<button type="button" class="pg-btn go big" data-pg-use>Play it on everyone</button>':rivals.length?'<div class="pg-sub">CHOOSE WHO GETS IT</div><div class="pg-targets">'+rivals.map(p=>'<button type="button" class="pg-btn sec" style="--pc:'+p.colour+'" data-pg-target="'+esc(p.id)+'"><span class="pg-dot"></span>'+esc(p.name)+'</button>').join('')+'</div>':'<p>Nobody left to prank on this hole.</p>')+
    '<button type="button" class="pg-btn sec" '+(inline?'data-pg-keep':'data-pg-close')+'>Keep it for later</button>';
  }
  function bindCard(root,opts,done){

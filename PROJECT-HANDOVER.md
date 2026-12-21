@@ -1680,3 +1680,7 @@ Phil played the mixed pack: courses felt like big empty rectangles, boxes sat in
 - **Card time**: after a volley that wins someone a card, and at the start of each hole for anyone still holding one, a 10 s `cards` phase lets holders play it or keep it (phone shows the card inline; TV shows a strip over the field; host can carry on). It closes as soon as every holder has decided. Bots play theirs. Cards can still be played while aiming. Clive speaks there only if `dialogue/golf.js` gains `cards` lines.
 - **TV replay fixes**: a ball holed on an earlier volley stays hidden during later replays; the TV keeps a box until the replay reaches the ball that takes it.
 - Golf 0.4.0, game-save rules 5. Not playtested since; no physical sign-off.
+
+## 21 December — Park Golf 0.4.1: everyone-pranks
+
+Phil: some pranks should hit all players, some a chosen player. Wet Pitch / Oil Slick / Black Ice (`iceBall`), Wrong Way Round (`reverse`), Floodlight Failure / Spray Out / Blizzard (`fog`) and the shockwave (Mexican Wave / Sonic Boom / Avalanche, now in the prank pool; it knocks each rival's ball 70–110 units onto dry open ground away from the cup) now hit every rival still playing the hole. Shields block per player and the TV banner names who blocked. Square ball, beach ball, marble, glue, swerve, tiny cup, wall and puddle still target one chosen rival. The phone shows "Play it on everyone" for these. Golf 0.4.1, rules 6. Course count unchanged (6 per theme, 18 in all) pending Phil's choice on more holes.
