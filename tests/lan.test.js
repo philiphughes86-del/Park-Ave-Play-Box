@@ -924,3 +924,13 @@ test('Glory stats audit: Lost in Translation, Vault Heist and Wizarding records 
   const golf=G.buildGlory([{gameId:'golf',contentMode:'full',gloryEligible:false,winnerIds:['a'],players:[{id:'a',name:'Ada',stats:{winningsPence:99999}}]}]);
   assert.equal(golf.all.played,0);assert.equal(golf.games.golf.played,0);
 });
+test('Glory optional extras: Sheep penalties, Cards stars, Adventure chains/overshoots/missed turns and Fortune Wheel letters are summed and reach the news',()=>{
+  const G=require('../glory'),row=(gameId,a,b,extra={})=>({gameId,contentMode:'full',recordMode:'family',gloryEligible:true,winnerIds:['a'],...extra,players:[{id:'a',name:'Ada',stats:{winningsPence:100,...a}},{id:'b',name:'Bo',stats:{winningsPence:50,...b}}]});
+  const g=G.buildGlory([row('sheep',{penaltyPence:2000},{penaltyPence:500}),row('sheep',{penaltyPence:1000},{}),row('stupidity',{starsUsed:3},{starsUsed:1}),row('avalie',{chains:2,overshoots:1,skips:0},{chains:0,overshoots:0,skips:3},{board:'classic'}),row('fortunewheel',{consonants:9,misses:2},{consonants:4,misses:5})]);
+  const ada=k=>g.games[k].players.find(p=>p.name==='Ada'),bo=k=>g.games[k].players.find(p=>p.name==='Bo');
+  assert.equal(ada('sheep').sheep.penaltyPence,3000);assert.ok(g.games.sheep.news.some(n=>n.includes('Ada · penalties paid record: £30.')));
+  assert.equal(ada('stupidity').cards.starsUsed,3);assert.ok(g.games.stupidity.news.some(n=>n.includes('stars played record: 3 stars')));
+  assert.deepEqual([ada('avalie').adventure.chains,ada('avalie').adventure.overshoots,bo('avalie').adventure.skips,bo('avalie').adventure.worlds.classic.skips],[2,1,3,3]);
+  assert.ok(g.games.avalie.news.some(n=>n.includes('Bo · missed turns record: 3 missed turns.')));
+  assert.deepEqual([ada('fortunewheel').fortune.consonants,bo('fortunewheel').fortune.misses],[9,5]);assert.ok(g.games.fortunewheel.news.some(n=>n.includes('Bo · missed letters: 5.')));
+});
