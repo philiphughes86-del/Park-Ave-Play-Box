@@ -1604,7 +1604,7 @@ Phil: "a fail should pay less." A lockdown (time, strikes or host finish) now ke
 - Goldbriar trial: 8 cap patterns (no, 2/3/4 spots, rising/falling stripes, single/double spiral) drawn in JS over the plain sprite and clipped to each cap; 576 mushroom ids (`mark=floor(id/24)%8`, `stem=floor(id/192)%3`). `makeGarden` never puts two mushrooms with the same colour+cap+pattern in a garden; Hard fills ~70% with the target's colour. Voice parts 10–13 renamed and 17–20 added (dialogue 5.0, 532 lines).
 - Runestone: a failed recall remembers the leading correct runes, up to 3 (`z.remembered`); the phone pre-fills and locks them and the server accepts them as given.
 - Serpent's Labyrinth 6/7/8 grid (was 5/6/7), timer 50/45/40 s. Phoenix word: help letters appear after 3 tries in a large "Hint unlocked" banner; easy bank 224 words.
-- Map tools: "✦ Spells" panel listing each classroom's spell, teacher and your Learned/Mastered status.
+- Map tools: "✦ Spells" panel listing each classroom's spell, teacher and your Learned/Mastered status; tap a spell to expand its Learned and Mastered effects (open rows survive redraws).
 - Removed stale Castle Chaos text from the How to Play guide and lobby voice lines (the spell was already unlearnable). Phil's "remove Chaos" refers to the CHAOS! card game, handled in another thread.
 - Screenshots: /mnt/project-files/wizarding-0.7.5/.
 ## 20 December — Park Golf scope and physics prototype (game 10, not in the lobby)
