@@ -5,12 +5,17 @@ const G=require('./golf-physics.js'),C=require('./golf-courses.js'),AI=require('
 const hole=id=>C.allHoles().find(h=>h.id===id);
 const eightBalls=(h,mods={})=>G.teeSlots(h,8).map((p,i)=>({id:'p'+i,x:p.x,y:p.y,mods:mods['p'+i]||{}}));
 
-test('Park Golf registry has 18 holes in three themes and three course lengths',()=>{
+test('Park Golf registry has 18 holes in each of three themes and the 9 and 18-hole course lengths',()=>{
   assert.deepEqual(C.order,['football','racing','christmas']);
-  assert.equal(C.allHoles().length,18);
+  assert.equal(C.allHoles().length,54);
+  for(const t of C.order)assert.equal(C.themes[t].holes.length,18);
   assert.equal(C.buildCourse('theme6','racing').length,6);
-  assert.equal(C.buildCourse('mixed9',null,1).length,9);
-  assert.equal(new Set(C.allHoles().map(h=>h.id)).size,18);
+  assert.deepEqual(C.buildCourse('theme9','racing').map(h=>h.id),Array.from({length:9},(_,i)=>'racing-'+(i+1)));
+  assert.ok(C.buildCourse('theme18','christmas').every((h,i)=>h.id==='christmas-'+(i+1)));
+  for(const [k,n] of [['mixed9',9],['mixed18',18]]){const c=C.buildCourse(k,null,5);assert.equal(c.length,n);assert.equal(new Set(c.map(h=>h.id)).size,n);
+   for(const t of C.order)assert.equal(c.filter(h=>h.theme===t).length,n/3,k+' takes an equal share of '+t)}
+  assert.notDeepEqual(C.buildCourse('mixed9',null,1).map(h=>h.id),C.buildCourse('mixed9',null,2).map(h=>h.id),'different matches get different holes');
+  assert.equal(new Set(C.allHoles().map(h=>h.id)).size,54);
   for(const h of C.allHoles()){const c=G.compileHole(h);
     for(const p of G.teeSlots(h,8))assert.ok(c.bounds.some(b=>G.pointInPoly(p.x,p.y,b)),h.id+' tee slot in bounds');
     assert.ok(c.bounds.some(b=>G.pointInPoly(h.cup.x,h.cup.y,b)),h.id+' cup in bounds');

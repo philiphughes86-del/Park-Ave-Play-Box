@@ -1684,3 +1684,12 @@ Phil played the mixed pack: courses felt like big empty rectangles, boxes sat in
 ## 21 December — Park Golf 0.4.1: everyone-pranks
 
 Phil: some pranks should hit all players, some a chosen player. Wet Pitch / Oil Slick / Black Ice (`iceBall`), Wrong Way Round (`reverse`), Floodlight Failure / Spray Out / Blizzard (`fog`) and the shockwave (Mexican Wave / Sonic Boom / Avalanche, now in the prank pool; it knocks each rival's ball 70–110 units onto dry open ground away from the cup) now hit every rival still playing the hole. Shields block per player and the TV banner names who blocked. Square ball, beach ball, marble, glue, swerve, tiny cup, wall and puddle still target one chosen rival. The phone shows "Play it on everyone" for these. Golf 0.4.1, rules 6. Course count unchanged (6 per theme, 18 in all) pending Phil's choice on more holes.
+
+## 21 December — Park Golf 0.5.0: 18 holes per theme (54 in all) (interface 0.26.92)
+
+Phil chose 18 holes per theme. Twelve new holes each, built with the same lane / `out` tools and the same element kinds:
+- **Stadium Field 7–18:** Dribble (par 4), Through Ball, Half-Time (round the centre circle, two routes), Offside Trap (two moving walls), Goalmouth Scramble, Players’ Tunnel (teleport), Free Kick (par 2), Pitch Invasion (turnstile), Water Break, Extra Time (spiral, par 4), Penalty Shootout (par 2), Cup Final (ring with two routes).
+- **Grand Prix 7–18:** The Esses, Harbour Front (water both sides, safety car), Flyover (ramp over gravel, par 2), The Climb (uphill bank), Gravel Trap, Safety Car (par 2), Double Hairpin (par 4), Tunnel Vision (two tunnels), Overtake (two lanes, par 2), Corkscrew, Grid Walk (par 2), Victory Lap (full lap behind a wall, par 4).
+- **Winter Wonderland 7–18:** Gingerbread Alley (par 4), Icicle Run (par 2), Reindeer Crossing (three reindeer), Snowball Fight, Frozen Lake Loop (icy ring), Chimney Pots (two chimneys, pick one), Toy Factory (conveyor, windmill), Sledge Hill, Present Maze (par 4), Northern Lights (gusts towards icy water, par 2), Stocking Drop (par 2), Sleigh Bells Finale (bridge route or ski jump).
+- **Course lengths** (`C.lengths`): Mixed 9 (default) and Mixed 18 take a seeded pick of 3 or 6 holes from each theme, kept in hole order, so every match differs; One theme 9 (holes 1–9) or 18. `theme6` and `full18` stay accepted for old configs (full18 is now Mixed 18). Setup modal lists all eight choices.
+- Audit: all 54 holeable in par or better, none capped, no squeeze traps. Golf 0.5.0, rules 7. Not playtested; no physical sign-off.

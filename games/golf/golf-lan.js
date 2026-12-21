@@ -62,7 +62,7 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   if(s)fail('Park Golf is already running.');
   if(!Array.isArray(players)||players.length<MIN_PLAYERS||players.length>MAX_PLAYERS||new Set(players.map(p=>p.id)).size!==players.length)fail('Park Golf needs 1–8 players.',400);
   if(players.every(p=>p.bot)&&config.simulation!==true)fail('Park Golf needs at least one human player.',400);
-  const length=['theme6','mixed9','full18'].includes(config.length)?config.length:'mixed9';
+  const length=C.lengths.includes(config.length)?config.length:'mixed9';
   const theme=C.order.includes(config.theme)?config.theme:C.order[0];
   const seed=Number.isInteger(config.seed)?config.seed:Math.floor(rng()*2**32);
   const holes=C.buildCourse(length,theme,seed);
