@@ -1760,6 +1760,7 @@ test('Park Golf prototype: Arcade tile, setup start, TV hole with live aim, phon
  const view=x=>room.state(x.token).match;assert.equal(view(tv).golf.holeCount,9);assert.equal(view(tv).settings.length,'mixed9');assert.equal(view(tv).settings.mode,'together');assert.equal(view(tv).settings.aimSeconds,20);
  await host.getByRole('button',{name:'Skip intro',exact:true}).click();
  await screen.getByText('Would you like a quick How to Play?').waitFor();await host.getByRole('button',{name:'No, tee off',exact:true}).click();
+ await screen.locator('.pg-holecard').waitFor();if(process.env.GOLF_SHOTS){await screen.waitForTimeout(600);await screen.screenshot({path:process.env.GOLF_SHOTS+'/lan-tv-holeintro.png'});}
  await host.getByRole('button',{name:'Start aiming now',exact:true}).click();
  await player.locator('.pg-pad canvas').waitFor();await screen.locator('.pg-timer:not([hidden])').waitFor();
  const pad=await player.locator('.pg-pad canvas').boundingBox(),cx=pad.x+pad.width/2,cy=pad.y+pad.height/2;

@@ -10,11 +10,19 @@ const G=require('./golf-physics');
 const C=require('./golf-courses');
 const AI=require('./golf-ai');
 const D=require('../../dialogue/golf');
+const COS=require('../../avatars/cosmetics');
+const BLOOBIE=require('../../avatars/legacy-bridge');
 const fail=(message,status=409)=>{throw Object.assign(Error(message),{status});};
 const T=Object.freeze({holeMin:4000,intro:9000,howto:15000,holeIntro:7000,afterRoll:1400,final:9000,botMin:1800,botMax:5000,banner:4500});
 const MIN_PLAYERS=1,MAX_PLAYERS=8;
 const COLOURS=['#4f8ff0','#ff7ab8','#2fd0c4','#5fe08f','#ffd84a','#b18cff','#ff9f43','#ff5c5c'];
 const HOLE_PRIZES=[4000,3000,2000,1000];const HOLE_OTHER=500;const ACE_BONUS=5000,BIRDIE_BONUS=1500;const FINAL_PRIZES=[10000,6000,4000];
+// Ball trails from mystery boxes: cosmetic only, kept for the rest of the match. Each theme adds its own.
+const TRAILS=Object.freeze({rainbow:'Rainbow Trail',sparkle:'Sparkle Trail',comet:'Comet Trail',streamers:'Streamer Trail',confetti:'Confetti Cannon',flames:'Flame Trail',smoke:'Tyre Smoke',chequered:'Chequered Flag Trail',snow:'Snowflake Trail',tinsel:'Tinsel Trail'});
+const THEME_TRAILS=Object.freeze({football:['streamers','confetti'],racing:['flames','smoke','chequered'],christmas:['snow','tinsel']});
+// Each ball wears its player's Bloobie colour; a second player with the same colour gets the next free house colour.
+function bloobieHex(p){try{const id=BLOOBIE.colourId(p.avatar);return COS.catalogue.find(x=>x.id===id)?.colour||null}catch{return null}}
+function ballColours(players){const used=[];return players.map((p,i)=>{let c=bloobieHex(p);const near=c&&used.some(u=>u.toLowerCase()===c.toLowerCase());if(!c||near)c=COLOURS.find(x=>!used.includes(x))||COLOURS[i%COLOURS.length];used.push(c);return c})}
 const POSITIVE=['power','freeShot','noPenalty','bigCup','ghost','magnet','bouncy','shield'];
 const RIVAL=['cube','bigBall','tinyBall','iceBall','glueBall','wonky','shrinkCup','reverse','fog','barrier','puddle'];
 const GUIDE=Object.freeze([
@@ -58,7 +66,7 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
    pranks:config.pranks!==false,showHowTo:config.showHowTo!==false,voice:config.voice!==false,music:config.music!==false,sound:config.sound!==false};
   s={id:randomBytes(12).toString('hex'),phase:'intro',serial:0,deadline:0,paused:false,remaining:0,seed,settings,epoch:now(),guidePage:0,
    holes:holes.map(h=>h.id),holeIndex:-1,course:null,field:null,volleyNo:0,volley:null,items:[],boxesTaken:[],banner:null,turnOrder:[],turn:null,
-   players:players.map((p,i)=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,profileId:p.profileId,bot:!!p.bot,colour:COLOURS[i%COLOURS.length],
+   players:players.map((p,i,all)=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,profileId:p.profileId,bot:!!p.bot,colour:ballColours(all)[i],trail:null,
     x:0,y:0,holed:false,picked:false,strokes:0,scores:[],cash:0,holeCash:[],card:null,effects:{},aim:null,locked:false,ready:false,botAt:0,
     stats:{aces:0,birdies:0,bonks:0,water:0,pranks:0,boxes:0,holed:0}})),
    cues:[],cueSeq:0,voiceRotation,pendingCue:null,recorded:false,endedEarly:false,lastHole:null};
@@ -116,7 +124,10 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   for(const p of shooters){p.strokes+=useEffect(p,'freeShot')?0:1;for(const k of Object.keys(p.effects))if(!['shield','noPenalty','freeShot'].includes(k))useEffect(p,k)}
   const boxOrder=r.events.filter(e=>e.type==='box');
   for(const e of boxOrder){if(s.boxesTaken.includes(e.box))continue;s.boxesTaken.push(e.box);const p=P(e.ball);p.stats.boxes++;
-   if(s.settings.pranks&&!p.card){p.card=dealCard(p);lines.push('box')}else p.cash+=500}
+   const wantTrail=!p.trail&&(!s.settings.pranks||p.card||rng()<.35);
+   if(wantTrail){const pool=[...(THEME_TRAILS[holeData().theme]||[]),'rainbow','sparkle','comet'],kind=pool[Math.floor(rng()*pool.length)];p.trail=kind;lines.push('box');
+    s.banner={by:p.id,target:p.id,kind:'trail',trail:kind,name:TRAILS[kind],self:true,trailPickup:true,from:startAt+Math.round(e.t*1000),until:startAt+Math.round(e.t*1000)+wait(T.banner)}}
+   else if(s.settings.pranks&&!p.card){p.card=dealCard(p);lines.push('box')}else p.cash+=500}
   let holedNow=[],water=0;
   for(const res of r.results){const p=P(res.id);
    if(res.holed){p.holed=true;p.x=s.course.cup.x;p.y=s.course.cup.y;p.stats.holed++;holedNow.push(p)}
@@ -293,7 +304,7 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
    lastHole:s.lastHole,lastRoll:s.phase==='roll'||s.phase==='aim'?s.lastRoll||null:null,
    volley:rolling?{no:s.volley.no,startAt:s.volley.startAt,duration:s.volley.duration,ids:s.volley.ids,shapes:s.volley.shapes,shooters:s.volley.shooters,
     ...(tv||!hasTV&&m.role==='host'?{frames:s.volley.frames,events:s.volley.events}:{})}:null,
-   players:s.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,bot:p.bot,colour:p.colour,
+   players:s.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,bot:p.bot,colour:p.colour,trail:p.trail,
     x:rolling&&s.volley.ids.includes(p.id)?null:p.x,y:rolling&&s.volley.ids.includes(p.id)?null:p.y,
     holed:revealed?p.holed:false,picked:revealed?p.picked:false,strokes:p.strokes,total:total(p),toPar:total(p)-par,cash:p.cash,
     scores:p.scores.slice(),holeCash:p.holeCash.slice(),hasCard:!!p.card,effects:{...p.effects},ready:p.ready,locked:p.locked,
@@ -312,4 +323,4 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
  function testState(){return s}
  return {start,stop,active,tick,command,view,testState};
 }
-module.exports={createGolfLan,GUIDE,timings:T,COLOURS};
+module.exports={createGolfLan,GUIDE,timings:T,COLOURS,TRAILS,THEME_TRAILS,ballColours};
