@@ -715,7 +715,7 @@
     try{await pollOnce();}
     finally{
       pollRunning=false;
-      const delay=pollWake?0:offline?750+Math.floor(Math.random()*250):state?.match?.gameId==='wizardingworld'?280+(role==='tv'?0:Math.floor(Math.random()*60)):state?.match?180:500;
+      const delay=pollWake?0:offline?750+Math.floor(Math.random()*250):state?.match?.gameId==='wizardingworld'?280+(role==='tv'?0:Math.floor(Math.random()*60)):state?.match?.gameId==='golf'&&state.match.phase==='aim'&&role==='tv'?90:state?.match?180:500;
       pollWake=false;pollTimer=setTimeout(poll,delay);
     }
   }

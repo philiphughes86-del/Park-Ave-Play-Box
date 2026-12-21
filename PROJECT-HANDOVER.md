@@ -1715,3 +1715,11 @@ Phil's choices on two cards.
 ## 21 December — Park Golf 0.6.1: Turns mode tees up one ball at a time
 
 Phil (screenshot): in Turns mode every ball lined up across the tee, so later players' first shots were boxed in. Now in Turns mode only the player whose go it is stands on the tee, from its centre (or the nearest clear tee slot if an earlier ball stopped near it). Balls that have not teed off are off the course: hidden on the TV and left out of the physics, prank placement and shockwaves. Together mode still lines everyone up. Golf 0.6.1, rules 10.
+
+## 21 December — Park Golf 0.6.2: eight-phone performance benchmark; smoother aim arrows (interface 0.26.95)
+
+Phil asked for a performance test with many devices: aim line smoothness, TV frame rate and consistency.
+- New browser test `LAN benchmark: Park Golf eight phones aiming together…` (runs in the shared shard and the extended performance shard): eight real phone pages in Together mode, seven sweeping their aim continuously and one making timed jumps, against a 1080p TV page, then all eight lock in and replay. It prints a `GOLF_BENCH` line: TV frame pacing while aiming and while replaying, aim updates reaching the TV per second, how far the drawn arrow moves per frame, phone-to-TV aim latency, and server request rate and response times. Ceilings are generous for CI (≥30 fps, latency p50 ≤600 ms, server p95 ≤100 ms).
+- Measured here (headless Chromium, all nine pages on one 4-core box): TV ~59 fps while aiming (p95 frame 25 ms) and ~60 fps replaying eight balls (p95 22 ms); server p50 0.6 ms, p95 under 3 ms at ~125 requests/s.
+- Changes from the first run: the TV polls every 90 ms (was 180) during Park Golf aiming only, phones send aim at most every 80 ms (was 120), and the TV arrow easing is frame-rate independent (same feel at 60 or 165 Hz). Result: aim updates on the TV rose from ~5 to ~8.5 a second, phone-to-TV latency p50 from ~134 ms to ~85 ms, largest per-frame arrow jump during a fast sweep from ~44° to ~12° typical.
+- Real phones and Wi-Fi were not tested; the lobby's quality/FPS badge on the TV shows the live frame rate on real hardware. No physical sign-off.

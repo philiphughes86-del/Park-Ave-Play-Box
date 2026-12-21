@@ -117,6 +117,7 @@
  }
  function tvLoop(el){
   const st=el.__pg;if(!st||!el.isConnected){if(st)st.running=false;return}
+  const pn=performance.now();st.frameDt=st.lastFrame?pn-st.lastFrame:16.7;st.lastFrame=pn; // arrow easing is the same at 60 or 165 Hz
   const m=st.m,g=m.golf,now=st.serverNow(),cv=el.querySelector('[data-pg-canvas]');
   const bn=el.querySelector('[data-pg-banner]');if(bn)bn.hidden=!(st.banner&&now>=st.bannerFrom);
   if(m.phase==='locker'){const t=now/1000;for(const cv of el.querySelectorAll('[data-pg-look]'))drawLook(cv,g.players.find(p=>p.id===cv.dataset.pgLook),t)}
@@ -140,7 +141,7 @@
    st.aimView=st.aimView||{};const aims=[];
    if(m.phase==='aim')for(const p of g.players){if(!p.aim||p.x==null||p.holed||p.effects?.fog)continue;
     // ease the arrow toward the latest aim so 8 polls a second still look smooth
-    const v=st.aimView[p.id]||(st.aimView[p.id]={angle:p.aim.angle,power:p.aim.power});const da=Math.atan2(Math.sin(p.aim.angle-v.angle),Math.cos(p.aim.angle-v.angle));v.angle+=da*.3;v.power+=(p.aim.power-v.power)*.3;
+    const v=st.aimView[p.id]||(st.aimView[p.id]={angle:p.aim.angle,power:p.aim.power});const da=Math.atan2(Math.sin(p.aim.angle-v.angle),Math.cos(p.aim.angle-v.angle)),k=1-Math.pow(.72,Math.min(4,(st.frameDt||16.7)/16.7));v.angle+=da*k;v.power+=(p.aim.power-v.power)*k;
     aims.push({ball:{x:p.x,y:p.y},angle:v.angle,power:v.power,colour:p.colour})}
    R.drawDynamic(ctx,{hole:h,theme:th,t:clock,scale:s,boxes,items:g.items,aims,balls:ballsAt(m,t),trails:v?trailsAt(m,t):[],bursts:v?burstsAt(m,t):[]});
   }
@@ -208,7 +209,7 @@
    const st=()=>el.__pg.m,cvs=pad.querySelector('canvas');
    let dragging=false,lastSent=0;
    const aimNow=()=>{const m2=st(),g2=m2.golf,me=g2.players.find(p=>p.id===g2.me);return localAim(m2,g2,me)};
-   const sendAim=(force)=>{const a=aimNow();const t=Date.now();if(!force&&t-lastSent<120)return;lastSent=t;send('golfAim',{angle:a.angle,power:a.power}).catch(()=>{})};
+   const sendAim=(force)=>{const a=aimNow();const t=Date.now();if(!force&&t-lastSent<80)return;lastSent=t;send('golfAim',{angle:a.angle,power:a.power}).catch(()=>{})};
    const fromEvent=ev=>{const r=cvs.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=ev.clientX-cx,dy=ev.clientY-cy;const g2=st().golf;if(g2.mirror)dx=-dx;
     const len=Math.hypot(dx,dy),max=Math.min(r.width,r.height)*.42,a=aimNow();if(len<6)return;a.angle=Math.atan2(-dy,-dx);a.power=Math.min(1,len/max);drawPad(el)};
    pad.addEventListener('pointerdown',ev=>{ev.preventDefault();dragging=true;pad.setPointerCapture?.(ev.pointerId);fromEvent(ev);sendAim()});

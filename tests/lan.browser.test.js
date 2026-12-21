@@ -1790,6 +1790,60 @@ test('Park Golf prototype: Arcade tile, setup start, TV hole with live aim, phon
  assert.deepEqual(errors,[]);
 });
 
+test('LAN benchmark: Park Golf eight phones aiming together against one TV keeps the aim line live and the TV smooth',async t=>{
+ // Phil, 21 December: check aim smoothness and TV frame rate with many phones connected. Eight real phone pages
+ // (Together mode, everyone dragging at once) plus one 1080p TV page, all in headless Chromium on one machine,
+ // so the numbers are a worst case for the CPU; a real LAN spreads the phones across devices.
+ const room=createRoom(Date.now,{fast:false}),server=createServer(room);await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});
+ const served=[];server.on('request',(req,res)=>{const t0=performance.now();res.on('finish',()=>served.push({ms:performance.now()-t0,url:req.url}))});
+ t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close();});
+ const errors=[],h=room.join({role:'host',name:'Phil'}),others=Array.from({length:7},(_,i)=>room.join({role:'player',name:'P'+(i+2)})),tv=room.join({role:'tv',name:'TV'}),phones=[h,...others];
+ const url='http://127.0.0.1:'+server.address().port,open=async(token,viewport,display)=>{const page=await browser.newPage({viewport});page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(([k,x])=>sessionStorage.setItem(k,x),[display?'pav-lan-tv-session':'pav-lan-session',token]);await page.goto(url+(display?'/tv':''));return page;};
+ room.action(h.token,{type:'game',value:'golf'});room.action(h.token,{type:'setup',value:{game:'golf',screen:'menu'}});for(const p of others)room.action(p.token,{type:'ready',value:true});
+ room.action(h.token,{type:'matchStart',value:{length:'theme6',theme:'football',mode:'together',aimSeconds:30,pranks:false,showHowTo:false,voice:false,music:false,sound:false}});
+ const view=x=>room.state(x.token).match,act=(type,value)=>{const v=view(h);return room.action(h.token,{type:'matchCommand',value:{type,value,matchId:v.id,serial:v.serial,phase:v.phase}})};
+ const screen=await open(tv.token,{width:1920,height:1080},true),pages=await Promise.all(phones.map(p=>open(p.token,{width:390,height:844})));
+ await screen.locator('.pg-tv').waitFor();
+ for(let i=0;i<4&&view(h).phase!=='aim';i++){act('golfNext');await screen.waitForTimeout(150)}
+ assert.equal(view(h).phase,'aim');assert.equal(view(tv).golf.players.length,8);
+ await Promise.all(pages.map(pg=>pg.locator('.pg-pad canvas').waitFor()));await screen.locator('.pg-timer:not([hidden])').waitFor();
+ // each frame: its time, plus the drawn arrow angle and the latest server aim for one sweeping player
+ const frames=(id=null)=>screen.evaluate(id=>{window.__f=[];window.__a=[];const el=[...document.querySelectorAll('*')].find(e=>e.__pg);const loop=()=>{window.__f.push(performance.now());if(id){const st=el?.__pg,v=st?.aimView?.[id],p=st?.m?.golf?.players?.find(x=>x.id===id);if(v&&p?.aim)window.__a.push([v.angle,p.aim.angle])}if(!window.__stop)requestAnimationFrame(loop)};window.__stop=false;requestAnimationFrame(loop)},id);
+ const stats=async label=>{const f=await screen.evaluate(()=>{window.__stop=true;return window.__f});const d=f.slice(1).map((x,i)=>x-f[i]).sort((a,b)=>a-b),q=p=>+d[Math.min(d.length-1,Math.floor(d.length*p))].toFixed(1);
+  return {label,frames:f.length,fps:+(1000*(f.length-1)/(f.at(-1)-f[0])).toFixed(1),p50ms:q(.5),p95ms:q(.95),p99ms:q(.99),maxMs:+d.at(-1).toFixed(1),over33ms:d.filter(x=>x>33.4).length}};
+ // seven phones sweep their aim round in circles for eight seconds; the eighth phone makes timed jumps to measure latency
+ const pads=await Promise.all(pages.map(pg=>pg.locator('.pg-pad canvas').boundingBox()));
+ const probe=pages[0],probeId=view(h).golf.me,box=pads[0],pc={x:box.x+box.width/2,y:box.y+box.height/2};
+ const sweeper=view(tv).golf.players.find(p=>p.id!==view(h).golf.me).id;
+ served.length=0;const cpu0=process.cpuUsage(),t0=performance.now();await frames(sweeper);
+ let sweeping=true;const sweeps=pages.slice(1).map(async(pg,i)=>{const b=pads[i+1],cx=b.x+b.width/2,cy=b.y+b.height/2;await pg.mouse.move(cx-60,cy);await pg.mouse.down();let k=i;while(sweeping){k++;const a=k*.12;await pg.mouse.move(cx+Math.cos(a)*90,cy+Math.sin(a)*90);await pg.waitForTimeout(30)}await pg.mouse.up()});
+ const lat=[];await probe.mouse.move(pc.x-80,pc.y);await probe.mouse.down();await probe.waitForTimeout(200); // phones send at most every 120 ms
+ for(let n=0;n<12;n++){const a=(n%2?.6:-.6)+n*.05,dx=-Math.cos(a)*90,dy=-Math.sin(a)*90;const want=Math.atan2(-dy,-dx),start=Date.now();await probe.mouse.move(pc.x+dx,pc.y+dy);
+  await screen.waitForFunction(([id,w])=>{const el=[...document.querySelectorAll('*')].find(e=>e.__pg);const p=el?.__pg?.m?.golf?.players?.find(x=>x.id===id);return p?.aim&&Math.abs(Math.atan2(Math.sin(p.aim.angle-w),Math.cos(p.aim.angle-w)))<.02},[probeId,want],{polling:'raf',timeout:5000});
+  lat.push(Date.now()-start);await probe.waitForTimeout(250)}
+ await probe.mouse.up();
+ sweeping=false;await Promise.all(sweeps);
+ const aimFrames=await stats('TV while 8 phones aim'),elapsed=performance.now()-t0,cpu=process.cpuUsage(cpu0);
+ // arrow smoothness for one sweeping player: how often a new aim arrives, and how far the drawn arrow moves per frame
+ const arrow=await screen.evaluate(()=>{const a=window.__a,step=a.slice(1).map((x,i)=>Math.abs(Math.atan2(Math.sin(x[0]-a[i][0]),Math.cos(x[0]-a[i][0])))*180/Math.PI).sort((p,q)=>p-q);let updates=0;for(let i=1;i<a.length;i++)if(a[i][1]!==a[i-1][1])updates++;
+  return {frames:a.length,serverUpdatesPerSecond:+(updates*60/Math.max(1,a.length)).toFixed(1),stepP50deg:+(step[Math.floor(step.length/2)]||0).toFixed(2),stepP95deg:+(step[Math.floor(step.length*.95)]||0).toFixed(2),stepMaxDeg:+(step.at(-1)||0).toFixed(2)}});
+ const req=served.map(x=>x.ms).sort((a,b)=>a-b),rq=p=>+req[Math.min(req.length-1,Math.floor(req.length*p))].toFixed(1);
+ lat.sort((a,b)=>a-b);const latency={probes:lat.length,p50ms:lat[Math.floor(lat.length/2)],p95ms:lat[Math.floor(lat.length*.95)],maxMs:lat.at(-1)};
+ const serverLoad={requests:served.length,perSecond:Math.round(served.length*1000/elapsed),p50ms:rq(.5),p95ms:rq(.95),maxMs:rq(1),serverCpuPct:Math.round((cpu.user+cpu.system)/10/elapsed)};
+ // then everyone locks in: eight balls replay at once
+ for(const pg of pages)await pg.getByRole('button',{name:'Lock in shot',exact:true}).click().catch(()=>{});
+ for(let i=0;i<60&&view(tv).phase!=='roll';i++)await screen.waitForTimeout(100);assert.equal(view(tv).phase,'roll');
+ await frames();await screen.waitForTimeout(Math.min(4000,view(tv).golf.volley.duration*1000+600));const rollFrames=await stats('TV replaying 8 balls');
+ t.diagnostic('GOLF_BENCH '+JSON.stringify({aimFrames,rollFrames,arrow,latency,serverLoad}));
+ // Generous ceilings for a shared CI box running nine pages at once; the diagnostic line carries the real numbers.
+ assert.ok(aimFrames.fps>=30,'TV keeps at least 30 fps while eight phones aim: '+JSON.stringify(aimFrames));
+ assert.ok(rollFrames.fps>=30,'TV keeps at least 30 fps replaying eight balls: '+JSON.stringify(rollFrames));
+ assert.ok(latency.p50ms<=600,'a phone aim reaches the TV quickly: '+JSON.stringify(latency));
+ assert.ok(serverLoad.p95ms<=100,'server answers stay quick under load: '+JSON.stringify(serverLoad));
+ room.action(h.token,{type:'matchCommand',value:{type:'finishEarly',matchId:view(h).id}});
+ assert.deepEqual(errors,[]);
+});
+
 
 test('Vault Heist prototype: lobby tile, setup start, briefing, TV door without blueprints, phone blueprint and controls',async t=>{
  const room=createRoom(Date.now,{fast:false}),server=createServer(room);await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});
