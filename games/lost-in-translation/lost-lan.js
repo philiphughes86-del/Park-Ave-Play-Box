@@ -106,8 +106,8 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
    testRevealed:false,deadline:0,paused:false,remaining:0,actionAt:0,cues:[],queue:[],cueSeq:0,voiceRotation,guidePage:0,exhausted:false,completed:false,mic:null,sd:null,final:null,howToChoice:null};
   s.goldPlan={teamup:teams.map(()=>({turn:pick(rounds),card:pick(2)})),mic:null};
   s.micOrder=micOrder();s.goldPlan.mic=[0,1].map(t=>{const mine=s.micOrder.map((id,i)=>teamOf(id)===t?i:-1).filter(i=>i>=0);return mine.length?mine[pick(mine.length)]:-1});
-  if(s.colourConfirmed.every(Boolean)){s.phase='colours';afterColours(['welcome']);return s.id}
-  phase('colours',COLOUR_MS,['welcome','colours']);return s.id;
+  if(s.colourConfirmed.every(Boolean)){s.phase='colours';afterColours([rotate(['welcome'])]);return s.id}
+  phase('colours',COLOUR_MS,[rotate(['welcome']),'colours']);return s.id;
  }
  // Readers alternate teams, starting with the team that did not open Team Up; 0 = everyone reads once.
  function micOrder(){const first=1,a=s.teams[first].members,b=s.teams[1-first].members,limit=s.settings.micTurns||Math.max(a.length,b.length),out=[];for(let i=0;i<limit;i++){if(a[i])out.push(a[i].id);if(b[i])out.push(b[i].id);}return out}
@@ -160,7 +160,7 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   s.turnCards=[];s.turnPoints=0;s.turnCorrect=0;s.turnPassed=0;s.last=null;
   s.mic={reader:reader.id,card,golden:s.settings.golden&&s.goldPlan.mic[s.side]===s.stageTurn,guesses:{},solved:[],startedAt:0,endedBy:null};
   s.stats[reader.id].reads++;s.card=null;
-  phase('mic',MIC_MS,['ready-mic-go']);s.mic.startedAt=s.actionAt;
+  phase('mic',MIC_MS,[rotate(['ready-mic-go'])]);s.mic.startedAt=s.actionAt;
  }
  const allGuessed=()=>micDecoders().filter(p=>!p.bot).every(p=>s.mic.guesses[p.id]?.length||s.mic.solved.some(x=>x.id===p.id));
  function micGuess(p,text){
@@ -184,7 +184,7 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   phase('micReveal',0,[]);sayAnswer(mic.card,mic.solved.length?['mic-reveal']:['mic-nobody']);s.actionAt=now()+(fast?0:Math.min(9000,700));notify();
  }
  // ---- flow ----
- function readyLine(){if(stageKey()==='mic')return s.stageTurn?'ready-mic-2':'ready-mic';return ['ready','ready-2','ready-3'][s.stageTurn%3]}
+ function readyLine(){if(stageKey()==='mic')return rotate([s.stageTurn?'ready-mic-2':'ready-mic']);return rotate([['ready','ready-2','ready-3'][s.stageTurn%3]])}
  function nextStage(){
   s.stage++;s.stageTurn=0;
   if(s.stage>=PLAN.length){finishShow();return}

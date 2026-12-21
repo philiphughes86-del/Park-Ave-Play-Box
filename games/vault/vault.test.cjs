@@ -316,3 +316,19 @@ test('family playtest 0.4: more rules per page, the applying line is spread even
  // Every step of many vaults can be explained.
  for(const d of DIFFS)for(let seed=1;seed<40;seed++){const v2=V.generate({players:team(5),difficulty:d,seed}),r2=V.createRun(v2,0);for(let i=0;i<v2.steps.length;i++){r2.step=i;const x=V.explain(r2);assert.ok(x.answer&&!x.answer.includes('undefined'))}}
 });
+
+test('Nova rotates crew, briefing, start, early finish and results without extending the heist clock',()=>{
+ let t=1000;const g=createVaultLan({now:()=>t,fast:true,rng:V.seededRng(27),chooseVoice:text=>({bank:true,text,duration:900})});
+ const seen={crew:new Set(),briefing:new Set(),start:new Set(),early:new Set(),results:new Set()};
+ const capture=key=>seen[key].add(g.view(tv).cues.at(-1).line);
+ for(let i=0;i<4;i++){
+  g.start(team(4),{showHowTo:false});g.command(host,{type:'vaultNext'});capture('crew');
+  g.command(host,{type:'vaultNext'});capture('briefing');
+  g.command(host,{type:'vaultBegin'});capture('start');
+  const s=g.testState();assert.equal(g.view(tv).deadline-t,s.vault.timerSeconds*1000);
+  g.command(host,{type:'finishEarly'});capture('early');
+  t=s.deadline+1;g.tick();capture('results');
+  assert.equal(g.view(tv).phase,'done');g.stop();t+=1000;
+ }
+ assert.deepEqual(Object.fromEntries(Object.entries(seen).map(([k,v])=>[k,v.size])),{crew:3,briefing:2,start:4,early:3,results:4});
+});

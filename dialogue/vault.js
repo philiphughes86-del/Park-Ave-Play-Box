@@ -2,7 +2,7 @@
 // Vault Heist assistant: a calm, precise, slightly dry high-tech assistant in the style of a spy film's gadget expert
 // (Phil, 20 December 2026). Nova is the confirmed presenter name. Fixed lines only, no player names or
 // vault details, so Voice Studio can prepare every clip in advance and nothing secret is ever spoken.
-module.exports={id:'vault',title:'Vault Heist',presenter:'Nova',version:'0.4',lines:[
+module.exports={id:'vault',title:'Vault Heist',presenter:'Nova',version:'0.5',lines:[
  {id:'welcome',slot:1,scene:'intro',kind:'fixed',text:"Good evening. I'm Nova, your heist assistant, and this is Vault Heist. Tonight's target is on the screen. Nobody opens this vault alone."},
  {id:'howto-offer',slot:1,scene:'intro',kind:'fixed',text:"New to the job? I can walk you through how a heist works. Host, it's your call."},
  {id:'guide-1',slot:1,scene:'guide',kind:'fixed',text:"Every lock on that door needs someone to work it, and the instructions are usually on somebody else's phone."},
@@ -38,7 +38,7 @@ module.exports={id:'vault',title:'Vault Heist',presenter:'Nova',version:'0.4',li
  {id:'lockdown-time',slot:1,scene:'lockdown',kind:'fixed',text:"Time's up. The vault has locked down. You keep what's in the bag."},
  {id:'lockdown-strikes',slot:1,scene:'lockdown',kind:'fixed',text:"Three strikes. Lockdown. You keep what's in the bag."},
  {id:'results',slot:1,scene:'results',kind:'fixed',text:"Here's the haul. Everyone gets an equal share."},
- {"id":"welcome-v2","slot":1,"scene":"briefing","kind":"fixed","text":"Agent Nova here. Your team has a vault to crack. Find your job card and share your clues. Ready when you are."},
+ {"id":"welcome-v2","slot":1,"scene":"briefing","kind":"fixed","text":"Agent Nova here. Welcome to Vault Heist. Check your crew role and share your blueprints. Ready when you are."},
  {"id":"welcome-v3","slot":1,"scene":"briefing","kind":"fixed","text":"Welcome to Vault Heist. I'm Nova, your control-room operative. Read your blueprints, check your jobs, and work together."},
  {"id":"start-v2","slot":1,"scene":"crack","kind":"fixed","text":"All right, team. The countdown begins now."},
  {"id":"start-v3","slot":1,"scene":"crack","kind":"fixed","text":"Clock is live. Keep your heads and keep talking."},
@@ -89,5 +89,18 @@ module.exports={id:'vault',title:'Vault Heist',presenter:'Nova',version:'0.4',li
  {"id":"lockdown-early","slot":1,"scene":"lockdown","kind":"fixed","text":"Mission called off. Let's see what you've secured."},
  {"id":"lockdown-early-v2","slot":1,"scene":"lockdown","kind":"fixed","text":"The host has ended the mission. Your secured bag is safe."},
  {"id":"results-v2","slot":1,"scene":"results","kind":"fixed","text":"Here's your share of the haul. Nice work, team."},
- {"id":"results-v3","slot":1,"scene":"results","kind":"fixed","text":"Time to review the takings. The haul is shared equally."}
+ {"id":"results-v3","slot":1,"scene":"results","kind":"fixed","text":"Time to review the takings. The haul is shared equally."},
+ {"id":"crew-v2","slot":1,"scene":"crew","kind":"fixed","text":"Crew assembled. Check your assigned role and the modules you'll operate."},
+ {"id":"crew-v3","slot":1,"scene":"crew","kind":"fixed","text":"Everyone has a part in this operation. Get familiar with your role."},
+ {"id":"briefing-v2","slot":1,"scene":"briefing","kind":"fixed","text":"Study the target and confirm the order. Match the right blueprint to the vault. The Briefing tab stays available; begin when you're ready."},
+ {"id":"start-v4","slot":1,"scene":"crack","kind":"fixed","text":"Operation live. Coordinate your moves."},
+ {"id":"halfway-v4","slot":1,"scene":"crack","kind":"fixed","text":"Half the work is done. Keep it tidy."},
+ {"id":"last-step-v4","slot":1,"scene":"crack","kind":"fixed","text":"Final step. Confirm the details."},
+ {"id":"strike-order-v4","slot":1,"scene":"crack","kind":"fixed","text":"Strike. Check the lock sequence before moving again."},
+ {"id":"strike-last-v4","slot":1,"scene":"crack","kind":"fixed","text":"One chance left. Consult your crew."},
+ {"id":"open-v4","slot":1,"scene":"open","kind":"fixed","text":"Access confirmed. Superb teamwork. Let's review the haul."},
+ {"id":"lockdown-time-v3","slot":1,"scene":"lockdown","kind":"fixed","text":"Clock expired. Security has sealed the door. Your secured money is safe."},
+ {"id":"lockdown-strikes-v3","slot":1,"scene":"lockdown","kind":"fixed","text":"Third strike confirmed. The vault is sealed, but the bag is yours."},
+ {"id":"lockdown-early-v3","slot":1,"scene":"lockdown","kind":"fixed","text":"Operation ended early. Report the secured haul."},
+ {"id":"results-v4","slot":1,"scene":"results","kind":"fixed","text":"Mission report ready. The crew shares the takings equally."}
 ]};

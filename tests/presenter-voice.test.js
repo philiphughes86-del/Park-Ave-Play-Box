@@ -19,3 +19,19 @@ test('new presenter banks cover their high-frequency and special public events, 
  assert.equal(v.presenter,'Nova');assert.match(v.lines.find(x=>x.id==='welcome').text,/Nova/);
  assert.equal(a.lines.find(x=>x.id==='prankDraw-orange-0').text,'Uh oh! A mango prank! Who is going to be the unlucky adventurer?');
 });
+
+test('Clive, Sheila and Nova have usable variation banks with truthful named introductions',()=>{
+ const g=require('../dialogue/golf'),l=require('../dialogue/lost'),v=require('../dialogue/vault');
+ const pool=(m,id)=>m.lines.filter(x=>x.id===id||x.id.startsWith(id+'-v'));
+ for(const [m,min,groups] of [
+  [g,128,{'welcome':3,'aim':7,'turn':7,'go':7,'hole-football':3,'hole-racing':3,'hole-christmas':3,'ace':4,'eagle':3,'birdie':4,'par':3,'bogey':3,'water-protected':3,'bonk':5,'quiet':5,'final-early':2,'final-tie':2,'final-trails':2}],
+  [l,119,{'welcome':3,'ready':3,'ready-mic':3,'ready-mic-2':4,'ready-mic-go':4,'hint':4,'pass':5,'closing-early':3}],
+  [v,100,{'welcome':3,'crew':3,'briefing':2,'start':4,'halfway':4,'last-step':4,'open':4,'lockdown-early':3,'results':4}]
+ ]) {
+  assert.ok(m.lines.length>=min);
+  for(const [id,count] of Object.entries(groups))assert.ok(pool(m,id).length>=count,m.id+': '+id);
+  for(const line of pool(m,'welcome')){assert.ok(line.text.includes(m.presenter),line.id);assert.ok(line.text.includes(m.title),line.id)}
+ }
+ assert.ok(pool(g,'turn').every(x=>!/twenty seconds|20 seconds/i.test(x.text)));
+ assert.ok(pool(v,'welcome').every(x=>!/job card/i.test(x.text)));
+});

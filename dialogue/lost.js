@@ -2,7 +2,7 @@
 // Sheila never reads a clue. She welcomes, explains the rules and each round's roles, reacts during play, reads each
 // answer once it is revealed (those clips come from the private pack, see server.js voiceContent), and narrates the final
 // scores and the cash conversion. Every line here is fixed so Voice Studio can prepare it in advance.
-module.exports={id:'lost',title:'Lost in Translation',presenter:'Sheila',version:'3.1',lines:[
+module.exports={id:'lost',title:'Lost in Translation',presenter:'Sheila',version:'3.2',lines:[
  {id:"welcome",slot:1,scene:"intro",kind:'fixed',text:"G'day! I'm Sheila, and welcome to Lost in Translation, where nonsense turns into sense. Three rounds tonight, so let's have a crack!"},
  {id:"colours",slot:1,scene:"intro",kind:'fixed',text:"First things first. Captains, grab your phones and pick your team colours."},
  {id:"howto-offer",slot:1,scene:"howto",kind:'fixed',text:"Before we start, would you like me to run through how to play? Host, it's your call."},
@@ -98,5 +98,28 @@ module.exports={id:'lost',title:'Lost in Translation',presenter:'Sheila',version
  {"id":"tie-v3","slot":1,"scene":"finish","kind":"fixed","text":"Nothing between you. A well-earned draw!"},
  {"id":"closing-v2","slot":1,"scene":"finish","kind":"fixed","text":"Thanks for having a crack at it. See you next time!"},
  {"id":"closing-v3","slot":1,"scene":"finish","kind":"fixed","text":"What a show! Catch you next game."},
- {"id":"closing-early","slot":1,"scene":"finish","kind":"fixed","text":"We're calling it there. Thanks for playing!"}
+ {"id":"closing-early","slot":1,"scene":"finish","kind":"fixed","text":"We're calling it there. Thanks for playing!"},
+ {"id":"welcome-v2","slot":1,"scene":"intro","kind":"fixed","text":"G'day, Sheila here! Welcome to Lost in Translation. Get your ears ready; we're about to make sense of some seriously strange sounds."},
+ {"id":"welcome-v3","slot":1,"scene":"intro","kind":"fixed","text":"Welcome to Lost in Translation! I'm Sheila. Three rounds of nonsense, teamwork and quick thinking. Let's get cracking."},
+ {"id":"ready-v2","slot":1,"scene":"turn","kind":"fixed","text":"Decoders, say it loud. Judges, zip those lips!"},
+ {"id":"ready-v3","slot":1,"scene":"turn","kind":"fixed","text":"Righto, reading team. Trust your ears, not your eyes."},
+ {"id":"ready-2-v2","slot":1,"scene":"turn","kind":"fixed","text":"Your team's up. Say those sounds together!"},
+ {"id":"ready-3-v2","slot":1,"scene":"turn","kind":"fixed","text":"Another turn, another bit of nonsense. Give it a go!"},
+ {"id":"ready-mic-v2","slot":1,"scene":"turn","kind":"fixed","text":"First reader, the mic is yours. Read the sounds, not the meaning. Everyone else, listen up."},
+ {"id":"ready-mic-v3","slot":1,"scene":"turn","kind":"fixed","text":"Righto, time to pass the mic. The reader sees the clue; everyone else guesses."},
+ {"id":"ready-mic-2-v2","slot":1,"scene":"turn","kind":"fixed","text":"New reader, new phrase. Listen to the sounds and get typing."},
+ {"id":"ready-mic-2-v3","slot":1,"scene":"turn","kind":"fixed","text":"Over to our next reader. Keep your ears open, everyone."},
+ {"id":"ready-mic-2-v4","slot":1,"scene":"turn","kind":"fixed","text":"Another mic handover. Let the sounds do the work."},
+ {"id":"ready-mic-go-v2","slot":1,"scene":"turn","kind":"fixed","text":"Fire away!"},
+ {"id":"ready-mic-go-v3","slot":1,"scene":"turn","kind":"fixed","text":"Mic's yours!"},
+ {"id":"ready-mic-go-v4","slot":1,"scene":"turn","kind":"fixed","text":"Let's hear it!"},
+ {"id":"hint-v2","slot":1,"scene":"reaction","kind":"fixed","text":"A little help from me. Half points if you crack it."},
+ {"id":"hint-v3","slot":1,"scene":"reaction","kind":"fixed","text":"One hint coming up. This card's worth half points now."},
+ {"id":"hint-v4","slot":1,"scene":"reaction","kind":"fixed","text":"Here's a nudge in the right direction. Half points."},
+ {"id":"pass-v4","slot":1,"scene":"reaction","kind":"fixed","text":"No dramas. Next one!"},
+ {"id":"pass-v5","slot":1,"scene":"reaction","kind":"fixed","text":"Shake that one off. Keep going."},
+ {"id":"round-end-none-v3","slot":1,"scene":"turn","kind":"fixed","text":"A tricky turn that one. Let's see the answers."},
+ {"id":"mic-nobody-v4","slot":1,"scene":"reveal","kind":"fixed","text":"That one's defeated the lot of you. Here's what it was."},
+ {"id":"closing-early-v2","slot":1,"scene":"finish","kind":"fixed","text":"That's us done for now. Thanks for having a go!"},
+ {"id":"closing-early-v3","slot":1,"scene":"finish","kind":"fixed","text":"We'll leave it there. Catch you next time, folks!"}
 ]};

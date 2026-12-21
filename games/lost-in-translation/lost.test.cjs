@@ -218,3 +218,25 @@ test('after a Pass the Mic reveal the host gets a fresh view when the short hold
  step(2000);assert.equal(pushed.phase,'micReveal');assert.equal(pushed.lost.canHostAct,true,'the last view sent to the host enables Next');
  cmd(p[0],'lostAdvance');assert.notEqual(a.view(tv).phase,'micReveal');
 });
+
+test('Sheila rotates opening, first reader, mic handovers and hints in actual game flow',()=>{
+ const heard=new Set(),firstMic=new Set(),handover=new Set(),go=new Set(),hints=new Set();
+ let t=1000;const a=createLostLan({fast:true,now:()=>t,rng:()=>.9,
+  chooseVoice:text=>{heard.add(text);return {bank:true,text,duration:500}}});
+ const x={a,cmd:(m,type,value)=>{const v=a.view(m);return a.command(m,{matchId:v.id,phase:v.phase,serial:v.serial,type,value})},view:m=>a.view(m),advance:n=>{t+=n;a.tick()}};
+ for(let n=0;n<4;n++){
+  a.start(p,{rounds:1,micTurns:2,golden:false,howToOffer:false});
+  toPlan(x);x.cmd(p[0],'lostAdvance');x.cmd(p[0],'lostBegin');
+  const d=x.view(tv).deadline;x.cmd(p[0],'lostHint');hints.add(x.view(tv).cues.at(-1).line);assert.equal(x.view(tv).deadline,d);
+  x.advance(61000);x.cmd(p[0],'lostAdvance');x.cmd(p[0],'lostBegin');x.advance(61000);x.cmd(p[0],'lostAdvance');
+  assert.equal(x.view(tv).lost.stageKey,'mic');
+  for(let i=0;i<4;i++){
+   x.cmd(p[0],'lostAdvance');(i?handover:firstMic).add(x.view(tv).cues.at(-1).line);
+   x.cmd(p[0],'lostBegin');assert.equal(x.view(tv).deadline-t,timings.MIC_MS);go.add(x.view(tv).cues.at(-1).line);
+   x.advance(61000);
+  }
+  a.stop();
+ }
+ const openings=require('../../dialogue/lost').lines.filter(l=>/^welcome(?:-v\d+)?$/.test(l.id));
+ assert.ok(openings.every(l=>heard.has(l.text)));assert.equal(firstMic.size,3);assert.equal(handover.size,4);assert.equal(go.size,4);assert.equal(hints.size,4);
+});

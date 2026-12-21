@@ -119,3 +119,86 @@ test('Park Golf ball locker: looks and earned trails are kept per profile; a fin
     assert.deepEqual(room.view({id:'tv',role:'tv'}).golf.players[0].unlocked,s.unlocks.a);
   }finally{fs.rmSync(dir,{recursive:true,force:true})}
 });
+
+test('Clive only publishes outcome commentary at the replay end, including genuine ace, eagle, water and single-ball collision',()=>{
+ const {createGolfLan}=require('./golf-lan');
+ const h={id:'commentary-lab',par:4,tee:{x:600,y:450,dir:[1,0]},cup:{x:800,y:450},bounds:[{rect:[100,200,1400,500]}],zones:[{kind:'water',rect:[1100,200,300,500]}]};
+ const players=[{id:'a',name:'Tester A',role:'host',avatar:'colour:blue'},{id:'b',name:'Tester B',role:'player',avatar:'colour:red'}],tv={role:'tv'};
+ const run=({expected,strokes=0,shield=false,power=.4,collision=false,voice=true,available=true,seconds=10,pause=false})=>{
+  let t=1000;const spoken=[];let g;
+  g=createGolfLan({now:()=>t,rng:()=>.42,chooseVoice:text=>available?{bank:true,text,duration:2200}:null,
+   onChange:()=>{const c=g.view(tv)?.cues.at(-1);if(c&&spoken.at(-1)?.id!==c.id)spoken.push({...c,at:t})}});
+  g.start(collision?players:players.slice(0,1),{length:'theme6',theme:'football',mode:'turns',aimSeconds:seconds,showHowTo:false,voice,pranks:false});
+  const s=g.testState();const tickAt=n=>{t=n;g.tick()};const cmd=(type,value)=>g.command(players[0],{type,value});
+  for(let i=0;i<3;i++)tickAt(s.deadline+1);
+  assert.equal(s.phase,'aim');assert.equal(s.deadline-t,seconds*1000);
+  // Reuse an actual physics fixture with a known drop/hazard; only the test swaps the course.
+  s.course=G.compileHole(h);s.holes[s.holeIndex]='football-6';
+  const actual=C.allHoles().find(x=>x.id===s.holes[s.holeIndex]);
+  s.players[0].x=600;s.players[0].y=450;s.players[0].strokes=expected==='eagle'?actual.par-3:strokes;
+  if(shield)s.players[0].effects.noPenalty=1;
+  if(collision){s.turn='a';s.players[0].x=300;s.players[1].x=390;s.players[1].y=450;s.players[0].y=450;s.course=G.compileHole({...h,cup:{x:1400,y:650},zones:[]})}
+  cmd('golfShoot',{angle:0,power});
+  assert.equal(s.phase,'roll');assert.equal(s.rollComment.id,expected);
+  const at=s.rollComment.at,deadline=s.deadline,cueSeq=s.cueSeq;
+  assert.ok(at>=s.volley.startAt+s.volley.duration*1000);
+  assert.ok(!spoken.some(c=>c.line===expected||c.line.startsWith(expected+'-v')));
+  tickAt(at-1);assert.equal(s.cueSeq,cueSeq,'no premature reaction');
+  if(pause){cmd('golfPause',true);tickAt(at+50);assert.equal(s.cueSeq,cueSeq);cmd('golfPause',false);g.tick()}
+  else tickAt(at);
+  assert.match(g.view(tv).cues.at(-1).line,new RegExp('^'+expected+'(?:-v[0-9]+)?$'));
+  assert.equal(g.view(tv).cues.at(-1).bank,voice&&available);assert.deepEqual(g.view(players[0]).cues,[]);
+  if(!pause)assert.equal(s.deadline,deadline,'commentary never extends the shot deadline');
+  if(shield)assert.equal(s.players[0].strokes,strokes+1,'protected water did not cost a penalty');
+  if(collision)assert.equal(s.lastRoll.bonks,1,'a single collision is enough');
+ };
+ run({expected:'ace',seconds:10,pause:true});
+ run({expected:'eagle',seconds:20});
+ run({expected:'water-protected',shield:true,power:1,seconds:30,voice:false});
+ run({expected:'water',power:1,available:false});
+ run({expected:'bonk',power:.3,collision:true});
+});
+
+test('Clive distinguishes shared victory, an early stop, and new trail rewards',()=>{
+ const {createGolfLan}=require('./golf-lan'),tv={role:'tv'},p=[{id:'a',role:'host',name:'A'},{id:'b',role:'player',name:'B'}];
+ for(const early of [true,false]){
+  let t=1000;const g=createGolfLan({now:()=>t,fast:true,rng:()=>.42});g.start(p,{showHowTo:false});
+  const s=g.testState();if(early)g.command(p[0],{type:'finishEarly'});
+  else {s.holeIndex=s.holes.length-1;s.phase='holeDone';s.players.forEach(x=>{x.scores=Array(s.holes.length).fill(3);x.ready=true});s.deadline=t;g.tick()}
+  assert.match(g.view(tv).cues.at(-1).line,early?/^final-early/:/^final-tie/);
+ }
+ const locker=require('./golf-locker').createGolfLocker();
+ const g=createGolfLan({now:()=>5000,fast:true,rng:()=>.42,locker,lockerKey:m=>m.id});g.start(p.slice(0,1),{length:'theme6',theme:'christmas'});
+ const s=g.testState();s.holeIndex=s.holes.length-1;s.phase='holeDone';s.players[0].scores=Array(s.holes.length).fill(3);s.players[0].ready=true;s.deadline=5000;g.tick();
+ assert.ok(s.unlocks.a.includes('snow'));assert.match(g.view(tv).cues.at(-1).line,/^final-trails/);
+});
+
+test('Clive samples routine commentary across real 6, 9 and 18-hole LAN simulations without gating play',()=>{
+ const {createGolfLan}=require('./golf-lan'),tv={role:'tv'};
+ const p=Array.from({length:4},(_,i)=>({id:'p'+i,name:'Tester '+i,role:i?'player':'host'}));
+ for(const [mode,length,aimSeconds] of [['turns','theme6',10],['together','mixed9',20],['turns','full18',30]]){
+  let t=1000,shots=0,preReplay=0;const heard=new Set(),routine=new Set();let routineCount=0,lastId=0,g;
+  g=createGolfLan({now:()=>t,rng:()=>.42,chooseVoice:text=>({bank:true,text,duration:900}),onChange:()=>{
+   const v=g.view(tv),c=v?.cues.at(-1);if(!c||c.id===lastId)return;lastId=c.id;heard.add(c.line);
+   if(/^(turn|aim)(?:-v\d+)?$/.test(c.line)){routine.add(c.line);routineCount++}
+   if(v.phase==='roll'&&!/^go(?:-v\d+)?$/.test(c.line)&&t<v.golf.volley.startAt+v.golf.volley.duration*1000)preReplay++;
+  }});
+  g.start(p,{length,mode,aimSeconds,seed:42,showHowTo:false});
+  const s=g.testState();
+  for(let i=0;i<3000&&s.phase!=='done';i++){
+   if(s.phase==='aim'){
+    shots++;assert.equal(s.deadline-t,aimSeconds*1000);
+    const h=C.allHoles().find(x=>x.id===s.holes[s.holeIndex]);
+    const live=s.players.filter(x=>!x.holed&&!x.picked&&(mode==='together'||x.id===s.turn));
+    // Vary angles/power against the real course; no test shortcut for physics.
+    for(const x of live)g.command(p.find(a=>a.id===x.id),{type:'golfShoot',value:{angle:Math.atan2(h.cup.y-x.y,h.cup.x-x.x)+(s.volleyNo%3-1)*.09,power:.35+(s.volleyNo%4)*.12}});
+   }else if(s.phase==='holeDone'){
+    t=s.deadline+1;for(const x of p)if(s.phase==='holeDone')g.command(x,{type:'golfReady'});
+   }else if(s.phase==='roll'&&s.rollComment){t=Math.max(t,s.rollComment.at);g.tick()}
+   else{t=Math.max(t,s.deadline+1);g.tick()}
+  }
+  assert.equal(s.phase,'done');assert.equal(s.players[0].scores.length,{theme6:6,mixed9:9,full18:18}[length]);
+  assert.equal(preReplay,0);assert.ok(routineCount<shots*.65,mode+' routine call count '+routineCount+' of '+shots);
+  assert.ok(routine.size>=3,mode+' rotating prompts');assert.ok(heard.size>=12,mode+' meaningful variation');
+ }
+});

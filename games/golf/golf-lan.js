@@ -43,6 +43,8 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
  // ---- commentary ----
  const variants=id=>D.lines.filter(l=>l.id===id||l.id.startsWith(id+'-v'));
  function cue(id,rank=1){if(s.pendingCue&&s.pendingCue.rank>rank)return;s.pendingCue={id,rank}}
+ // Routine calls are optional: protect the commentary already in progress without pausing anyone's aim.
+ function routine(id,rank=1){if(now()>=s.lastCueUntil)cue(id,rank)}
  function flushCue(){
   if(!s?.pendingCue)return;const {id}=s.pendingCue;s.pendingCue=null;
   const pool=variants(id);if(!pool.length)return;
@@ -50,6 +52,7 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   let clip=null;if(s.settings.voice)try{clip=chooseVoice(line.text,{slot:1,fallback:pool.map(l=>l.id)})}catch{}
   const text=clip?.bank&&clip.text?clip.text:line.text;
   s.cues=[{id:++s.cueSeq,line:D.lines.find(l=>l.text===text)?.id||line.id,slot:1,speak:true,preparedOnly:true,...(clip?.bank?clip:{bank:false}),text,speaker:D.presenter}];
+  s.lastCueUntil=now()+Math.max(1400,Math.min(9000,(clip?.duration||text.length*45)+200));
  }
  const notify=()=>{flushCue();onChange()};
  function phase(name,ms=0){s.phase=name;s.serial++;s.deadline=ms?now()+wait(ms):0;notify()}
@@ -70,7 +73,7 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
    players:players.map((p,i,all)=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,profileId:p.profileId,bot:!!p.bot,colour:ballColours(all)[i],homeColour:ballColours(all)[i],trail:null,pattern:'plain',owned:LK.STARTER.slice(),lockerReady:!!p.bot,key:p.bot?null:(()=>{try{return lockerKey(p)||null}catch{return null}})(),
     x:0,y:0,holed:false,picked:false,strokes:0,scores:[],cash:0,holeCash:[],card:null,effects:{},aim:null,locked:false,ready:false,botAt:0,
     stats:{aces:0,birdies:0,bonks:0,water:0,pranks:0,boxes:0,holed:0}})),
-   cues:[],cueSeq:0,voiceRotation,pendingCue:null,recorded:false,endedEarly:false,lastHole:null,unlocks:{}};
+   cues:[],cueSeq:0,voiceRotation,pendingCue:null,rollComment:null,lastCueUntil:0,recorded:false,endedEarly:false,lastHole:null,unlocks:{}};
   for(const p of s.players){if(!p.key||!locker)continue;try{const lk=locker.get(p.key);p.owned=lk.owned;applyLook(p,lk.look,true)}catch{}}
   cue('welcome',5);phase('intro',T.intro);
  }
@@ -104,13 +107,13 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
  function nextHole(){
   s.holeIndex++;
   if(s.holeIndex>=s.holes.length)return finish();
-  const hole=holeData();s.course=G.compileHole(hole);s.field=null;s.items=[];s.boxesTaken=[];s.volley=null;s.volleyNo=0;s.banner=null;
+  const hole=holeData();s.course=G.compileHole(hole);s.field=null;s.items=[];s.boxesTaken=[];s.volley=null;s.rollComment=null;s.volleyNo=0;s.banner=null;
   const tees=G.teeSlots(hole,s.players.length);
   s.players.forEach((p,i)=>{Object.assign(p,{x:tees[i].x,y:tees[i].y,holed:false,picked:false,strokes:0,aim:null,locked:false,ready:false})});
   // Turns: lowest total first, random when tied (Phil, 20 December).
   const order=s.players.map(p=>({p,k:total(p),r:rng()})).sort((a,b)=>a.k-b.k||a.r-b.r).map(x=>x.p.id);
   s.turnOrder=order;s.turn=null;
-  cue(s.holeIndex===s.holes.length-1?'hole-last':'hole',4);phase('holeIntro',T.holeIntro);
+  cue(s.holeIndex===s.holes.length-1?'hole-last':s.holeIndex%4!==3&&variants('hole-'+hole.theme).length?'hole-'+hole.theme:'hole',4);phase('holeIntro',T.holeIntro);
  }
  function startAim(){
   s.volleyNo++;s.volley=null;
@@ -119,8 +122,8 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
    const live=s.turnOrder.filter(id=>playing(P(id)));if(!live.length)return holeDone();
    const prev=s.turn?s.turnOrder.indexOf(s.turn):-1;
    s.turn=s.turnOrder.slice(prev+1).concat(s.turnOrder.slice(0,prev+1)).find(id=>playing(P(id)));
-   cue('turn',2);
-  }else cue('aim',1);
+   if(s.volleyNo===1||s.volleyNo%4===0)routine('turn',2);
+  }else if(s.volleyNo===1||s.volleyNo%3===0)routine('aim',1);
   phase('aim',s.settings.aimSeconds*1000);
  }
  const aimers=()=>s.settings.mode==='turns'?[P(s.turn)].filter(Boolean):s.players.filter(playing);
@@ -143,28 +146,33 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   s.volley={no:s.volleyNo,startAt,duration:r.duration,ids:balls.map(b=>b.id),frames:r.frames,events:r.events,shooters:shooters.map(p=>p.id),
    shapes:Object.fromEntries(balls.map(b=>[b.id,{r:+(G.BALL_R*(b.mods.radiusMul||1)).toFixed(1),shape:b.mods.shape||null}]))};
   // apply results now; phones and the rail only reveal them when playback ends
-  const lines=[];
+  let boxes=0;
   for(const p of shooters){p.strokes+=useEffect(p,'freeShot')?0:1;for(const k of Object.keys(p.effects))if(!['shield','noPenalty','freeShot'].includes(k))useEffect(p,k)}
   const boxOrder=r.events.filter(e=>e.type==='box');
-  for(const e of boxOrder){if(s.boxesTaken.includes(e.box))continue;s.boxesTaken.push(e.box);const p=P(e.ball);p.stats.boxes++;
-   const wantTrail=false; // Phil, 21 December: boxes are gameplay only; cosmetics become end-of-game rewards
-   if(wantTrail){const pool=[...(THEME_TRAILS[holeData().theme]||[]),'rainbow','sparkle','comet'],kind=pool[Math.floor(rng()*pool.length)];p.trail=kind;lines.push('box');
-    s.banner={by:p.id,target:p.id,kind:'trail',trail:kind,name:TRAILS[kind],self:true,trailPickup:true,from:startAt+Math.round(e.t*1000),until:startAt+Math.round(e.t*1000)+wait(T.banner)}}
-   else if(s.settings.pranks&&!p.card){p.card=dealCard(p);lines.push('box')}else p.cash+=500}
-  let holedNow=[],water=0;
+  for(const e of boxOrder){if(s.boxesTaken.includes(e.box))continue;s.boxesTaken.push(e.box);const p=P(e.ball);p.stats.boxes++;boxes++;
+   if(s.settings.pranks&&!p.card)p.card=dealCard(p);else p.cash+=500}
+  let holedNow=[],water=0,protectedWater=0;
   for(const res of r.results){const p=P(res.id);
    if(res.holed){p.holed=true;p.x=s.course.cup.x;p.y=s.course.cup.y;p.stats.holed++;holedNow.push(p)}
-   else if(res.water){p.x=res.returnTo[0];p.y=res.returnTo[1];p.stats.water++;water++;if(!useEffect(p,'noPenalty'))p.strokes++}
+   else if(res.water){p.x=res.returnTo[0];p.y=res.returnTo[1];p.stats.water++;water++;if(useEffect(p,'noPenalty'))protectedWater++;else p.strokes++}
    else{p.x=res.x;p.y=res.y}}
   const bonks=r.events.filter(e=>e.type==='ball');for(const e of bonks){P(e.ball).stats.bonks++}
   for(const it of s.items)it.volleys--;s.items=s.items.filter(it=>it.volleys>0);
   // stroke cap: par + 3, then picked up (scores par + 4)
   const cap=hole.par+3;let picked=0;
   for(const p of s.players)if(playing(p)&&p.strokes>=cap){p.picked=true;picked++}
-  const ace=holedNow.find(p=>p.strokes===1),birdie=holedNow.find(p=>p.strokes<hole.par);
+  const ace=holedNow.find(p=>p.strokes===1);
   for(const p of holedNow){if(p.strokes===1)p.stats.aces++;else if(p.strokes<hole.par)p.stats.birdies++}
-  s.lastRoll={holed:holedNow.map(p=>p.id),water,bonks:bonks.length,picked,ace:ace?.id||null,boxes:lines.length};
-  cue(ace?'ace':birdie?'birdie':holedNow.length?'holed':water?'water':r.events.some(e=>e.type==='lip')?'lip':lines.length?'box':bonks.length>1?'bonk':picked?'pickup':'go',ace?9:birdie?7:holedNow.length?6:4);
+  s.lastRoll={holed:holedNow.map(p=>p.id),water,bonks:bonks.length,picked,ace:ace?.id||null,boxes};
+  const best=holedNow.length?Math.min(...holedNow.map(p=>p.strokes-hole.par)):null;
+  const outcome=ace?'ace':best!==null?(best<-2?'under-par':best===-2?'eagle':best===-1?'birdie':best===0?'par':best===1?'bogey':'holed'):
+   water?(protectedWater===water?'water-protected':protectedWater?'water-mixed':r.events.some(e=>e.type==='water')?'water':'out'):
+   picked?'pickup':r.events.some(e=>e.type==='lip')?'lip':boxes?'box':bonks.length?'bonk':null;
+  // Resolve the physics on the server, but never announce a result before the TV replay reveals it.
+  // Only one short outcome per volley; silence on most uneventful shots.
+  const comment=outcome||(s.volleyNo%5===0?'quiet':null);
+  s.rollComment=comment?{id:comment,rank:ace?9:outcome?6:2,at:fast?now()+wait(600+r.duration*1000):startAt+Math.ceil(r.duration*1000)}:null;
+  if(s.volleyNo===1||s.volleyNo%4===0)routine('go');
   phase('roll',600+r.duration*1000+T.afterRoll);
  }
  function dealCard(p){
@@ -188,12 +196,14 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   for(const x of sorted){const p=x.p;let cash=x.won||0;if(p.holed&&p.strokes===1)cash+=ACE_BONUS;else if(p.holed&&p.strokes<hole.par)cash+=BIRDIE_BONUS;p.cash+=cash;p.holeCash.push(cash);p.scores.push(x.sc);p.ready=!!p.bot}
   s.lastHole={id:hole.id,name:hole.name,par:hole.par,number:s.holeIndex+1,results:sorted.map(x=>({id:x.p.id,strokes:x.sc,holed:x.p.holed,cash:x.p.holeCash.at(-1)}))};
   s.items=[];
-  cue((s.holeIndex+1)%3===0?'scorecard':'hole-done',3);phase('holeDone',T.holeMin);
+  routine((s.holeIndex+1)%3===0?'scorecard':'hole-done',3);phase('holeDone',T.holeMin);
  }
  function finish(){
   const ranked=[...s.players].sort((a,b)=>total(a)-total(b));
   for(let i=0;i<ranked.length;){let j=i;while(j<ranked.length&&total(ranked[j])===total(ranked[i]))j++;let pot=0;for(let k=i;k<j;k++)pot+=FINAL_PRIZES[k]||0;const each=Math.round(pot/(j-i)/50)*50;for(let k=i;k<j;k++)ranked[k].cash+=each;i=j}
-  rewards();recordResult();cue('final',10);phase('final',T.final);
+  rewards();recordResult();s.rollComment=null;
+  const tied=ranked.length>1&&total(ranked[0])===total(ranked[1]);
+  cue(s.endedEarly?'final-early':tied?'final-tie':Object.values(s.unlocks).some(a=>a.length)?'final-trails':'final',10);phase('final',T.final);
  }
  function stop(){s=null;onChange()}
 
@@ -212,6 +222,12 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
 
  function tick(){
   if(!s||s.paused)return;
+  if(s.phase==='roll'&&s.rollComment&&now()>=s.rollComment.at){
+   const {id,rank}=s.rollComment;s.rollComment=null;
+   if(id==='quiet')routine(id,rank);else cue(id,rank);
+   // Separate this notification from the next phase, even if a tick arrives late.
+   s.serial++;notify();return;
+  }
   if(s.banner&&now()>=s.banner.until){s.banner=null;s.serial++;onChange()}
   if(s.phase==='aim'){
    if(botTurn()){if(aimers().every(p=>p.locked))return launch();return notify()}
