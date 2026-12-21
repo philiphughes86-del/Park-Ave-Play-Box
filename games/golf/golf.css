@@ -263,9 +263,12 @@
 .pg-card p,.pg-rn small,.pg-sc i,.pg-phr,.pg-watch p,.pg-padhint,.pg-note,.pg-lockcard span{color:var(--pg-muted)}
 .pg-overlay:not(.clear){background:color-mix(in srgb,var(--pg-bg-lo) 65%,transparent)}
 .pg-sheet,.pg-holecard{background:color-mix(in srgb,var(--pg-caption) 94%,transparent)}
-.pg-cap{background:color-mix(in srgb,var(--pg-caption) 92%,transparent);left:120px}
-.pg-cap>div:last-child{flex:1;min-width:0}
-.pg-say{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;max-width:none;font-size:27px;line-height:1.12;color:#f2f6fa}
+/* Reserve the whole safe caption strip below the field. The longer narrated
+   briefings need two comfortable lines (including italic ascenders/descenders). */
+.pg-cap{background:color-mix(in srgb,var(--pg-caption) 92%,transparent);left:48px;right:220px;top:950px;height:118px;padding:4px 24px}
+.pg-cap>div:last-child{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.pg-who{line-height:1.2}
+.pg-say{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;max-width:none;font-size:27px;line-height:1.32;padding:2px 0;color:#f2f6fa}
 .pg-timer:not(.urgent){background:var(--pg-action)}
 .pg-phone .pg-btn.go{background:var(--pg-action);box-shadow:0 4px 0 var(--pg-action-shadow)}
 .pg-holecard{max-width:1120px;width:max-content}
