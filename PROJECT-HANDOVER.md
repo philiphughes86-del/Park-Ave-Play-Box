@@ -1757,3 +1757,8 @@ Phil signed off Cards of Stupidity 2.8.4, Don't Be A Sheep 1.4.2, Wizarding Worl
 ## 21 December — Host "Refresh all screens" (server 1.0.191 / interface 0.26.99)
 
 - Host ☰ Game controls has **Refresh all screens** in every game. `partyControl {action:'refresh'}` (host only) bumps `refreshEpoch` in every snapshot; `refreshIfAsked()` in lan-client reloads each device (TV, phones, host after 600 ms) once per new epoch, tracked in sessionStorage (`pav-refresh-epoch`) so there is no reload loop. Sessions are in sessionStorage, so each device rejoins its seat and the server-side match carries on untouched. Checked headless for Survey, Vault, Golf and Wizarding; `tests/refresh-screens.test.js` (preflight) covers host-only and epoch.
+
+
+### 21 December — Windows launcher self-test aligns with finalised games
+
+- LAN run 50843817419 passed preflight and both Wizarding browser shards but Windows launcher smoke failed at its obsolete Wizarding “Available” expectation (the preceding signed-off-games run 50840727758 had the same failure). The PowerShell self-test now requires Wizarding “Finalised”, preserves its voice/green health checks, and verifies the exact five approved titles and green rows (Survey Says!, Cards of Stupidity, Don't Be A Sheep, Wizarding World, Avalie's Adventure). Fortune Wheel remains Available. No launcher runtime or game rules changed, no gate disabled. The newer refresh-screens commit superseded the remaining Golf browser run; the exact new head requires verification.

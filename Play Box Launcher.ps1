@@ -826,9 +826,14 @@ try{
     Refresh-Inventory -Force;$inventoryDeadline=[DateTime]::UtcNow.AddSeconds(60);while($script:ui.InventoryList.Items.Count -ne 9 -and [DateTime]::UtcNow -lt $inventoryDeadline){Start-Sleep -Milliseconds 500;Refresh-Inventory -Force};if($script:ui.InventoryList.Items.Count -ne 9 -or $script:ui.InventoryList.Columns[4].Visibility -ne 'Visible'){throw 'Game inventory missing rows'}
     $wizardRow=$script:ui.InventoryList.ItemsSource|Where-Object {$_.Name -eq 'Wizarding World'}|Select-Object -First 1
     $wheelRow=$script:ui.InventoryList.ItemsSource|Where-Object {$_.Name -like 'Fortune Wheel*'}|Select-Object -First 1
-    if($wizardRow.Status -ne 'Available' -or $wizardRow.HealthColour -ne '#81E1B0' -or $wizardRow.Voice -in @('Not yet implemented','No script','Not applicable')){throw 'Wizarding release or voice inventory incorrect'}
+    if($wizardRow.Status -ne 'Finalised' -or $wizardRow.HealthColour -ne '#81E1B0' -or $wizardRow.Voice -in @('Not yet implemented','No script','Not applicable')){throw 'Wizarding finalised status or voice inventory incorrect'}
     $surveyRow=$script:ui.InventoryList.ItemsSource|Where-Object {$_.Name -eq 'Survey Says!'}|Select-Object -First 1
     if($surveyRow.Status -ne 'Finalised' -or $surveyRow.HealthColour -ne '#81E1B0'){throw 'Survey Says finalised status incorrect'}
+    # Phil signed off exactly these five titles on 21 December; keep the launcher smoke gate aligned with the save registry.
+    $expectedFinalised=@('Survey Says!','Cards of Stupidity',"Don't Be A Sheep",'Wizarding World',"Avalie's Adventure")
+    $finalisedRows=@($script:ui.InventoryList.ItemsSource|Where-Object {$_.Status -eq 'Finalised'})
+    if($finalisedRows.Count -ne $expectedFinalised.Count){throw 'Finalised game inventory count incorrect'}
+    foreach($name in $expectedFinalised){$row=$finalisedRows|Where-Object {$_.Name -eq $name}|Select-Object -First 1;if(-not $row -or $row.HealthColour -ne '#81E1B0'){throw "Finalised game inventory incorrect: $name"}}
     if($wheelRow.Status -ne 'Available' -or $wheelRow.HealthColour -ne '#81E1B0'){throw 'Fortune Wheel release status incorrect'}
     $script:ui.SystemsTab.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
     if($script:ui.InventoryList.Items.Count -ne 4 -or $script:ui.InventoryList.Columns[4].Visibility -ne 'Collapsed'){throw 'Systems inventory filter failed'}
