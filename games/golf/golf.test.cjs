@@ -146,7 +146,7 @@ test('Clive only publishes outcome commentary at the replay end, including genui
   const actual=C.allHoles().find(x=>x.id===s.holes[s.holeIndex]);
   s.players[0].x=600;s.players[0].y=450;s.players[0].strokes=expected==='eagle'?actual.par-3:strokes;
   if(shield)s.players[0].effects.noPenalty=1;
-  if(collision){s.turn='a';s.players[0].x=300;s.players[1].x=390;s.players[1].y=450;s.players[0].y=450;s.course=G.compileHole({...h,cup:{x:1400,y:650},zones:[]})}
+  if(collision){s.players.forEach(x=>x.teed=true);s.turn='a';s.players[0].x=300;s.players[1].x=390;s.players[1].y=450;s.players[0].y=450;s.course=G.compileHole({...h,cup:{x:1400,y:650},zones:[]})}
   cmd('golfShoot',{angle:0,power});
   assert.equal(s.phase,'roll');assert.equal(s.rollComment.id,expected);
   const at=s.rollComment.at,deadline=s.deadline,cueSeq=s.cueSeq;
@@ -271,6 +271,7 @@ test('Park Golf pranks: some hit one chosen rival, some hit every rival (shields
  assert.equal(g.view({id:'tv',role:'tv'}).golf.players[1].effects.fog,1,'the TV can badge the ball');
  b.card='cube';assert.throws(()=>g.command(ps[1],{type:'golfPrank',value:{}}),/Choose a rival/);
  g.command(ps[1],{type:'golfPrank',value:{target:'c'}});assert.ok(c.effects.cube>0);assert.ok(!a.effects.cube,'single-target pranks hit only the chosen rival');
+ for(const p of s.players)p.teed=true; // mid-hole: everyone has teed off
  const before=[a.x,a.y,b.x,b.y];c.card='shockwave';g.command(ps[2],{type:'golfPrank',value:{}});
  assert.ok(a.x!==before[0]||a.y!==before[1]);assert.ok(b.x!==before[2]||b.y!==before[3]);
  for(const p of [a,b])assert.ok(s.course.bounds.some(q=>G.pointInPoly(p.x,p.y,q)),'shoved balls stay on the course');
@@ -280,4 +281,26 @@ test('Park Golf pranks: some hit one chosen rival, some hit every rival (shields
  if(s.phase==='aim'){for(const p of s.players)p.locked=true}
  assert.ok(s.volley,'the shot is replaying');assert.deepEqual(s.volley.fx.b,['power']);
  assert.equal(s.cues.at(-1).line,'effect-power');assert.deepEqual(g.view({id:'tv',role:'tv'}).golf.volley.fx.b,['power']);
+});
+
+test('Park Golf Turns: only the player whose go it is stands on the tee; waiting balls are off the course',()=>{
+ const {createGolfLan}=require('./golf-lan');
+ const ps=['a','b','c'].map((id,i)=>({id,name:id,role:i?'player':'host',avatar:'colour:blue'})),tv={id:'tv',role:'tv'};
+ let t=1000;const g=createGolfLan({now:()=>t,rng:G.rng(3)});
+ g.start(ps,{length:'theme6',theme:'football',mode:'turns',showHowTo:false,voice:false,pranks:false,seed:1});
+ const s=g.testState();for(let i=0;i<3;i++){t=s.deadline+1;g.tick()}
+ assert.equal(s.phase,'aim');const hole=C.allHoles().find(h=>h.id===s.holes[0]);
+ const shown=()=>g.view(tv).golf.players.filter(p=>p.x!=null).map(p=>p.id);
+ assert.deepEqual(shown(),[s.turn],'only the shooter is on the course');
+ const first=P=>s.players.find(p=>p.id===P);assert.equal(first(s.turn).x,hole.tee.x);assert.equal(first(s.turn).y,hole.tee.y);
+ const one=s.turn;g.command(ps.find(p=>p.id===one),{type:'golfShoot',value:{angle:Math.atan2(hole.cup.y-hole.tee.y,hole.cup.x-hole.tee.x),power:.02+.1}});
+ assert.deepEqual(s.volley.ids,[one],'waiting balls are not in the physics');
+ t=s.deadline+1;g.tick();if(s.phase==='roll'){t=s.deadline+1;g.tick()}
+ assert.equal(s.phase,'aim');assert.notEqual(s.turn,one);
+ assert.deepEqual(shown().sort(),[one,s.turn].sort());
+ const me=first(s.turn),other=first(one);assert.ok(Math.hypot(me.x-other.x,me.y-other.y)>=G.BALL_R*2.6,'the next player tees up clear of a ball left near the tee');
+ // Together still lines everyone up
+ let t2=1000;const h2=createGolfLan({now:()=>t2,rng:G.rng(4)});h2.start(ps,{length:'theme6',theme:'football',mode:'together',showHowTo:false,voice:false,pranks:false});
+ const s2=h2.testState();for(let i=0;i<3;i++){t2=s2.deadline+1;h2.tick()}
+ assert.equal(h2.view(tv).golf.players.filter(p=>p.x!=null).length,3);
 });

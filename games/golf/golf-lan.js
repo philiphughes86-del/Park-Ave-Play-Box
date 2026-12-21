@@ -105,8 +105,10 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   s.holeIndex++;
   if(s.holeIndex>=s.holes.length)return finish();
   const hole=holeData();s.course=G.compileHole(hole);s.field=null;s.items=[];s.boxesTaken=[];s.volley=null;s.rollComment=null;s.volleyNo=0;s.banner=null;
-  const tees=G.teeSlots(hole,s.players.length);
-  s.players.forEach((p,i)=>{Object.assign(p,{x:tees[i].x,y:tees[i].y,holed:false,picked:false,strokes:0,aim:null,locked:false,ready:false});if(p.card)p.cardNew=true});
+  // Together: everyone lines up across the tee. Turns (Phil's playtest): only the player whose go it is stands on
+  // the tee, from its centre, so nobody's first shot is blocked by a row of waiting balls.
+  const turns=s.settings.mode==='turns',tees=turns?s.players.map(()=>({x:hole.tee.x,y:hole.tee.y})):G.teeSlots(hole,s.players.length);
+  s.players.forEach((p,i)=>{Object.assign(p,{x:tees[i].x,y:tees[i].y,teed:!turns,holed:false,picked:false,strokes:0,aim:null,locked:false,ready:false});if(p.card)p.cardNew=true});
   // Turns: lowest total first, random when tied (Phil, 20 December).
   const order=s.players.map(p=>({p,k:total(p),r:rng()})).sort((a,b)=>a.k-b.k||a.r-b.r).map(x=>x.p.id);
   s.turnOrder=order;s.turn=null;
@@ -119,6 +121,7 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
    const live=s.turnOrder.filter(id=>playing(P(id)));if(!live.length)return holeDone();
    const prev=s.turn?s.turnOrder.indexOf(s.turn):-1;
    s.turn=s.turnOrder.slice(prev+1).concat(s.turnOrder.slice(0,prev+1)).find(id=>playing(P(id)));
+   const up=P(s.turn);if(up&&!up.teed){const hole=holeData(),c=hole.tee,free=G.teeSlots(hole,7).sort((a,b)=>Math.hypot(a.x-c.x,a.y-c.y)-Math.hypot(b.x-c.x,b.y-c.y)).find(q=>!s.players.some(o=>o.teed&&playing(o)&&Math.hypot(o.x-q.x,o.y-q.y)<G.BALL_R*2.6));if(free){up.x=free.x;up.y=free.y}}
    if(s.volleyNo===1||s.volleyNo%4===0)routine('turn',2);
   }else if(s.volleyNo===1||s.volleyNo%3===0)routine('aim',1);
   phase('aim',s.settings.aimSeconds*1000);
@@ -148,7 +151,8 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
    if(!a){const ang=Math.atan2(hole.cup.y-p.y,hole.cup.x-p.x);a={angle:ang,power:.3,auto:true}} // nobody home: a gentle putt at the flag
    shots.push({id:p.id,angle:a.angle,power:a.power});
   }
-  const balls=s.players.filter(playing).map(p=>({id:p.id,x:p.x,y:p.y,mods:mods(p)}));
+  for(const p of shooters)p.teed=true;
+  const balls=s.players.filter(p=>playing(p)&&p.teed).map(p=>({id:p.id,x:p.x,y:p.y,mods:mods(p)}));
   // card effects riding on this volley, so the TV can badge the balls and Clive can call one
   const fx=Object.fromEntries(balls.map(b=>[b.id,Object.keys(P(b.id).effects).filter(k=>P(b.id).effects[k]>0&&k!=='shield'&&k!=='noPenalty')]));
   const startAt=now()+wait(600);
@@ -341,7 +345,7 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   me.card=null;me.cardNew=false;me.cardPass=true;me.stats.pranks++;
   const name=C.themes[holeData().theme].prankNames[kind]||kind,blocked=[];
   for(const o of rivals){if(o.effects.shield>0){useEffect(o,'shield');blocked.push(o.id);continue}
-   if(def.instant==='shockwave')shove(o);else o.effects[kind]=Math.max(o.effects[kind]||0,def.volleys)}
+   if(def.instant==='shockwave'){if(o.teed)shove(o)}else o.effects[kind]=Math.max(o.effects[kind]||0,def.volleys)}
   s.banner={by:me.id,kind,name,all:true,blockedIds:blocked,blocked:blocked.length===rivals.length,until:now()+wait(T.banner)};
   cue(blocked.length===rivals.length?'blocked':variants('card-'+kind).length?'card-'+kind:'prank',6);
  }
@@ -409,7 +413,7 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
    volley:rolling?{no:s.volley.no,startAt:s.volley.startAt,duration:s.volley.duration,ids:s.volley.ids,shapes:s.volley.shapes,shooters:s.volley.shooters,fx:s.volley.fx,
     ...(tv||!hasTV&&m.role==='host'?{frames:s.volley.frames,events:s.volley.events}:{})}:null,
    players:s.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,bot:p.bot,colour:p.colour,trail:p.trail,pattern:p.pattern,ball:p.ball,lockerReady:p.lockerReady,unlocked:s.unlocks[p.id]||[],
-    x:rolling&&s.volley.ids.includes(p.id)?null:p.x,y:rolling&&s.volley.ids.includes(p.id)?null:p.y,
+    x:rolling&&s.volley.ids.includes(p.id)||!p.teed&&!(s.phase==='aim'&&s.turn===p.id)?null:p.x,y:rolling&&s.volley.ids.includes(p.id)||!p.teed&&!(s.phase==='aim'&&s.turn===p.id)?null:p.y,teed:p.teed,
     // during a replay only this volley's results stay hidden; balls holed earlier stay out of sight
     holed:revealed||!s.volley.ids.includes(p.id)?p.holed:false,picked:revealed||!s.volley.ids.includes(p.id)?p.picked:false,cardPass:p.cardPass,strokes:p.strokes,total:total(p),toPar:total(p)-par,cash:p.cash,
     scores:p.scores.slice(),holeCash:p.holeCash.slice(),hasCard:!!p.card,effects:{...p.effects},ready:p.ready,locked:p.locked,
