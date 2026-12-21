@@ -901,3 +901,26 @@ test('Park Golf stays out of the Glory game tabs while it does not count',()=>{
   const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','lan-client.js'),'utf8');
   assert.ok(src.includes("golf=catalog.find(g=>g[0]==='golf');if(scope==='glory'||"));
 });
+test('Glory stats audit: Lost in Translation, Vault Heist and Wizarding records feed stats, news and the all-games feed',()=>{
+  const G=require('../glory');
+  const lost=(w,a)=>({gameId:'lost',contentMode:'full',gloryEligible:true,winnerIds:w,awards:[{recipientIds:['a']}],players:[{id:'a',name:'Ada',stats:{winningsPence:30000,matchPoints:400,decoded:a,micSolved:2,micFirst:1,readerPoints:50,buzzWins:3,golden:1,fastestMs:4200,micFastestMs:7000,passes:1}},{id:'b',name:'Bo',stats:{winningsPence:20000,matchPoints:250,decoded:1,micSolved:1,fastestMs:3100,micFastestMs:null}}]});
+  const vault=(opened,difficulty)=>({gameId:'vault',contentMode:'full',gloryEligible:true,opened,difficulty,strikes:opened?0:3,timeLeft:.42,winnerIds:opened?['a','b']:[],players:[{id:'a',name:'Ada',stats:{steps:3,strikes:0,fastestMs:2500,winningsPence:50000}},{id:'b',name:'Bo',stats:{steps:2,strikes:1,fastestMs:1800,winningsPence:15000}}]});
+  const wiz={gameId:'wizardingworld',contentMode:'full',gloryEligible:true,winnerIds:['a'],awards:[{recipientIds:['b']}],players:[{id:'a',name:'Ada',stats:{winningsPence:90000,spells:3,ingredients:4,trialAttempts:5,trialFails:1,beans:2,housePoints:900,errands:2}},{id:'b',name:'Bo',stats:{winningsPence:50000,spells:1,ingredients:2,trialAttempts:3,trialFails:2,housePoints:500}}]};
+  const g=G.buildGlory([lost(['a'],5),lost(['b'],2),vault(true,'hard'),vault(false,'normal'),wiz]);
+  const ada=k=>g.games[k].players.find(p=>p.name==='Ada'),bo=k=>g.games[k].players.find(p=>p.name==='Bo');
+  assert.deepEqual([ada('lost').lost.decoded,ada('lost').lost.points,ada('lost').lost.bestMatchPoints,ada('lost').lost.awards,bo('lost').lost.fastestMs],[7,800,400,2,3100]);
+  assert.ok(g.games.lost.news.includes('Lost in Translation · Ada · Pass the Mic cracks record: 4 cracks.'));
+  assert.ok(g.games.lost.news.some(n=>n.includes('fastest Team Up decode record: 3.1s')));
+  assert.ok(!g.games.lost.news.some(n=>/passed|wrong buzz/i.test(n)),'no news for passes or wrong buzzes');
+  assert.deepEqual(ada('vault').vault,{opened:1,hardOpened:1,cleanOpened:1,locks:6,fastestMs:2500,bestTimeLeft:42,bestBagPence:50000,awards:0,strikes:0,hints:0});
+  assert.ok(g.games.vault.news.includes('Vault Heist · The family crew has opened 1 of 2 vaults (1 on Hard).'));
+  assert.equal(ada('wizardingworld').wizarding.trialsPassed,4);assert.equal(ada('wizardingworld').wizarding.bestHousePoints,900);assert.equal(bo('wizardingworld').wizarding.awards,1);
+  assert.ok(g.games.wizardingworld.news.some(n=>n.includes('Ada · ingredients collected record: 4 ingredients.')));
+  assert.ok(g.games.wizardingworld.news.some(n=>n.includes('trials passed record: 4 trials')));
+  assert.ok(g.all.news.includes('Most played game: Lost in Translation & Vault Heist · 2 games.'));
+  assert.ok(g.all.news.includes('Wizarding World · Ada is the reigning champion.'));
+  assert.equal(g.all.players.find(p=>p.name==='Ada').cash,30000*2+50000*2+90000,'every counted game adds to lifetime cash');
+  // Park Golf does not count yet: nothing reaches stats, news or cash.
+  const golf=G.buildGlory([{gameId:'golf',contentMode:'full',gloryEligible:false,winnerIds:['a'],players:[{id:'a',name:'Ada',stats:{winningsPence:99999}}]}]);
+  assert.equal(golf.all.played,0);assert.equal(golf.games.golf.played,0);
+});

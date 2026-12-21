@@ -1818,3 +1818,14 @@ test('Vault Heist prototype: lobby tile, setup start, briefing, TV door without 
  assert.deepEqual(errors,[]);
 });
 
+test('Glory Me and Records show Lost in Translation, Vault Heist, Wizarding and Fortune Wheel stats',async t=>{
+ const G=require('../glory'),room=createRoom(Date.now,{fast:true}),server=createServer(room);await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});
+ t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close();});
+ const h=room.join({role:'host',name:'Ada'}),page=await browser.newPage({viewport:{width:390,height:844}});await page.addInitScript(token=>sessionStorage.setItem('pav-lan-session',token),h.token);await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('.pav-phone-shell').waitFor();
+ const two=(gameId,a,b,extra={})=>({gameId,contentMode:'full',gloryEligible:true,winnerIds:['a'],...extra,players:[{id:'a',name:'Ada',stats:{winningsPence:1000,...a}},{id:'b',name:'Bo',stats:{winningsPence:500,...b}}]});
+ const data=G.buildGlory([two('lost',{matchPoints:400,decoded:5},{matchPoints:200,decoded:2}),two('vault',{steps:3,fastestMs:2500},{steps:1,fastestMs:4000},{opened:true,difficulty:'hard',strikes:0,timeLeft:.4}),two('wizardingworld',{ingredients:4,spells:2},{ingredients:1}),two('fortunewheel',{solved:2},{solved:1})]);
+ for(const [scope,title,tile] of [['lost','LOST IN TRANSLATION','Team Up cards decoded'],['vault','VAULT HEIST','Locks worked'],['wizardingworld','WIZARDING WORLD','Ingredients collected'],['fortunewheel','FORTUNE WHEEL','Puzzles solved']]){
+  const r=await page.evaluate(([d,s])=>{const m=document.createElement('div');m.innerHTML=gloryView(d,s,'cash','mine','Ada',null,'');const out={heads:[...m.querySelectorAll('.pav-gl-h')].map(x=>x.textContent),tiles:[...m.querySelectorAll('.pav-gl-tile small')].map(x=>x.textContent),flags:m.querySelectorAll('.pav-gl-tile em').length};m.innerHTML=gloryView(d,s,'cash','records','Ada',null,'');out.records=[...m.querySelectorAll('[data-record] small')].map(x=>x.textContent);return out;},[data,scope]);
+  assert.ok(r.heads.includes(title),scope+' Me section');assert.ok(r.tiles.includes(tile),scope+' Me tile');assert.ok(!r.tiles.includes('Correct answers'),scope+' has no Survey-only tile');assert.ok(r.flags>0,scope+' marks family records');assert.ok(r.records.some(x=>x.startsWith(tile)),scope+' Records tile');
+ }
+});
