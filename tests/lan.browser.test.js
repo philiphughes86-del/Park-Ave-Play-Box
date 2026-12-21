@@ -238,14 +238,14 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   await stalePreview.close();
 
   await host.getByRole('button',{name:'All games',exact:true}).click();
-  assert.equal(await host.locator('#dialog .pav-library-tile').count(),8);assert.equal(await host.locator('#dialog .pav-library-tile .pav-development-badge').count(),0,'release pass: no game carries the Under Development badge');assert.equal(await host.locator('#dialog .pav-library-tile').filter({hasText:'Wizarding World'}).locator('.pav-development-badge').count(),0);
+  assert.equal(await host.locator('#dialog .pav-library-tile').count(),9);assert.equal(await host.locator('#dialog .pav-library-tile .pav-development-badge').count(),1,'only Park Golf carries the Under Development badge');assert.equal(await host.locator('#dialog .pav-library-tile').filter({hasText:'Park Golf'}).locator('.pav-development-badge').count(),1);assert.equal(await host.locator('#dialog .pav-library-tile').filter({hasText:'Wizarding World'}).locator('.pav-development-badge').count(),0);
   assert.match(await host.locator('#dialog .pav-library-tile').last().textContent(),/Cards of Stupidity.*18\+/);
   await tv.evaluate(()=>{window.__lobbyMotions=[];const original=Element.prototype.animate;Element.prototype.animate=function(frames,options){if(this.matches('.party-stage,[data-voter]'))window.__lobbyMotions.push({stage:this.matches('.party-stage'),frames,options});return original.call(this,frames,options);};});
   await host.locator('#dialog .pav-library-tile').filter({hasText:'Fortune Wheel'}).click();
   await tv.locator('#main .party-stage[data-pav-lobby-game="fortunewheel"]').waitFor();
   await host.getByRole('button',{name:'TV library',exact:true}).click();
   await tv.locator('#main .party-stage[data-pav-lobby-game="neutral"] .pav-game-library').waitFor();
-  assert.equal(await tv.locator('#main .pav-library-tile').count(),8);const library=await tv.locator('#main .pav-library-tile').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,logo:e.querySelector('[data-game-logo]')?.dataset.gameLogo,art:!!e.querySelector('.pav-library-brand img,.pav-library-brand svg')};}));assert.ok(library.every(e=>Math.abs(e.w-library[0].w)<2&&Math.abs(e.h-library[0].h)<2&&e.art),JSON.stringify(library));assert.equal(new Set(library.map(e=>e.logo)).size,8);const titlePaths=await tv.locator('#main .pav-library-brand').evaluateAll(es=>Object.fromEntries(es.map(e=>[e.dataset.gameLogo,e.querySelector('img')?.getAttribute('src')?.replace(/^\//,'')])));assert.equal(titlePaths.stupidity,'assets/cos/logo.png');assert.equal(titlePaths.vault,'assets/vault/logo.png');assert.equal(new Set(library.map(e=>Math.round(e.y))).size,5);
+  assert.equal(await tv.locator('#main .pav-library-tile').count(),9);const library=await tv.locator('#main .pav-library-tile').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,logo:e.querySelector('[data-game-logo]')?.dataset.gameLogo,art:!!e.querySelector('.pav-library-brand img,.pav-library-brand svg')};}));assert.ok(library.every(e=>Math.abs(e.w-library[0].w)<2&&Math.abs(e.h-library[0].h)<2&&e.art),JSON.stringify(library));assert.equal(new Set(library.map(e=>e.logo)).size,9);const titlePaths=await tv.locator('#main .pav-library-brand').evaluateAll(es=>Object.fromEntries(es.map(e=>[e.dataset.gameLogo,e.querySelector('img')?.getAttribute('src')?.replace(/^\//,'')])));assert.equal(titlePaths.stupidity,'assets/cos/logo.png');assert.equal(titlePaths.vault,'assets/vault/logo.png');assert.equal(new Set(library.map(e=>Math.round(e.y))).size,5);
   await host.getByRole('button',{name:'Next game',exact:true}).click();
   await tv.locator('#main .party-stage[data-pav-lobby-game="fortunes"]').waitFor();
   await tv.waitForFunction(()=>!document.querySelector('#main>.party-stage')?.getAnimations().some(a=>a.playState==='running'));
@@ -1604,11 +1604,11 @@ test('Lobby child profile: Cards leaves the library while she hosts, returns for
  const phone=await open(kid.token),tvToken=room.join({role:'tv',name:'TV'}).token,tv=await browser.newPage({viewport:{width:1280,height:720}});await tv.addInitScript(token=>sessionStorage.setItem('pav-lan-tv-session',token),tvToken);await tv.goto(base+'/tv');
  const tiles=page=>page.evaluate(()=>libraryTiles().match(/pav-library-tile/g).length),hasCards=page=>page.evaluate(()=>playableLobbyGames().some(g=>g[0]==='stupidity'));
  await phone.waitForFunction(()=>globalThis.pavAdultHidden?.lobby===true);await tv.waitForFunction(()=>globalThis.pavAdultHidden?.lobby===true);
- assert.equal(await hasCards(phone),false);assert.equal(await hasCards(tv),false);assert.equal(await tiles(tv),7);
+ assert.equal(await hasCards(phone),false);assert.equal(await hasCards(tv),false);assert.equal(await tiles(tv),8);
  await phone.getByRole('button',{name:'All games',exact:true}).click();assert.equal(await phone.locator('#dialog .pav-library-tile').filter({hasText:'Cards of Stupidity'}).count(),0);
  // Adult joins: hosting moves over and the TV library shows Cards again; her own Glory still hides it.
  const mum=room.join({role:'player',name:'Mama'});assert.equal(room.state(mum.token).self.role,'host');
- await tv.waitForFunction(()=>globalThis.pavAdultHidden?.lobby===false);assert.equal(await hasCards(tv),true);assert.equal(await tiles(tv),8);
+ await tv.waitForFunction(()=>globalThis.pavAdultHidden?.lobby===false);assert.equal(await hasCards(tv),true);assert.equal(await tiles(tv),9);
  const glory=await phone.evaluate(()=>{const m=document.createElement('div');m.innerHTML=gloryView({all:{players:[]},games:{}},'all','cash','rankings','avalie',null,'');return [...m.querySelectorAll('[data-glory-scope]')].map(b=>b.dataset.gloryScope);});
  assert.ok(!glory.includes('stupidity'));assert.ok(glory.includes('sheep'));
  const adult=await open(mum.token);const adultGlory=await adult.evaluate(()=>{const m=document.createElement('div');m.innerHTML=gloryView({all:{players:[]},games:{}},'all','cash','rankings','Mama',null,'');return [...m.querySelectorAll('[data-glory-scope]')].map(b=>b.dataset.gloryScope);});assert.ok(adultGlory.includes('stupidity'));
@@ -1741,6 +1741,45 @@ test('Fortune Wheel prize placement has separate logo, heading, subtitle and whe
   assert.equal(r.b.rows,8);assert.equal(r.b.head[1],'Team points');assert.match(r.b.groups[0],/^Team (Red|Teal) · [\d,]+ team points · WINNERS$/);assert.ok(r.b.fits,width+': team results do not fit');
   assert.ok(r.award.title&&r.award.people>=1&&r.award.parts,width+': award scene '+JSON.stringify(r.award));
   assert.deepEqual(r.how.map(x=>x.kind),['offer','slide','slide','slide']);for(const x of r.how.slice(1)){assert.equal(x.points,4);assert.equal(x.dots,4);assert.ok(!x.clipped,width+': How to Play point clipped');}for(const x of r.how)assert.ok(x.inView&&x.aboveCaption,width+': How to Play layout '+JSON.stringify(x));}});
+
+test('Park Golf prototype: Arcade tile, setup start, TV hole with live aim, phone slingshot, volley playback and ready-up',async t=>{
+ const room=createRoom(Date.now,{fast:false}),server=createServer(room);await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});
+ t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close();});
+ const errors=[],h=room.join({role:'host',name:'Phil'}),p=room.join({role:'player',name:'Ava'}),tv=room.join({role:'tv',name:'TV'});
+ const url='http://127.0.0.1:'+server.address().port,open=async(token,viewport,display)=>{const page=await browser.newPage({viewport});page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(([k,x])=>sessionStorage.setItem(k,x),[display?'pav-lan-tv-session':'pav-lan-session',token]);await page.goto(url+(display?'/tv':''));return page;};
+ room.action(h.token,{type:'game',value:'golf'});
+ const screen=await open(tv.token,{width:1280,height:720},true);await screen.locator('.party-stage').waitFor();
+ const presenter=screen.locator('.papb-local-presenter');await presenter.waitFor();assert.equal(await presenter.locator('figcaption').textContent(),'Clive');
+ await screen.waitForFunction(()=>/park golf/i.test(document.querySelector('.party-stage')?.textContent||''));
+ assert.equal(await screen.evaluate(()=>lobbyCategoryOf('golf')),'arcade');assert.ok(await screen.evaluate(()=>lobbyCategories.some(([id,label])=>id==='arcade'&&label==='Arcade')));
+ const host=await open(h.token,{width:390,height:844}),player=await open(p.token,{width:390,height:844});
+ await host.getByRole('button',{name:'Setup Game →',exact:true}).click();await screen.locator('.pav-setup-screen').waitFor();
+ await player.getByRole('button',{name:'✓ I’m ready',exact:true}).click();
+ await host.getByRole('button',{name:'Start game',exact:true}).click();
+ await screen.locator('.pg-tv .pg-hero').waitFor();
+ const view=x=>room.state(x.token).match;assert.equal(view(tv).golf.holeCount,9);assert.equal(view(tv).settings.length,'mixed9');assert.equal(view(tv).settings.mode,'together');assert.equal(view(tv).settings.aimSeconds,20);
+ await host.getByRole('button',{name:'Skip intro',exact:true}).click();
+ await screen.getByText('Would you like a quick How to Play?').waitFor();await host.getByRole('button',{name:'No, tee off',exact:true}).click();
+ await host.getByRole('button',{name:'Start aiming now',exact:true}).click();
+ await player.locator('.pg-pad canvas').waitFor();await screen.locator('.pg-timer:not([hidden])').waitFor();
+ const pad=await player.locator('.pg-pad canvas').boundingBox(),cx=pad.x+pad.width/2,cy=pad.y+pad.height/2;
+ await player.mouse.move(cx,cy);await player.mouse.down();await player.mouse.move(cx-90,cy+10,{steps:6});await player.mouse.up();
+ await screen.waitForFunction(()=>true);for(let i=0;i<30&&!view(tv).golf.players.find(x=>x.name==='Ava').aim;i++)await player.waitForTimeout(100);
+ const aim=view(tv).golf.players.find(x=>x.name==='Ava').aim;assert.ok(aim&&aim.power>.2&&Math.abs(Math.atan2(Math.sin(aim.angle),Math.cos(aim.angle)))<.4,'pulling left aims right: '+JSON.stringify(aim));
+ for(const size of [{width:1280,height:720},{width:1920,height:1080}]){await screen.setViewportSize(size);await screen.waitForTimeout(200);const fit=await screen.evaluate(()=>{const c=document.querySelector('.pg-canvas').getBoundingClientRect();return {w:c.width,h:c.height,l:c.left,t:c.top}});assert.ok(Math.abs(fit.w-size.width)<2&&Math.abs(fit.h-size.height)<2&&Math.abs(fit.l)<2&&Math.abs(fit.t)<2,JSON.stringify(fit));}
+ if(process.env.GOLF_SHOTS){await screen.screenshot({path:process.env.GOLF_SHOTS+'/lan-tv-aim.png'});await player.screenshot({path:process.env.GOLF_SHOTS+'/lan-phone-aim.png'});}
+ await player.getByRole('button',{name:'Lock in shot',exact:true}).click();
+ await host.locator('.pg-pad canvas').waitFor();const hp=await host.locator('.pg-pad canvas').boundingBox();
+ await host.mouse.move(hp.x+hp.width/2,hp.y+hp.height/2);await host.mouse.down();await host.mouse.move(hp.x+hp.width/2-60,hp.y+hp.height/2-30,{steps:5});await host.mouse.up();
+ await host.getByRole('button',{name:'Lock in shot',exact:true}).click();
+ await screen.waitForFunction(()=>document.querySelector('.pg-pill')&&true);for(let i=0;i<40&&view(tv).phase!=='roll';i++)await screen.waitForTimeout(100);
+ assert.equal(view(tv).phase,'roll');await player.getByText('Eyes on the TV!').waitFor();
+ await screen.waitForTimeout(1200);if(process.env.GOLF_SHOTS)await screen.screenshot({path:process.env.GOLF_SHOTS+'/lan-tv-roll.png'});
+ const painted=await screen.evaluate(()=>{const c=document.querySelector('.pg-field canvas');const d=c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data;return c.width>0&&d[3]>0});assert.ok(painted,'the hole is painted on the TV');
+ room.action(h.token,{type:'matchCommand',value:{type:'finishEarly',matchId:view(h).id}});
+ assert.deepEqual(errors,[]);
+});
+
 
 test('Vault Heist prototype: lobby tile, setup start, briefing, TV door without blueprints, phone blueprint and controls',async t=>{
  const room=createRoom(Date.now,{fast:false}),server=createServer(room);await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});

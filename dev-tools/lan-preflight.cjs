@@ -15,6 +15,7 @@ const suites=[
  ['--test','tests/sheep-lan.test.js'],
  ['--test','games/lost-in-translation/lost.test.cjs'],
  ['--test','games/vault/vault.test.cjs'],
+ ['--test','games/golf/golf.test.cjs'],
  ['--test','tests/presenter-voice.test.js'],
  ['--test','tests/fortune-wheel-redesign.test.cjs'],
  ['--test','avatars/cosmetics.test.cjs','avatars/big-100-patterns.test.cjs','avatars/big-100-emotes.test.cjs'],

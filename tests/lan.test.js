@@ -826,6 +826,41 @@ test('Lost in Translation lobby starts with one human and three bots and never l
  room.action(h.token,{type:'partyControl',value:{matchId:view(h).id,action:'finish'}});assert.equal(view(tv).done,true);assert.equal(view(tv).ceremonyResult.gloryEligible,false);
 });
 
+test('Park Golf 0.1: needs the TV, starts from the shared setup, only the TV gets volley keyframes, everyone readies up, records a non-Glory result',()=>{
+  let t=1e6;const room=createRoom(()=>t,{fast:false}),h=room.join({role:'host',name:'Host'}),a=room.join({role:'player',name:'Ada'});
+  room.action(h.token,{type:'game',value:'golf'});
+  assert.throws(()=>room.action(h.token,{type:'matchStart',value:{length:'theme6'}}),/needs the TV/);
+  const tv=room.join({role:'tv',name:'TV'});
+  room.action(h.token,{type:'bots',value:1});
+  room.action(h.token,{type:'setup',value:{game:'golf',screen:'menu'}});
+  room.action(a.token,{type:'ready',value:true});
+  assert.equal(room.state(h.token).setup.canStart,true);
+  room.action(h.token,{type:'matchStart',value:{length:'theme6',theme:'racing',mode:'together',aimSeconds:10,pranks:true,showHowTo:false}});
+  const view=x=>room.state(x.token).match,act=(x,type,value)=>{const v=view(x);return room.action(x.token,{type:'matchCommand',value:{type,value,matchId:v.id,serial:v.serial,phase:v.phase}})};
+  assert.equal(view(tv).gameId,'golf');assert.equal(view(tv).phase,'intro');assert.equal(view(tv).settings.aimSeconds,10);assert.equal(view(tv).golf.holeCount,6);
+  assert.ok(view(tv).golf.holes.every(id=>id.startsWith('racing-')));
+  act(h,'golfNext');assert.equal(view(h).phase,'holeIntro');act(h,'golfNext');assert.equal(view(h).phase,'aim');
+  assert.ok(view(a).actionWindow,'Ada can aim');
+  const me=view(a).golf.players.find(p=>p.id===view(a).golf.me),hole=view(a).golf.holeId;
+  act(a,'golfAim',{angle:0.2,power:0.5});assert.equal(view(tv).golf.players.find(p=>p.id===me.id).aim.power,0.5,'the TV shows live aims');
+  assert.throws(()=>act(a,'golfShoot',{angle:0.2,power:0.01}),/Pull back/);
+  act(a,'golfShoot',{angle:0.2,power:0.5});act(h,'golfShoot',{angle:0,power:0.4});
+  for(let i=0;i<20&&view(h).phase==='aim';i++)t+=500;
+  assert.equal(view(h).phase,'roll','the volley launches once every human is locked in and the bot has aimed');
+  assert.ok(view(tv).golf.volley.frames.length>5,'the TV gets keyframes');assert.equal(view(a).golf.volley.frames,undefined,'phones do not');
+  let readied=0;
+  for(let i=0;i<4000&&!view(tv).done;i++){t+=500;const v=view(h);
+    if(v.phase==='holeDone'){for(const x of [h,a]){const g=view(x).golf,p=g.players.find(q=>q.id===g.me);if(!p.ready){act(x,'golfReady',true);readied++;}}}
+    else if(v.phase==='holeIntro')act(h,'golfNext');}
+  assert.equal(view(tv).done,true);assert.ok(readied>=10,'both humans readied up between holes');
+  assert.equal(view(tv).golf.players[0].scores.length,6);
+  const s=room.state(h.token),rec=s.results.filter(r=>r.gameId==='golf');
+  assert.equal(rec.length,1);assert.equal(rec[0].gloryEligible,false);assert.ok(rec[0].winnerIds.length>=1);
+  assert.ok(rec[0].players.every(p=>Number.isFinite(p.stats.winningsPence)));
+  assert.notEqual(hole,null);
+});
+
+
 test('Vault Heist 0.1: needs the TV, starts from the shared setup, keeps blueprints off the TV, records a non-Glory team result',()=>{
   let t=1e6;const room=createRoom(()=>t,{fast:false}),h=room.join({role:'host',name:'Host'}),a=room.join({role:'player',name:'Ada'});
   room.action(h.token,{type:'game',value:'vault'});

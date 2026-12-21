@@ -1,0 +1,43 @@
+'use strict';
+// Park Golf commentator: a hushed, deadpan golf commentator who gets far too excited about pranks
+// (Phil, 20 December 2026: "a niche hushed voice"). Clive is a working name until Phil picks the reference voice.
+// Fixed lines only, no player names, so Voice Studio can prepare every clip in advance.
+module.exports={id:'golf',title:'Park Golf',presenter:'Clive',version:'0.1',lines:[
+ {id:'welcome',slot:1,scene:'intro',kind:'fixed',text:"Good evening, and welcome to Park Golf. I'm Clive. Quiet on the sofa, please. The players are on the first tee."},
+ {id:'howto-offer',slot:1,scene:'intro',kind:'fixed',text:"Before we begin, would anyone like a quick lesson? Host, it's your call."},
+ {id:'guide-1',slot:1,scene:'guide',kind:'fixed',text:"Every hole fits on the screen. Your phone is your putter."},
+ {id:'guide-2',slot:1,scene:'guide',kind:'fixed',text:"Drag back on your phone like a slingshot. The further you pull, the harder you hit. Then lock in your shot."},
+ {id:'guide-3',slot:1,scene:'guide',kind:'fixed',text:"In Together mode, everyone shoots at once, and the balls will collide. In Turns mode, the player with the lowest score goes first."},
+ {id:'guide-4',slot:1,scene:'guide',kind:'fixed',text:"Roll through a mystery box for a card. Some help you, some are for causing trouble."},
+ {id:'guide-5',slot:1,scene:'guide',kind:'fixed',text:"Water costs a stroke. Fewest strokes wins each hole, and the lowest total wins the match."},
+ {id:'hole',slot:1,scene:'hole',kind:'fixed',text:"Here's the next hole. Take a good look at it."},
+ {id:'hole-v2',slot:1,scene:'hole',kind:'fixed',text:"A lovely little hole, this. Deceptively tricky."},
+ {id:'hole-v3',slot:1,scene:'hole',kind:'fixed',text:"On to the next. Mind the hazards."},
+ {id:'hole-last',slot:1,scene:'hole',kind:'fixed',text:"And so, to the final hole. Everything to play for."},
+ {id:'aim',slot:1,scene:'aim',kind:'fixed',text:"Players, take your aim."},
+ {id:'aim-v2',slot:1,scene:'aim',kind:'fixed',text:"Lining up their shots now."},
+ {id:'aim-v3',slot:1,scene:'aim',kind:'fixed',text:"A hush falls over the course."},
+ {id:'turn',slot:1,scene:'aim',kind:'fixed',text:"Your shot. Take your time. Well, twenty seconds of it."},
+ {id:'go',slot:1,scene:'roll',kind:'fixed',text:"And away they go."},
+ {id:'go-v2',slot:1,scene:'roll',kind:'fixed',text:"Here they come."},
+ {id:'go-v3',slot:1,scene:'roll',kind:'fixed',text:"Gently does it."},
+ {id:'ace',slot:1,scene:'roll',kind:'fixed',text:"Oh my word. A hole in one! Absolutely magnificent."},
+ {id:'birdie',slot:1,scene:'roll',kind:'fixed',text:"In it goes. That's a birdie. Lovely."},
+ {id:'holed',slot:1,scene:'roll',kind:'fixed',text:"And it drops. Very nice."},
+ {id:'holed-v2',slot:1,scene:'roll',kind:'fixed',text:"In the cup. Lovely touch."},
+ {id:'lip',slot:1,scene:'roll',kind:'fixed',text:"Oh, it's lipped out. Too much pace."},
+ {id:'water',slot:1,scene:'roll',kind:'fixed',text:"Splash. That's a penalty stroke, I'm afraid."},
+ {id:'bonk',slot:1,scene:'roll',kind:'fixed',text:"Ooh, a collision. That's not in the etiquette guide."},
+ {id:'bonk-v2',slot:1,scene:'roll',kind:'fixed',text:"Bonk. Somebody's going to be cross about that."},
+ {id:'quiet',slot:1,scene:'roll',kind:'fixed',text:"Hmm. Steady progress."},
+ {id:'quiet-v2',slot:1,scene:'roll',kind:'fixed',text:"Not much in that one."},
+ {id:'box',slot:1,scene:'roll',kind:'fixed',text:"A mystery box! Now that could get interesting."},
+ {id:'prank',slot:1,scene:'aim',kind:'fixed',text:"Oh, that's naughty. A prank has been played."},
+ {id:'prank-v2',slot:1,scene:'aim',kind:'fixed',text:"Oh dear. Someone's having a word with somebody's ball."},
+ {id:'boost',slot:1,scene:'aim',kind:'fixed',text:"A power-up. That should help."},
+ {id:'blocked',slot:1,scene:'aim',kind:'fixed',text:"Blocked! The shield holds. Most unsporting, and very satisfying."},
+ {id:'pickup',slot:1,scene:'roll',kind:'fixed',text:"That's the limit, I'm afraid. We'll pick that one up."},
+ {id:'hole-done',slot:1,scene:'holeDone',kind:'fixed',text:"That's the hole complete. Ready up when you want to move on."},
+ {id:'scorecard',slot:1,scene:'holeDone',kind:'fixed',text:"Let's have a look at the scorecard."},
+ {id:'final',slot:1,scene:'final',kind:'fixed',text:"And that's the round. What a contest. Let's see the final scores."}
+]};
