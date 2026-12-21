@@ -184,3 +184,5 @@
 .pg-cardtime b{color:#ffd43b;font-size:34px;letter-spacing:.04em}
 .pg-cardtime i{font-style:normal;font-weight:800;margin-right:12px;display:inline-flex;align-items:center;gap:8px}
 .pg-cardtime em{font-style:normal;font-weight:900;font-size:34px;min-width:70px;text-align:right}
+.pg-banner small{display:block;font-size:24px;font-weight:700;color:#fff;opacity:.92;margin-top:4px;text-align:center}
+.pg-banner:has(small){border-radius:28px}

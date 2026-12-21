@@ -1693,3 +1693,11 @@ Phil chose 18 holes per theme. Twelve new holes each, built with the same lane /
 - **Winter Wonderland 7–18:** Gingerbread Alley (par 4), Icicle Run (par 2), Reindeer Crossing (three reindeer), Snowball Fight, Frozen Lake Loop (icy ring), Chimney Pots (two chimneys, pick one), Toy Factory (conveyor, windmill), Sledge Hill, Present Maze (par 4), Northern Lights (gusts towards icy water, par 2), Stocking Drop (par 2), Sleigh Bells Finale (bridge route or ski jump).
 - **Course lengths** (`C.lengths`): Mixed 9 (default) and Mixed 18 take a seeded pick of 3 or 6 holes from each theme, kept in hole order, so every match differs; One theme 9 (holes 1–9) or 18. `theme6` and `full18` stay accepted for old configs (full18 is now Mixed 18). Setup modal lists all eight choices.
 - Audit: all 54 holeable in par or better, none capped, no squeeze traps. Golf 0.5.0, rules 7. Not playtested; no physical sign-off.
+
+## 21 December — Park Golf 0.5.1: card effects shown on the TV and called by Clive
+
+Phil: when a card is used, show everyone what it does, and Clive should narrate power-ups and their effects.
+- TV banner gains a second line saying what the card does (`TVFX` in golf-ui.js). Balls carrying an effect show its icon beside their name tag, during aiming and through the replay (`volley.fx`, recorded at launch before effects tick down).
+- Clive: 20 `card-<kind>` lines when a card is played and 10 `effect-<kind>` lines when a shot carrying that effect goes (`dialogue/golf.js`, scene `cards`, fixed, no names). Code falls back to the old prank/boost lines if a card has no line. Voice Studio needs clips for the 30 new lines.
+- Pending Phil's choices: how trails unlock, and Bloobies as balls.
+- Golf 0.5.1, rules 8.

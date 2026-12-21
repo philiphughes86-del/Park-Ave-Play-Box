@@ -263,9 +263,17 @@ test('Park Golf pranks: some hit one chosen rival, some hit every rival (shields
  assert.ok(b.effects.fog>0,'every rival still playing is hit');assert.ok(!c.effects.fog,'a shield blocks it');assert.ok(!c.effects.shield,'and is used up');
  assert.ok(!d.effects.fog,'a player who has finished the hole is left alone');assert.ok(!a.effects.fog,'never the player who played it');
  assert.equal(s.banner.all,true);assert.deepEqual(s.banner.blockedIds,['c']);
+ assert.equal(s.cues.at(-1).line,'card-fog','Clive says what the card does');
+ assert.equal(g.view({id:'tv',role:'tv'}).golf.players[1].effects.fog,1,'the TV can badge the ball');
  b.card='cube';assert.throws(()=>g.command(ps[1],{type:'golfPrank',value:{}}),/Choose a rival/);
  g.command(ps[1],{type:'golfPrank',value:{target:'c'}});assert.ok(c.effects.cube>0);assert.ok(!a.effects.cube,'single-target pranks hit only the chosen rival');
  const before=[a.x,a.y,b.x,b.y];c.card='shockwave';g.command(ps[2],{type:'golfPrank',value:{}});
  assert.ok(a.x!==before[0]||a.y!==before[1]);assert.ok(b.x!==before[2]||b.y!==before[3]);
  for(const p of [a,b])assert.ok(s.course.bounds.some(q=>G.pointInPoly(p.x,p.y,q)),'shoved balls stay on the course');
+ // the effect rides on the shot: the replay carries it for the TV badge and Clive calls it
+ s.turn='b';s.phase='aim';b.effects={power:1};b.aim={angle:0,power:.3};b.locked=false;
+ g.command(ps[1],{type:'golfShoot',value:{angle:0,power:.3}});
+ if(s.phase==='aim'){for(const p of s.players)p.locked=true}
+ assert.ok(s.volley,'the shot is replaying');assert.deepEqual(s.volley.fx.b,['power']);
+ assert.equal(s.cues.at(-1).line,'effect-power');assert.deepEqual(g.view({id:'tv',role:'tv'}).golf.volley.fx.b,['power']);
 });

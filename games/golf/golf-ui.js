@@ -12,6 +12,9 @@
  const ICON={cube:'🟥',bigBall:'🏐',tinyBall:'⚪',iceBall:'🧊',glueBall:'🟤',wonky:'〰️',shrinkCup:'🎯',reverse:'🔄',fog:'🌫️',barrier:'🧱',puddle:'💧',power:'⚡',freeShot:'🎟️',noPenalty:'🛟',bigCup:'🕳️',ghost:'👻',magnet:'🧲',bouncy:'🏀',shield:'🛡️',shockwave:'🌊'};
  const BLURB={cube:'Their ball turns square for 2 shots: it tumbles off line and is hard to sink.',bigBall:'Their ball becomes huge and heavy for 2 shots: great for barging, hard to sink.',tinyBall:'Their ball shrinks for 2 shots and gets knocked about.',iceBall:'Hits every rival: their next shot rolls and rolls.',glueBall:'Their next shot stops short.',wonky:'Their next shot snakes from side to side.',shrinkCup:'Their cup shrinks for 2 shots.',reverse:'Hits every rival: their phone aim is mirrored for a shot.',fog:'Hits every rival: they aim blind for a shot, with no arrow on their phone or the TV.',barrier:'Drop a wall between their ball and the cup for 3 shots.',puddle:'Drop a slippery puddle in their path for 3 shots.',
   power:'Double power on your next shot.',freeShot:'Your next shot does not count as a stroke.',noPenalty:'Water costs you no stroke for your next 3 shots.',bigCup:'Your cup is much bigger for 2 shots.',ghost:'Your next shot passes through balls and walls players put down.',magnet:'The cup pulls your next shot in from close by.',bouncy:'Extra bouncy walls and balls on your next shot.',shield:'Blocks the next prank aimed at you.',shockwave:'Hits every rival: knocks their balls off line.'};
+ // What each card does, for the TV banner, so the whole room knows what just happened (Phil, 21 December)
+ const TVFX={cube:'Square ball for 2 shots: it tumbles off line',bigBall:'Huge, heavy ball for 2 shots: hard to sink',tinyBall:'Tiny ball for 2 shots: easily knocked about',iceBall:'Next shot rolls and rolls',glueBall:'Next shot stops short',wonky:'Next shot snakes from side to side',shrinkCup:'Their cup shrinks for 2 shots',reverse:'Phone aim mirrored for a shot',fog:'Aiming blind for a shot: no arrow',barrier:'A wall drops in their way for 3 shots',puddle:'A slippery puddle in their path for 3 shots',
+  power:'Double power on the next shot',freeShot:'The next shot does not count',noPenalty:'Water costs no stroke for 3 shots',bigCup:'A much bigger cup for 2 shots',ghost:'Next shot passes through balls and walls',magnet:'The cup pulls the next shot in',bouncy:'Extra bouncy on the next shot',shield:'Blocks the next prank aimed at them',shockwave:'Every rival ball knocked off line'};
  const L={}; // per-device local state
  // Optional art from the asset pack (assets/golf/); every image falls back to the drawn version when missing.
  const ART=(file,cls,fallback)=>'<img class="'+cls+'" src="/assets/golf/'+file+'" alt="" draggable="false" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>'+fallback+'</span>';
@@ -41,7 +44,7 @@
   if(v&&v.frames){const fr=v.frames;let i=fr.findIndex(f=>f[0]>=t);if(i<0)i=fr.length-1;const a=fr[Math.max(0,i-1)],b=fr[i],k=b[0]>a[0]?Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0]))):1;
    v.ids.forEach((id,j)=>{const p=a[1][j],q=b[1][j];if(!p||!q){byId[id]=null;return}byId[id]={x:p[0]+(q[0]-p[0])*k,y:p[1]+(q[1]-p[1])*k,z:p[2]+(q[2]-p[2])*k,spin:q[3]}})}
   for(const p of g.players){if(p.holed||p.picked)continue;let pos;if(p.id in byId)pos=byId[p.id];else if(p.x!=null)pos={x:p.x,y:p.y,z:0,spin:0};else continue;if(!pos)continue;
-   const sh=v?.shapes?.[p.id]||p.shape||{};out.push({id:p.id,x:pos.x,y:pos.y,z:pos.z||0,spin:pos.spin||0,r:sh.r||9,shape:sh.shape,colour:p.colour,pattern:p.pattern,label:p.name,glow:g.turn===p.id&&m.phase==='aim'})}
+   const sh=v?.shapes?.[p.id]||p.shape||{},fx=v?.fx?.[p.id]||Object.keys(p.effects||{});out.push({id:p.id,x:pos.x,y:pos.y,z:pos.z||0,spin:pos.spin||0,r:sh.r||9,shape:sh.shape,colour:p.colour,pattern:p.pattern,label:p.name,badge:fx.map(k=>ICON[k]||'').join(''),glow:g.turn===p.id&&m.phase==='aim'})}
   return out;
  }
  function trailsAt(m,t){const v=m.golf.volley;if(!v?.frames)return [];const out=[];const fr=v.frames.filter(f=>f[0]<=t&&f[0]>=t-.7);
@@ -100,7 +103,7 @@
   const bn=el.querySelector('[data-pg-banner]'),b=g.banner;
   const st=el.__pg;
   if(b){const by=g.players.find(p=>p.id===b.by),tg=g.players.find(p=>p.id===b.target);bn.className='pg-banner'+(b.trailPickup?' trail':b.self?' good':'');
-   bn.innerHTML=b.trailPickup?'✨ '+esc(by?.name||'')+' found the <em>'+esc(b.name)+'</em>!':(ICON[b.kind]||'🎁')+' '+esc(by?.name||'')+(b.self?' used ':' played ')+'<em>'+esc(b.name)+'</em>'+(b.self?'':b.all?' on everyone':' on '+esc(tg?.name||''))+(b.blocked?' · <em>BLOCKED!</em>':b.blockedIds?.length?' · '+b.blockedIds.map(id=>esc(g.players.find(p=>p.id===id)?.name||'')).join(', ')+' <em>BLOCKED</em>':'');
+   bn.innerHTML=b.trailPickup?'✨ '+esc(by?.name||'')+' found the <em>'+esc(b.name)+'</em>!':(ICON[b.kind]||'🎁')+' '+esc(by?.name||'')+(b.self?' used ':' played ')+'<em>'+esc(b.name)+'</em>'+(b.self?'':b.all?' on everyone':' on '+esc(tg?.name||''))+(b.blocked?' · <em>BLOCKED!</em>':b.blockedIds?.length?' · '+b.blockedIds.map(id=>esc(g.players.find(p=>p.id===id)?.name||'')).join(', ')+' <em>BLOCKED</em>':'')+(!b.trailPickup&&!b.blocked&&TVFX[b.kind]?'<small>'+esc(TVFX[b.kind])+'</small>':'');
    st.bannerFrom=b.from||0;st.banner=true}else{st.banner=false}
   bn.hidden=!(st.banner&&st.serverNow()>=st.bannerFrom);
   el.querySelector('[data-pg-whost]').hidden=!(['holeDone','howto','guide'].includes(m.phase)||m.phase==='intro');

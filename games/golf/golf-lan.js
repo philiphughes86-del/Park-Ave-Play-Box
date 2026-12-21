@@ -152,10 +152,12 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
    shots.push({id:p.id,angle:a.angle,power:a.power});
   }
   const balls=s.players.filter(playing).map(p=>({id:p.id,x:p.x,y:p.y,mods:mods(p)}));
+  // card effects riding on this volley, so the TV can badge the balls and Clive can call one
+  const fx=Object.fromEntries(balls.map(b=>[b.id,Object.keys(P(b.id).effects).filter(k=>P(b.id).effects[k]>0&&k!=='shield'&&k!=='noPenalty')]));
   const startAt=now()+wait(600);
   const r=G.simulateVolley(s.course,{clock:clockAt(startAt),balls,items:s.items},shots,{seed:G.hashSeed(String(s.seed),String(s.holeIndex),String(s.volleyNo)),fps:30});
   s.volley={no:s.volleyNo,startAt,duration:r.duration,ids:balls.map(b=>b.id),frames:r.frames,events:r.events,shooters:shooters.map(p=>p.id),
-   shapes:Object.fromEntries(balls.map(b=>[b.id,{r:+(G.BALL_R*(b.mods.radiusMul||1)).toFixed(1),shape:b.mods.shape||null}]))};
+   shapes:Object.fromEntries(balls.map(b=>[b.id,{r:+(G.BALL_R*(b.mods.radiusMul||1)).toFixed(1),shape:b.mods.shape||null}])),fx};
   // apply results now; phones and the rail only reveal them when playback ends
   let boxes=0;
   for(const p of shooters){p.strokes+=useEffect(p,'freeShot')?0:1;for(const k of Object.keys(p.effects))if(!['shield','noPenalty','freeShot'].includes(k))useEffect(p,k)}
@@ -187,7 +189,8 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   // Only one short outcome per volley; silence on most uneventful shots.
   const comment=outcome||(s.volleyNo%5===0?'quiet':null);
   s.rollComment=comment?{id:comment,rank:ace?9:outcome?6:2,at:fast?now()+wait(600+r.duration*1000):startAt+Math.ceil(r.duration*1000)}:null;
-  if(s.volleyNo===1||s.volleyNo%4===0)routine('go');
+  const riding=shooters.flatMap(p=>fx[p.id]||[]).find(k=>variants('effect-'+k).length);
+  if(riding)cue('effect-'+riding,3);else if(s.volleyNo===1||s.volleyNo%4===0)routine('go');
   phase('roll',600+r.duration*1000+T.afterRoll);
  }
  function dealCard(p){
@@ -333,7 +336,7 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   if(def.target==='place'){const spot=placeItem(target,def.item);if(spot)s.items.push({...def.item,...spot,volleys:def.volleys,owner:me.id})}
   else target.effects[kind]=Math.max(target.effects[kind]||0,def.volleys);
   s.banner={by:me.id,target:target.id,kind,name,self:def.target==='self',until:now()+wait(T.banner)};
-  cue(def.target==='self'?'boost':'prank',6);
+  cue(variants('card-'+kind).length?'card-'+kind:def.target==='self'?'boost':'prank',6);
  }
  // Everyone-pranks: each rival still playing gets it, unless their shield blocks it.
  function playOnAll(me,kind,def){
@@ -343,7 +346,7 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   for(const o of rivals){if(o.effects.shield>0){useEffect(o,'shield');blocked.push(o.id);continue}
    if(def.instant==='shockwave')shove(o);else o.effects[kind]=Math.max(o.effects[kind]||0,def.volleys)}
   s.banner={by:me.id,kind,name,all:true,blockedIds:blocked,blocked:blocked.length===rivals.length,until:now()+wait(T.banner)};
-  cue(blocked.length===rivals.length?'blocked':'prank',6);
+  cue(blocked.length===rivals.length?'blocked':variants('card-'+kind).length?'card-'+kind:'prank',6);
  }
  // shockwave: knock a ball 70–110 units in a random direction, onto dry open ground away from the cup
  function shove(p){
@@ -406,7 +409,7 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
    banner:s.banner?{...s.banner}:null,
    guide:GUIDE,guidePage:s.guidePage,host:m.role==='host',
    lastHole:s.lastHole,lastRoll:s.phase==='roll'||s.phase==='aim'?s.lastRoll||null:null,
-   volley:rolling?{no:s.volley.no,startAt:s.volley.startAt,duration:s.volley.duration,ids:s.volley.ids,shapes:s.volley.shapes,shooters:s.volley.shooters,
+   volley:rolling?{no:s.volley.no,startAt:s.volley.startAt,duration:s.volley.duration,ids:s.volley.ids,shapes:s.volley.shapes,shooters:s.volley.shooters,fx:s.volley.fx,
     ...(tv||!hasTV&&m.role==='host'?{frames:s.volley.frames,events:s.volley.events}:{})}:null,
    players:s.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,bot:p.bot,colour:p.colour,trail:p.trail,pattern:p.pattern,lockerReady:p.lockerReady,unlocked:s.unlocks[p.id]||[],
     x:rolling&&s.volley.ids.includes(p.id)?null:p.x,y:rolling&&s.volley.ids.includes(p.id)?null:p.y,
