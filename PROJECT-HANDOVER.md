@@ -1701,3 +1701,10 @@ Phil: when a card is used, show everyone what it does, and Clive should narrate 
 - Clive: 20 `card-<kind>` lines when a card is played and 10 `effect-<kind>` lines when a shot carrying that effect goes (`dialogue/golf.js`, scene `cards`, fixed, no names). Code falls back to the old prank/boost lines if a card has no line. Voice Studio needs clips for the 30 new lines.
 - Pending Phil's choices: how trails unlock, and Bloobies as balls.
 - Golf 0.5.1, rules 8.
+
+## 21 December — Park Golf 0.6.0: one trail per full 18 holes; putt your Bloobie
+
+Phil's choices on two cards.
+- **Trails:** one new trail, picked at random from those the profile does not own, for each full 18-hole round finished (One theme 18 or Mixed 18, not stopped early). Wins, aces, birdies and shorter rounds no longer unlock anything. Locked trails on the phone read "Finish 18 holes to unlock a trail". Ten trails to collect after the starter Sparkle.
+- **Bloobie balls:** new locker choice **Ball: Golf ball / My Bloobie**, saved to the profile (`look.ball`, `LK.BALLS`). The TV and locker previews draw the player's own Bloobie (their lobby avatar markup with `avatars/blob.css` embedded, turned into an image once per player and reused every frame, so no per-frame SVG) tumbling as it rolls, with a faint ring in the ball colour. Physics is unchanged: the collision shape is still the round ball. Square-ball pranks still show a cube. Patterns only show on golf balls.
+- Golf 0.6.0, rules 9. Not playtested; no physical sign-off.

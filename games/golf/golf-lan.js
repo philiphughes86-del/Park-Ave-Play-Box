@@ -70,7 +70,7 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
    pranks:config.pranks!==false,showHowTo:config.showHowTo!==false,voice:config.voice!==false,music:config.music!==false,sound:config.sound!==false};
   s={id:randomBytes(12).toString('hex'),phase:'intro',serial:0,deadline:0,paused:false,remaining:0,seed,settings,epoch:now(),guidePage:0,
    holes:holes.map(h=>h.id),holeIndex:-1,course:null,field:null,volleyNo:0,volley:null,items:[],boxesTaken:[],banner:null,turnOrder:[],turn:null,
-   players:players.map((p,i,all)=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,profileId:p.profileId,bot:!!p.bot,colour:ballColours(all)[i],homeColour:ballColours(all)[i],trail:null,pattern:'plain',owned:LK.STARTER.slice(),lockerReady:!!p.bot,key:p.bot?null:(()=>{try{return lockerKey(p)||null}catch{return null}})(),
+   players:players.map((p,i,all)=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,profileId:p.profileId,bot:!!p.bot,colour:ballColours(all)[i],homeColour:ballColours(all)[i],trail:null,pattern:'plain',ball:'golf',owned:LK.STARTER.slice(),lockerReady:!!p.bot,key:p.bot?null:(()=>{try{return lockerKey(p)||null}catch{return null}})(),
     x:0,y:0,holed:false,picked:false,strokes:0,scores:[],cash:0,holeCash:[],card:null,cardNew:false,cardPass:true,effects:{},aim:null,locked:false,ready:false,botAt:0,
     stats:{aces:0,birdies:0,bonks:0,water:0,pranks:0,boxes:0,holed:0}})),
    cues:[],cueSeq:0,voiceRotation,pendingCue:null,rollComment:null,lastCueUntil:0,recorded:false,endedEarly:false,lastHole:null,unlocks:{}};
@@ -88,21 +88,18 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   if(look.colour!==undefined){if(!LK.COLOURS.includes(look.colour))fail('Unknown colour.',400);const hex=colourHex(p,look.colour);
    if(s.players.some(o=>o!==p&&o.colour.toLowerCase()===hex.toLowerCase())){if(!quiet)fail('Someone already has that colour.');}else{p.colour=hex;p.colourChoice=look.colour}}
   if(look.pattern!==undefined){if(!Object.hasOwn(LK.PATTERNS,look.pattern))fail('Unknown pattern.',400);p.pattern=look.pattern}
+  if(look.ball!==undefined){if(!Object.hasOwn(LK.BALLS,look.ball))fail('Unknown ball.',400);p.ball=look.ball}
   if(look.trail!==undefined){if(!p.owned.includes(look.trail)){if(!quiet)fail('Earn that trail first.')}else p.trail=look.trail==='none'?null:look.trail}
  }
  function afterIntro(){cue('locker',5);phase('locker',T.locker)}
  function afterLocker(){if(s.settings.showHowTo){cue('howto-offer',5);phase('howto',T.howto)}else nextHole()}
- // End-of-match trail rewards (kept for ever): see golf-locker.js EARN for the wording players see.
+ // End-of-match trail reward (Phil, 21 December): one new trail for each full 18-hole round finished, picked at
+ // random from the trails the profile does not own yet. Shorter or stopped rounds earn nothing.
  function rewards(){
-  if(!locker)return;const n=s.players[0].scores.length;if(!n)return;const played=s.holes.slice(0,n).map(id=>C.allHoles().find(h=>h.id===id));
-  const best=Math.min(...s.players.map(total));const themes=new Set(played.map(h=>h.theme));const full=!s.endedEarly;
-  const FIN={football:'streamers',racing:'flames',christmas:'snow'},BIRD={football:'confetti',racing:'smoke',christmas:'tinsel'};
-  for(const p of s.players){if(p.bot||!p.key)continue;const earn=[];
-   if(total(p)===best){earn.push('comet');if(themes.has('racing'))earn.push('chequered')}
-   if(p.stats.aces)earn.push('rainbow');
-   if(full)for(const t of themes)if(FIN[t])earn.push(FIN[t]);
-   played.forEach((h,i)=>{if(p.scores[i]<h.par&&BIRD[h.theme])earn.push(BIRD[h.theme])});
-   try{const fresh=locker.unlock(p.key,[...new Set(earn)]);if(fresh.length){s.unlocks[p.id]=fresh;p.owned=[...p.owned,...fresh]}}catch(e){console.error('Park Golf reward failed',e.message)}}
+  if(!locker||s.endedEarly||s.holes.length<18||s.players[0].scores.length<18)return;
+  for(const p of s.players){if(p.bot||!p.key)continue;
+   try{const owned=locker.get(p.key).owned,left=Object.keys(LK.TRAILS).filter(k=>!owned.includes(k));if(!left.length)continue;
+    const fresh=locker.unlock(p.key,[left[Math.floor(rng()*left.length)]]);if(fresh.length){s.unlocks[p.id]=fresh;p.owned=[...p.owned,...fresh]}}catch(e){console.error('Park Golf reward failed',e.message)}}
  }
  function nextHole(){
   s.holeIndex++;
@@ -289,8 +286,8 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
    if(c.value==='next')s.guidePage++;else if(c.value==='back')s.guidePage=Math.max(0,s.guidePage-1);else fail('Unknown guide action.',400);
    cue('guide-'+(s.guidePage+1),5);s.serial++;return notify()}
   const me=P(m.id);if(!me)fail('Players only.',403);
-  if(c.type==='golfLook'){if(s.phase!=='locker')fail('The ball locker is closed.');const v=c.value||{};applyLook(me,{colour:v.colour,pattern:v.pattern,trail:v.trail});
-   if(me.key&&locker)try{locker.setLook(me.key,{colour:me.colourChoice||'bloobie',pattern:me.pattern,trail:me.trail||'none'})}catch{}
+  if(c.type==='golfLook'){if(s.phase!=='locker')fail('The ball locker is closed.');const v=c.value||{};applyLook(me,{colour:v.colour,pattern:v.pattern,trail:v.trail,ball:v.ball});
+   if(me.key&&locker)try{locker.setLook(me.key,{colour:me.colourChoice||'bloobie',pattern:me.pattern,trail:me.trail||'none',ball:me.ball})}catch{}
    s.serial++;return notify()}
   if(c.type==='golfLockerReady'){if(s.phase!=='locker')fail('The ball locker is closed.');me.lockerReady=c.value!==false;s.serial++;if(s.players.every(p=>p.lockerReady))return afterLocker();return notify()}
   if(c.type==='golfAim'||c.type==='golfShoot'){
@@ -411,7 +408,7 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
    lastHole:s.lastHole,lastRoll:s.phase==='roll'||s.phase==='aim'?s.lastRoll||null:null,
    volley:rolling?{no:s.volley.no,startAt:s.volley.startAt,duration:s.volley.duration,ids:s.volley.ids,shapes:s.volley.shapes,shooters:s.volley.shooters,fx:s.volley.fx,
     ...(tv||!hasTV&&m.role==='host'?{frames:s.volley.frames,events:s.volley.events}:{})}:null,
-   players:s.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,bot:p.bot,colour:p.colour,trail:p.trail,pattern:p.pattern,lockerReady:p.lockerReady,unlocked:s.unlocks[p.id]||[],
+   players:s.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,bot:p.bot,colour:p.colour,trail:p.trail,pattern:p.pattern,ball:p.ball,lockerReady:p.lockerReady,unlocked:s.unlocks[p.id]||[],
     x:rolling&&s.volley.ids.includes(p.id)?null:p.x,y:rolling&&s.volley.ids.includes(p.id)?null:p.y,
     // during a replay only this volley's results stay hidden; balls holed earlier stay out of sight
     holed:revealed||!s.volley.ids.includes(p.id)?p.holed:false,picked:revealed||!s.volley.ids.includes(p.id)?p.picked:false,cardPass:p.cardPass,strokes:p.strokes,total:total(p),toPar:total(p)-par,cash:p.cash,
@@ -422,7 +419,7 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
    standings:standings()};
   if(me){golf.me=me.id;golf.card=me.card;golf.cardName=me.card&&hole?C.themes[hole.theme].prankNames[me.card]:me.card?me.card:null;golf.cardTarget=me.card?G.PRANKS[me.card].target:null;golf.cardAll=me.card?G.PRANKS[me.card].target==='all':false;
    golf.mirror=!!me.effects.reverse;golf.fog=!!me.effects.fog;golf.owned=me.owned.slice();golf.saves=!!(me.key&&locker);golf.homeColour=me.homeColour;golf.colourChoice=me.colourChoice||'bloobie'}
-  if(s.phase==='locker'||['final','done'].includes(s.phase))golf.lockerInfo={trails:LK.TRAILS,earn:LK.EARN,patterns:LK.PATTERNS,colours:LK.COLOURS};
+  if(s.phase==='locker'||['final','done'].includes(s.phase))golf.lockerInfo={trails:LK.TRAILS,earn:LK.EARN,patterns:LK.PATTERNS,colours:LK.COLOURS,balls:LK.BALLS};
   const eligible=me&&s.phase==='aim'&&aimers().includes(me)&&!me.locked;
   return {id:s.id,gameId:'golf',phase:s.phase,serial:s.serial,done:s.phase==='done',paused:s.paused,mainScreen:tv,playerIndex:seat,
    deadline:s.paused?0:s.deadline,remaining:s.paused?s.remaining:0,settings:{...s.settings},

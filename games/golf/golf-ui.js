@@ -25,7 +25,13 @@
  // A ball-and-trail preview for the ball locker (TV cards and the phone).
  function drawLook(cv,p,t=0){if(!cv||!p)return;const g=cv.getContext('2d'),W=cv.width,H=cv.height;g.clearRect(0,0,W,H);g.save();g.scale(W/220,H/120);
   const pts=[];for(let i=0;i<24;i++)pts.push([14+i*5.6,62+Math.sin(i/3.2-t*3)*12]);R.trail(g,p.trail?pts:pts.slice(-10),p.colour,p.trail||null,t);
-  R.ball(g,{x:162,y:62,r:22,colour:p.colour,pattern:p.pattern,spin:t*4});g.restore()}
+  R.ball(g,{x:162,y:62,r:22,colour:p.colour,pattern:p.pattern,spin:t*4,img:p.ball==='bloobie'?bloobImg(p):null});g.restore()}
+ // A Bloobie ball: the player's own Bloobie, turned into an image once and reused every frame (no SVG redraws).
+ // The Bloobie's own stylesheet goes inside the image, so its parts and idle motion look as they do in the lobby.
+ function blobCss(){if(L.blobCss!==undefined)return L.blobCss;L.blobCss=null;try{fetch('avatars/blob.css').then(r=>r.ok?r.text():'').then(t=>{L.blobCss=t||''}).catch(()=>{L.blobCss=''})}catch{L.blobCss=''}return null}
+ function bloobImg(p){if(!L.avatar||!p)return null;const css=blobCss();if(css===null)return null;L.bloob=L.bloob||{};const key=p.id+'|'+(p.avatar||'')+'|'+JSON.stringify(p.bloobie||null);const hit=L.bloob[p.id];if(hit&&hit.key===key)return hit.img.complete&&hit.img.naturalWidth?hit.img:null;
+  let svg='';try{svg=String(L.avatar(p)||'')}catch{}const m=svg.match(/<svg[\s\S]*<\/svg>/);if(!m)return null;svg=m[0].replace(/width="[^"]*" height="[^"]*"/,'width="128" height="128"');if(!/xmlns=/.test(svg))svg=svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ');if(css)svg=svg.replace(/(<svg[^>]*>)/,'$1<style>'+css.replace(/<\//g,'')+'</style>');
+  const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);L.bloob[p.id]={key,img};return null}
  const trailName=(g,k)=>g.lockerInfo?.trails?.[k||'none']||'';
  const holeOf=id=>C.allHoles().find(h=>h.id===id);
 
@@ -44,7 +50,7 @@
   if(v&&v.frames){const fr=v.frames;let i=fr.findIndex(f=>f[0]>=t);if(i<0)i=fr.length-1;const a=fr[Math.max(0,i-1)],b=fr[i],k=b[0]>a[0]?Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0]))):1;
    v.ids.forEach((id,j)=>{const p=a[1][j],q=b[1][j];if(!p||!q){byId[id]=null;return}byId[id]={x:p[0]+(q[0]-p[0])*k,y:p[1]+(q[1]-p[1])*k,z:p[2]+(q[2]-p[2])*k,spin:q[3]}})}
   for(const p of g.players){if(p.holed||p.picked)continue;let pos;if(p.id in byId)pos=byId[p.id];else if(p.x!=null)pos={x:p.x,y:p.y,z:0,spin:0};else continue;if(!pos)continue;
-   const sh=v?.shapes?.[p.id]||p.shape||{},fx=v?.fx?.[p.id]||Object.keys(p.effects||{});out.push({id:p.id,x:pos.x,y:pos.y,z:pos.z||0,spin:pos.spin||0,r:sh.r||9,shape:sh.shape,colour:p.colour,pattern:p.pattern,label:p.name,badge:fx.map(k=>ICON[k]||'').join(''),glow:g.turn===p.id&&m.phase==='aim'})}
+   const sh=v?.shapes?.[p.id]||p.shape||{},fx=v?.fx?.[p.id]||Object.keys(p.effects||{});out.push({id:p.id,x:pos.x,y:pos.y,z:pos.z||0,spin:pos.spin||0,r:sh.r||9,shape:sh.shape,colour:p.colour,pattern:p.pattern,img:p.ball==='bloobie'?bloobImg(p):null,label:p.name,badge:fx.map(k=>ICON[k]||'').join(''),glow:g.turn===p.id&&m.phase==='aim'})}
   return out;
  }
  function trailsAt(m,t){const v=m.golf.volley;if(!v?.frames)return [];const out=[];const fr=v.frames.filter(f=>f[0]<=t&&f[0]>=t-.7);
@@ -73,7 +79,7 @@
  function tvOverlay(m,g){
   const ph=m.phase,h=holeOf(g.holeId),th=h?theme(h.theme):null;
   if(ph==='intro')return '<div class="pg-card pg-hero">'+LOGO(true)+'<p>Everyone putts. Nobody waits.</p><div class="pg-chips"><span>'+(m.settings.mode==='turns'?'Turns · lowest score first':'Together · everyone shoots at once')+'</span><span>'+g.holeCount+' holes</span><span>Pranks '+(m.settings.pranks?'on':'off')+'</span></div></div>';
-  if(ph==='locker')return '<div class="pg-card pg-locker"><small>BALL LOCKER</small><h2>Choose your ball on your phone</h2><div class="pg-lockers">'+g.players.map(p=>'<div class="pg-lockcard'+(p.lockerReady?' ready':'')+'" style="--pc:'+p.colour+'"><canvas data-pg-look="'+esc(p.id)+'" data-sig="'+esc(p.colour+'|'+p.pattern+'|'+p.trail)+'" width="330" height="180"></canvas><b>'+esc(p.name)+'</b><span>'+(p.bot?'Bot':p.lockerReady?'Ready ✓':'Choosing…')+'</span><i>'+esc(p.trail?trailName(g,p.trail):'No trail')+'</i></div>').join('')+'</div><p class="pg-count">Teeing off in <b data-pg-count>—</b></p></div>';
+  if(ph==='locker')return '<div class="pg-card pg-locker"><small>BALL LOCKER</small><h2>Choose your ball on your phone</h2><div class="pg-lockers">'+g.players.map(p=>'<div class="pg-lockcard'+(p.lockerReady?' ready':'')+'" style="--pc:'+p.colour+'"><canvas data-pg-look="'+esc(p.id)+'" data-sig="'+esc(p.colour+'|'+p.pattern+'|'+p.trail+'|'+p.ball)+'" width="330" height="180"></canvas><b>'+esc(p.name)+'</b><span>'+(p.bot?'Bot':p.lockerReady?'Ready ✓':'Choosing…')+'</span><i>'+esc(p.trail?trailName(g,p.trail):'No trail')+'</i></div>').join('')+'</div><p class="pg-count">Teeing off in <b data-pg-count>—</b></p></div>';
   if(ph==='howto')return '<div class="pg-card"><small>BEFORE WE TEE OFF</small><h2>Would you like a quick How to Play?</h2><p>The host chooses on their phone.</p><p class="pg-count">Skipping in <b data-pg-count>—</b></p></div>';
   if(ph==='guide'){const pg=g.guide[g.guidePage]||g.guide[0];return '<div class="pg-card"><small>HOW TO PLAY · '+(g.guidePage+1)+' / '+g.guide.length+'</small><h2>'+esc(pg.title)+'</h2><p>'+esc(pg.body)+'</p><div class="pg-dots">'+g.guide.map((_,i)=>'<i class="'+(i===g.guidePage?'on':'')+'"></i>').join('')+'</div></div>'}
   if(ph==='holeDone'&&g.lastHole){const lh=g.lastHole;const ps=lh.results.map(r=>({r,p:g.players.find(x=>x.id===r.id)}));
@@ -145,7 +151,7 @@
  function phoneSkeleton(el){
   el.innerHTML='<div class="pg-phone"><header class="pg-ph"><span class="pg-av" data-pg-meav></span><b data-pg-mename></b><span class="pg-phr" data-pg-meinfo></span></header><div class="pg-band" data-pg-band></div><div class="pg-pbody" data-pg-body></div><div class="pg-sheet" data-pg-sheet hidden></div></div>';
  }
- function phoneKey(m,g,me){return [me?.colour,me?.pattern,me?.trail,me?.lockerReady,(g.owned||[]).length,m.phase==='locker'?g.players.map(p=>p.colour).join(','):'',g.holeId,g.volley?.no||'',me?.locked,me?.aiming,g.turn===me?.id,g.card||'',me?.ready,m.paused,g.guidePage,g.host,me?.holed,me?.picked,g.fog,me?.cardPass,m.phase==='cards'?g.players.filter(p=>!p.cardPass).map(p=>p.id).join(','):'',m.phase].join('|')}
+ function phoneKey(m,g,me){return [me?.colour,me?.pattern,me?.trail,me?.ball,me?.lockerReady,(g.owned||[]).length,m.phase==='locker'?g.players.map(p=>p.colour).join(','):'',g.holeId,g.volley?.no||'',me?.locked,me?.aiming,g.turn===me?.id,g.card||'',me?.ready,m.paused,g.guidePage,g.host,me?.holed,me?.picked,g.fog,me?.cardPass,m.phase==='cards'?g.players.filter(p=>!p.cardPass).map(p=>p.id).join(','):'',m.phase].join('|')}
  function localAim(m,g,me){const key=m.id+':'+g.holeId+':'+(me?.id||'');if(!L.aims)L.aims={};if(!L.aims[key]){const h=holeOf(g.holeId);L.aims[key]={angle:h&&me?.x!=null?Math.atan2(h.cup.y-me.y,h.cup.x-me.x):0,power:0}}return L.aims[key]}
  function phoneBody(m,g,me,opts){
   const ph=m.phase,host=g.host;
@@ -155,7 +161,8 @@
    const sw=info.colours.map(c=>{const hex=c==='bloobie'?g.homeColour:c,on=g.colourChoice===c,dis=!on&&taken.has(String(hex).toLowerCase());return '<button type="button" class="pg-sw'+(on?' on':'')+'" style="--sw:'+hex+'" data-pg-look-colour="'+c+'"'+(dis?' disabled title="Taken"':'')+' aria-label="'+(c==='bloobie'?'My Bloobie colour':c)+'">'+(c==='bloobie'?'<small>Bloobie</small>':'')+'</button>'}).join('');
    const pats=Object.entries(info.patterns).map(([k,n])=>'<button type="button" class="pg-chip'+(me.pattern===k?' on':'')+'" data-pg-look-pattern="'+k+'">'+esc(n)+'</button>').join('');
    const trails=Object.entries(info.trails).map(([k,n])=>{const own=(g.owned||[]).includes(k),on=(me.trail||'none')===k;return '<button type="button" class="pg-chip trail'+(on?' on':'')+(own?'':' locked')+'" data-pg-look-trail="'+k+'"'+(own?'':' disabled')+'>'+(own?'':'🔒 ')+esc(n)+(own||!info.earn[k]?'':'<small>'+esc(info.earn[k])+'</small>')+'</button>'}).join('');
-   return '<div class="pg-lockerph"><canvas data-pg-mylook width="440" height="240"></canvas><div class="pg-sub">COLOUR</div><div class="pg-swatches">'+sw+'</div><div class="pg-sub">PATTERN</div><div class="pg-chiprow">'+pats+'</div><div class="pg-sub">TRAIL</div><div class="pg-chiprow">'+trails+'</div>'+(g.saves?'<p class="pg-note">Saved to your profile for next time.</p>':'<p class="pg-note">Join with a family profile to keep the trails you earn.</p>')+'</div>'+
+   const balls=Object.entries(info.balls||{}).map(([k,n])=>'<button type="button" class="pg-chip'+((me.ball||'golf')===k?' on':'')+'" data-pg-look-ball="'+k+'">'+esc(n)+'</button>').join('');
+   return '<div class="pg-lockerph"><canvas data-pg-mylook width="440" height="240"></canvas>'+(balls?'<div class="pg-sub">BALL</div><div class="pg-chiprow">'+balls+'</div>':'')+'<div class="pg-sub">COLOUR</div><div class="pg-swatches">'+sw+'</div><div class="pg-sub">PATTERN</div><div class="pg-chiprow">'+pats+'</div><div class="pg-sub">TRAIL</div><div class="pg-chiprow">'+trails+'</div>'+(g.saves?'<p class="pg-note">Saved to your profile for next time.</p>':'<p class="pg-note">Join with a family profile to keep the trails you earn.</p>')+'</div>'+
     '<button type="button" class="pg-btn '+(me.lockerReady?'sec':'go')+' big" data-pg-cmd="golfLockerReady" data-pg-val=\''+JSON.stringify(!me.lockerReady)+'\'>'+(me.lockerReady?'Ready ✓ (tap to change)':'Ready')+'</button>'+hostBtns([['golfNext',undefined,'Start now']]);}
   if(ph==='howto')return '<div class="pg-watch"><h2>How to Play?</h2><p>'+(host?'Show the quick guide on the TV?':'The host is deciding.')+'</p></div>'+hostBtns([['golfHowTo',true,'Yes, show it','go'],['golfHowTo',false,'No, tee off']]);
   if(ph==='guide')return '<div class="pg-watch"><h2>How to Play</h2><p>Page '+(g.guidePage+1)+' of '+g.guide.length+' is on the TV.</p></div>'+hostBtns([['golfGuide','back','Back'],['golfGuide','next','Next','go'],['golfGuide','skip','Skip']]);
@@ -212,7 +219,7 @@
   }
   el.querySelector('[data-pg-card]')?.addEventListener('click',()=>openCard(el,m,opts));
   if(m.phase==='cards'&&el.querySelector('[data-pg-body] [data-pg-keep]'))bindCard(el.querySelector('[data-pg-body]'),opts,()=>{});
-  for(const [attr,key] of [['pgLookColour','colour'],['pgLookPattern','pattern'],['pgLookTrail','trail']])el.querySelectorAll('[data-'+attr.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())+']').forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;b.disabled=true;send('golfLook',{[key]:b.dataset[attr]}).catch(()=>{}).finally(()=>{if(b.isConnected)b.disabled=false})}));
+  for(const [attr,key] of [['pgLookColour','colour'],['pgLookPattern','pattern'],['pgLookTrail','trail'],['pgLookBall','ball']])el.querySelectorAll('[data-'+attr.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())+']').forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;b.disabled=true;send('golfLook',{[key]:b.dataset[attr]}).catch(()=>{}).finally(()=>{if(b.isConnected)b.disabled=false})}));
  }
  // The card view: used inline at card time, and as a sheet over the pad while aiming.
  function cardSheet(g,inline){

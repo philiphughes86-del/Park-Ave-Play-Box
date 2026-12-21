@@ -1762,6 +1762,7 @@ test('Park Golf prototype: Arcade tile, setup start, TV hole with live aim, phon
  await screen.locator('.pg-locker').waitFor();await player.locator('[data-pg-look-pattern=star]').click();
  for(let i=0;i<30&&view(tv).golf.players.find(x=>x.name==='Ava').pattern!=='star';i++)await player.waitForTimeout(100);assert.equal(view(tv).golf.players.find(x=>x.name==='Ava').pattern,'star');
  assert.ok(await player.locator('[data-pg-look-trail=rainbow]').isDisabled(),'unearned trails are locked');
+ await player.locator('[data-pg-look-ball=bloobie]').click();for(let i=0;i<30&&view(tv).golf.players.find(x=>x.name==='Ava').ball!=='bloobie';i++)await player.waitForTimeout(100);assert.equal(view(tv).golf.players.find(x=>x.name==='Ava').ball,'bloobie','Ava putts her Bloobie');
  if(process.env.GOLF_SHOTS){await screen.waitForTimeout(400);await screen.screenshot({path:process.env.GOLF_SHOTS+'/lan-tv-locker.png'});await player.screenshot({path:process.env.GOLF_SHOTS+'/lan-phone-locker.png',fullPage:true});}
  await host.getByRole('button',{name:'Start now',exact:true}).click();
  await screen.getByText('Would you like a quick How to Play?').waitFor();await host.getByRole('button',{name:'No, tee off',exact:true}).click();

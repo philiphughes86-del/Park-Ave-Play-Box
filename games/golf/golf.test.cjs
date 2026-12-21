@@ -104,10 +104,10 @@ test('Park Golf balls wear Bloobie colours, duplicates get a free house colour, 
   for(const list of Object.values(THEME_TRAILS))for(const k of list)assert.ok(TRAILS[k],k);
 });
 
-test('Park Golf ball locker: looks and earned trails are kept per profile; a finished round unlocks trails',()=>{
+test('Park Golf ball locker: looks and earned trails are kept per profile; one new trail per full 18 holes',()=>{
   const os=require('node:os'),fs=require('node:fs'),path=require('node:path');
   const {createGolfLocker}=require('./golf-locker'),{createGolfLan}=require('./golf-lan');
-  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'golf-locker-')),file=path.join(dir,'locker.json');
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'golf-locker-')),file=path.join(dir,'locker.json'),lk2=()=>createGolfLocker(file);
   try{
     const lk=createGolfLocker(file);
     assert.deepEqual(lk.get('ava').owned,['none','sparkle']);
@@ -116,11 +116,15 @@ test('Park Golf ball locker: looks and earned trails are kept per profile; a fin
     const again=createGolfLocker(file).get('ava');assert.equal(again.look.trail,'comet');assert.equal(again.look.pattern,'star');assert.equal(again.look.colour,'#ff5c5c');
     // a full 6-hole round: Ava wears her saved look and earns trails at the end
     let t=1e6;const room=createGolfLan({now:()=>t,fast:true,rng:()=>.42,locker:lk,lockerKey:p=>p.profileId||null});
-    room.start([{id:'a',name:'Ava',avatar:'colour:blue',profileId:'ava'},{id:'b',name:'Bot',bot:true,avatar:'colour:red'}],{length:'theme6',theme:'christmas',showHowTo:false,seed:3});
+    room.start([{id:'a',name:'Ava',avatar:'colour:blue',profileId:'ava'},{id:'b',name:'Bot',bot:true,avatar:'colour:red'}],{length:'theme18',theme:'christmas',showHowTo:false,seed:3});
     const ava=room.testState().players[0];assert.equal(ava.colour,'#ff5c5c');assert.equal(ava.pattern,'star');assert.equal(ava.trail,'comet');
-    for(let i=0;i<20000&&room.testState().phase!=='final'&&room.testState().phase!=='done';i++){t+=60;const s=room.testState();if(s.phase==='holeDone'&&!s.players[0].ready)room.command({id:'a',role:'host'},{type:'golfReady',value:true});room.tick()}
+    for(let i=0;i<80000&&room.testState().phase!=='final'&&room.testState().phase!=='done';i++){t+=60;const s=room.testState();if(s.phase==='holeDone'&&!s.players[0].ready)room.command({id:'a',role:'host'},{type:'golfReady',value:true});room.tick()}
     const s=room.testState();assert.ok(['final','done'].includes(s.phase));
-    const owned=createGolfLocker(file).get('ava').owned;assert.ok(owned.includes('snow'),'finishing a Winter Wonderland round unlocks Snowflake Trail: '+owned);
+    const owned=createGolfLocker(file).get('ava').owned;assert.equal(owned.length,4,'one new trail for a full 18 holes: '+owned);assert.equal(s.unlocks.a.length,1);assert.ok(!['none','sparkle','comet'].includes(s.unlocks.a[0]));
+    // a shorter round earns nothing
+    {let t2=1e6;const short=createGolfLan({now:()=>t2,fast:true,rng:()=>.42,locker:lk2(),lockerKey:p=>p.profileId||null});short.start([{id:'a',name:'Ava',avatar:'colour:blue',profileId:'ava'},{id:'b',name:'Bot',bot:true,avatar:'colour:red'}],{length:'theme6',theme:'racing',showHowTo:false,seed:4});
+     for(let i=0;i<30000&&!['final','done'].includes(short.testState().phase);i++){t2+=60;const q=short.testState();if(q.phase==='holeDone'&&!q.players[0].ready)short.command({id:'a',role:'host'},{type:'golfReady',value:true});short.tick()}
+     assert.ok(['final','done'].includes(short.testState().phase));assert.deepEqual(short.testState().unlocks,{});assert.equal(createGolfLocker(file).get('ava').owned.length,4)}
     assert.deepEqual(room.view({id:'tv',role:'tv'}).golf.players[0].unlocked,s.unlocks.a);
   }finally{fs.rmSync(dir,{recursive:true,force:true})}
 });
@@ -173,9 +177,9 @@ test('Clive distinguishes shared victory, an early stop, and new trail rewards',
   assert.match(g.view(tv).cues.at(-1).line,early?/^final-early/:/^final-tie/);
  }
  const locker=require('./golf-locker').createGolfLocker();
- const g=createGolfLan({now:()=>5000,fast:true,rng:()=>.42,locker,lockerKey:m=>m.id});g.start(p.slice(0,1),{length:'theme6',theme:'christmas'});
+ const g=createGolfLan({now:()=>5000,fast:true,rng:()=>.42,locker,lockerKey:m=>m.id});g.start(p.slice(0,1),{length:'theme18',theme:'christmas'});
  const s=g.testState();s.holeIndex=s.holes.length-1;s.phase='holeDone';s.players[0].scores=Array(s.holes.length).fill(3);s.players[0].ready=true;s.deadline=5000;g.tick();
- assert.ok(s.unlocks.a.includes('snow'));assert.match(g.view(tv).cues.at(-1).line,/^final-trails/);
+ assert.equal(s.unlocks.a.length,1,'a full 18 holes unlocks one new trail');assert.match(g.view(tv).cues.at(-1).line,/^final-trails/);
 });
 
 test('Clive samples routine commentary across real 6, 9 and 18-hole LAN simulations without gating play',()=>{
