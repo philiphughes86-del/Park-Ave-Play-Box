@@ -855,7 +855,7 @@ test('Park Golf bundled backdrop assets are served as WebP',async t=>{
   const base='http://127.0.0.1:'+server.address().port;
   for(const key of ['football','racing','christmas']){const r=await fetch(base+'/assets/golf/course-'+key+'.webp');assert.equal(r.status,200);assert.equal(r.headers.get('content-type'),'image/webp');const buf=Buffer.from(await r.arrayBuffer());assert.equal(buf.subarray(0,4).toString(),'RIFF');assert.equal(buf.subarray(8,12).toString(),'WEBP');}
 });
-test('Park Golf 0.1: needs the TV, starts from the shared setup, only the TV gets volley keyframes, everyone readies up, records a non-Glory result',()=>{
+test('Park Golf: needs the TV, starts from shared setup, only TV gets volley keyframes, everyone readies up, bot matches stay non-Glory',()=>{
   let t=1e6;const room=createRoom(()=>t,{fast:false}),h=room.join({role:'host',name:'Host'}),a=room.join({role:'player',name:'Ada'});
   room.action(h.token,{type:'game',value:'golf'});
   assert.throws(()=>room.action(h.token,{type:'matchStart',value:{length:'theme6'}}),/needs the TV/);
@@ -928,9 +928,9 @@ test('Every game settings control has a finished label, never an internal id lik
   assert.deepEqual(missing,[],'settings rows without a finished label');
   assert.match(src,/\[a-z\]\{2,3\}\(\?=\[A-Z\]\)/,'fallback strips any short game prefix');
 });
-test('Park Golf stays out of the Glory game tabs while it does not count',()=>{
+test('Park Golf is included in the Glory game tabs as a full family game',()=>{
   const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','lan-client.js'),'utf8');
-  assert.ok(src.includes("golf=catalog.find(g=>g[0]==='golf');if(scope==='glory'||"));
+  assert.ok(src.includes("golf=catalog.find(g=>g[0]==='golf');if(!golf||list.includes(golf))"));assert.equal(require('../glory').developmentGame('golf'),false);
 });
 test('Glory stats audit: Lost in Translation, Vault Heist and Wizarding records feed stats, news and the all-games feed',()=>{
   const G=require('../glory');
@@ -951,9 +951,10 @@ test('Glory stats audit: Lost in Translation, Vault Heist and Wizarding records 
   assert.ok(g.all.news.includes('Most played game: Lost in Translation & Vault Heist · 2 games.'));
   assert.ok(g.all.news.includes('Wizarding World · Ada is the reigning champion.'));
   assert.equal(g.all.players.find(p=>p.name==='Ada').cash,30000*2+50000*2+90000,'every counted game adds to lifetime cash');
-  // Park Golf does not count yet: nothing reaches stats, news or cash.
+  // Previously excluded Golf results stay excluded (including matches compensated by developer gifts).
   const golf=G.buildGlory([{gameId:'golf',contentMode:'full',gloryEligible:false,winnerIds:['a'],players:[{id:'a',name:'Ada',stats:{winningsPence:99999}}]}]);
   assert.equal(golf.all.played,0);assert.equal(golf.games.golf.played,0);
+  assert.equal(G.developmentGame('golf'),false);
 });
 test('Glory optional extras: Sheep penalties, Cards stars, Adventure chains/overshoots/missed turns and Fortune Wheel letters are summed and reach the news',()=>{
   const G=require('../glory'),row=(gameId,a,b,extra={})=>({gameId,contentMode:'full',recordMode:'family',gloryEligible:true,winnerIds:['a'],...extra,players:[{id:'a',name:'Ada',stats:{winningsPence:100,...a}},{id:'b',name:'Bo',stats:{winningsPence:50,...b}}]});
@@ -964,4 +965,45 @@ test('Glory optional extras: Sheep penalties, Cards stars, Adventure chains/over
   assert.deepEqual([ada('avalie').adventure.chains,ada('avalie').adventure.overshoots,bo('avalie').adventure.skips,bo('avalie').adventure.worlds.classic.skips],[2,1,3,3]);
   assert.ok(g.games.avalie.news.some(n=>n.includes('Bo · missed turns record: 3 missed turns.')));
   assert.deepEqual([ada('fortunewheel').fortune.consonants,bo('fortunewheel').fortune.misses],[9,5]);assert.ok(g.games.fortunewheel.news.some(n=>n.includes('Bo · missed letters: 5.')));
+});
+
+test('Park Golf completed family matches in Turns and Together credit wallet and Glory once, while old compensated and early results stay excluded',()=>{
+ for(const mode of ['turns','together']){
+ const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-golf-release-')),historyFile=path.join(dir,'history.json');
+ const ids=['1'.repeat(32),'2'.repeat(32)],keys=['a'.repeat(48),'b'.repeat(48)],names=['Golf host','Golf player'];
+ const old={gameId:'golf',matchId:'old-golf-compensated',contentMode:'full',gloryEligible:false,winnerIds:['old-0'],players:ids.map((profileId,i)=>({id:'old-'+i,profileId,name:names[i],stats:{winningsPence:40000}}))};
+ fs.writeFileSync(historyFile,JSON.stringify([old]));
+ fs.writeFileSync(historyFile+'.profiles.json',JSON.stringify({schema:1,legacy:[],players:ids.map((id,i)=>({id,name:names[i],key:keys[i],developer:i===0}))}));
+ let clock=100000,room;
+ try{
+  room=createRoom(()=>clock,{fast:true,historyFile});
+  const h=room.join({role:'host',name:names[0],profileKey:keys[0]}),p=room.join({role:'player',name:names[1],profileKey:keys[1]}),tv=room.join({role:'tv',name:'TV'});
+  room.action(h.token,{type:'grantCash',value:{profileId:ids[1],amountPence:40000,request:'compensated-old-golf'}});
+  const wallet=()=>room.devicesAdmin().profiles.find(q=>q.id===ids[1]).wallet;
+  assert.equal(wallet().earned,0);assert.equal(wallet().credits,40000);assert.equal(wallet().available,40000);
+  room.action(h.token,{type:'game',value:'golf'});room.action(h.token,{type:'matchStart',value:{length:'theme6',theme:'football',mode,showHowTo:false,voice:false,pranks:false}});
+  const view=x=>room.state(x.token).match,cmd=(x,type,value)=>{const v=view(x);return room.action(x.token,{type:'matchCommand',value:{type,value,matchId:v.id,serial:v.serial,phase:v.phase}})};
+  const matchId=view(tv).id;
+  for(let i=0;i<3000&&!view(tv).done;i++){
+   clock+=1000;const v=view(tv);
+   if(v.phase==='aim')for(const x of [h,p]){if(view(x).phase==='aim'&&view(x).actionWindow)cmd(x,'golfShoot',{angle:0,power:.35})}
+   else if(v.phase==='holeDone')for(const x of [h,p]){if(view(x).phase==='holeDone'&&view(x).actionWindow)cmd(x,'golfReady',true)}
+  }
+  assert.equal(view(tv).done,true);
+  const records=room.state(h.token).results,rec=records.find(r=>r.matchId===matchId);
+  assert.equal(rec.gloryEligible,true);assert.equal(rec.contentMode,'full');assert.equal(rec.holesPlayed,6);
+  const paid=rec.players.find(q=>q.profileId===ids[1]).stats.winningsPence;assert.ok(paid>0);
+  assert.equal(wallet().earned,paid);assert.equal(wallet().credits,40000);assert.equal(wallet().available,paid+40000);
+  const g=room.state(h.token).familyGlory;assert.equal(g.games.golf.played,1);assert.equal(g.games.golf.players.find(q=>q.key===ids[1]||q.name===names[1]).cash,paid);
+  assert.equal(g.games.golf.champions.length,rec.winnerIds.length);
+  for(let i=0;i<5;i++){clock+=1000;room.state(h.token);assert.equal(wallet().earned,paid)}
+  assert.equal(JSON.parse(fs.readFileSync(historyFile,'utf8')).filter(r=>r.matchId===matchId).length,1);
+  room.close();room=createRoom(()=>clock,{fast:true,historyFile});
+  assert.equal(wallet().earned,paid);assert.equal(wallet().credits,40000);assert.equal(wallet().available,paid+40000);
+  const rejoined=room.join({role:'host',name:names[0],profileKey:keys[0]});room.join({role:'player',name:names[1],profileKey:keys[1]});room.join({role:'tv',name:'TV'});
+  room.action(rejoined.token,{type:'game',value:'golf'});room.action(rejoined.token,{type:'matchStart',value:{length:'theme6',theme:'football',voice:false,showHowTo:false}});
+  const m=room.state(rejoined.token).match;room.action(rejoined.token,{type:'matchCommand',value:{type:'finishEarly',matchId:m.id,serial:m.serial,phase:m.phase}});
+  assert.equal(room.state(rejoined.token).results.find(r=>r.matchId===m.id).gloryEligible,false);assert.equal(wallet().earned,paid);
+ }finally{room?.close();fs.rmSync(dir,{recursive:true,force:true})}
+ }
 });

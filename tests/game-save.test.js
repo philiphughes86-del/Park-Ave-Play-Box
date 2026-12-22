@@ -159,13 +159,14 @@ test('Runestone Easy and Medium preserve locked prefix across a failed attempt, 
  }
 });
 
-test('Golf 0.8.4 exact checkpoint can resume mid-aim in 0.8.5 without allowing mid-shot pranks',()=>{
+test('Golf 0.8.4 and 0.8.5 exact checkpoints can resume mid-aim in 0.8.6 without allowing mid-shot pranks',()=>{
  const {createGolfLan}=require('../games/golf/golf-lan');let now=10000;
  const opts={fast:true,now:()=>now,rng:()=>.31},a=createGolfLan(opts),b=createGolfLan(opts);
  const players=roster.slice(0,2);a.start(players,{mode:'turns',showHowTo:false,voice:false,pranks:true});
  let s=a.testState();for(let i=0;i<3;i++){now=s.deadline+1;a.tick()}
  assert.equal(s.phase,'aim');s.players[0].card='barrier';s.players[0].cardNew=false;s.players[0].teed=s.players[1].teed=true;
- const record=copy(saves.capture('golf',a));Object.assign(record,{release:'0.8.4',rules:12,fingerprint:'bc19cf865f5f8d511d8b8ef1a6d92a4a0c3c085215e16b5b926ce3208bed1a79'});
+ const prior=copy(saves.capture('golf',a));assert.equal(prior.release,'0.8.6');prior.release='0.8.5';assert.ok(saves.compatible(prior));assert.equal(prior.fingerprint,'01b4e30f44d343880a2d9c071bc9872bf04992fa15f3f44934dabb4a4cc873cd');
+ const record=copy(prior);Object.assign(record,{release:'0.8.4',rules:12,fingerprint:'bc19cf865f5f8d511d8b8ef1a6d92a4a0c3c085215e16b5b926ce3208bed1a79'});
  assert.equal(saves.compatible(record),true);assert.equal(saves.compatible({...record,fingerprint:'0'.repeat(64)}),false);
  now+=60000;assert.equal(saves.restore(record,{golf:b}),true);s=b.testState();assert.equal(s.phase,'aim');assert.equal(s.players[0].card,'barrier');assert.deepEqual(s.players.map(p=>p.scores),record.data.state.players.map(p=>p.scores));
  assert.throws(()=>b.command(players[0],{type:'golfPrank',value:{target:players[1].id}}),/between shots/);
