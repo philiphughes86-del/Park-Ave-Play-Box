@@ -30,28 +30,33 @@ function createDeck(packs=[],usageFile=null,rng=Math.random){
  // Release build (20 Dec): the demo cards are offered only when no private pack is installed; bot practice still uses them.
  const summary=()=>packs.length?packs.map(p=>({id:p.id,label:p.label,adult:p.adult,count:p.cards.length})):[{id:'demo',label:'Demo · repeatable test cards',adult:false,count:demo.length}];
  const defaultId=()=>(packs.find(p=>!p.adult)||packs[0])?.id||'demo';
- function open(id,difficulty='mixed'){
+ function open(id,difficulty='mixed',saved=null){
   const pack=id==='demo'?{id:'demo',cards:demo,adult:false}:packs.find(p=>p.id===id);
   if(!pack)throw Error('Install the selected private puzzle pack first.');
   const pool=pack.cards.filter(c=>difficulty==='mixed'||c.difficulty===Number(difficulty));
   if(!pool.length)throw Error('No cards at that difficulty.');
-  const matchDrawn=new Set();
+  const ids=pool.map(c=>c.id),signature=require('node:crypto').createHash('sha256').update(JSON.stringify(pool)).digest('hex');
+  if(saved&&(saved.signature!==signature||!Array.isArray(saved.drawn)||saved.drawn.some(x=>!ids.includes(x))||saved.last!==null&&!ids.includes(saved.last)))throw Error('Translation pack changed since the game was saved.');
+  const drawn=new Set(saved?.drawn||[]);let last=saved?.last||null;
   return {draw(){
-   let available=pool.filter(c=>!used.has(c.id)&&!matchDrawn.has(c.id));
+   let next=new Set(used),available=pool.filter(c=>!drawn.has(c.id)&&(id==='demo'||!next.has(c.id)));
    if(!available.length){
-    available=pool.filter(c=>!matchDrawn.has(c.id));
-    if(!available.length){if(id!=='demo')return null;matchDrawn.clear();available=pool.slice();}
-    for(const c of pool)used.delete(c.id);
+    if(drawn.size===pool.length)drawn.clear();
+    // A new usage cycle only starts after all eligible cards have been used or drawn.
+    for(const c of pool)next.delete(c.id);
+    for(const x of drawn)next.add(x);
+    available=pool.filter(c=>!drawn.has(c.id));
    }
+   if(available.length>1)available=available.filter(c=>c.id!==last);
    const card=available[Math.min(available.length-1,Math.max(0,Math.floor(rng()*available.length)))];
-   matchDrawn.add(card.id);
    if(id!=='demo'){
-    const next=new Set(used);next.add(card.id);
+    next.add(card.id);
     if(usageFile){fs.mkdirSync(path.dirname(usageFile),{recursive:true});fs.writeFileSync(usageFile+'.tmp',JSON.stringify([...next]),{mode:0o600});fs.renameSync(usageFile+'.tmp',usageFile);}
     used=next;
    }
+   drawn.add(card.id);last=card.id;
    return {...card};
-  },adult:pack.adult};
+  },adult:pack.adult,checkpoint:()=>({signature,drawn:[...drawn],last})};
  }
  return {summary,open,defaultId};
 }

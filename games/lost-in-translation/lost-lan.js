@@ -87,7 +87,7 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
  // ---- setup ----
  function start(players,config={}){
   if(s)fail('Lost in Translation is already running.');
-  if(!Array.isArray(players)||players.length<MIN_PLAYERS||players.length>MAX_PLAYERS||players.every(p=>p.bot)||new Set(players.map(p=>p.id)).size!==players.length)fail('Lost in Translation needs 4–8 contestants, including at least one human.',400);
+  if(!Array.isArray(players)||players.length<MIN_PLAYERS||players.length>MAX_PLAYERS||players.every(p=>p.bot)&&config.simulation!==true||new Set(players.map(p=>p.id)).size!==players.length)fail('Lost in Translation needs 4–8 contestants, including at least one human.',400);
   const botPractice=players.some(p=>p.bot);
   const seconds=[30,45,60,90].includes(config.seconds)?config.seconds:60;
   let ids=config.teams;if(!Array.isArray(ids))ids=[players.filter((_,i)=>i%2===0).map(p=>p.id),players.filter((_,i)=>i%2===1).map(p=>p.id)];
@@ -101,7 +101,7 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   s={id:randomBytes(12).toString('hex'),phase:'colours',serial:0,stage:0,stageTurn:0,side:0,teams,
    captains:teams.map(t=>(t.members.find(p=>!p.bot)||t.members[0]).id),colourConfirmed:teams.map(t=>t.members.every(p=>p.bot)),
    stats:Object.fromEntries(players.map(p=>[p.id,{points:0,decoded:0,passes:0,hints:0,fastestMs:null,micSolved:0,micFirst:0,micFastestMs:null,readerPoints:0,reads:0,buzzWins:0,wrongBuzzes:0,golden:0,credits:0}])),
-   settings:{pack,botPractice,contentMode:pack==='demo'?'demo':'full',seconds,rounds,micTurns,difficulty,hints:config.hints!==false,golden:config.golden!==false,voice:config.voice!==false,music:config.music!==false,sound:config.sound!==false,howToOffer:config.howToOffer!==false},
+   settings:{pack,simulation:config.simulation===true,botPractice,contentMode:pack==='demo'?'demo':'full',seconds,rounds,micTurns,difficulty,hints:config.hints!==false,golden:config.golden!==false,voice:config.voice!==false,music:config.music!==false,sound:config.sound!==false,howToOffer:config.howToOffer!==false},
    card:null,cardIndex:0,golden:false,hinted:false,hintUsed:false,turnCards:[],last:null,turnPoints:0,turnCorrect:0,turnPassed:0,cardAt:0,
    testRevealed:false,deadline:0,paused:false,remaining:0,actionAt:0,cues:[],queue:[],cueSeq:0,voiceRotation,guidePage:0,exhausted:false,completed:false,mic:null,sd:null,final:null,howToChoice:null};
   s.goldPlan={teamup:teams.map(()=>({turn:pick(rounds),card:pick(2)})),mic:null};
@@ -173,7 +173,7 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
    award(t,pts,p.id);award(rt,readerPts,mic.reader);s.stats[mic.reader].readerPoints+=readerPts;s.teams[t].correct++;
    st.micSolved++;if(!mic.solved.length)st.micFirst++;st.micFastestMs=st.micFastestMs===null?ms:Math.min(st.micFastestMs,ms);if(mic.golden)st.golden++;
    mic.solved.push({id:p.id,name:p.name,team:t,ms,points:pts});
-   if(micDecoders().filter(x=>!x.bot).every(x=>mic.solved.some(y=>y.id===x.id))){endMic('all');return}
+   if(micDecoders().filter(x=>s.settings.simulation||!x.bot).every(x=>mic.solved.some(y=>y.id===x.id))){endMic('all');return}
    say(mic.golden?(mic.solved.length===1?'mic-golden-first':'mic-golden-another'):(mic.solved.length===1?'mic-first':'mic-another'));
   }
   notify();
@@ -250,6 +250,15 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   }
   if(!s.voiceGate&&s.actionAt>(s.notifiedAt||0)&&now()>=s.actionAt)notify();
   if(s.sd&&['sdClue','sdBuzz'].includes(s.phase))for(const t of [0,1])if(!s.sd.lockSeen[t]&&now()>=s.sd.locks[t]){s.sd.lockSeen[t]=true;notify()}
+  // Automated lab only: use the same scoring and transition paths as physical players.
+  if(s.settings.simulation&&!s.voiceGate&&now()>=s.actionAt&&now()>=(s.simAt||0)){
+   s.simAt=now()+(fast?50:3500);
+   if(['plan','turnEnd','micReveal'].includes(s.phase)){advance();return}
+   if(s.phase==='ready'){if(stageKey()==='mic')beginMic();else beginTurn();return}
+   if(s.phase==='play'&&now()<s.deadline){if(s.turnCorrect+s.turnPassed>=5){endTurn();return}if(rng()<.2)passCard(null);else correctCard(readingTeam().members[pick(readingTeam().members.length)].id);return}
+   if(s.phase==='mic'&&now()<s.deadline){const p=micDecoders().find(p=>!s.mic.solved.some(x=>x.id===p.id));if(p){micGuess(p,s.mic.card.answer);return}}
+   if(s.phase==='sdClue'&&now()<s.deadline){sdReveal(everyone()[pick(everyone().length)].id);return}
+  }
   if(!s.deadline||now()<s.deadline||s.voiceGate)return;
   if(s.phase==='colours'){afterColours();return}
   if(s.phase==='howto'){answerHowTo(false);return}
@@ -401,7 +410,18 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
     howToChoice:s.howToChoice,self:side>=0?m.id:null,host:m.role==='host',guidePage:s.guidePage,guideTotal:guide.length,exhausted:s.exhausted,canHostAct:m.role==='host'&&!s.paused&&now()>=s.actionAt},
    ...(s.phase==='done'?{ceremonyReady:true,ceremonyResult:res}:{} )};
  }
- // Saves are deliberately disabled: the server-only deck cursor and persisted usage must be restored atomically before resume exists.
- return {active,start,tick,command,view,stop:()=>{s=null;source=null},packSummary:deck.summary,checkpoint:()=>null};
+ // A private deck cursor travels with the checkpoint; the pack fingerprint rejects a replaced pack.
+ function checkpoint(){return s?{savedAt:now(),state:structuredClone(s),deck:source.checkpoint()}:null}
+ function restore(d){
+  const x=d?.state;
+  if(!Number.isFinite(d?.savedAt)||!x||typeof x.id!=='string'||!['colours','howto','guide','plan','ready','play','turnEnd','mic','micReveal','sdClue','sdBuzz','sdReveal','final','convert','done'].includes(x.phase)||!Array.isArray(x.teams)||x.teams.length!==2||x.teams.some(t=>!Array.isArray(t.members)||t.members.length<2)||!x.settings||!x.stats||!d.deck||!Number.isFinite(x.deadline)||!Number.isFinite(x.actionAt)||!Array.isArray(x.queue))throw Error('Invalid Lost in Translation save');
+  const members=x.teams.flatMap(t=>t.members);if(members.length>MAX_PLAYERS||new Set(members.map(p=>p.id)).size!==members.length||members.some(p=>!x.stats[p.id])||x.phase==='play'&&!x.card||['mic','micReveal'].includes(x.phase)&&!x.mic||x.phase.startsWith('sd')&&!x.sd)throw Error('Invalid Lost in Translation match');
+  const cursor=deck.open(x.settings.pack,x.settings.difficulty,d.deck),copy=structuredClone(x),gap=now()-d.savedAt;
+  const shift=(o,k,zero=false)=>{if(Number.isFinite(o?.[k])&&(zero||o[k]!==0))o[k]+=gap};
+  for(const k of ['deadline','actionAt','notifiedAt','cardAt','pausedAt','simAt'])shift(copy,k,k==='actionAt'||k==='cardAt'||k==='pausedAt');
+  shift(copy.mic,'startedAt',true);shift(copy.sd,'runFrom',true);if(copy.sd)copy.sd.locks=copy.sd.locks.map(t=>t?t+gap:0);
+  s=copy;source=cursor;onChange();
+ }
+ return {active,start,tick,command,view,stop:()=>{s=null;source=null},packSummary:deck.summary,checkpoint,restore,testState:()=>s};
 }
 module.exports={createLostLan,guide,STAGES,PLAN,MIN_PLAYERS,PALETTE,PASS_PENALTY,answerLine,floorPayouts,timings:{MIC_MS,TYPE_MS,SD_TOTAL_MS,SD_CARD_MS,SD_LOCK_MS,SD_REVEAL_MS,COLOUR_MS,HOWTO_MS,FINAL_HOLD_MS}};

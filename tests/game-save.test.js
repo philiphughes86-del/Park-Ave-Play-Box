@@ -85,4 +85,24 @@ test('Wizarding 0.7.0 spell mastery and rune memory start a new save format, so 
 
 test('Adventure 6.6.59 How to Play offer starts a new save format, so 6.6.58 saves are refused; the 6.6.60 TV-only fix keeps 6.6.59 saves',()=>{const v=saves.versions.avalie,old={id:'avalie',release:'6.6.58',rules:31,save:5,fingerprint:'2f17bfd4ba7e40296168681f7e6c8e846b363fff70d8f49bfea4ecc25b0a2b5c',data:{}};assert.equal(v.release,'6.6.66');assert.equal(saves.compatible(old),false);const current=saves.capture('avalie',{checkpoint:()=>({testCheckpoint:true})});assert.equal(current.rules,32);assert.equal(current.save,6);assert.equal(saves.compatible(current),true);assert.equal(saves.compatible({...current,fingerprint:'0'.repeat(64)}),false);});
 
-test('Lost in Translation release is registered without enabling resume',()=>{const v=saves.versions.lost;assert.equal(v.release,'0.3.4');assert.equal(v.save,0);assert.equal(saves.capture('lost',{checkpoint:()=>({test:true})}),null);assert.equal(saves.compatible({id:'lost',release:v.release,rules:v.rules,save:v.save,fingerprint:v.fingerprint,data:{}}),false)});
+test('Lost, Vault and Golf resume private match states with time rebased and reject incompatible schemas',()=>{
+ const factories={lost:require('../games/lost-in-translation/lost-lan').createLostLan,vault:require('../games/vault/vault-lan').createVaultLan,golf:require('../games/golf/golf-lan').createGolfLan};
+ for(const [id,create] of Object.entries(factories)){
+  let time=10000;const opts={fast:true,now:()=>time,rng:()=>.31},a=create(opts),b=create(opts);
+  a.start(roster.map(p=>({...p,bot:true})),{simulation:true,voice:false,howToOffer:false,showHowTo:false,mode:'together'});
+  const target={lost:'play',vault:'crack',golf:'roll'}[id];
+  for(let i=0;i<500&&a.testState().phase!==target;i++){time+=100;a.tick()}
+  assert.equal(a.testState().phase,target,id);
+  const before=a.testState(),record=copy(saves.capture(id,a));assert.ok(record,id);assert.equal(record.save,1);
+  const deadline=before.deadline,phase=before.phase,matchId=before.id,now=time;time+=120000;
+  assert.equal(saves.restore(record,{[id]:b}),true,id);
+  const after=b.testState();assert.equal(after.id,matchId);assert.equal(after.phase,phase);
+  if(deadline)assert.equal(after.deadline-time,deadline-now);
+  if(id==='lost'){assert.deepEqual(after.card,before.card);assert.deepEqual(after.stats,before.stats);assert.equal(b.checkpoint().deck.last,record.data.deck.last)}
+  if(id==='vault'){assert.equal(after.run.endsAt-time,before.run.endsAt-now);assert.equal(after.run.vault,after.vault);assert.deepEqual(after.run.holding,{});assert.equal(after.run.step,before.run.step)}
+  if(id==='golf'){assert.deepEqual(after.players,copy(before.players.map(p=>({...p,botAt:p.botAt?p.botAt+120000:0}))));assert.equal(after.volley.startAt-time,before.volley.startAt-now);assert.ok(after.course)}
+  for(let i=0;i<1000&&b.testState().phase===target;i++){time+=100;b.tick()}
+  assert.notEqual(b.testState().phase,target,id+' advances after resume');
+  assert.equal(saves.compatible({...record,save:0}),false);a.stop();b.stop();
+ }
+});

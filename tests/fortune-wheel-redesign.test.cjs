@@ -20,9 +20,10 @@ test('24 weighted sectors, thin strips flank jackpot, every centre/edge renders 
  assert.ok(Math.abs(count[1]-500)<=1);assert.ok(count[0]>3*count[1]);
 });
 test('short and long plan, stable structure and rotating specials',()=>{
- const a=matchPlan(3,()=>.4),b=matchPlan(5,()=>.4);assert.deepEqual(a.slice(0,2),['quick','classic']);assert.notEqual(a[2],a[3]);assert.equal(a[4],'dash');
- assert.deepEqual(b.slice(0,3),a.slice(0,3));assert.equal(b[3],'quick');assert.equal(b[4],'classic');assert.equal(b[6],'dash');assert.notEqual(b[2],b[5]);
- assert.equal(puzzleCountForRounds(3),5);assert.equal(puzzleCountForRounds(5),7);assert.equal(DEMO.length,7);
+ const a=matchPlan(3,()=>.4),b=matchPlan(5,()=>.4);
+ assert.deepEqual(a.slice(0,3),['quick','classic','classic']);assert.equal(a[3],a[4]);assert.equal(a[5],a[6]);assert.notEqual(a[3],a[5]);assert.equal(a[7],'dash');
+ assert.deepEqual(b.slice(0,5),a.slice(0,5));assert.equal(b[5],'quick');assert.deepEqual(b.slice(6,8),['classic','classic']);assert.equal(b[10],'dash');
+ assert.equal(puzzleCountForRounds(3),8);assert.equal(puzzleCountForRounds(5),11);assert.equal(DEMO.length,7);
 });
 test('vowel-only restriction is based on masked puzzle and enforced server-side',()=>{
  const {engine,state,cmd,land}=setup('classic','CAT');state().used=['C','T'];state().players[0].roundCash=500;
@@ -147,7 +148,7 @@ test('Double Up placement can reach every eligible numeric wedge including jackp
  }
 });
 test('hosted opening presents actual round lineup and finale in order, then a branded sunbeam round splash',()=>{
- let now=1;const engine=createFortuneWheel({fast:true,now:()=>now,rng:()=>.3});engine.start(p,{rounds:5,voice:false,bonus:true,testPresentation:true});const s=engine.testState(),ids=[...s.plan,'finale'],seen=[];
+ let now=1;const engine=createFortuneWheel({fast:true,now:()=>now,rng:()=>.3});engine.start(p,{rounds:5,voice:false,bonus:true,testPresentation:true});const s=engine.testState(),ids=[...s.plan.filter((x,i)=>i===0||s.plan[i-1]!==x),'finale'],starts=s.plan.flatMap((x,i)=>i===0||s.plan[i-1]!==x?[i]:[]).concat(s.plan.length),seen=[];
  for(let i=0;i<50;i++){
   now+=100;engine.tick();const v=engine.view(p[0],true);if(v.wheelGame.canOffer)engine.command(p[0],{matchId:v.id,phase:v.phase,serial:v.serial,type:'fwHowTo',value:false});
   const w=engine.view(tv,true);if(w.phase==='intro'&&w.wheelGame.introStage==='lineup'){
@@ -155,11 +156,11 @@ test('hosted opening presents actual round lineup and finale in order, then a br
    assert.deepEqual([...html.matchAll(/src="\/assets\/wheel\/rounds\/(\w+)\.webp"/g)].map(x=>x[1]),ids);
    if(w.wheelGame.previewIndex>=0){seen.push(w.wheelGame.previewIndex);assert.match(html,new RegExp('data-fw-lineup-index="'+w.wheelGame.previewIndex+'" aria-current="step"'));assert.ok(w.cues.at(-1)?.speaker);}
    assert.ok(s.puzzles.every(q=>!JSON.stringify(w).includes(q[1])));
-   if(w.wheelGame.previewIndex===2){const d=engine.checkpoint();engine.restore(d);assert.equal(engine.view(tv,true).wheelGame.previewIndex,2);}
+   if(w.wheelGame.previewIndex===3){const d=engine.checkpoint();engine.restore(d);assert.equal(engine.view(tv,true).wheelGame.previewIndex,3);}
   }
   if(w.phase==='intro'&&w.wheelGame.introStage==='round'){const html=UI.tv(w);assert.match(html,/fw-splash-rays/);assert.match(html,/ROUND 1 OF 7/);assert.match(html,/quick\.webp/);assert.doesNotMatch(html,/fwr-timer/);break;}
  }
- assert.deepEqual(seen,ids.map((_,i)=>i));
+ assert.deepEqual(seen,starts);
  const finale={phase:'intro',caption:'Finale time!',wheelGame:{introStage:'finale',roundType:'dash',round:7,rounds:7}};assert.match(UI.tv(finale),/THE GRAND FINALE/);assert.match(UI.tv(finale),/finale\.webp/);
 });
 test('prize placement uses its own host and copy regions, not the generic intro stack',()=>{

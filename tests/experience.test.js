@@ -318,3 +318,30 @@ test('Glory counts Cards family stats and news, ignores Rando as a player and on
 test('Cards joint winners get identical shares and Jack’s caption lists them with commas',()=>{const script=require('../dialogue/stupidity'),{createCardsEngine}=require('../games/cards/cards-engine');let now=0;const e=createCardsEngine({script,fast:true,now:()=>now,schedule:()=>1,cancel:()=>{},choosePrepared:texts=>texts.map(t=>({text:t,ms:100}))}),ps=['Phil','Ann','Bob'].map((n,i)=>({id:'p'+i,name:n,online:true,contestant:true})),cmd=(m,type,value)=>{const g=e.testState();e.command(m,{type,value,matchId:g.id,serial:g.serial,phase:g.phase});},step=()=>{now=Math.max(now+1,e.testState().deadline||now);e.tick();};try{e.start(ps,{adultConfirmed:true,voice:true,howToOffer:false,limit:3,recordMode:'family'});const g=e.testState();for(let i=0;i<30&&g.phase!=='submit';i++)step();for(const p of ps)cmd({id:p.id,role:'player'},'submit',{cards:g.players.find(x=>x.id===p.id).hand.slice(0,g.blanks).map(c=>c.id),starCard:null});for(let i=0;i<30&&g.phase!=='vote';i++)step();for(const [i,p] of ps.entries())cmd({id:p.id,role:'player'},'vote',g.entries.find(x=>x.owners.includes(ps[(i+1)%3].id)).id);assert.equal(g.phase,'result');const pay=g.entries.flatMap(x=>x.payouts);assert.equal(pay.length,3);assert.deepEqual(pay.map(x=>x.award),[1667,1667,1667]);assert.match(g.caption||e.view({id:'tv',role:'tv'},true).html,/winners are\.\.\. \w+, \w+ and \w+\. /);}finally{e.stop();}});
 
 test('Cards has six answer reactions: shock counts for Jaw-dropper and shit counts as a groan',()=>{const {createCardsEngine}=require('../games/cards/cards-engine');let now=0;const e=createCardsEngine({fast:true,now:()=>now,schedule:()=>1,cancel:()=>{}}),ps=Array.from({length:4},(_,i)=>({id:'p'+i,name:'P'+i,online:true,contestant:true})),step=()=>{now=Math.max(now+1,e.testState().deadline||now);e.tick();};try{e.start(ps,{adultConfirmed:true,voice:false,limit:2,recordMode:'family'});const g=e.testState(),cmd=(id,type,value)=>e.command({id,role:'player'},{type,value,matchId:g.id,serial:g.serial,phase:g.phase});for(let i=0;i<10&&g.phase!=='submit';i++)step();for(const p of ps)cmd(p.id,'submit',{cards:g.players.find(x=>x.id===p.id).hand.slice(0,g.blanks).map(c=>c.id),starCard:null});for(let i=0;i<10&&g.revealCount<1;i++)step();const entry=g.entries[0],owner=g.players.find(p=>p.id===entry.owners[0]),fans=ps.filter(p=>!entry.owners.includes(p.id));const html=e.view({id:fans[0].id,role:'player'},true).html;for(const k of ['laugh','fire','shock','cringe','grim','shit'])assert.match(html,new RegExp('cosReact\\('+entry.id+',&quot;'+k+'&quot;\\)'));assert.match(html,/Shocking/);cmd(fans[0].id,'react',{entry:entry.id,kind:'shock'});cmd(fans[1].id,'react',{entry:entry.id,kind:'shit'});assert.equal(owner.shocks,1);assert.equal(owner.groans,1);assert.equal(owner.likes||0,0);assert.match(e.view({id:'tv',role:'tv'},true).html,/data-cos-reaction="shock"[\s\S]*data-cos-reaction="shit"/);cmd(fans[0].id,'react',{entry:entry.id,kind:'shock'});assert.equal(owner.shocks,0,'tapping again removes the reaction');}finally{e.stop();}});
+
+test('developer cash credits are private, persistent, idempotent and separate from family records; self gifts work',()=>{
+ const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{createRoom}=require('../server');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-credit-')),historyFile=path.join(dir,'results.json');let room;
+ try{
+  room=createRoom(Date.now,{fast:true,historyFile});
+  const phil=room.join({role:'host',name:'Phil'}),p=room.join({role:'player',name:'Recipient'}),tv=room.join({role:'tv',name:'TV'}),target=p.state.self.profileId;
+  const grant=(who,profileId=target,amountPence=12345,request='credit-test-1')=>room.action(who.token,{type:'grantCash',value:{profileId,amountPence,request}});
+  assert.throws(()=>grant(phil),/Developer profile only/);
+  room.deviceAdminAction({action:'bindDeveloper',id:phil.state.self.profileId});
+  assert.throws(()=>grant(p),/Developer profile only/);assert.throws(()=>grant(tv),/Developer profile only/);
+  assert.throws(()=>grant(phil,target,-1),/amount/);assert.throws(()=>grant(phil,target,1.5),/amount/);assert.throws(()=>grant(phil,target,1000001),/amount/);
+  grant(phil);grant(phil);assert.throws(()=>grant(phil,target,500),/already been used/);
+  assert.equal(room.state(p.token).self.wardrobe.available,12345);
+  assert.equal(room.state(p.token).self.cashGrants.length,1);
+  assert.equal(room.state(phil.token).self.cashGrants.length,0);
+  assert.equal(room.state(tv.token).self.cashGrants.length,0);
+  assert.equal(room.state(p.token).results.length,0);
+  grant(phil,phil.state.self.profileId,100,'credit-self-1');
+  room.action(phil.token,{type:'giftMysteryBox',value:{profileId:phil.state.self.profileId}});
+  assert.equal(room.state(phil.token).self.wardrobe.gifts,1);
+  assert.equal(room.state(phil.token).self.wardrobe.available,100);
+  room.close();room=createRoom(Date.now,{fast:true,historyFile});
+  const restored=room.join({role:'player',name:p.state.self.name,profileKey:p.state.self.profileKey});
+  assert.equal(restored.state.self.wardrobe.available,12345);assert.equal(restored.state.self.cashGrants.length,1);
+ }finally{room?.close();fs.rmSync(dir,{recursive:true,force:true})}
+});

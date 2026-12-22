@@ -244,7 +244,24 @@ function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
    deadline:s.paused?0:(s.phase==='crack'?s.run.endsAt:s.deadline),remaining:s.paused?s.remaining:0,settings:{...s.settings},actionWindow:null,cues:tv||!hasTV&&m.role==='host'?s.cues:[],cueSeq:s.cueSeq,vault};
  }
  function testState(){return s}
- return {start,stop,active,tick,command,view,testState};
+ function checkpoint(){return s?{savedAt:now(),state:structuredClone(s)}:null}
+ function restore(d){
+  const x=d?.state;
+  if(!Number.isFinite(d?.savedAt)||!x||typeof x.id!=='string'||![...PRE,'crack','open','lockdown','done'].includes(x.phase)||!Array.isArray(x.players)||x.players.length<MIN_PLAYERS||x.players.length>MAX_PLAYERS||new Set(x.players.map(p=>p.id)).size!==x.players.length||!Array.isArray(x.vault?.steps)||!Array.isArray(x.vault?.elements)||!x.vault.pages||!x.settings||!Number.isFinite(x.deadline)||!x.botAt||(!PRE.includes(x.phase)&&!x.run))throw Error('Invalid Vault Heist save');
+  const copy=structuredClone(x),gap=now()-d.savedAt;
+  const shift=(o,k,zero=false)=>{if(Number.isFinite(o?.[k])&&(zero||o[k]!==0))o[k]+=gap};
+  for(const k of ['deadline','lastCueUntil','powerUntil'])shift(copy,k);
+  for(const k of Object.keys(copy.botAt))shift(copy.botAt,k);
+  if(copy.run){
+   const run=copy.run;if(!['crack','open','lockdown'].includes(run.status)||!Number.isInteger(run.step)||run.step<0||run.step>copy.vault.steps.length||!Number.isFinite(run.endsAt)||!Array.isArray(run.doneAt)||!Array.isArray(run.events)||!run.pub)throw Error('Invalid vault run');
+   run.vault=copy.vault;for(const k of ['startedAt','endsAt','lastDoneAt','endedAt'])shift(run,k,true);
+   run.doneAt=run.doneAt.map(t=>t+gap);for(const event of run.events)shift(event,'at',true);
+   // Physical presses cannot survive a disconnect/restart; never award a phantom hold.
+   run.holding={};for(const pub of Object.values(run.pub))if(Array.isArray(pub.holding))pub.holding=[];
+  }
+  copy.art=findArt();s=copy;onChange();
+ }
+ return {start,stop,active,tick,command,view,testState,checkpoint,restore};
 }
 
 module.exports={createVaultLan,GUIDE,PRE,timings:T};

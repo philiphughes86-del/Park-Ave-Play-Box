@@ -451,6 +451,18 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
    cues:tv||!hasTV&&m.role==='host'?s.cues:[],cueSeq:s.cueSeq,golf};
  }
  function testState(){return s}
- return {start,stop,active,tick,command,view,testState};
+ function checkpoint(){if(!s)return null;const {course,field,...state}=s;return {savedAt:now(),state:structuredClone(state)}}
+ function restore(d){
+  const x=d?.state;
+  if(!Number.isFinite(d?.savedAt)||!x||typeof x.id!=='string'||!['intro','locker','howto','guide','holeIntro','cards','aim','roll','holeDone','final','awards','done'].includes(x.phase)||!Array.isArray(x.players)||x.players.length<MIN_PLAYERS||x.players.length>MAX_PLAYERS||new Set(x.players.map(p=>p.id)).size!==x.players.length||x.players.some(p=>!Array.isArray(p.scores)||!Array.isArray(p.holeCash)||!p.stats)||!Array.isArray(x.holes)||!x.holes.length||!x.holes.every(id=>C.allHoles().some(h=>h.id===id))||!Number.isInteger(x.holeIndex)||x.holeIndex< -1||x.holeIndex>x.holes.length||!Number.isFinite(x.deadline)||!Number.isFinite(x.epoch)||!x.settings||x.phase==='roll'&&!x.volley)throw Error('Invalid Park Golf save');
+  const copy=structuredClone(x),gap=now()-d.savedAt;
+  const shift=(o,k,zero=false)=>{if(Number.isFinite(o?.[k])&&(zero||o[k]!==0))o[k]+=gap};
+  for(const k of ['deadline','lastCueUntil','epoch'])shift(copy,k,k==='epoch');
+  shift(copy.volley,'startAt',true);shift(copy.rollComment,'at',true);shift(copy.scoreComment,'at',true);shift(copy.banner,'until');
+  for(const p of copy.players)shift(p,'botAt');
+  const h=C.allHoles().find(h=>h.id===copy.holes[Math.min(copy.holeIndex,copy.holes.length-1)]);
+  copy.course=h?G.compileHole(h):null;copy.field=null;s=copy;onChange();
+ }
+ return {start,stop,active,tick,command,view,testState,checkpoint,restore};
 }
 module.exports={createGolfLan,GUIDE,timings:T,COLOURS,TRAILS,THEME_TRAILS,ballColours,MAX_SHOTS,BONK_PENCE};

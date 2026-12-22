@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const actions=new Set('bloobieSeen giftMysteryBox bloobieBox bloobieEquip bloobieReact partyControl winnerAction matchStart matchCommand adventureReact guideAdvance leave kickParty transferHost voiceChoice game bots hostPlays setupFocus setup guidePause guide remove renamePlayer pickTeam ready avatarColour vote emote'.split(' '));
-const gameIds=new Set(['fortunes','avalie','sheep','fortunewheel','stupidity','dicebluff','wizardingworld']);
+const gameIds=new Set(['fortunes','avalie','sheep','fortunewheel','stupidity','dicebluff','wizardingworld','lost','vault','golf']);
 const safeGame=x=>gameIds.has(x)?x:null;
 const stages=new Set(['idle','starting','loading','ready','preparing','generating','encoding','complete','error']);
 const roles=new Set(['host','player','tv']);

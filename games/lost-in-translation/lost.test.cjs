@@ -117,7 +117,7 @@ test('private pack validates (with optional alternative answers), rotates and re
  const fixture={version:1,packs:[{id:'adult-fixture',label:'Test',adult:true,cards:Array.from({length:12},(_,i)=>({id:'f-'+i,clue:'Kloo '+i,answer:'Solution '+i,category:'Synthetic',difficulty:1,...(i===0?{alts:['Answer zero']}:{})}))}]};
  const packs=validate(fixture),deck=createDeck(packs,null,()=>0),a=createLostLan({fast:true,deck});
  assert.throws(()=>a.start(p,{pack:'adult-fixture'}),/Confirm adults/);a.start(p,{pack:'adult-fixture',adultConfirmed:true});
- const d=deck.open('adult-fixture'),keys=[];for(let i=0;i<12;i++)keys.push(d.draw().id);assert.equal(new Set(keys).size,12);assert.equal(d.draw(),null);
+ const d=deck.open('adult-fixture'),keys=[];for(let i=0;i<12;i++)keys.push(d.draw().id);assert.equal(new Set(keys).size,12);const again=Array.from({length:12},()=>d.draw().id);assert.equal(new Set(again).size,12);assert.notEqual(again[0],keys.at(-1));
  const corrupt=structuredClone(fixture);corrupt.packs[0].cards[1].answer=corrupt.packs[0].cards[0].answer;assert.throws(()=>validate(corrupt),/duplicate/);
  const badAlt=structuredClone(fixture);badAlt.packs[0].cards[0].alts='nope';assert.throws(()=>validate(badAlt),/Invalid/);
 });
