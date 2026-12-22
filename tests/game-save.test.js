@@ -106,3 +106,17 @@ test('Lost, Vault and Golf resume private match states with time rebased and rej
   assert.equal(saves.compatible({...record,save:0}),false);a.stop();b.stop();
  }
 });
+
+test('LAN handover reattaches real player tokens for the three newly resumable games',()=>{
+ for(const game of ['lost','vault','golf']){
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-restore-game-')),sessionFile=path.join(dir,'session'),historyFile=path.join(dir,'history');let now=10000,a,b;
+  const opts={fast:true,sessionFile,historyFile};
+  try{
+   a=createRoom(()=>now,opts);
+   const h=a.join({role:'host',name:'Host'}),p=a.join({role:'player',name:'B'});a.join({role:'player',name:'C'});a.join({role:'player',name:'D'});const tv=a.join({role:'tv',name:'TV'});
+   a.action(h.token,{type:'game',value:game});a.action(h.token,{type:'matchStart',value:{voice:false,howToOffer:false,showHowTo:false}});const before=a.state(tv.token).match;
+   a.saveHandover();a.close();now+=60000;b=createRoom(()=>now,opts);const after=b.state(tv.token).match;
+   assert.equal(after.id,before.id);assert.equal(after.phase,before.phase);assert.match(b.state(h.token).restoreNotice,/resumed/);assert.equal(b.state(p.token).self.id,p.state.self.id);
+  }finally{a?.close();b?.close();fs.rmSync(dir,{recursive:true,force:true})}
+ }
+});

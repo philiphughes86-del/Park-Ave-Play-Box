@@ -240,3 +240,20 @@ test('Sheila rotates opening, first reader, mic handovers and hints in actual ga
  const openings=require('../../dialogue/lost').lines.filter(l=>/^welcome(?:-v\d+)?$/.test(l.id));
  assert.ok(openings.every(l=>heard.has(l.text)));assert.equal(firstMic.size,3);assert.equal(handover.size,4);assert.equal(go.size,4);assert.equal(hints.size,4);
 });
+
+test('a full real-player match with a twelve-card pack completes every stage even after many cycles',()=>{
+ let t=1000;const cards=Array.from({length:12},(_,i)=>({id:'tiny-'+i,category:'Synthetic',clue:'Kloo number '+i,answer:'Solution number '+i,difficulty:1})),deck=createDeck([{id:'tiny',label:'Tiny',adult:false,cards}],null,()=>0);
+ const results=[],a=createLostLan({fast:true,now:()=>t,rng:()=>0,deck,onResult:r=>results.push(r)});
+ a.start(p,{pack:'tiny',rounds:4,micTurns:2,seconds:30,howToOffer:false,voice:false});
+ const x={a,view:m=>a.view(m),cmd:(m,type,value)=>{const v=a.view(m);a.command(m,{matchId:v.id,serial:v.serial,phase:v.phase,type,value})},advance:n=>{t+=n;a.tick()}};
+ toPlan(x);const stages=new Set();let draws=0;
+ for(let i=0;i<300&&!x.view(tv).done;i++){
+  const v=x.view(tv);stages.add(v.lost.stageKey);
+  if(v.phase==='ready')x.cmd(p[0],'lostBegin');
+  else if(v.phase==='play'){for(let k=0;k<6;k++){judgeCredit(x);draws++}x.advance(31000)}
+  else if(['plan','turnEnd','micReveal','sdReveal','final','convert'].includes(v.phase))x.cmd(p[0],'lostAdvance');
+  else x.advance(61000);
+ }
+ assert.ok(draws>cards.length*2);assert.deepEqual([...stages].filter(Boolean).slice(0,3),['teamup','mic','showdown']);
+ assert.equal(x.view(tv).done,true);assert.equal(a.testState().exhausted,false);assert.equal(a.testState().completed,true);assert.equal(results.length,1);assert.equal(results[0].gloryEligible,true);
+});
