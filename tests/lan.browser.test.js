@@ -1823,10 +1823,10 @@ test('Park Golf prototype: Arcade tile, setup start, TV hole with live aim, phon
    return ['football','racing','christmas'].map(id=>{
      const original=window.ParkGolfCourses.themes[id];const theme={...original,palette:{...original.palette,grass:'#157528',grass2:'#157528'}};
      window.ParkGolfRender.drawStatic(ctx,{hole,theme,backdrop,dynamicCup:true});
-     return {id,outerTurf:ratio(350,550,208),outerWall:ratio(350,550,192),cutoutTurf:ratio(650,850,342),cutoutWall:ratio(650,850,358),islandTurf:ratio(1040,1160,346)};
+     return {id,outerTurf:ratio(350,550,208),outerWall:ratio(350,550,192),cutoutTurf:ratio(650,850,342),cutoutWall:ratio(650,850,358),islandTurf:ratio(1040,1160,346),corner:[...ctx.getImageData(197,197,1,1).data],edge:[...ctx.getImageData(400,197,1,1).data]};
    });
  });
- for(const px of rimPixels){assert.ok(px.outerTurf>.9&&px.cutoutTurf>.9&&px.islandTurf>.9,px.id+' playable surface not overpainted '+JSON.stringify(px));assert.ok(px.outerWall<.1&&px.cutoutWall<.1,px.id+' rim remains solid outside the collision line');}
+ for(const px of rimPixels){assert.ok(px.outerTurf>.9&&px.cutoutTurf>.9&&px.islandTurf>.9,px.id+' playable surface not overpainted '+JSON.stringify(px));assert.ok(px.outerWall<.1&&px.cutoutWall<.1,px.id+' rim remains solid outside the collision line');if(px.id==='christmas')for(const colour of [px.corner,px.edge])assert.ok(colour[0]<50&&colour[1]<100&&colour[2]<145,JSON.stringify(px));}
  const host=await open(h.token,{width:390,height:844}),player=await open(p.token,{width:390,height:844});
  await host.getByRole('button',{name:'Setup Game →',exact:true}).click();await screen.locator('.pav-setup-screen').waitFor();
  await host.getByRole('button',{name:'Settings',exact:true}).click();await host.locator('.pav-touch-settings').waitFor();
@@ -1880,6 +1880,17 @@ test('Park Golf prototype: Arcade tile, setup start, TV hole with live aim, phon
  for(let i=0;i<40&&!(view(tv).golf.players.find(x=>x.name===shooterName).aim?.power>.2);i++)await shooter.waitForTimeout(100);
  const aim=view(tv).golf.players.find(x=>x.name===shooterName).aim;assert.ok(aim&&aim.power>.2&&Math.abs(Math.atan2(Math.sin(aim.angle),Math.cos(aim.angle)))<.4,'pulling left aims right: '+JSON.stringify(aim));
  for(const size of [{width:1280,height:720},{width:1920,height:1080}]){await screen.setViewportSize(size);await screen.waitForTimeout(200);const fit=await screen.evaluate(()=>{const c=document.querySelector('.pg-canvas').getBoundingClientRect();return {w:c.width,h:c.height,l:c.left,t:c.top}});assert.ok(Math.abs(fit.w-size.width)<2&&Math.abs(fit.h-size.height)<2&&Math.abs(fit.l)<2&&Math.abs(fit.t)<2,JSON.stringify(fit));}
+ // Rotate the real shooter, keeping the entire touchpad and shot controls visible.
+ for(const size of [{width:844,height:390},{width:640,height:360}]){
+  await shooter.setViewportSize(size);await shooter.waitForTimeout(150);
+  const fit=await shooter.evaluate(()=>{const pad=document.querySelector('.pg-pad canvas'),lock=document.querySelector('[data-pg-lock]'),body=document.querySelector('.pg-pbody'),shell=document.querySelector('.pg-live-phone'),match=document.querySelector('.pav-match-body');const r=e=>e.getBoundingClientRect().toJSON();return {pad:r(pad),lock:r(lock),buttons:[...document.querySelectorAll('[data-pg-nudge]')].map(r),bodyScroll:body.scrollHeight-body.clientHeight,shellScroll:shell.scrollHeight-shell.clientHeight,matchScroll:match.scrollHeight-match.clientHeight,wide:document.documentElement.scrollWidth-innerWidth};});
+  for(const b of [fit.pad,fit.lock,...fit.buttons])assert.ok(b.left>=-1&&b.top>=-1&&b.right<=size.width+1&&b.bottom<=size.height+1&&b.height>=34,JSON.stringify(fit));
+  assert.ok(fit.pad.right<=fit.lock.left+1&&Math.abs(fit.pad.width/fit.pad.height-680/560)<.04,JSON.stringify(fit));
+  assert.ok(fit.bodyScroll<=2&&fit.shellScroll<=2&&fit.matchScroll<=2&&fit.wide<=2,JSON.stringify(fit));
+ }
+ const landscapePad=await shooter.locator('.pg-pad canvas').boundingBox(),lx=landscapePad.x+landscapePad.width/2,ly=landscapePad.y+landscapePad.height/2;
+ await shooter.mouse.move(lx,ly);await shooter.mouse.down();await shooter.mouse.move(lx-landscapePad.width*.25,ly,{steps:6});await shooter.mouse.up();
+ await shooter.waitForTimeout(200);assert.ok(view(tv).golf.players.find(x=>x.name===shooterName).aim.power>.2,'landscape drag updates real aim');
  // the rail's Bloobies are built once, not on every poll
  const avatar=await screen.locator('.pg-rail .pg-av').first().elementHandle();await screen.waitForTimeout(800);assert.ok(await avatar.evaluate(e=>e.isConnected),'rail avatars survive polling');
  if(process.env.GOLF_SHOTS){await screen.screenshot({path:process.env.GOLF_SHOTS+'/lan-tv-aim.png'});await shooter.screenshot({path:process.env.GOLF_SHOTS+'/lan-phone-aim.png'});await waiter.screenshot({path:process.env.GOLF_SHOTS+'/lan-phone-wait.png'});}
@@ -2028,7 +2039,27 @@ test('Wizarding raster image failure keeps a playable visible castle and caps th
  const h=room.join({role:'host',name:'Wizard'}),p=room.join({role:'player',name:'Other'}),tv=room.join({role:'tv',name:'TV'});room.action(h.token,{type:'game',value:'wizardingworld'});room.action(h.token,{type:'matchStart',value:{simultaneous:false,opening:false,randomStart:false,voice:false,music:false,sound:false}});
  for(const [who,house] of [[h,0],[p,1]]){const m=room.state(who.token).match;room.action(who.token,{type:'matchCommand',value:{type:'wizardReady',value:{house},matchId:m.id,serial:m.wizard.actionSerial}});}
  const page=await browser.newPage({viewport:{width:3840,height:2160},reducedMotion:'reduce'});await page.addInitScript(token=>sessionStorage.setItem('pav-lan-tv-session',token),tv.token);await page.goto('http://127.0.0.1:'+server.address().port+'/tv');
- const image=page.locator('.ww-tv-map [data-ww-map-image]');await image.waitFor();const size=await image.evaluate(el=>new Promise((ok,no)=>{const img=new Image();img.onload=()=>ok([img.naturalWidth,img.naturalHeight]);img.onerror=no;img.src=el.getAttribute('href');}));assert.ok(size.every(v=>v>0&&v<=1856));
+ const image=page.locator('.ww-tv-map [data-ww-map-image]');await image.waitFor();const tokens=await page.locator('.ww-tv-map [data-ww-player]').evaluateAll(es=>es.map(e=>Number(e.dataset.wwTokenScale)));assert.ok(tokens.length>0&&tokens.every(x=>x>0&&x<=1.55),JSON.stringify(tokens));const size=await image.evaluate(el=>new Promise((ok,no)=>{const img=new Image();img.onload=()=>ok([img.naturalWidth,img.naturalHeight]);img.onerror=no;img.src=el.getAttribute('href');}));assert.ok(size.every(v=>v>0&&v<=1856));
  await image.evaluate(el=>el.dispatchEvent(new Event('error')));await page.locator('.ww-tv-map[data-ww-raster=false] [data-ww-tile]').first().waitFor();assert.equal(await page.locator('.ww-tv-map').isVisible(),true);assert.equal(await image.count(),0);
  await page.evaluate(()=>window.PAPBWizardUI.setBoardOption('rasterBoard',true));await image.waitFor();assert.equal(await page.locator('.ww-tv-map').isVisible(),true);
+});
+
+test('Moonlight Runes Easy and Medium prefill and lock the saved prefix on a retry',async t=>{
+ const room=createRoom(Date.now,{fast:true}),server=createServer(room);await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));});
+ const page=await browser.newPage({viewport:{width:390,height:844}});await page.goto('http://127.0.0.1:'+server.address().port+'/admin/wizarding-trials?trial=3');
+ const ready=async()=>{await page.evaluate('z.clock.showAt=Date.now()-100; z.clock.readyAt=Date.now()-1; render(true)');await page.locator('.wwt-shapes').waitFor();};
+ for(const difficulty of ['easy','medium']){
+  await page.selectOption('#difficulty',difficulty);await ready();
+  const sol=await page.evaluate('({answer:z.answer,colours:z.colours})'),submit=page.locator('[data-rune-submit]'),slots=page.locator('.wwt-rune-slots [data-rune-slot]');
+  const choose=async(j,wrong=false)=>{await page.locator('[data-rune-shape="'+(wrong?(sol.answer[j]+1)%7:sol.answer[j])+'"]').click();if(sol.colours)await page.locator('[data-rune-colour="'+sol.colours[j]+'"]').click();};
+  assert.equal(await page.locator('[data-rune-colour]').count(),difficulty==='easy'?0:8);
+  for(let j=0;j<sol.answer.length;j++)await choose(j,j===2);
+  await submit.click();await page.getByText('Not this time',{exact:true}).waitFor();assert.equal(await page.evaluate('z.remembered'),2);
+  await page.locator('#retry').click();await ready();
+  const saved=slots.filter({has:page.locator('svg')});assert.equal(await saved.count(),2);for(let j=0;j<2;j++){assert.equal(await slots.nth(j).isDisabled(),true);assert.match(await slots.nth(j).getAttribute('aria-label'),/saved/);}
+  assert.equal(await slots.nth(2).evaluate(el=>el.classList.contains('current')),true);assert.match(await page.locator('.wwt-rune-saved').textContent(),/2 of/);
+  await choose(2);await page.locator('[data-rune-clear]').click();assert.equal(await page.locator('.wwt-rune-slots .kept').count(),2);assert.equal(await slots.nth(2).locator('svg').count(),0);
+  for(let j=2;j<sol.answer.length;j++)await choose(j);
+  assert.equal(await submit.isEnabled(),true);await submit.click();await page.getByText('Moonstone won!',{exact:true}).waitFor();
+ }
 });

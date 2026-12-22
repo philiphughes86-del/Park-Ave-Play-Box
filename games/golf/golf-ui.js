@@ -201,16 +201,16 @@
   if(ph==='guide')return '<div class="pg-watch"><h2>How to Play</h2><p>Page '+(g.guidePage+1)+' of '+g.guide.length+' is on the TV.</p></div>'+hostBtns([['golfGuide','back','Back'],['golfGuide','next','Next','go'],['golfGuide','skip','Skip']]);
   if(ph==='holeIntro')return '<div class="pg-watch pg-briefing"><h2>Hole '+g.holeNumber+'</h2><p>'+esc(holeOf(g.holeId)?.name||'')+' · Par '+(holeOf(g.holeId)?.par||'')+'</p>'+(g.briefing?'<p class="pg-briefing-text"><strong>Clive</strong><br>'+esc(g.briefing)+'</p>':'<p>Take a look at the hole on the TV.</p>')+'</div>'+hostBtns([['golfNext',undefined,'Start aiming now']]);
   if(ph==='aim'&&me&&me.aiming&&!me.locked){
-   const card=g.card?'<button type="button" class="pg-btn card" data-pg-card>'+(ICON[g.card]||'🎁')+' '+esc(g.cardName)+'</button>':'<span class="pg-nocard">'+(m.settings.pranks?'No card':'')+'</span>';
+   const card='<span class="pg-nocard">'+(g.card?esc(g.cardName)+' · next card time':m.settings.pranks?'No card':'')+'</span>';
    return '<div class="pg-pad" data-pg-pad><canvas data-pg-padcv width="680" height="560"></canvas><div class="pg-padhint">Drag back to aim · further = harder</div></div>'+
     '<div class="pg-row3"><button type="button" class="pg-btn sec" data-pg-nudge="-1">◀ 1°</button>'+card+'<button type="button" class="pg-btn sec" data-pg-nudge="1">1° ▶</button></div><button type="button" class="pg-btn go big" data-pg-lock>Lock in shot</button>';
   }
   if(ph==='aim'){const who=g.turn?g.players.find(p=>p.id===g.turn):null;
    const msg=me?.holed?'You’re in! Watch the others.':me?.picked?'Picked up on this hole.':me?.locked?'Locked in ✓ Waiting for the others.':who?esc(who.name)+' is taking their shot.':'Waiting…';
-   const card=g.card&&m.settings.mode==='turns'&&!me?.holed?'<button type="button" class="pg-btn card" data-pg-card>'+(ICON[g.card]||'🎁')+' Play '+esc(g.cardName)+'</button>':'';
+   const card=g.card?'<p class="pg-nocard">'+esc(g.cardName)+' · play at card time</p>':'';
    return '<div class="pg-watch"><h2>'+msg+'</h2><p>Eyes on the TV.</p></div>'+card;}
   if(ph==='cards'){
-   if(me&&g.card&&!me.cardPass)return cardSheet(g,true);
+   if(me&&g.card&&!me.cardPass)return cardSheet(g);
    const who=g.players.filter(p=>!p.cardPass).map(p=>esc(p.name));
    return '<div class="pg-watch"><div class="pg-big">🎁</div><h2>Card time</h2><p>'+(who.length?who.join(', ')+(who.length>1?' are':' is')+' deciding whether to play a card.':'Back to the putting in a moment.')+'</p>'+(g.card?'<p>You’re keeping '+esc(g.cardName)+' for later.</p>':'')+'</div>'+hostBtns([['golfNext',undefined,'Carry on now']]);}
   if(ph==='roll')return '<div class="pg-watch"><div class="pg-big">📺</div><h2>Eyes on the TV!</h2></div>';
@@ -251,27 +251,21 @@
    el.querySelectorAll('[data-pg-nudge]').forEach(b=>b.addEventListener('click',()=>{const a=aimNow();a.angle+=Number(b.dataset.pgNudge)*Math.PI/180*(st().golf.mirror?-1:1);if(!a.power)a.power=.4;drawPad(el);sendAim(true)}));
    el.querySelector('[data-pg-lock]')?.addEventListener('click',ev=>{const b=ev.currentTarget,a=aimNow();if(a.power<.03){b.textContent='Pull back first!';setTimeout(()=>{if(b.isConnected)b.textContent='Lock in shot'},1200);return}b.disabled=true;send('golfShoot',{angle:a.angle,power:a.power}).finally(()=>{if(b.isConnected)b.disabled=false})});
   }
-  el.querySelector('[data-pg-card]')?.addEventListener('click',()=>openCard(el,m,opts));
   if(m.phase==='cards'&&el.querySelector('[data-pg-body] [data-pg-keep]'))bindCard(el.querySelector('[data-pg-body]'),opts,()=>{});
   for(const [attr,key] of [['pgLookColour','colour'],['pgLookPattern','pattern'],['pgLookTrail','trail'],['pgLookBall','ball']])el.querySelectorAll('[data-'+attr.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())+']').forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;b.disabled=true;send('golfLook',{[key]:b.dataset[attr]}).catch(()=>{}).finally(()=>{if(b.isConnected)b.disabled=false})}));
  }
- // The card view: used inline at card time, and as a sheet over the pad while aiming.
- function cardSheet(g,inline){
+ // The card view is available only during the server-authorised card window.
+ function cardSheet(g){
   const kind=g.card,self=g.cardTarget==='self',all=g.cardTarget==='all',rivals=g.players.filter(p=>p.id!==g.me&&!p.holed&&!p.picked&&(!['barrier','puddle','shockwave'].includes(kind)||p.teed||p.aiming));
   return '<div class="pg-cardview '+(self?'good':'bad')+'"><div class="t">'+(self?'POWER-UP':all?'PRANK · EVERYONE':'PRANK')+'</div><div class="art">'+(ICON[kind]||'🎁')+'</div><div class="n">'+esc(g.cardName)+'</div><div class="d">'+esc(BLURB[kind]||'')+'</div></div>'+
    (self?'<button type="button" class="pg-btn go big" data-pg-use>Use it now</button>':all&&rivals.length?'<button type="button" class="pg-btn go big" data-pg-use>Play it on everyone</button>':rivals.length?'<div class="pg-sub">CHOOSE WHO GETS IT</div><div class="pg-targets">'+rivals.map(p=>'<button type="button" class="pg-btn sec" style="--pc:'+p.colour+'" data-pg-target="'+esc(p.id)+'"><span class="pg-dot"></span>'+esc(p.name)+'</button>').join('')+'</div>':'<p>Nobody left to prank on this hole.</p>')+
-   '<button type="button" class="pg-btn sec" '+(inline?'data-pg-keep':'data-pg-close')+'>Keep it for later</button>';
+   '<button type="button" class="pg-btn sec" data-pg-keep>Keep it for later</button>';
  }
  function bindCard(root,opts,done){
   const send=(type,v)=>Promise.resolve(opts.command?.(type,v)).catch(()=>{}).finally(done);
-  root.querySelector('[data-pg-close]')?.addEventListener('click',done);
   root.querySelector('[data-pg-keep]')?.addEventListener('click',()=>send('golfCardKeep'));
   root.querySelector('[data-pg-use]')?.addEventListener('click',()=>send('golfPrank',{}));
   root.querySelectorAll('[data-pg-target]').forEach(b=>b.addEventListener('click',()=>send('golfPrank',{target:b.dataset.pgTarget})));
- }
- function openCard(el,m,opts){
-  const g=el.__pg.m.golf,sheet=el.querySelector('[data-pg-sheet]');if(!g.card)return;
-  sheet.innerHTML=cardSheet(g,false);sheet.hidden=false;bindCard(sheet,opts,()=>{sheet.hidden=true});
  }
  // The phone never draws the hole (that is the TV's job). The pad is only redrawn when the aim changes,
  // and the loop just keeps the countdown text current, so the phone does almost nothing between polls.

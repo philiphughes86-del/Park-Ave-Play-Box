@@ -117,7 +117,7 @@
       g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=18;g.shadowOffsetY=8;poly(g,pts);g.strokeStyle=p.wall;g.lineWidth=52;g.stroke();g.shadowColor='transparent';
       if(kerb){g.setLineDash([26,26]);g.strokeStyle=p.kerbA;g.lineWidth=40;poly(g,pts);g.stroke();g.lineDashOffset=26;g.strokeStyle=p.kerbB;g.stroke();g.setLineDash([])}
       else if(theme.id==='christmas'){g.setLineDash([22,22]);g.strokeStyle='#f4f4f4';g.lineWidth=40;poly(g,pts);g.stroke();g.setLineDash([])}
-      g.strokeStyle='rgba(255,255,255,.45)';g.lineWidth=6;poly(g,pts);g.stroke();g.restore()};
+      g.strokeStyle=theme.id==='christmas'?'#12375d':'rgba(255,255,255,.45)';g.lineWidth=theme.id==='christmas'?16:6;poly(g,pts);g.stroke();g.restore()};
     for(const b of hole.bounds)rim(b,false);
     for(const s of hole.solids||[])if(s.kind==='out')rim(s,true);
   }

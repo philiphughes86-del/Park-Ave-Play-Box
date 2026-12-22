@@ -230,7 +230,7 @@ test('Park Golf playtest fixes: one card at a time, card time after a win, boxes
  assert.ok(!s.volley.events.some(e=>e.type==='box'),'no box event for a ball that could not take the box');
  a.holed=true;a.x=s.course.cup.x;a.y=s.course.cup.y; // as if Ava had holed earlier on this hole
  tickAt(s.deadline+1);if(s.phase==='roll')tickAt(s.deadline+1);
- assert.equal(s.phase,'aim','no card was won, so no card time');assert.equal(s.turn,'b');
+ assert.equal(s.phase,'aim','holed player cannot use their self boost on this hole');assert.equal(s.turn,'b');
  b.x=400;b.y=450;
  g.command(B,{type:'golfShoot',value:{angle:0,power:.45}});
  assert.equal(s.phase,'roll');assert.deepEqual(s.boxesTaken,['b1']);assert.ok(b.card,'Ben takes the box');
@@ -244,7 +244,8 @@ test('Park Golf playtest fixes: one card at a time, card time after a win, boxes
  assert.ok(g.view(B).actionWindow.includes(':cards:'));assert.equal(g.view(A).actionWindow,null,'Ava has nothing new to decide');
  g.command(B,{type:'golfCardKeep'});
  assert.equal(s.phase,'aim','everyone decided, so play carries on at once');assert.ok(b.card,'kept for later');
- // a kept card can still be played while aiming; a new hole offers it again at card time
+ // A kept card cannot be played during aim; a later card window offers it again.
+ assert.throws(()=>g.command(B,{type:'golfPrank',value:{target:'a'}}),/between shots/);
  b.cardNew=true;s.phase='holeIntro';tickAt(s.deadline+1);
  assert.equal(s.phase,'cards');
  const kind=b.card,def=G.PRANKS[kind];
@@ -264,7 +265,7 @@ test('Park Golf pranks: some hit one chosen rival, some hit every rival (shields
  const [a,b,c,d]=s.players;
  assert.equal(G.PRANKS.fog.target,'all');assert.equal(G.PRANKS.cube.target,'rival');
  c.effects.shield=1;d.holed=true;
- a.card='fog';g.command(ps[0],{type:'golfPrank',value:{}});
+ s.phase='cards';a.card='fog';b.card='cube';c.card='shockwave';a.cardPass=b.cardPass=c.cardPass=false;g.command(ps[0],{type:'golfPrank',value:{}});
  assert.ok(b.effects.fog>0,'every rival still playing is hit');assert.ok(!c.effects.fog,'a shield blocks it');assert.ok(!c.effects.shield,'and is used up');
  assert.ok(!d.effects.fog,'a player who has finished the hole is left alone');assert.ok(!a.effects.fog,'never the player who played it');
  assert.equal(s.banner.all,true);assert.deepEqual(s.banner.blockedIds,['c']);
@@ -321,7 +322,7 @@ test('all twenty cards can be applied, with public effects and matching cup/powe
   g.start(ps,{length:'theme6',theme:'football',mode:'turns',showHowTo:false,voice:false});
   const s=g.testState();for(let i=0;i<3;i++){t=s.deadline+1;g.tick()}
   s.course=G.compileHole({id:'lab',par:4,tee:{x:200,y:450,dir:[1,0]},cup:{...hole(s.holes[0]).cup},bounds:[{rect:[50,50,1500,800]}]});
-  s.players.forEach((p,i)=>Object.assign(p,{teed:true,x:200+i*120,y:450}));const [a,b]=s.players;a.card=kind;
+  s.players.forEach((p,i)=>Object.assign(p,{teed:true,x:200+i*120,y:450}));const [a,b]=s.players;a.card=kind;a.cardPass=false;s.phase='cards';
   const bx=b.x,by=b.y;g.command(ps[0],{type:'golfPrank',value:{target:'b'}});assert.equal(a.card,null,kind);
   const v=g.view({role:'tv'}).golf,me=g.view(ps[0]).golf,target=v.players.find(p=>p.id==='b');
   if(def.target==='place'){assert.equal(v.items[0].kind,kind);assert.equal(target.effects[kind],3)}
@@ -388,4 +389,23 @@ test('a free shot never evades attempt limit, and insurance lasts three shots',(
  const p=s.players[0];p.attempts=7;p.strokes=0;p.effects={freeShot:1,noPenalty:3};
  g.command(a,{type:'golfShoot',value:{angle:0,power:.03}});assert.equal(p.attempts,8);assert.equal(p.picked,true);assert.equal(p.strokes,0);assert.equal(p.effects.noPenalty,2);assert.equal(p.effects.freeShot,undefined);
  const v=g.view({role:'tv'}).golf;assert.equal(v.players[0].attempts,7);assert.equal(v.players[0].effects.noPenalty,3);
+});
+
+test('held prank cards reopen between every shot, never during aim or roll (Turns and Together)',()=>{
+ const {createGolfLan}=require('./golf-lan'),ps=['a','b'].map((id,i)=>({id,name:id,role:i?'player':'host',avatar:'colour:blue'}));
+ for(const mode of ['turns','together']){
+  let t=1000;const g=createGolfLan({now:()=>t,rng:G.rng(7),fast:true});g.start(ps,{length:'theme6',theme:'football',mode,showHowTo:false,voice:false,pranks:true});
+  const s=g.testState();for(let i=0;i<3;i++){t=s.deadline+1;g.tick()}
+  const [a,b]=s.players;Object.assign(a,{card:'barrier',cardNew:false,teed:true});b.teed=true;
+  const prank=()=>g.command(ps[0],{type:'golfPrank',value:{target:'b'}});
+  assert.throws(prank,/between shots/);assert.equal(s.items.length,0);
+  for(const member of ps){if(g.view(member).actionWindow)g.command(member,{type:'golfShoot',value:{angle:0,power:.05}})}
+  assert.equal(s.phase,'roll');assert.throws(prank,/between shots/);assert.equal(a.card,'barrier');
+  for(let i=0;i<4&&s.phase==='roll';i++){t=s.deadline+1;g.tick()}
+  assert.equal(s.phase,'cards');assert.equal(a.cardPass,false);
+  g.command(ps[0],{type:'golfCardKeep'});assert.equal(s.phase,'aim');assert.throws(prank,/between shots/);
+  for(const member of ps){if(g.view(member).actionWindow)g.command(member,{type:'golfShoot',value:{angle:0,power:.05}})}
+  for(let i=0;i<4&&s.phase==='roll';i++){t=s.deadline+1;g.tick()}
+  assert.equal(s.phase,'cards');assert.equal(a.cardPass,false);assert.equal(a.card,'barrier');
+ }
 });

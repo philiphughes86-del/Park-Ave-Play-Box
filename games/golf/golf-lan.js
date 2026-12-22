@@ -31,7 +31,7 @@ const GUIDE=Object.freeze([
  {title:'Your phone is your putter',body:'Every hole fits on the TV. Your phone shows the hole and a big pad with your ball in the middle.'},
  {title:'Pull back like a slingshot',body:'Drag away from where you want the ball to go. The further you pull, the harder you hit. Fine-tune with the nudge buttons, then lock in.'},
  {title:'Together or Turns',body:'Together: everyone aims at the same time, then all the balls go at once and crash into each other. Turns: one player at a time, lowest score first.'},
- {title:'Mystery boxes',body:'Roll through a ? box to win a card. You can hold one card at a time, and boxes ignore you while you hold one. After the shot there is a short card time to play it or keep it. Power-ups help you. Some pranks hit one rival you pick, others hit every rival at once.'},
+ {title:'Mystery boxes',body:'Roll through a ? box to win a card. You can hold one card at a time, and boxes ignore you while you hold one. Cards can only be played at card time between shots. Keep a card to use at a later card time. Power-ups help you. Some pranks hit one rival you pick, others hit every rival at once.'},
  {title:'Scoring',body:'Water costs a stroke. Each ball-to-ball bonk earns £1 per ball involved. Pick up at the hole limit or after 8 attempts. Lowest total wins the match. Ready up between holes.'}
 ]);
 
@@ -120,11 +120,16 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   phase('aim',s.settings.aimSeconds*1000);
  }
  // Card time (Phil's playtest, 21 December): shots came so quickly that nobody had time to play a card.
- // After a volley that wins someone a card, and at the start of each hole for anyone holding one, play
- // pauses briefly so card holders can play it or keep it. Cards can still be played while aiming too.
+ // Before each shot/volley, eligible card holders can play or keep their card.
+ // Once aiming begins, neither the course nor its active effects can be changed by a card.
+ function canPlayCard(p){
+  const def=G.PRANKS[p.card];if(!def)return false;
+  if(def.target==='self')return playing(p);
+  return s.players.some(o=>o!==p&&playing(o)&&(!(def.target==='place'||def.instant)||o.teed));
+ }
  function openCards(){
-  if(!s.settings.pranks||!s.players.some(p=>p.card&&p.cardNew))return false;
-  for(const p of s.players){p.cardPass=!(p.card&&p.cardNew);p.botAt=0}
+  if(!s.settings.pranks||!s.players.some(canPlayCard))return false;
+  for(const p of s.players){p.cardPass=!canPlayCard(p);p.botAt=0}
   if(variants('cards').length)routine('cards',2);
   phase('cards',T.cards);return true;
  }
@@ -319,11 +324,11 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
    onChange();return {ok:true};
   }
   if(c.type==='golfPrank'){
-   if(s.phase!=='aim'&&s.phase!=='cards')fail('Cards can be played at card time or while aiming.');
+   if(s.phase!=='cards'||!s.settings.pranks)fail('Cards can only be played at card time between shots.');
    if(!me.card)fail('You have no card.');
-   if(s.phase==='aim'&&s.settings.mode==='together'&&me.locked)fail('Play your card before you lock in.');
+   if(me.cardPass||!canPlayCard(me))fail('Your card is kept until the next card time.');
    playCard(me,c.value?.target);
-   if(s.phase==='cards'&&s.players.every(p=>p.cardPass))return closeCards();
+   if(s.players.every(p=>p.cardPass))return closeCards();
    s.serial++;return notify();
   }
   if(c.type==='golfCardKeep'){
