@@ -452,6 +452,13 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   }
   function deviceAdminAction(data){sweep();if(!data||typeof data!=='object')fail('Invalid action.');const {action,id,source,target}=data;
     if(action==='bindDeveloper'){identities.grantDeveloper(id);touch();}
+    else if(action==='reconcileWalletBox'){
+      if(engine.active())fail('Finish the current game before correcting a wallet.',409);
+      const row=devicesAdmin().profiles.find(p=>p.id===id),w=row?.wallet;
+      if(!w||!w.shortfall||w.shortfall>w.boxPrice||data.expectedShortfall!==w.shortfall||data.expectedPrice!==w.boxPrice)fail('Wallet changed or is not eligible for a one-box correction. Refresh the audit.',409);
+      // Preserve the original spending and earnings; this is an explicit local-admin make-good, not a reconstructed purchase.
+      identities.grantCash(id,w.boxPrice,'wallet-reconcile-'+randomBytes(16).toString('hex'),now());touch();
+    }
     else if(action==='host'){const m=[...members.values()].find(x=>x.id===id&&x.role==='player'&&x.online);if(!m)fail('Choose an online player.');if(isChild(m)&&onlineAdults(m).length)fail('Child profiles can only host when no other player is connected.',403);promote(m);}
     else if(action==='kick'){const found=[...members].find(([,m])=>m.id===id);if(!found)fail('Device no longer exists.',404);if(engine.active()&&found[1].role!=='tv')fail('Finish the current game before removing a player.',409);members.delete(found[0]);ready.delete(id);for(const v of Object.values(votes))delete v[id];delete reactions[id];electHost();touch();}
     else if(action==='merge'){if(engine.active())fail('Finish the current game before merging profiles.',409);if(source===target)fail('Choose different profiles.');const a=[...members.values()].find(m=>m.profileId===source),b=[...members.values()].find(m=>m.profileId===target);if(a&&b)fail('Remove one of the two connected devices first.',409);if(results.some(r=>{const ids=(r.players||[]).map(p=>identities.canonical(p.profileId));return ids.includes(source)&&ids.includes(target);}))fail('These profiles appeared in the same match. Merge blocked to protect the results.',409);const to=identities.merge(source,target);if(a){a.profileId=to.id;a.name=to.name;}gloryCount=-1;touch();}

@@ -346,7 +346,7 @@ test('developer cash credits are private, persistent, idempotent and separate fr
  }finally{room?.close();fs.rmSync(dir,{recursive:true,force:true})}
 });
 
-test('admin wallet audit reconciles earnings, actual spend, credits and shortfall without writing player data',()=>{
+test('admin wallet audit is read-only; explicit one-box correction is persistent, guarded and preserves history',()=>{
  const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{createRoom}=require('../server');
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-wallet-audit-')),historyFile=path.join(dir,'history.json'),profilesFile=historyFile+'.profiles.json';
  const ids=['1'.repeat(32),'2'.repeat(32),'3'.repeat(32)],keys=['a'.repeat(48),'b'.repeat(48),'c'.repeat(48)],names=['Phil','Mama','Historical shortfall'];
@@ -366,6 +366,23 @@ test('admin wallet audit reconciles earnings, actual spend, credits and shortfal
    assert.ok(!JSON.stringify(admin).includes(keys[0]));assert.ok(!JSON.stringify(admin).includes('audit-wallet-credit'));
    assert.deepEqual(room.devicesAdmin().profiles,admin.profiles);
    assert.equal(fs.readFileSync(profilesFile,'utf8'),saved);
+   const historyBefore=fs.readFileSync(historyFile,'utf8');
+   const before=JSON.parse(saved).players.find(x=>x.id===ids[2]).bloobie;
+   const correction={action:'reconcileWalletBox',id:ids[2],expectedShortfall:48884,expectedPrice:100000};
+   assert.throws(()=>room.deviceAdminAction({...correction,expectedShortfall:1}),/Wallet changed/);
+   assert.throws(()=>room.deviceAdminAction({...correction,id:ids[0]}),/not eligible/);
+   assert.throws(()=>room.deviceAdminAction({...correction,expectedPrice:75000}),/Wallet changed/);
+   const fixed=room.deviceAdminAction(correction).profiles.find(x=>x.id===ids[2]).wallet;
+   assert.deepEqual(fixed,{earned:851116,credits:100000,spent:900000,available:51116,shortfall:0,boxPrice:100000});
+   assert.throws(()=>room.deviceAdminAction(correction),/not eligible/);
+   assert.equal(fs.readFileSync(historyFile,'utf8'),historyBefore);
+   const persisted=JSON.parse(fs.readFileSync(profilesFile,'utf8')).players.find(x=>x.id===ids[2]);
+   assert.deepEqual(persisted.bloobie,before);
+   assert.equal(persisted.cashGrants.length,1);
+   assert.match(persisted.cashGrants[0].request,/^wallet-reconcile-/);
+   room.close();room=createRoom(Date.now,{fast:true,historyFile});
+   assert.deepEqual(room.devicesAdmin().profiles.find(x=>x.id===ids[2]).wallet,fixed);
+
  }finally{room?.close();fs.rmSync(dir,{recursive:true,force:true})}
 });
 
