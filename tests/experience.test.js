@@ -345,3 +345,46 @@ test('developer cash credits are private, persistent, idempotent and separate fr
   assert.equal(restored.state.self.wardrobe.available,12345);assert.equal(restored.state.self.cashGrants.length,1);
  }finally{room?.close();fs.rmSync(dir,{recursive:true,force:true})}
 });
+
+test('admin wallet audit reconciles earnings, actual spend, credits and shortfall without writing player data',()=>{
+ const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{createRoom}=require('../server');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pav-wallet-audit-')),historyFile=path.join(dir,'history.json'),profilesFile=historyFile+'.profiles.json';
+ const ids=['1'.repeat(32),'2'.repeat(32),'3'.repeat(32)],keys=['a'.repeat(48),'b'.repeat(48),'c'.repeat(48)],names=['Phil','Mama','Historical shortfall'];
+ fs.writeFileSync(historyFile,JSON.stringify([{gameId:'dicebluff',contentMode:'full',players:ids.map((profileId,i)=>({id:'past-'+i,profileId,name:names[i],stats:{winningsPence:851116}})),winnerIds:['past-0']}]));
+ fs.writeFileSync(profilesFile,JSON.stringify({schema:1,legacy:[],players:ids.map((id,i)=>({id,name:names[i],key:keys[i],developer:i===0,bloobie:{freeUsed:true,spent:i===2?900000:800000}}))}));
+ let room;
+ try{
+   room=createRoom(Date.now,{fast:true,historyFile});
+   const h=room.join({role:'host',name:names[0],profileKey:keys[0]}),m=room.join({role:'player',name:names[1],profileKey:keys[1]});
+   room.action(h.token,{type:'grantCash',value:{profileId:ids[1],amountPence:12345,request:'audit-wallet-credit'}});
+   const saved=fs.readFileSync(profilesFile,'utf8'),admin=room.devicesAdmin(),rows=Object.fromEntries(admin.profiles.map(p=>[p.name,p.wallet]));
+   assert.deepEqual(rows.Phil,{earned:851116,credits:0,spent:800000,available:51116,shortfall:0,boxPrice:100000});
+   assert.deepEqual(rows.Mama,{earned:851116,credits:12345,spent:800000,available:63461,shortfall:0,boxPrice:100000});
+   assert.deepEqual(rows['Historical shortfall'],{earned:851116,credits:0,spent:900000,available:0,shortfall:48884,boxPrice:100000});
+   assert.equal(room.state(m.token).self.wardrobe.available,rows.Mama.available);
+   assert.equal(room.state(m.token).self.wardrobe.lifetime,rows.Mama.earned+rows.Mama.credits);
+   assert.ok(!JSON.stringify(admin).includes(keys[0]));assert.ok(!JSON.stringify(admin).includes('audit-wallet-credit'));
+   assert.deepEqual(room.devicesAdmin().profiles,admin.profiles);
+   assert.equal(fs.readFileSync(profilesFile,'utf8'),saved);
+ }finally{room?.close();fs.rmSync(dir,{recursive:true,force:true})}
+});
+
+test('bound developer takes host control in lobby and active match without changing players or records',()=>{
+ const {createRoom}=require('../server'),room=createRoom(Date.now,{fast:true});
+ try{
+  const h=room.join({role:'player',name:'First host'}),phil=room.join({role:'player',name:'Phil'}),p=room.join({role:'player',name:'Other'}),tv=room.join({role:'tv',name:'TV'});
+  const take=who=>room.action(who.token,{type:'takeHost'});
+  assert.throws(()=>take(phil),/Developer profile only/);assert.throws(()=>take(tv),/Developer profile only/);
+  room.deviceAdminAction({action:'bindDeveloper',id:phil.state.self.profileId});
+  assert.throws(()=>take(p),/Developer profile only/);
+  const a=take(phil);assert.equal(a.self.role,'host');assert.equal(room.state(h.token).self.role,'player');assert.equal(a.roster.filter(p=>p.partyHost).length,1);assert.equal(a.roster.length,3);
+  assert.equal(take(phil).self.role,'host');
+  room.action(phil.token,{type:'transferHost',value:h.state.self.id});
+  room.action(h.token,{type:'game',value:'golf'});room.action(h.token,{type:'matchStart',value:{voice:false,showHowTo:false}});
+  const before=room.state(tv.token).match;assert.ok(before);
+  const after=take(phil);assert.equal(after.self.role,'host');assert.equal(after.match.id,before.id);assert.equal(after.match.phase,before.phase);
+  assert.equal(room.state(h.token).self.role,'player');assert.equal(room.state(p.token).self.role,'player');assert.equal(room.state(tv.token).match.id,before.id);
+  assert.throws(()=>room.action(h.token,{type:'matchCommand',value:{type:'golfPause',matchId:before.id,serial:before.serial,phase:before.phase,value:true}}),/Host only|Only the party host/);
+  assert.equal(after.results.length,0);
+ }finally{room.close()}
+});

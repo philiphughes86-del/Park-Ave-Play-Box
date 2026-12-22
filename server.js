@@ -319,6 +319,14 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
       if(!presentation)fail('Stop the automated gameplay test first.',409);
     }
 
+    // The locally bound developer can recover host controls without disconnecting the current host.
+    // Use the existing promotion path, including its active-match roster and host notifications.
+    if(type==='takeHost'){
+      if(m.role==='tv'||!identities.isDeveloper(m.profileId)||isChild(m))fail('Developer profile only.',403);
+      if(m.role!=='host')promote(m);
+      return snapshot(m);
+    }
+
     if(type==='keyboardPreference'){if(m.role==='tv'||!m.profileId)fail('Player only.',403);if(typeof value!=='boolean'&&!['qwerty','abc','device'].includes(value))fail('Invalid keyboard preference.',400);identities.setKeyboard(m.profileId,value);touch();return snapshot(m);}
     if(type==='wizardResume'){
       if(m.role!=='host')fail('Only the party host can resume a saved adventure.',403);
@@ -433,7 +441,15 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
     }else fail('Unknown action.');
     touch();return snapshot(m);
   }
-  function devicesAdmin(){sweep();const stats=familyGlory().all.players;return {matchActive:engine.active(),devices:[...members.values()].map(m=>({id:m.id,name:m.name,role:m.role,online:m.online,avatar:m.role==='tv'?null:m.avatar,profileId:m.profileId||null})),profiles:identities.list().map(p=>({...p,played:stats.find(x=>x.key===p.id)?.played||0,cash:stats.find(x=>x.key===p.id)?.cash||0}))};}
+  function devicesAdmin(){
+    sweep();const stats=familyGlory().all.players;
+    return {matchActive:engine.active(),devices:[...members.values()].map(m=>({id:m.id,name:m.name,role:m.role,online:m.online,avatar:m.role==='tv'?null:m.avatar,profileId:m.profileId||null})),profiles:identities.list().map(p=>{
+      const row=stats.find(x=>x.key===p.id),cash=row?.cash||0,earned=Math.max(0,cash),total=lifetimeFor({profileId:p.id}),credits=total-earned;
+      const raw=identities.get(p.id)?.bloobie,spent=boxes.normalise(raw).spent,view=boxes.view(raw,total,boxPriceFor({profileId:p.id}));
+      // Read-only: reconcile the actual persisted spend, never infer purchases or repair balances from unlocks.
+      return {...p,played:row?.played||0,cash,wallet:{earned,credits,spent,available:view.available,shortfall:Math.max(0,spent-total),boxPrice:view.price}};
+    })};
+  }
   function deviceAdminAction(data){sweep();if(!data||typeof data!=='object')fail('Invalid action.');const {action,id,source,target}=data;
     if(action==='bindDeveloper'){identities.grantDeveloper(id);touch();}
     else if(action==='host'){const m=[...members.values()].find(x=>x.id===id&&x.role==='player'&&x.online);if(!m)fail('Choose an online player.');if(isChild(m)&&onlineAdults(m).length)fail('Child profiles can only host when no other player is connected.',403);promote(m);}
