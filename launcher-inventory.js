@@ -4,7 +4,7 @@ const definitions=[
  ['launcher','Control Centre','31',['Play Box Launcher.ps1','launcher.xaml','Update Play Box.ps1','launcher-inventory.js']],
  ['server','LAN server','1.0.193',['server.js','family-roles.js','installation-paths.js','lan-client.js','lan-qr.js','launcher-server.js','dev-tools/archive-flat-layout.cjs','session-diagnostics.js','glory.js','player-identity.js','winner-results.js','pages/admin/device-manager.html']],
  ['lobby','Lobby & interface','0.27.1',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
- ['avatars','Bloobies & cosmetics','2.4.2',['avatars']],
+ ['avatars','Bloobies & cosmetics','2.4.3',['avatars']],
  ['voice','Voice Studio & engine','1.0.24',['installation-paths.js','voice-studio.js','voice-bank.js','voice-engine.js','pages/admin/voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],
  ['saves','Session & game saves','1.0.40',['game-save.js','server.js']],
  ['fortunes','Survey Says!','1.5.28',['games/survey/survey-engine.js','games/survey/survey-content.js','index.html','dialogue/fortunes.js','assets/presenters']],

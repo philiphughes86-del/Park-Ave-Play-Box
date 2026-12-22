@@ -340,9 +340,22 @@ test('developer cash credits are private, persistent, idempotent and separate fr
   room.action(phil.token,{type:'giftMysteryBox',value:{profileId:phil.state.self.profileId}});
   assert.equal(room.state(phil.token).self.wardrobe.gifts,1);
   assert.equal(room.state(phil.token).self.wardrobe.available,100);
+  // Both the gift and the opening must leave the recipient's non-zero wallet intact.
+  const walletBefore=room.devicesAdmin().profiles.find(x=>x.id===target).wallet;
+  room.action(phil.token,{type:'giftMysteryBox',value:{profileId:target}});
+  let wardrobe=room.state(p.token).self.wardrobe;
+  assert.equal(wardrobe.gifts,1);
+  const action={type:'bloobieBox',value:{request:'developer-gift-receipt',revision:wardrobe.revision}};
+  room.action(p.token,action);room.action(p.token,action);
+  wardrobe=room.state(p.token).self.wardrobe;
+  assert.equal(wardrobe.last.free,true);assert.equal(wardrobe.gifts,0);
+  assert.deepEqual(room.devicesAdmin().profiles.find(x=>x.id===target).wallet,walletBefore);
+  const receipt=JSON.parse(fs.readFileSync(historyFile+'.profiles.json','utf8')).players.find(x=>x.id===target).bloobie.openings.at(-1);
+  assert.equal(receipt.free,true);assert.equal(receipt.gifted,true);assert.equal(receipt.costPence,0);
   room.close();room=createRoom(Date.now,{fast:true,historyFile});
   const restored=room.join({role:'player',name:p.state.self.name,profileKey:p.state.self.profileKey});
   assert.equal(restored.state.self.wardrobe.available,12345);assert.equal(restored.state.self.cashGrants.length,1);
+  assert.deepEqual(room.devicesAdmin().profiles.find(x=>x.id===target).wallet,walletBefore);
  }finally{room?.close();fs.rmSync(dir,{recursive:true,force:true})}
 });
 
@@ -404,4 +417,24 @@ test('bound developer takes host control in lobby and active match without chang
   assert.throws(()=>room.action(h.token,{type:'matchCommand',value:{type:'golfPause',matchId:before.id,serial:before.serial,phase:before.phase,value:true}}),/Host only|Only the party host/);
   assert.equal(after.results.length,0);
  }finally{room.close()}
+});
+
+test('opening receipts distinguish gifted, welcome and paid boxes at either price',()=>{
+ const B=require('../avatars/cosmetics').mystery;
+ for(const price of [100000,75000]){
+  let p=B.normalise({spent:25000,freeUsed:true});
+  p=B.gift(p,'developer');
+  const revision=p.revision;
+  p=B.open(p,225000,'developer-box',revision,()=>0,123,price);
+  assert.equal(p.spent,25000);assert.equal(p.last.free,true);
+  const receipt=p.openings.at(-1);
+  assert.deepEqual({free:receipt.free,gifted:receipt.gifted,costPence:receipt.costPence},{free:true,gifted:true,costPence:0});
+  p=B.normalise(JSON.parse(JSON.stringify(p)));
+  assert.deepEqual(B.open(p,225000,'developer-box',revision,()=>0,123,price),p);
+  p=B.open(p,225000,'paid-next-box',p.revision,()=>0,124,price);
+  assert.equal(p.spent,25000+price);
+  assert.deepEqual(({free:p.openings.at(-1).free,gifted:p.openings.at(-1).gifted,costPence:p.openings.at(-1).costPence}),{free:false,gifted:false,costPence:price});
+  const welcome=B.open(B.normalise(),0,'welcome-box',0,()=>0,125,price);
+  assert.equal(welcome.spent,0);assert.equal(welcome.openings.at(-1).free,true);assert.equal(welcome.openings.at(-1).gifted,false);assert.equal(welcome.openings.at(-1).costPence,0);
+ }
 });
