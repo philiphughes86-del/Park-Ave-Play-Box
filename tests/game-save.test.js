@@ -81,7 +81,7 @@ test('Cards timeout skips absent submissions and preserves hands; all colours le
 
 test('Runestone memory survives save and restore with its sequence and colours, and older saves are refused',()=>{const {createWizardingLan}=require('../games/wizarding/wizarding-lan'),T=require('../games/wizarding/wizarding-trials');let seed=41;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);for(const [d,len] of [['easy',4],['medium',5],['hard',7]])for(let n=0;n<30;n++){const z=T.make(rng,d)[3];assert.equal(z.answer.length,len);assert.equal(!!z.colours,d!=='easy');}for(const simultaneous of [false,true]){let clock=100000;const a=createWizardingLan({now:()=>clock,fast:true,rng:()=>.42}),b=createWizardingLan({now:()=>clock,fast:true,rng:()=>.42}),ps=roster.slice(0,2),v=(game,who)=>game.view(who,true),cmd=(game,who,type,value)=>{const m=v(game,who);game.command(who,{matchId:m.id,serial:m.wizard.actionSerial,type,value});};a.start(ps,{simultaneous,opening:false,voice:false,modernTrials:true,randomStart:false});cmd(a,ps[0],'wizardReady',{house:3});cmd(a,ps[1],'wizardReady',{house:0});const g=a.testState(),p=g.players[0];p.loc='r3:goal';p.items=[0,1];p.spells=['ward'];p.stats.beanCash=100;const z=p.puzzles[3];cmd(a,ps[0],'wizardTrial');if(simultaneous){cmd(a,ps[1],'wizardEnd');for(let n=0;n<20&&!v(a,ps[0]).wizard.personal.trial;n++){clock+=10000;a.tick();}}assert.ok(v(a,ps[0]).wizard.personal.trial);const record=copy(saves.capture('wizardingworld',a));assert.equal(saves.compatible(record),true);assert.equal(saves.compatible({...record,rules:58,save:49,release:'0.6.105'}),false);assert.ok(saves.restore(record,{wizardingworld:b}));const q=b.testState().players[0],restored=q.puzzles[3];assert.deepEqual(q.items,[0,1]);assert.equal(q.stats.beanCash,100);assert.deepEqual(restored.answer,z.answer);assert.deepEqual(restored.colours,z.colours);for(let n=0;n<20&&!v(b,ps[0]).wizard.personal.trial?.ready;n++){clock+=10000;b.tick();}assert.ok(v(b,ps[0]).wizard.personal.trial.ready);cmd(b,ps[0],'wizardTrialAction',{type:'recall',sequence:restored.answer.map((rune,j)=>({rune,colour:restored.colours?restored.colours[j]:0}))});assert.ok(q.items.includes(3),'Correct recalled sequence wins the ingredient');}});
 
-test('Wizarding 0.7.0 spell mastery and rune memory start a new save format, so older saves are refused',()=>{const v=saves.versions.wizardingworld,old={id:'wizardingworld',release:'0.6.105',rules:58,save:49,fingerprint:'226652be590e690581b59409f703f085d622e2ee3eab03e4d3cbdf2e9007562b',data:{}};assert.equal(v.release,'0.7.5');assert.equal(saves.compatible(old),false,'Pre-mastery saves cannot resume');const current=saves.capture('wizardingworld',{checkpoint:()=>({testCheckpoint:true})});assert.equal(current.release,'0.7.5');assert.equal(current.rules,62);assert.equal(current.save,52);assert.equal(saves.compatible(current),true);assert.equal(saves.compatible({...current,fingerprint:'0'.repeat(64)}),false);});
+test('Wizarding 0.7.0 spell mastery and rune memory start a new save format, so older saves are refused',()=>{const v=saves.versions.wizardingworld,old={id:'wizardingworld',release:'0.6.105',rules:58,save:49,fingerprint:'226652be590e690581b59409f703f085d622e2ee3eab03e4d3cbdf2e9007562b',data:{}};assert.equal(v.release,'0.7.6');assert.equal(saves.compatible(old),false,'Pre-mastery saves cannot resume');const current=saves.capture('wizardingworld',{checkpoint:()=>({testCheckpoint:true})});assert.equal(current.release,'0.7.6');assert.equal(current.rules,62);assert.equal(current.save,52);assert.equal(saves.compatible(current),true);assert.equal(saves.compatible({...current,fingerprint:'0'.repeat(64)}),false);});
 
 test('Adventure 6.6.59 How to Play offer starts a new save format, so 6.6.58 saves are refused; the 6.6.60 TV-only fix keeps 6.6.59 saves',()=>{const v=saves.versions.avalie,old={id:'avalie',release:'6.6.58',rules:31,save:5,fingerprint:'2f17bfd4ba7e40296168681f7e6c8e846b363fff70d8f49bfea4ecc25b0a2b5c',data:{}};assert.equal(v.release,'6.6.66');assert.equal(saves.compatible(old),false);const current=saves.capture('avalie',{checkpoint:()=>({testCheckpoint:true})});assert.equal(current.rules,32);assert.equal(current.save,6);assert.equal(saves.compatible(current),true);assert.equal(saves.compatible({...current,fingerprint:'0'.repeat(64)}),false);});
 
@@ -118,5 +118,24 @@ test('LAN handover reattaches real player tokens for the three newly resumable g
    a.saveHandover();a.close();now+=60000;b=createRoom(()=>now,opts);const after=b.state(tv.token).match;
    assert.equal(after.id,before.id);assert.equal(after.phase,before.phase);assert.match(b.state(h.token).restoreNotice,/resumed/);assert.equal(b.state(p.token).self.id,p.state.self.id);
   }finally{a?.close();b?.close();fs.rmSync(dir,{recursive:true,force:true})}
+ }
+});
+
+test('Wizarding 0.7.5 saved match resumes in 0.7.6 with Keykeeper and an active Disco bean',()=>{
+ const {createWizardingLan}=require('../games/wizarding/wizarding-lan'),E=require('../games/wizarding/wizarding-engine');
+ const legacyFingerprint='1df5ac11ee31359f3e8d3cc0d936d9b0346d607abf5a04de75ad319a19667814';
+ for(const simultaneous of [false,true]){
+  let clock=100000;const opts={now:()=>clock,fast:true,rng:()=>.42},a=createWizardingLan(opts),b=createWizardingLan(opts),ps=roster.slice(0,2);
+  const cmd=(game,who,type,value)=>{const m=game.view(who,true);game.command(who,{matchId:m.id,serial:m.wizard.actionSerial,type,value});};
+  a.start(ps,{simultaneous,opening:false,voice:false,modernTrials:true,randomStart:false});
+  cmd(a,ps[0],'wizardReady',{house:0});cmd(a,ps[1],'wizardReady',{house:1});
+  const g=a.testState(),p=g.players[0],gate=g.nodes['gate:10'];
+  p.loc=gate.links.find(id=>g.nodes[id].room===undefined);p.items=[0];p.discovered=[0,4,5,7];p.spells=['insight','ward','passage'];p.lessons=[4,5,7];p.token=true;p.magicCard='keykeeper';p.beanDisco=1;
+  p.stats.beanCash=75;
+  const record=copy(saves.capture('wizardingworld',a));assert.equal(record.fingerprint,legacyFingerprint);record.release='0.7.5';
+  assert.ok(saves.compatible(record));assert.ok(saves.restore(record,{wizardingworld:b}));
+  const restored=b.testState(),q=restored.players[0];assert.equal(q.loc,p.loc);assert.deepEqual(q.items,p.items);assert.deepEqual(q.spells,p.spells);assert.equal(q.magicCard,'keykeeper');assert.equal(q.beanDisco,1);assert.equal(q.stats.beanCash,75);assert.equal(q.token,true);
+  assert.ok(E.roll(restored,1));assert.equal(E.reachable(restored,q).find(r=>r.id==='r10:goal')?.cost,1);assert.ok(E.moveTo(restored,'r10:goal'));assert.equal(q.loc,'r10:goal');assert.equal(restored.result.kind,'key');
+  a.stop();b.stop();
  }
 });
