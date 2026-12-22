@@ -1814,6 +1814,7 @@ test('Park Golf prototype: Arcade tile, setup start, TV hole with live aim, phon
  const presenter=screen.locator('.papb-local-presenter');await presenter.waitFor();assert.equal(await presenter.locator('figcaption').textContent(),'Clive');
  await screen.waitForFunction(()=>/park golf/i.test(document.querySelector('.party-stage')?.textContent||''));
  assert.equal(await screen.evaluate(()=>lobbyCategoryOf('golf')),'arcade');assert.ok(await screen.evaluate(()=>lobbyCategories.some(([id,label])=>id==='arcade'&&label==='Arcade')));
+ assert.equal(await screen.evaluate(()=>isDevelopmentGame('golf')),false,'Golf uses the family release classification on the client');assert.equal(await screen.locator('.party-stage .lobby-status').textContent(),'READY TO PLAY');
  // Regression: grass stays playable right up to the collision line for every theme.
  const rimPixels=await screen.evaluate(()=>{
    const cv=document.createElement('canvas');cv.width=1600;cv.height=900;const ctx=cv.getContext('2d',{willReadFrequently:true});

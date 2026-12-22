@@ -54,7 +54,7 @@
   gameTaglines.golf='Everyone putts. Nobody waits.';
   gameGuides.golf=[{title:"Your phone is your putter",body:"Every hole fits on the TV. Your phone shows the hole and a big pad with your ball in the middle.",visual:'<div class="guide-bank">📱 ⛳</div>'},{title:"Pull back like a slingshot",body:"Drag away from where you want the ball to go. The further you pull, the harder you hit. Fine-tune with the nudge buttons, then lock in.",visual:'<div class="guide-bank">🎯 💪</div>'},{title:"Together or Turns",body:"Together: everyone aims at the same time, then all the balls go at once and crash into each other. Turns: one player at a time, lowest score first.",visual:'<div class="guide-bank">⚪ 💥 ⚪</div>'},{title:"Mystery boxes",body:"Roll through a ? box to win a card. Power-ups help you (double power, a free shot, a bigger cup, a penalty shield). Pranks are for rivals (square ball, beach ball, a wall in their way).",visual:'<div class="guide-bank">🎁 🛡️ 🟥</div>'},{title:"Scoring",body:"Water costs a stroke, and each bonk earns each ball a pound. There are at most eight attempts per hole. Lowest total wins the match. Ready up between holes.",visual:'<div class="guide-bank">🏆 💷</div>'}];
   {const music=desiredMusic;desiredMusic=()=>tab==='game'&&game?.gameId==='golf'?(!game.done&&!game.paused&&game.settings.music!==false?'game:golf':''):music();gameTracks['game:golf']='golf-gameplay';}
-  {const devGame=isDevelopmentGame;isDevelopmentGame=id=>id==='golf'||devGame(id);
+  { // Golf is a regular family title; use the shared development classification.
    const lobbyGames=playableLobbyGames;playableLobbyGames=(scope='lobby')=>{const list=lobbyGames(scope),golf=catalog.find(g=>g[0]==='golf');if(!golf||list.includes(golf))return list;const adult=list.findIndex(g=>g[0]==='stupidity');list.splice(adult<0?list.length:adult,0,golf);return list;};
    if(!lobbyCategories.some(([id])=>id==='arcade'))lobbyCategories.push(['arcade','Arcade']);
    const category=lobbyCategoryOf;lobbyCategoryOf=id=>id==='golf'?'arcade':category(id);
@@ -64,7 +64,7 @@
   gameTaglines.stupidity='Adults only · The crudest answer wins.';
   window.sheepLobbyStatsHTML=()=>{const s=state?.sheepStats||{};return '<div class="cos-lobby-stats"><div class="cos-stat-summary"><div><small>FAMILY GAMES</small><b>'+(s.played||0)+'</b></div><div><small>TOP CASH</small><b>'+esc(s.top||'—')+'</b></div><div><small>PREVIOUS SHEEP</small><b>'+esc(s.sheep?.name||'—')+'</b></div></div></div>';};
   surveyLobbyData=()=>state?.surveyStats||{played:0,players:[],correct:0,cash:0,mode:'demo'};
-  const originalStage=partyStage;partyStage=()=>{const id=catalog[selectedGame][0];return originalStage().replace(isDevelopmentGame(id)?'COMING SOON':['stupidity','avalie','sheep'].includes(id)?'COMING SOON':'__never__',isDevelopmentGame(id)?'IN DEVELOPMENT':'READY TO PLAY');};
+  const originalStage=partyStage;partyStage=()=>{const id=catalog[selectedGame][0];return originalStage().replace(isDevelopmentGame(id)?'COMING SOON':['stupidity','avalie','sheep','golf'].includes(id)?'COMING SOON':'__never__',isDevelopmentGame(id)?'IN DEVELOPMENT':'READY TO PLAY');};
   // Shared game library uses the playable catalogue.
   let cosSelected=[],cosKey='',cosStarCard=null,cosDeckState={},joinAddressIndex=0,availableTaken=[];
   const joinAddresses=Array.isArray(window.lanJoinOptions)?window.lanJoinOptions:[];

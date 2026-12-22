@@ -931,6 +931,8 @@ test('Every game settings control has a finished label, never an internal id lik
 test('Park Golf is included in the Glory game tabs as a full family game',()=>{
   const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','lan-client.js'),'utf8');
   assert.ok(src.includes("golf=catalog.find(g=>g[0]==='golf');if(!golf||list.includes(golf))"));assert.equal(require('../glory').developmentGame('golf'),false);
+  assert.doesNotMatch(src,/isDevelopmentGame\s*=\s*id\s*=>\s*id===['"]golf['"]/,'no client-only override can reclassify Golf as a preview');
+  assert.match(src,/\['stupidity','avalie','sheep','golf'\]\.includes\(id\)\?'COMING SOON'/,'Golf lobby uses the ready-to-play status');
 });
 test('Glory stats audit: Lost in Translation, Vault Heist and Wizarding records feed stats, news and the all-games feed',()=>{
   const G=require('../glory');
