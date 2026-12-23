@@ -18,7 +18,7 @@ test('content: twelve rooms on two floors, ten treats, seven items and a line fo
  const ids=new Set(D.lines.map(l=>l.id));assert.equal(ids.size,D.lines.length);
  for(const id of [...S.ROOMS.map(r=>'go-'+r.id),...S.TREATS.map(t=>'treat-'+t.id),...S.ITEMS.map(i=>'item-'+i.id),...S.guide.map((_,i)=>'guide-'+(i+1))])assert.ok(ids.has(id),id);
  for(const l of D.lines.filter(l=>/^welcome/.test(l.id))){assert.ok(l.text.includes(D.presenter));assert.ok(l.text.includes(D.title))}
- assert.deepEqual([...new Set(S.ROOMS.map(r=>r.puzzle))].sort(),['order','pairs','pipes','sums']);
+ assert.deepEqual([...new Set(S.ROOMS.map(r=>r.puzzle))].sort(),['order','pairs','slide','sums']);
 });
 test('every line the engine can ask for exists',()=>{
  const src=require('node:fs').readFileSync(__dirname+'/manor-lan.js','utf8'),ids=new Set(D.lines.map(l=>l.id));
@@ -26,10 +26,11 @@ test('every line the engine can ask for exists',()=>{
 });
 test('all four puzzles can be solved at every level, never start solved, and reject wrong or malformed answers',()=>{
  const rng=S.mulberry(3);
- for(const type of ['order','pipes','pairs','sums'])for(const level of S.LEVELS)for(let i=0;i<150;i++){
+ for(const type of ['order','slide','pairs','sums'])for(const level of S.LEVELS)for(let i=0;i<(type==='slide'?25:150);i++){
   const p=S.makePuzzle(type,level,rng);assert.ok(S.solved(p,S.solution(p)),type+level);
   for(const bad of [null,undefined,{},[],'1',[99,99,99],[[0,0]]])assert.equal(S.solved(p,bad),false);
-  if(type==='pipes')assert.equal(S.solved(p,p.rot),false);
+  if(type==='slide'){const start=S.slideStart(p),[low,high]={child:[2,2],easy:[3,4],normal:[5,6],hard:[7,9]}[level];assert.equal(S.slideOut(p,start),false);assert.ok(p.sol.length>=low&&p.sol.length<=high,level+' takes '+p.sol.length);
+   assert.equal(S.solved(p,p.sol.slice(0,-1)),false);assert.equal(S.solved(p,[[0,p.n]]),false,'nothing can jump over a piece');assert.equal(S.solved(p,[[99,1]]),false)}
   if(type==='pairs')for(const set of p.sets)assert.equal(set.socks.length-new Set(set.socks.map(String)).size,1,'exactly one matching pair');
  }
 });

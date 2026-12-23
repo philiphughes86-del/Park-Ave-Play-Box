@@ -1850,3 +1850,7 @@ Phil signed off Cards of Stupidity 2.8.4, Don't Be A Sheep 1.4.2, Wizarding Worl
 ### Midnight at Park Manor 0.1.1 — own house on the opening screen (23 December 2026)
 - Phil noticed the opening screen showed the invented manor. The private `data/games/manor/house.json` may now also hold a `front` drawing, shown under the same night sky on the opening and how-to screens. It passes the same drawing-only check as the floor plan; without it the invented manor still shows. Phil's drawing is private and not in Git. No rules changed.
 - Phil is having a logo and an Inspector Éclair portrait made from an art brief. The vector versions stay as fallbacks until those arrive.
+
+### Midnight at Park Manor 0.2.0 — Free the car replaces the pipes (23 December 2026)
+- Phil found the pipes too easy and too close to the Wizarding serpent trial, and chose sliding blocks. The Garage, Bathroom and Conservatory now ask players to free the car, the rubber duck or the watering can by sliding boxes, towels or plant troughs along their own lines.
+- `slide` puzzles are generated and searched in full, so each one can be solved. The shortest way out takes 2 slides for a child profile, 3–4 on Easy, 5–6 on Normal and 7–9 on Hard. The server replays every slide before accepting an answer. The hint lights up the next piece and shows which way it goes, but doesn't move it.

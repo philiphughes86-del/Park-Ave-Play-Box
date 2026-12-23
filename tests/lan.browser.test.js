@@ -2093,7 +2093,7 @@ test('Midnight at Park Manor: setup, secrets, all four puzzles by touch, the pic
   if(d.type==='sums')for(const n of a)await page.locator('[data-pm-key="'+n+'"]').click();
   else if(d.type==='pairs')for(const pair of a)for(const i of pair)await page.locator('[data-pm-sock="'+i+'"]').click();
   else if(d.type==='order'){await page.getByRole('button',{name:'Watch again',exact:true}).waitFor();for(const i of a)await page.locator('[data-pm-pad="'+i+'"]').click()}
-  else{await page.locator('.pm-pipes').waitFor();for(let i=0;i<a.length;i++)for(let k=(a[i]-d.rot[i]+4)%4;k>0;k--){if(await page.locator('.pm-pipes').count())await page.locator('[data-pm-turn="'+i+'"]').click()}}
+  else for(const [i,by] of a){const piece=page.locator('[data-pm-piece="'+i+'"]');await piece.waitFor();const r=await piece.boundingBox(),cell=(await page.locator('[data-pm-tray]').boundingBox()).width/d.n,x0=r.x+r.width/2,y0=r.y+r.height/2;await page.mouse.move(x0,y0);await page.mouse.down();await page.mouse.move(x0+(d.pieces[i].v?0:by*cell),y0+(d.pieces[i].v?by*cell:0),{steps:3});await page.mouse.up()}
   await page.getByText('Solved!',{exact:true}).waitFor()};
  while(phase()==='room'){
   const hour=view(tv).manor.hour,options=view(tv).manor.ballot.cats[0].options,want=options.find(r=>!played.has(S.ROOMS.find(q=>q.id===r).puzzle))||options[0];

@@ -11,14 +11,14 @@
   {id:'cookie',icon:'🍪',name:'Cookie'},{id:'gummy',icon:'🐻',name:'Gummy bear'},{id:'chocolate',icon:'🍫',name:'Chocolate'},{id:'beer',icon:'🍺',name:'Beer'},{id:'biscuit',icon:'🍘',name:'Biscuit'},
   {id:'cupcake',icon:'🧁',name:'Cupcake'},{id:'doughnut',icon:'🍩',name:'Doughnut'},{id:'cheese',icon:'🧀',name:'Cheese'},{id:'strawberry',icon:'🍓',name:'Strawberry'},{id:'pie',icon:'🥧',name:'Pie'}]);
  const ROOMS=Object.freeze([
-  {id:'conservatory',floor:0,name:'Conservatory',puzzle:'pipes',title:'Water the plants'},
+  {id:'conservatory',floor:0,name:'Conservatory',puzzle:'slide',title:'Free the watering can',look:'pots',key:'watering can'},
   {id:'kitchen',floor:0,name:'Kitchen',puzzle:'order',title:'Set the table',pad:'🍽️'},
   {id:'office',floor:0,name:'Office',puzzle:'sums',title:'Open the safe',icons:['🔑','📎','💡']},
   {id:'utility',floor:0,name:'Utility',puzzle:'pairs',title:'Sort the socks'},
   {id:'lounge',floor:0,name:'Lounge',puzzle:'order',title:'Light the candles',pad:'🕯️'},
-  {id:'garage',floor:0,name:'Garage',puzzle:'pipes',title:'Fix the hose'},
+  {id:'garage',floor:0,name:'Garage',puzzle:'slide',title:'Free the car',look:'boxes',key:'car'},
   {id:'bed1',floor:1,name:'Bedroom 1',puzzle:'pairs',title:'Find the matching socks'},
-  {id:'bathroom',floor:1,name:'Bathroom',puzzle:'pipes',title:'Run the bath'},
+  {id:'bathroom',floor:1,name:'Bathroom',puzzle:'slide',title:'Free the rubber duck',look:'towels',key:'duck'},
   {id:'bed3',floor:1,name:'Bedroom 3',puzzle:'sums',title:'Open the toy box',icons:['🚗','🧸','⭐']},
   {id:'bed2',floor:1,name:'Bedroom 2',puzzle:'sums',title:'Open the jewellery box',icons:['💍','💎','👑']},
   {id:'nursery',floor:1,name:'Nursery',puzzle:'order',title:'Play the lullaby',pad:'🔔'},
@@ -27,7 +27,7 @@
  const place=id=>{const name=ROOMS.find(r=>r.id===id).name;return name.startsWith('Bedroom')?name:'the '+name};
  const LEVELS=Object.freeze(['child','easy','normal','hard']);
  const HOWTO=Object.freeze({
-  order:'Watch the lights, then tap them in the same order.',pipes:'Tap a pipe to turn it. Join the tap on the left to the drain on the right.',
+  order:'Watch the lights, then tap them in the same order.',slide:'Slide things out of the way and get the KEY out on the right.',
   pairs:'Tap the two socks that are exactly the same.',sums:'Work out each number, then type the three-digit code.'});
  const guide=Object.freeze([
   {title:'Somebody took a treat',body:'One of you is secretly the thief. Hold the button on your phone to peek at your secret and at the four things you wore tonight. The rest of you must work out who did it, what they took and where they hid it.',visual:'🕵️ Who · 🍪 What · 🏠 Where'},
@@ -42,28 +42,37 @@
  function shuffle(list,rng){const a=list.slice();for(let i=a.length-1;i>0;i--){const j=int(rng,i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 
  // ---- puzzles: make() on the server, solved() on both sides ----
- const turn=(mask,r)=>((mask<<r)|(mask>>(4-r)))&15; // N1 E2 S4 W8, clockwise quarter turns
- const STEP={1:[0,-1,4],2:[1,0,8],4:[0,1,1],8:[-1,0,2]};
- // Follow the water from the west side of the first tile. Returns the tiles it reaches and whether it leaves by the last one.
- function flow(p,rot){let x=0,y=0,from=8;const seen=[];
-  for(let k=0;k<=p.n*p.n;k++){const i=y*p.n+x,mask=turn(p.tiles[i],rot[i]&3);if(!(mask&from)||seen.includes(i))return {reached:seen,done:false};
-   seen.push(i);const out=mask&~from;if(i===p.n*p.n-1&&out===2)return {reached:seen,done:true};
-   const [dx,dy,next]=STEP[out];x+=dx;y+=dy;if(x<0||y<0||x>=p.n||y>=p.n)return {reached:seen,done:false};from=next;}
-  return {reached:seen,done:false}}
- function route(n,rng){ // self-avoiding walk from the first tile to the last
-  const seen=new Set(),path=[];
-  const walk=(x,y)=>{if(x<0||y<0||x>=n||y>=n||seen.has(y*n+x))return false;seen.add(y*n+x);path.push([x,y]);if(x===n-1&&y===n-1)return true;
-   for(const [dx,dy] of shuffle([[1,0],[0,1],[-1,0],[0,-1]],rng))if(walk(x+dx,y+dy))return true;path.pop();return false};
-  walk(0,0);return path}
+ // Free the car: pieces slide along their own line. Piece 0 lies flat in the exit row and leaves on the right.
+ // A piece is {x,y,len,v}; a position is the list of how far along its line each piece stands.
+ const slideStart=p=>p.pieces.map(q=>q.v?q.y:q.x);
+ function slideGrid(p,pos){const g=Array(p.n*p.n).fill(-1);p.pieces.forEach((q,i)=>{for(let k=0;k<q.len;k++)g[q.v?(pos[i]+k)*p.n+q.x:q.y*p.n+pos[i]+k]=i});return g}
+ // The lowest and highest place piece i can reach in one slide.
+ function slideRange(p,pos,i,g=slideGrid(p,pos)){const q=p.pieces[i],at=k=>q.v?g[k*p.n+q.x]:g[q.y*p.n+k];let lo=pos[i],hi=pos[i];
+  while(lo>0&&at(lo-1)<0)lo--;while(hi+q.len<p.n&&at(hi+q.len)<0)hi++;return [lo,hi]}
+ const slideOut=(p,pos)=>pos[0]===p.n-p.pieces[0].len;
+ // Every position that can be reached, with how many slides the shortest way out takes from each.
+ // A position is packed into one number, three bits a piece, so a whole puzzle is searched in a few milliseconds.
+ function slideMap(p,start,cap=2500){
+  const code=start.reduce((c,v,i)=>c+v*8**i,0),ids=new Map([[code,0]]),all=[start],codes=[code],links=[];
+  for(let k=0;k<all.length;k++){const pos=all[k],g=slideGrid(p,pos),to=links[k]=[];
+   for(let i=0;i<pos.length;i++){const [lo,hi]=slideRange(p,pos,i,g);for(let v=lo;v<=hi;v++){if(v===pos[i])continue;const c=codes[k]+(v-pos[i])*8**i;let id=ids.get(c);if(id===undefined){if(all.length>=cap)return null;id=all.length;ids.set(c,id);const next=pos.slice();next[i]=v;all.push(next);codes.push(c)}to.push(id)}}}
+  const far=Array(all.length).fill(-1),queue=[];all.forEach((pos,k)=>{if(slideOut(p,pos)){far[k]=0;queue.push(k)}});
+  for(let k=0;k<queue.length;k++)for(const id of links[queue[k]])if(far[id]<0){far[id]=far[queue[k]]+1;queue.push(id)}
+  return {all,links,far}}
+ // The shortest way out from here, as [piece, how far] slides.
+ function slideWay(p,start){const m=slideMap(p,start);if(!m||m.far[0]<0)return null;const out=[];let k=0;while(m.far[k]>0){const id=m.links[k].find(x=>m.far[x]===m.far[k]-1),i=m.all[k].findIndex((v,j)=>v!==m.all[id][j]);out.push([i,m.all[id][i]-m.all[k][i]]);k=id}return out}
+ function slideDone(p,moves){if(!Array.isArray(moves)||!moves.length||moves.length>400)return false;const pos=slideStart(p);
+  for(const m of moves){if(!Array.isArray(m)||m.length!==2||!m.every(Number.isInteger)||!p.pieces[m[0]]||!m[1])return false;const [lo,hi]=slideRange(p,pos,m[0]),to=pos[m[0]]+m[1];if(to<lo||to>hi)return false;pos[m[0]]=to}
+  return slideOut(p,pos)}
  const makers={
   order(level,rng){const length={child:3,easy:4,normal:5,hard:6}[level],pads=6,seq=[];while(seq.length<length){const v=int(rng,pads);if(seq.at(-1)!==v)seq.push(v)}return {pads,seq}},
-  pipes(level,rng){const n={child:3,easy:3,normal:4,hard:5}[level];let path=null;
-   for(let i=0;i<8;i++){const p=route(n,rng);if(!path||Math.abs(p.length-n*2.4)<Math.abs(path.length-n*2.4))path=p}
-   const dir=(a,b)=>b[0]>a[0]?2:b[0]<a[0]?8:b[1]>a[1]?4:1,tiles=Array.from({length:n*n},()=>rng()<.5?5:3),sol=Array(n*n).fill(0);
-   path.forEach((c,k)=>{const i=c[1]*n+c[0],mask=(k?dir(c,path[k-1]):8)|(k<path.length-1?dir(c,path[k+1]):2);tiles[i]=[5,10].includes(mask)?5:3;sol[i]=[0,1,2,3].find(r=>turn(tiles[i],r)===mask)});
-   const p={n,tiles,sol,path:path.map(([x,y])=>y*n+x)};
-   do p.rot=tiles.map(()=>int(rng,4));while(flow(p,p.rot).done);
-   return p},
+  slide(level,rng){const [n,count,low,high]={child:[5,5,2,2],easy:[5,6,3,4],normal:[6,9,5,6],hard:[6,10,7,9]}[level],exit=2;let best=null;
+   for(let tries=0;tries<200;tries++){
+    const p={n,pieces:[{x:0,y:exit,len:2,v:false}]},g=Array(n*n).fill(0);g[exit*n]=g[exit*n+1]=1;
+    for(let t=0;t<200&&p.pieces.length<count;t++){const v=rng()<.55,len=rng()<.68?2:3,x=int(rng,v?n:n-len+1),y=int(rng,v?n-len+1:n);if(!v&&y===exit)continue;const cells=Array.from({length:len},(_,k)=>v?(y+k)*n+x:y*n+x+k);if(cells.some(c=>g[c]))continue;cells.forEach(c=>g[c]=1);p.pieces.push({x,y,len,v})}
+    const m=slideMap(p,slideStart(p));if(!m)continue;const top=Math.min(high,Math.max(...m.far));if(top<1||best&&top<=best.top)continue;const from=m.far.flatMap((d,k)=>d===top?[k]:[]),pos=m.all[from[int(rng,from.length)]];
+    best={top,p:{n,pieces:p.pieces.map((q,i)=>q.v?{...q,y:pos[i]}:{...q,x:pos[i]})}};if(top>=low)break}
+   const p=best.p;p.sol=slideWay(p,slideStart(p));return p},
   pairs(level,rng){const size={child:6,easy:8,normal:9,hard:12}[level],rounds={child:2,easy:2,normal:3,hard:4}[level];
    return {sets:Array.from({length:rounds},()=>{
     // Neighbouring designs share a colour or a pattern, so near misses are always in the drawer.
@@ -77,11 +86,11 @@
  const list=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(Number.isInteger);
  function solved(p,a){
   if(p.type==='order')return list(a,p.seq.length)&&p.seq.every((v,i)=>v===a[i]);
-  if(p.type==='pipes')return list(a,p.n*p.n)&&a.every(r=>r>=0&&r<4)&&flow(p,a).done;
+  if(p.type==='slide')return slideDone(p,a);
   if(p.type==='pairs')return Array.isArray(a)&&a.length===p.sets.length&&p.sets.every((s,i)=>list(a[i],2)&&a[i].slice().sort((x,y)=>x-y).join()===s.pair.join());
   if(p.type==='sums')return list(a,3)&&p.vals.every((v,i)=>v===a[i]);
   return false}
- const solution=p=>p.type==='order'?p.seq:p.type==='pipes'?p.sol:p.type==='pairs'?p.sets.map(s=>s.pair):p.vals;
+ const solution=p=>p.type==='order'?p.seq:p.type==='slide'?p.sol:p.type==='pairs'?p.sets.map(s=>s.pair):p.vals;
 
  // ---- the picture hunt ----
  const SCENE=Object.freeze({w:1400,h:800,top:178,left:168,right:1296,bottom:770});
@@ -100,6 +109,6 @@
   return out.sort((a,b)=>a.y-b.y||a.x-b.x)}
  function hit(objects,x,y,found=[]){let best=null,d=TAP*TAP;for(const o of objects)if(o.kind==='treat'&&!found.includes(o.id)){const dx=o.x-x,dy=o.y-y,q=dx*dx+dy*dy;if(q<=d){best=o;d=q}}return best}
 
- const api={place,ITEMS,WORN,TREATS,ROOMS,LEVELS,HOWTO,guide,SCENE,JUNK,TAP,mulberry,int,shuffle,flow,turn,makePuzzle,solved,solution,scene,hit};
+ const api={place,ITEMS,WORN,TREATS,ROOMS,LEVELS,HOWTO,guide,SCENE,JUNK,TAP,mulberry,int,shuffle,slideStart,slideRange,slideOut,slideWay,makePuzzle,solved,solution,scene,hit};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.PAPBManorShared=api;
 })(typeof globalThis==='object'?globalThis:this);
