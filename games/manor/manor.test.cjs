@@ -53,9 +53,8 @@ test('secrets: nobody else’s phone, nor the TV, is told the thief, the treat, 
  assert.equal(s.phase,'reveal');const mine=g.view(s.thief).manor.secret;assert.equal(mine.thief,true);assert.equal(mine.room,s.hideout);
  assert.equal(g.view('tv').manor.solution.who,s.thief);
 });
-test('"never the thief" is respected, and falls back safely when everybody is ticked',()=>{
- for(let seed=0;seed<40;seed++)assert.ok(!['p0','p1'].includes(setup(4,{seed,config:{neverThief:['p0','p1']}}).s().thief));
- assert.ok(setup(4,{config:{neverThief:['p0','p1','p2','p3']}}).s().thief);
+test('anyone can be the thief',()=>{
+ const seen=new Set();for(let seed=0;seed<80;seed++)seen.add(setup(4,{seed}).s().thief);assert.equal(seen.size,4);
 });
 test('everybody right: the room is dusted, a Who clue is really worn by the thief and the room is crossed off',()=>{
  const g=setup(4),id=toRoom(g,'who');solveAll(g);g.to('outcome');const s=g.s();
