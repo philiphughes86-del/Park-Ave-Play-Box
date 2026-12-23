@@ -1879,6 +1879,7 @@ Phil signed off Cards of Stupidity 2.8.4, Don't Be A Sheep 1.4.2, Wizarding Worl
 - Park Manor, Fortune Wheel and Vault Heist have new sideways layouts. Reactions move to a slim right-hand column (index.html), so games keep the full height. Fortune Wheel had been losing Buzz In, Buy a vowel and Solve off the edge.
 - Wizarding: the spell-learned card is no longer capped at 40% while waiting. Cards: write-your-own hides the reactions on very short screens.
 - `offscreenButtons` in tests/lan.browser.test.js guards this. New phone screens should be checked at 780×310.
+- Lobby 0.28.5: on a sideways player phone the reactions sat on top of Tonight's game. They now have their own row, and the tab bar is slimmer.
 
 ### Reworded voice lines — no awkward marks for Chatterbox (23 December 2026)
 - Phil: marks inside words (Éclair, everyone's) always cause trouble when clips are generated. 139 recorded lines and guide pages across the ten active games are reworded without accents, possessive or unusual apostrophes, money signs, brackets or long dashes. Money is written as words. Scene ids, presenters and rules are unchanged.

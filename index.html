@@ -979,7 +979,20 @@ body:has(#main>.pav-phone-shell) #main{position:fixed;inset:0;max-width:none;wid
  .pav-lb .emotegrid{grid-column:1;grid-row:4}.pav-lb-react-label{display:none}
  .pav-lb-links{grid-column:1;grid-row:3;align-self:end}
  .pav-lb-tonight,.pav-phone-shell[data-phone-host=yes] .pav-lb .lobby-mobile-host{grid-column:2;grid-row:1/5;min-height:0}
+ /* The older player layout put reactions in the second column, on top of tonight's game. */
+ .pav-phone-shell[data-phone-page=lobby] .personal-lobby.pav-lb>.emotegrid{grid-column:1;grid-row:4}
+ .pav-phone-shell[data-phone-page=lobby] .personal-lobby.pav-lb>.pav-lb-hero{grid-column:1;grid-row:2}
+ /* A slim tab bar leaves room for the page itself. */
+ .pav-phone-shell>.pav-phone-nav{min-height:0;padding-top:3px;padding-bottom:calc(3px + env(safe-area-inset-bottom))}
+ .pav-phone-shell>.pav-phone-nav button{flex-direction:row;gap:6px;min-height:40px;height:40px;padding:2px 6px}
+ .pav-phone-shell .pav-setup-option{min-height:0;padding-top:7px;padding-bottom:7px}
 }
+@media(orientation:landscape) and (max-height:500px){
+ .pav-phone-shell .pav-phone-content .pav-game-logo>:is(.lit-logo-wrap,.ww-brand-wrap){height:100%;max-height:100%}
+ .pav-phone-shell .pav-phone-content .pav-game-logo :is(.lit-lobby-logo,.ww-brand-logo){max-width:100%!important;max-height:100%!important;object-fit:contain}
+ .pav-phone-shell .pav-phone-content .pav-game-logo :is(.lit-lobby-wordmark,.ww-lobby-wordmark,.ww-lobby-wordmark b){font-size:16px!important;line-height:1.05!important}
+}
+@media(orientation:landscape) and (max-height:350px){.pav-phone-shell:has(.pav-setup-option) .pav-phone-content .pav-game-logo{display:none}}
 /* 0.26.28 My Bloobie and Mystery Box redesign. */
 .pav-rarity-common{--rar:#9aa6c4}.pav-rarity-uncommon{--rar:#7fd39a}.pav-rarity-rare{--rar:#5aa8ff}.pav-rarity-legendary{--rar:#ffd56b}.pav-rarity-none{--rar:#56607e}
 .pav-wd .pav-wardrobe-heading,.pav-mb .pav-wardrobe-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}

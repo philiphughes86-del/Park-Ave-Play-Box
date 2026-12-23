@@ -2079,6 +2079,13 @@ test('Moonlight Runes Easy and Medium prefill and lock the saved prefix on a ret
  }
 });
 
+test('Lobby held sideways: a player sees tonight’s game, links, reactions and tabs with nothing on top of anything else',async t=>{
+ const room=createRoom(Date.now,{fast:true}),server=createServer(room);await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close();});
+ const h=room.join({role:'host',name:'Phil'}),p=room.join({role:'player',name:'Mia'});room.action(h.token,{type:'game',value:'lost'});const page=await browser.newPage({viewport:{width:844,height:390}});await page.addInitScript(x=>sessionStorage.setItem('pav-lan-session',x),p.token);await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('.pav-lb-tonight').waitFor();
+ for(const size of [{width:844,height:390},{width:780,height:310}]){await page.setViewportSize(size);await page.waitForTimeout(200);
+  const hits=await page.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),parts=['.pav-lb-top','.pav-lb-hero','.pav-lb-links','.pav-lb .emotegrid','.pav-lb-tonight','.pav-phone-nav'],out=[];parts.forEach((a,i)=>{if(r(a).bottom>innerHeight+1)out.push(a+' off screen');parts.slice(i+1).forEach(b=>{const x=r(a),y=r(b);if(Math.min(x.right,y.right)-Math.max(x.left,y.left)>2&&Math.min(x.bottom,y.bottom)-Math.max(x.top,y.top)>2)out.push(a+' over '+b)})});return out});assert.deepEqual(hits,[],JSON.stringify(size))}
+});
+
 test('Midnight at Park Manor: setup, secrets, all four puzzles by touch, the picture hunt, the guess and the final results',async t=>{
  // Four phones at once would be slow here, so two real phones play and the other two guests act through the room.
  let now=Date.now();const S=require('../games/manor/manor-shared'),room=createRoom(()=>now,{fast:true}),server=createServer(room);await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});
