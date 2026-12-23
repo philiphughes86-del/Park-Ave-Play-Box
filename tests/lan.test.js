@@ -710,7 +710,7 @@ test('Survey guide accurately describes captain authority and cash allocation',(
 });
 
 
-test('developer stress lab supports all nine live games, isolates results and restores the lobby',()=>{
+test('developer stress lab supports all ten live games, isolates results and restores the lobby',()=>{
   let time=100000;
   const room=createRoom(()=>time,{fast:true});
   try{
@@ -722,7 +722,7 @@ test('developer stress lab supports all nine live games, isolates results and re
     room.action(h.token,{type:'bots',value:2});
     assert.throws(()=>start('journey'),/playable stress/);
     assert.throws(()=>start('stupidity'),/adult card pack/);
-    for(const game of ['fortunes','stupidity','sheep','avalie','fortunewheel','wizardingworld','lost','vault','golf']){
+    for(const game of ['fortunes','stupidity','sheep','avalie','fortunewheel','wizardingworld','lost','vault','golf','manor']){
       const st=start(game,{adultConfirmed:true});
       assert.equal(st.selectedGame,game);
       assert.equal(st.match.gameId,game);

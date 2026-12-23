@@ -1,0 +1,290 @@
+'use strict';
+// Midnight at Park Manor 0.1 screens. TV: a fixed 1920×1080 canvas in --u units ("12u" in an inline style becomes
+// calc(12*var(--u))). Phones: every phone has the same layout, so nobody can spot the thief from across the sofa.
+(function(root){
+ const S=root.PAPBManorShared||(typeof require==='function'?require('./manor-shared'):null),A=root.PAPBManorHouse||(typeof require==='function'?require('./manor-house'):null);
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const U=html=>html.replace(/style="[^"]*"/g,t=>t.replace(/(-?\d+(?:\.\d+)?)u\b/g,'calc($1*var(--u))'));
+ const room=id=>S.ROOMS.find(r=>r.id===id),treat=id=>S.TREATS.find(t=>t.id===id),item=i=>S.ITEMS[i];
+ const capital=t=>t[0].toUpperCase()+t.slice(1),names=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l.at(-1),either=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' or '+l.at(-1);
+ let plan=A.house,asked=false;
+ // The family's own floor plan, if this computer has one. Without it, the invented house is used.
+ function loadPlan(redraw){if(asked||typeof fetch!=='function')return;asked=true;fetch('/games/manor/house.json').then(r=>r.status===200?r.json():null).then(h=>{if(h&&A.usable(h)){plan=h;redraw()}}).catch(()=>{})}
+
+ // ---------- shared pieces ----------
+ const where=g=>g.where.map(id=>room(id).name);
+ const wearing=p=>p.outfit.map(i=>item(i).icon).join(' ');
+ const wore=(i,yes)=>yes?'I was wearing '+item(i).one:'I wasn’t wearing '+item(i).one;
+ const question=q=>'Were you wearing '+item(q[0]).one+', or '+item(q[1]).one+'?';
+ const askIcons=q=>item(q[0]).icon+' '+item(q[1]).icon;
+ const roomPicture=(id,uid,ratio=1.55)=>{const f=plan.floors.find(f=>f.rooms[id]),r=f.rooms[id],[x,y,w,h]=r.b,vw=Math.min(w,h*ratio),vh=vw/ratio;return '<svg viewBox="'+[x+(w-vw)/2,y+(h-vh)/2,vw,vh].join(' ')+'" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+r.s+'</svg>'};
+
+ // ---------- TV ----------
+ const clockFace=(cx,cy,h)=>'<g transform="translate('+cx+' '+cy+')"><circle r="50" fill="#ffcf6b"/><circle r="42" fill="#fff6e0"/>'+Array.from({length:12},(_,i)=>'<circle cx="'+34*Math.sin(i*Math.PI/6)+'" cy="'+-34*Math.cos(i*Math.PI/6)+'" r="3" fill="#3a2016"/>').join('')+'<path d="M0 0L'+21*Math.sin(h*Math.PI/6)+' '+-21*Math.cos(h*Math.PI/6)+'" stroke="#3a2016" stroke-width="7" stroke-linecap="round"/><path d="M0 0V-31" stroke="#a5342c" stroke-width="4" stroke-linecap="round"/></g>';
+ const AREA=[[48,170,600,650],[692,170,600,650]];
+ function house(m,g,art){
+  const votes=m.phase==='room'?g.ballot.open:m.phase==='roomResult'?g.roomVotes:null,showing=votes&&!(g.ballot?.tie&&m.phase==='room'&&!Object.keys(votes).length),tally={};
+  if(showing)for(const [pid,v] of Object.entries(votes))if(v.room)(tally[v.room]??=[]).push(pid);
+  const top=m.phase==='roomResult'?[g.room]:(()=>{const n=Math.max(0,...Object.values(tally).map(a=>a.length));return n?Object.keys(tally).filter(k=>tally[k].length===n):[]})();
+  let svg='<svg class="pm-a" style="left:0;top:0;width:1920u;height:1080u" viewBox="0 0 1920 1080" aria-hidden="true"><defs><radialGradient id="pmGlow"><stop offset="0" stop-color="#ffe6a0" stop-opacity=".3"/><stop offset="1" stop-color="#1a0f33" stop-opacity=".3"/></radialGradient></defs>',html='';
+  plan.floors.forEach((f,i)=>{
+   const [ax,ay,aw,ah]=AREA[i],[bx,by,bw,bh]=f.box,k=Math.min(aw/bw,ah/bh),ox=ax+(aw-bw*k)/2-bx*k,oy=ay+(ah-bh*k)-by*k;
+   svg+='<g transform="translate('+ox+' '+oy+') scale('+k+')">'+f.under;
+   for(const [id,r] of Object.entries(f.rooms)){const st=g.rooms[id];if(!st)continue;
+    svg+='<clipPath id="pmClip-'+id+'">'+A.roomShape(r,'#000')+'</clipPath><g clip-path="url(#pmClip-'+id+')">'+r.s+A.roomShape(r,'url(#pmGlow)')+(st.status!=='open'?A.roomShape(r,'#0d0922','opacity=".7"'):!st.possible?A.roomShape(r,'#0d0922','opacity=".32"'):'')+'</g>';}
+   svg+=f.over;
+   for(const id of top)if(f.rooms[id])svg+=A.roomShape(f.rooms[id],'none','stroke="#ffcf6b" stroke-width="'+8/k+'"');
+   svg+='</g>';
+   html+='<div class="pm-a pm-f pm-floor" style="left:'+(ax+(i?10:120))+'u;top:128u;width:'+(aw-(i?130:120))+'u">'+(i?'Upstairs':'Downstairs')+'</div>';
+   for(const [id,r] of Object.entries(f.rooms)){const st=g.rooms[id];if(!st)continue;const [x,y,w,h]=r.b,L=x*k+ox,T=y*k+oy,w2=w*k,h2=h*k,low=T+30<ay+20&&r.p;
+    const tag=st.status==='locked'?'🔒 Locked':st.finding?.kind==='who'?item(st.finding.item).icon+' '+capital(item(st.finding.item).name):st.finding?.kind==='where'?'👣 Crumbs':st.finding?.kind==='here'?'🎉 Hidden here!':'';
+    html+='<div class="pm-a pm-room" style="left:'+L+'u;top:'+(low?T+h2-36:T+7)+'u;width:'+w2+'u"><span class="pm-f">'+esc(room(id).name)+'</span></div>';
+    if(tag)html+='<div class="pm-a pm-f pm-tag'+(st.finding?.kind==='here'?' pm-gold':'')+'" style="left:'+L+'u;top:'+(T+h2/2-8)+'u;width:'+w2+'u">'+tag+'</div>';
+    else if(st.status==='open'&&!st.possible&&!tally[id])html+='<div class="pm-a pm-tag pm-ruled" style="left:'+L+'u;top:'+(T+h2/2-4)+'u;width:'+w2+'u">Not here</div>';
+    if(tally[id]){const n=tally[id].length,size=Math.min(72,(w2-16)/Math.min(n,4)-4,(h2-44)/(n>4?2:1));html+='<div class="pm-a pm-crowd" style="left:'+L+'u;top:'+(T+38)+'u;width:'+w2+'u;height:'+(h2-42)+'u">'+tally[id].map(pid=>'<span class="pm-av" style="width:'+size+'u;height:'+size+'u">'+art(g.players.find(p=>p.id===pid))+'</span>').join('')+'</div>'}
+   }});
+  return svg+clockFace(672,120,g.clock)+'</svg>'+html;
+ }
+ const logo='<div class="pm-a pm-logo pm-f" style="left:44u;top:22u">Midnight <span>at Park Manor</span></div>';
+ const TITLES={secrets:['Your secrets','Look at your phones'],room:['Where to search?',''],roomResult:['The votes are in',''],puzzle:['Solve the puzzle','Everybody must get it right'],outcome:['The evidence',''],chair:['Who’s in the chair?',''],question:['Ask one question','They pick which half to answer'],answer:['In the chair','The answer is always true'],answered:['In the chair','The answer is always true'],midnight:['Midnight','Time to name the thief'],accuse:['Make your guess',''],verdict:['Your first guess','One more to come'],huntResult:['The picture hunt','What was stolen?']};
+ function heading(m,g){let [t,sub]=TITLES[m.phase]||['',''];
+  if(['room','roomResult','puzzle','outcome','chair','question','answer','answered'].includes(m.phase)&&!sub)sub='Search '+(g.hour+1)+' of '+g.total;
+  if(m.phase==='accuse')sub=g.verdicts.length?'Your last guess':'Your first guess';if(g.ballot?.tie){t='It’s a tie!';sub='One quick second vote'}
+  const timed=['secrets','room','puzzle','chair','question','answer','accuse'].includes(m.phase);
+  return '<div class="pm-a pm-panel pm-head" style="left:1310u;top:30u;width:500u;height:140u"><div><div class="pm-f pm-gold pm-t1">'+t+'</div><div class="pm-sub">'+sub+'</div></div>'+(timed?'<div class="pm-f pm-time" data-pm-clock></div>':'')+'</div>'}
+ function board(g,art){
+  const compact=g.players.length>6,h=compact?36:42;
+  const cell=(t,cls='')=>'<div class="pm-cell '+cls+'" style="height:'+h+'u">'+t+'</div>';
+  const rows=g.players.map(p=>'<div class="pm-name'+(p.clear?' pm-out':'')+'"><span class="pm-av" style="width:'+(h-4)+'u;height:'+(h-4)+'u">'+art(p)+'</span><b>'+esc(p.name)+'</b></div>'+S.ITEMS.map((_,i)=>{const k=p.known[i],hot=g.evidence.includes(i);return cell(k===true?'✓':k===false?'✗':k==='skipped'?'🤐':'',(k===true?'pm-yes':k===false?'pm-no':'')+(hot&&k===true?' pm-match':'')+(p.clear?' pm-out':''))}).join('')).join('');
+  const clear=g.players.filter(p=>p.clear).map(p=>p.name),shown=g.where.length<=5?either(where(g)):g.where.length+' rooms left';
+  return '<div class="pm-a pm-panel pm-board" style="left:1310u;top:186u;width:566u;height:634u"><div class="pm-grid" style="gap:'+(compact?5:6)+'u"><div class="pm-f pm-gold pm-t2">Who?</div>'+S.ITEMS.map(x=>'<div class="pm-ico">'+x.icon+'</div>').join('')+'<div class="pm-f pm-gold" style="font-size:23u">The thief</div>'+S.ITEMS.map((_,i)=>cell(g.evidence.includes(i)?'✓':'?','pm-thief'+(g.evidence.includes(i)?' pm-yes':''))).join('')+rows+'</div>'+
+   '<div class="pm-line"><div class="pm-f pm-gold pm-t2">What?</div>'+(g.what.length>4?'<b class="pm-wide">'+g.what.map(t=>treat(t).icon).join(' ')+'</b>':g.what.map(t=>'<span class="pm-pick">'+treat(t).icon+(g.what.length<3?'<b>'+treat(t).name+'</b>':'')+'</span>').join(''))+'</div>'+
+   '<div class="pm-line"><div class="pm-f pm-gold pm-t2">Where?</div><b class="pm-wide">'+esc(shown)+'</b></div>'+
+   (compact?'':'<div class="pm-note">'+(clear.length?esc(names(clear))+(clear.length>1?' don’t':' doesn’t')+' match the thief, so '+(clear.length>1?'they are':'that’s one')+' in the clear. ':'')+(g.players.some(p=>Object.values(p.known).includes('skipped'))?'🤐 means they skipped that half.':'')+'</div>')+'</div>'}
+ function strip(m,g,art,line){return '<div class="pm-a pm-guests" style="top:838u">'+g.players.map(p=>{const [t,cls='']=line(p);return '<div class="pm-g '+cls+'"><span class="pm-av">'+art(p)+'</span><div><b class="pm-f">'+esc(p.name)+'</b><small>'+esc(t)+'</small></div></div>'}).join('')+'</div>'}
+ function caption(m){const cue=m.cues?.at?.(-1);
+  return '<div class="pm-a pm-cap" role="status"><div class="pm-face">'+A.inspector()+'</div><div><small>'+(m.paused?'PAUSED':'INSPECTOR ÉCLAIR')+'</small><b>'+esc(m.paused?'The host has paused the game.':cue?.text||'')+'</b></div></div>'}
+ const stage=(inner,cls='')=>'<div class="pm-a pm-stage '+cls+'" style="left:48u;top:118u;width:1238u;height:702u">'+inner+'</div>';
+ const bar=(n,of)=>'<div class="pm-bar"><i style="width:'+Math.round(100*n/Math.max(1,of))+'%"></i></div>';
+ const seatSvg='<svg class="pm-seat" viewBox="0 0 900 670" aria-hidden="true"><path d="M450 -40L130 610H770z" fill="#fff0b8" opacity=".15"/><ellipse cx="450" cy="610" rx="270" ry="34" fill="#0d0922" opacity=".6"/><rect x="290" y="190" width="320" height="330" rx="60" fill="#7a2f3c"/><rect x="318" y="216" width="264" height="250" rx="44" fill="#943c4b"/><rect x="250" y="400" width="70" height="190" rx="26" fill="#6a2633"/><rect x="580" y="400" width="70" height="190" rx="26" fill="#6a2633"/><rect x="300" y="470" width="300" height="110" rx="22" fill="#8a3645"/></svg>';
+ function chairStage(m,g,art){
+  const p=g.players.find(x=>x.id===g.chair),face='<span class="pm-av pm-a" style="left:474u;top:180u;width:290u;height:290u">'+art(p)+'</span>';
+  if(m.phase==='question')return stage(seatSvg+face+'<div class="pm-asks">'+g.questions.map((q,i)=>{const n=g.ballot.totals.question?.[i],off=n===undefined;return '<div class="pm-ask'+(off?' pm-off':'')+'"><span>'+askIcons(q)+'</span><b class="pm-f">'+question(q)+'</b>'+(off?'':'<em class="pm-f">'+(n||'')+'</em>')+'</div>'}).join('')+'</div>','pm-chair pm-asking');
+  const q=g.reply?[g.reply.item,g.reply.skipped]:g.question;
+  return stage(seatSvg+face+'<div class="pm-bubble pm-q pm-f"><small>Your question</small>'+question(g.question)+'</div>'+(g.reply?'<div class="pm-bubble pm-r pm-f">'+item(g.reply.item).icon+' “'+wore(g.reply.item,g.reply.worn)+'.”<small>'+esc(p.name)+' skipped the '+item(g.reply.skipped).name+' '+item(g.reply.skipped).icon+'</small></div>':'<div class="pm-bubble pm-r pm-f">…<small>'+esc(p.name)+' is choosing an answer</small></div>'),'pm-chair')}
+ function outcomeStage(g,art){
+  const out=g.outcome,r=room(out.room),f=out.finding;
+  if(!f){const who=out.missed.map(id=>g.players.find(p=>p.id===id));return stage('<div class="pm-card pm-bad"><h1 class="pm-f">🔒 '+capital(S.place(r.id))+' is locked</h1><div class="pm-faces">'+who.map(p=>'<div><span class="pm-av" style="width:'+(who.length>4?110:170)+'u;height:'+(who.length>4?110:170)+'u">'+art(p)+'</span><b class="pm-f">'+esc(p.name)+'</b></div>').join('')+'</div><h2 class="pm-f">'+esc(names(who.map(p=>p.name)))+' got it wrong</h2><p>No dusting, and nobody can search here again. You can still rule this room in or out from crumbs found elsewhere.</p></div>')}
+  const view={who:[item(f.item)?.icon,'The thief wore '+item(f.item)?.one,'Anyone who wasn’t wearing '+(f.kind==='who'?item(f.item).one:'')+' is in the clear.'],where:['👣','A trail of crumbs','The treat was hidden in '+(f.rooms?.length>5?'one of '+f.rooms.length+' rooms':either((f.rooms||[]).map(S.place)))+'.'],here:['🎉','The hiding place!','The treat was hidden here, in '+S.place(r.id)+'. That’s your “where”.']}[f.kind];
+  return stage('<div class="pm-card pm-good"><small class="pm-kick">Everyone got it right · '+r.name+'</small><div class="pm-find">'+view[0]+'</div><h1 class="pm-f">'+esc(view[1])+'</h1><p>'+esc(view[2])+'</p></div>')}
+ const optionText=(g,key,o,art)=>key==='who'?'<span class="pm-av">'+art(g.players.find(p=>p.id===o))+'</span><b>'+esc(g.players.find(p=>p.id===o).name)+'</b>':key==='what'?'<span class="pm-em">'+treat(o).icon+'</span><b>'+treat(o).name+'</b>':'<span class="pm-em">🏠</span><b>'+room(o).name+'</b>';
+ function accuseStage(g,art){const b=g.ballot;
+  return stage('<div class="pm-cols">'+['who','what','where'].map(key=>{const cat=b.cats.find(c=>c.key===key),sure=b.fixed[key],opts=cat?.options||(sure!==undefined?[sure]:[]),tot=b.totals[key]||{},max=Math.max(1,...Object.values(tot));
+   return '<div class="pm-panel pm-col"><h3 class="pm-f pm-gold">'+capital(key)+'?</h3><div class="pm-opts'+(opts.length>8?' pm-tight':'')+'">'+opts.map(o=>'<div class="pm-op'+(!cat?' pm-sure':tot[o]===max&&tot[o]?' pm-lead':'')+'">'+optionText(g,key,o,art)+(cat?'<em class="pm-f">'+(tot[o]||'')+'</em>':'<em class="pm-f">✓</em>')+'</div>').join('')+'</div>'+(cat?'':'<small>'+(b.tie?'Decided':'The evidence settled this')+'</small>')+'</div>'}).join('')+'</div>')}
+ const guess=(g,v,art)=>'<div class="pm-guess">'+['who','what','where'].map(k=>'<div>'+optionText(g,k,v[k],art)+'</div>').join('')+'</div>';
+ const rightText=['None of the three are right','One of the three is right','Two of the three are right','All three are right!'];
+ function revealStage(m,g,art){
+  const s=g.solution,p=g.players.find(x=>x.id===s.who),t=treat(s.what);
+  const top='<div class="pm-a pm-f pm-reveal" style="left:60u;right:60u;top:104u"><span class="pm-gold">'+esc(p.name)+'</span> took the <span class="pm-gold">'+t.name.toLowerCase()+'!</span> It was in <span class="pm-gold">'+S.place(s.where)+'.</span></div>';
+  const spot='<svg class="pm-a" style="left:560u;top:190u;width:800u;height:600u" viewBox="0 0 800 600" aria-hidden="true"><path d="M400 -60L110 540H690z" fill="#fff0b8" opacity=".16"/><ellipse cx="400" cy="532" rx="250" ry="34" fill="#0d0922" opacity=".6"/></svg><span class="pm-av pm-a" style="left:790u;top:350u;width:340u;height:340u">'+art(p)+'</span><div class="pm-a" style="left:1090u;top:540u;font-size:120u;line-height:1">'+t.icon+'</div>';
+  const verdict='<div class="pm-a pm-f pm-verdict '+(s.caught?'pm-won':'pm-lost')+'" style="left:600u;width:720u;top:752u">'+(s.caught?'The thief is caught!':'The thief gets away!')+'</div>';
+  const guesses='<div class="pm-a pm-panel pm-side" style="left:60u;top:220u;width:540u;height:580u"><h3 class="pm-f pm-gold">Your guesses</h3>'+(g.verdicts.length?g.verdicts.map((v,i)=>'<small>'+(i?'Last guess':'First guess')+'</small>'+guess(g,v,art)+'<b class="pm-f '+(v.right===3?'pm-won':'pm-gold')+'">'+rightText[v.right]+'</b>').join(''):'<p>The game ended before midnight.</p>')+'</div>';
+  const right='<div class="pm-a pm-panel pm-side" style="right:60u;top:220u;width:540u;height:580u">'+(m.phase==='reveal'?'<h3 class="pm-f pm-gold">What '+esc(p.name)+' wore</h3>'+p.outfit.map(i=>'<div class="pm-wore"><span>'+item(i).icon+'</span><b>'+capital(item(i).name)+'</b><em>'+(g.evidence.includes(i)?'You found this':'You missed this')+'</em></div>').join(''):'<h3 class="pm-f pm-gold">What '+esc(p.name)+' got up to</h3>'+s.log.map(e=>'<div class="pm-log"><span>'+e.icon+'</span><div><small>'+(e.hour>=12?'Midnight':e.hour+' o’clock')+'</small><b>'+esc(e.text)+'</b></div></div>').join(''))+'</div>';
+  return top+spot+guesses+right+verdict}
+ const votedLine=g=>p=>[p.voted===null?'In the chair':p.away?'Phone away':p.voted?'Voted':'Thinking…',p.voted?'pm-done':p.clear?'pm-dim':''];
+ function tv(m,g,art){
+  const cap=caption(m),front=cls=>'<div class="pm-a pm-frontwrap '+(cls||'')+'">'+A.front()+'</div>';
+  if(m.phase==='intro')return front()+'<div class="pm-a pm-f pm-big" style="left:0;right:0;top:84u">Midnight<span>at Park Manor</span></div><div class="pm-a pm-lineup" style="left:160u;right:160u;top:770u">'+g.players.map(p=>'<div><span class="pm-av">'+art(p)+'</span><b class="pm-f">'+esc(p.name)+'</b></div>').join('')+'</div>'+cap;
+  if(m.phase==='howto')return front('pm-soft')+'<div class="pm-a pm-panel pm-centre"><h1 class="pm-f">Quick How to Play?</h1><p>Host, choose Yes or No on your phone.</p><div class="pm-f pm-time" data-pm-clock></div></div>'+cap;
+  if(m.phase==='guide'){const p=S.guide[g.guidePage];return front('pm-soft')+logo+'<div class="pm-a pm-panel pm-centre pm-guide"><small class="pm-kick">How to play · '+(g.guidePage+1)+' of '+S.guide.length+'</small><h1 class="pm-f">'+p.title+'</h1><div class="pm-visual pm-f">'+p.visual+'</div><p>'+p.body+'</p></div>'+cap}
+  if(m.phase==='hunt')return huntTV(m,g)+cap;
+  if(['reveal','replay','done'].includes(m.phase))return logo+(g.solution?revealStage(m,g,art):'')+strip(m,g,art,p=>g.verdicts.length?[p.thief?(g.solution.caught?'Caught!':'The thief'):g.verdicts.some(v=>v.who===p.id)?'Wrongly accused':'Innocent',p.thief?'pm-hot':'']:[p.thief?'The thief':'Innocent',p.thief?'pm-hot':''])+cap;
+  const right=heading(m,g)+board(g,art);
+  let left,line;
+  if(m.phase==='puzzle'){const r=room(g.room);left=stage('<div class="pm-card pm-solve"><div class="pm-pic">'+roomPicture(g.room,'tv',2.4)+'</div><h1 class="pm-f">'+r.title+'</h1><p>'+S.HOWTO[r.puzzle]+' Try as often as you like.</p>'+bar(g.puzzle.solved,g.puzzle.of)+'<h2 class="pm-f">'+g.puzzle.solved+' of '+g.puzzle.of+' solved</h2></div>');line=p=>[p.away?'Phone away':p.solved?'Solved it ✓':'Working…',p.solved?'pm-done':'']}
+  else if(m.phase==='outcome'){left=outcomeStage(g,art);line=p=>g.outcome.missed.includes(p.id)?['Got it wrong','pm-hot']:['Got it right','pm-done']}
+  else if(m.phase==='chair'){const open=g.ballot.open,tally=id=>Object.entries(open).filter(([,v])=>v.chair===id).map(([k])=>k),opts=g.ballot.cats[0].options;
+   left=stage('<div class="pm-seats pm-n'+opts.length+'">'+opts.map(id=>{const p=g.players.find(x=>x.id===id),v=tally(id);return '<div class="pm-panel"><span class="pm-av pm-lg">'+art(p)+'</span><b class="pm-f">'+esc(p.name)+'</b><div class="pm-votes">'+v.map(k=>'<span class="pm-av">'+art(g.players.find(x=>x.id===k))+'</span>').join('')+'</div></div>'}).join('')+'</div>');line=p=>{const v=open[p.id]?.chair,t=v&&g.players.find(x=>x.id===v);return [t?'Wants '+t.name:p.away?'Phone away':'Thinking…',v?'pm-done':'']}}
+  else if(['question','answer','answered'].includes(m.phase)){left=chairStage(m,g,art);line=m.phase==='question'?votedLine(g):p=>[p.id===g.chair?'In the chair':p.clear?'In the clear':'Listening',p.id===g.chair?'pm-hot':p.clear?'pm-dim':'']}
+  else if(m.phase==='huntResult'){left=stage('<div class="pm-card pm-good"><small class="pm-kick">The picture hunt</small><div class="pm-find">'+g.what.map(t=>treat(t).icon).slice(0,5).join(' ')+'</div><h1 class="pm-f">'+(g.what.length===1?'The thief stole the '+treat(g.what[0]).name.toLowerCase():'It was one of these '+g.what.length)+'</h1><p>'+(g.what.length===1?'Every other treat was in the picture.':either(g.what.map(t=>treat(t).name))+'. You found the rest, so they were never stolen.')+'</p></div>');line=p=>['',''];}
+  else if(m.phase==='midnight'){left=stage('<div class="pm-card"><div class="pm-find">🕛</div><h1 class="pm-f">It’s midnight</h1><p>Two guesses. Get who, what and where all right, or the thief walks free.</p></div>');line=p=>[p.clear?'In the clear':'A suspect',p.clear?'pm-dim':'']}
+  else if(m.phase==='accuse'){left=accuseStage(g,art);line=votedLine(g)}
+  else if(m.phase==='verdict'){const v=g.verdicts.at(-1);left=stage('<div class="pm-card"><small class="pm-kick">Your first guess</small>'+guess(g,v,art)+'<h1 class="pm-f pm-count">'+v.right+' out of 3</h1><p>'+rightText[v.right]+'. The Inspector won’t say which. Talk it over, then make your last guess.</p></div>');line=p=>[p.id===v.who?'Accused':p.clear?'In the clear':'A suspect',p.id===v.who?'pm-hot':'']}
+  else{left=house(m,g,art);const votes=m.phase==='room'?g.ballot.open:m.phase==='roomResult'?g.roomVotes:{};line=p=>m.phase==='secrets'?[p.away?'Phone away':p.ready?'Ready ✓':'Peeking…',p.ready?'pm-done':'']:[votes[p.id]?.room?room(votes[p.id].room).name:p.away?'Phone away':m.phase==='roomResult'?'No vote':'Thinking…',votes[p.id]?.room?'pm-done':'']}
+  if(m.phase==='huntResult')line=p=>[p.clear?'In the clear':'',p.clear?'pm-dim':''];
+  return logo+left+right+strip(m,g,art,line)+cap}
+
+ // ---------- the picture ----------
+ const K=2,FONT='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif',COLS=['#6199e5','#f18cbd','#e86a71','#73c99a','#e9cf57','#a78aef','#eea45c','#42b9b1'];
+ function paint(canvas,objects){
+  const {w,h}=S.SCENE;canvas.width=w*K;canvas.height=h*K;const x=canvas.getContext('2d');if(!x)return;x.scale(K,K);
+  const R=(a,b,c,d,f)=>{x.fillStyle=f;x.fillRect(a,b,c,d)},rnd=S.mulberry(7);
+  R(0,0,w,h,'#5f9a52');for(let i=0;i<320;i++){const a=rnd()*w,b=170+rnd()*630;x.strokeStyle='#4c8443';x.lineWidth=2;x.beginPath();x.moveTo(a,b);x.lineTo(a+3,b-9);x.lineTo(a+6,b);x.stroke()}
+  R(0,0,w,122,'#8d4a3a');for(let i=0;i<15;i++)R(0,i*8.4,w,1.4,'#743a33');
+  for(const a of [90,290,900,1120]){R(a,20,130,76,'#2a2036');R(a+6,26,118,64,'#ffd97a');R(a+62,26,5,64,'#2a2036')}R(560,4,150,118,'#2a2036');R(570,14,130,108,'#a5342c');R(600,28,70,40,'#ffd97a');
+  R(0,122,w,40,'#b58a62');for(let i=0;i<28;i++)R(i*50,122,2,40,'#94704e');
+  x.fillStyle='#2f6b3f';x.fillRect(0,162,120,640);x.fillRect(1330,162,70,640);for(let i=0;i<170;i++){const left=i%2;x.fillStyle=i%3?'#3a7d4b':'#28603a';x.beginPath();x.arc(left?rnd()*120:1330+rnd()*70,168+rnd()*630,9+rnd()*10,0,7);x.fill()}
+  x.textAlign='center';x.textBaseline='middle';
+  const emoji=(e,a,b,z)=>{x.font=z*.86+'px '+FONT;x.fillStyle='#222';x.fillText(e,a,b)};
+  for(const o of objects){
+   if(o.kind==='table'){x.fillStyle='rgba(0,0,0,.22)';x.beginPath();x.ellipse(o.x,o.y+12,76,42,0,0,7);x.fill();x.fillStyle='#d3cbbd';x.beginPath();x.ellipse(o.x,o.y+7,75,42,0,0,7);x.fill();x.save();x.beginPath();x.ellipse(o.x,o.y,75,42,0,0,7);x.fillStyle='#fff';x.fill();x.clip();for(let i=-80;i<80;i+=28)R(o.x+i,o.y-44,14,88,['rgba(220,70,70,.35)','rgba(80,120,220,.3)','rgba(80,170,110,.32)'][o.v]);x.restore()}
+   else if(o.kind==='guest')guest(x,o,emoji);
+   else emoji(o.e,o.x,o.y,o.z);
+  }}
+ function guest(x,o,emoji){
+  const {x:a,y:b}=o;x.fillStyle='rgba(0,0,0,.2)';x.beginPath();x.ellipse(a,b+27,29,7,0,0,7);x.fill();
+  x.beginPath();x.moveTo(a-29,b+26);x.quadraticCurveTo(a-20,b+4,a-17,b-10);x.quadraticCurveTo(a-14,b-29,a,b-29);x.quadraticCurveTo(a+14,b-29,a+17,b-10);x.quadraticCurveTo(a+20,b+4,a+29,b+26);x.quadraticCurveTo(a+15,b+33,a,b+27);x.quadraticCurveTo(a-15,b+33,a-29,b+26);x.closePath();x.fillStyle=COLS[o.c];x.fill();x.strokeStyle='rgba(20,10,40,.55)';x.lineWidth=2;x.stroke();
+  x.fillStyle='#1d1830';for(const d of [-6,6]){x.beginPath();x.arc(a+d,b-10,2.6,0,7);x.fill()}x.strokeStyle='#1d1830';x.lineWidth=2;x.beginPath();if(o.f===0)x.arc(a,b-5,5,.3,2.8);else if(o.f===1)x.arc(a,b-1,3,0,7);else if(o.f===2){x.moveTo(a-4,b-1);x.lineTo(a+4,b-1)}else x.arc(a,b-6,7,.2,2.9);x.stroke();
+  if(o.h===1){x.fillStyle='#ffcf6b';x.beginPath();x.moveTo(a-9,b-26);x.lineTo(a,b-46);x.lineTo(a+9,b-26);x.fill()}else if(o.h===2){x.fillStyle='#1d1830';x.fillRect(a-10,b-44,20,18);x.fillRect(a-16,b-28,32,4)}else if(o.h===3){x.fillStyle='#a5342c';x.beginPath();x.arc(a,b-27,11,3.14,0);x.fill();x.fillRect(a-14,b-29,28,4)}else if(o.h===4)emoji('🎀',a+8,b-26,17);else if(o.h===5)emoji('🌼',a-8,b-25,16);
+ }
+ const ring=(g,t)=>{const o=g.hunt.picture.find(o=>o.id===t);return o?'<i class="pm-ring" style="left:'+(o.x/S.SCENE.w*100)+'%;top:'+(o.y/S.SCENE.h*100)+'%"></i>':''};
+ const huntList=(g,big)=>S.TREATS.map(t=>{const f=g.hunt.found.find(f=>f.treat===t.id);return '<div class="pm-treat'+(f?' pm-got':'')+'"><span>'+t.icon+'</span>'+(big?'<b>'+t.name+'</b><em>'+(f?esc(g.players.find(p=>p.id===f.by)?.name||'✓'):'?')+'</em>':'')+'</div>'}).join('');
+ const huntTV=(m,g)=>logo+'<div class="pm-a pm-f pm-hunthead" style="left:560u;top:24u;width:900u">Find every treat. The one that isn’t there was stolen.</div><div class="pm-a pm-f pm-time" style="right:150u;top:12u" data-pm-clock></div><div class="pm-a pm-picture" style="left:44u;top:104u;width:1470u;height:840u"><canvas data-pm-canvas></canvas><div data-pm-rings></div></div><div class="pm-a pm-panel pm-treats" style="left:1540u;top:104u;width:336u;height:840u"><h3 class="pm-f pm-gold">Treats</h3><div data-pm-list></div></div>';
+
+ // ---------- phone ----------
+ const local={key:'',peeking:false,peeked:'',puzzle:null,hunt:null,tab:'who'};
+ const act=(type,label,value,cls='',off=false)=>'<button type="button" class="pm-btn '+cls+'" data-pm-act="'+type+'"'+(value===undefined?'':' data-pm-value="'+esc(JSON.stringify(value))+'"')+(off?' disabled':'')+'>'+label+'</button>';
+ function peekBar(g){const s=g.secret;if(!s)return '';const t=s.thief;
+  return '<div class="pm-secret'+(t?' pm-bad-secret':'')+'"><b class="pm-f">'+(t?'You are the thief 🤫':'You are innocent')+'</b><p>'+(t?'You took the '+treat(s.treat).name.toLowerCase()+' '+treat(s.treat).icon+' and hid it in '+S.place(s.room)+'. Keep them away from there, and from the Who rooms.':'Only the thief knows what each room gives away. Watch who is steering.')+'</p><span class="pm-worn">You wore '+s.outfit.map(i=>'<i>'+item(i).icon+'<small>'+capital(item(i).name)+'</small></i>').join('')+'</span></div><button type="button" class="pm-peek" data-pm-peek aria-label="Hold to peek at your secret">👁 Hold to peek · your secret</button>'}
+ const roomTag=(g,id)=>{const s=g.secret;if(!s?.contents)return '';const k=s.contents[id];return '<em class="pm-know pm-know-'+k+'">'+(k==='here'?'HERE':k==='who'?'Who':'Where')+'</em>'};
+ function map(m,g){
+  const b=g.ballot,opts=b?.cats.find(c=>c.key==='room')?.options||[],mine=b?.mine.room;
+  return [1,0].map(f=>'<small class="pm-k">'+(f?'UPSTAIRS':'DOWNSTAIRS')+'</small><div class="pm-map">'+S.ROOMS.filter(r=>r.floor===f).map(r=>{const st=g.rooms[r.id],on=opts.includes(r.id);return '<button type="button" class="pm-tile'+(mine===r.id?' pm-on':'')+(st.possible?'':' pm-nothere')+'" data-pm-act="manorVote" data-pm-value="'+esc(JSON.stringify({key:'room',option:r.id}))+'"'+(on&&!m.paused?'':' disabled')+' aria-pressed="'+(mine===r.id)+'">'+roomPicture(r.id,'t'+r.id,1.9)+'<b>'+r.name+'</b>'+(st.status==='locked'?'<i>🔒</i>':st.finding?'<i>'+(st.finding.kind==='who'?item(st.finding.item).icon:st.finding.kind==='where'?'👣':'🎉')+'</i>':'')+roomTag(g,r.id)+'</button>'}).join('')+'</div>').join('')}
+ const pickRow=(m,g,key,o,inner,on,cls='')=>'<button type="button" class="pm-opt '+cls+(on?' pm-on':'')+'" data-pm-act="manorVote" data-pm-value="'+esc(JSON.stringify({key,option:o}))+'" aria-pressed="'+!!on+'"'+(m.paused?' disabled':'')+'>'+inner+'</button>';
+ const wait=(icon,title,text)=>'<div class="pm-wait"><div class="pm-emoji">'+icon+'</div><h2 class="pm-f">'+title+'</h2><p>'+text+'</p></div>';
+ function accusePhone(m,g,art){
+  const b=g.ballot,cats=b.cats;if(!cats.some(c=>c.key===local.tab))local.tab=(cats.find(c=>b.mine[c.key]===undefined)||cats[0]).key;
+  const cat=cats.find(c=>c.key===local.tab),label=k=>{const v=b.mine[k]??b.fixed[k];return v===undefined?'?':k==='who'?esc(g.players.find(p=>p.id===v).name):k==='what'?treat(v).name:room(v).name};
+  return '<div class="pm-tabs" role="tablist">'+['who','what','where'].map(k=>{const on=cats.some(c=>c.key===k);return '<button type="button" role="tab" data-pm-tab="'+k+'" aria-selected="'+(k===local.tab)+'"'+(on?'':' disabled')+'><small>'+capital(k)+(on?'':' ✓')+'</small><b>'+label(k)+'</b></button>'}).join('')+'</div><div class="pm-choices pm-c'+Math.min(3,cat.options.length>4?3:2)+(cat.options.length>9?' pm-many':'')+'">'+cat.options.filter(o=>o!==g.self||local.tab!=='who').map(o=>pickRow(m,g,local.tab,o,optionText(g,local.tab,o,art),b.mine[local.tab]===o)).join('')+'</div>'}
+ function phoneBody(m,g,art){
+  const me=g.players.find(p=>p.id===g.self),b=g.ballot,mineDone=b&&b.cats.every(c=>b.mine[c.key]!==undefined);
+  const next=(t,quiet)=>g.host&&g.canNext?act('manorNext',t,undefined,quiet?'pm-ghost':''):'';
+  let body='',foot='',title='';
+  switch(m.phase){
+   case 'intro':body=wait('🕛','Midnight at Park Manor','Watch the TV. Your secret arrives in a moment.');foot=next('Start');break;
+   case 'howto':title='How to Play?';body=g.host?wait('🕵️','Explain the game first?','Inspector Éclair explains the rules on the TV. It takes about a minute.'):wait('🕵️','How to Play?','The host is choosing. Watch the TV.');if(g.host)foot=act('manorHowTo','No, start',false,'pm-ghost',m.paused)+act('manorHowTo','Yes, explain',true,'',m.paused);break;
+   case 'guide':{const p=S.guide[g.guidePage];title='How to play '+(g.guidePage+1)+' of '+S.guide.length;body='<div class="pm-wait"><div class="pm-visual pm-f">'+p.visual+'</div><h2 class="pm-f">'+p.title+'</h2><p>'+p.body+'</p></div>';if(g.host)foot=act('manorGuide','Back','back','pm-ghost',m.paused||!g.guidePage)+act('manorGuide','Skip','skip','pm-ghost',m.paused)+act('manorGuide','Next','next','',m.paused);break}
+   case 'secrets':title='Your secret';body=me?wait('🤫','Keep your screen to yourself','Hold the button below to see whether you are the thief, and what you wore tonight. You can peek again at any time.'):wait('🏠','Watch the TV','Everyone is reading their secret.');if(me)foot=act('manorReady',me.ready?'Ready ✓':'I’ve seen it',undefined,'',m.paused||me.ready||local.peeked!==m.id);break;
+   case 'room':title=b.tie?'A tie! Vote again':b.mine.room?'You chose '+S.place(b.mine.room):'Where do we search?';body=map(m,g);foot=next('Close the vote',true);break;
+   case 'roomResult':body=wait('🚪','To '+S.place(g.room)+'!','Get ready. Everybody solves the same puzzle.');foot=next('Go');break;
+   case 'outcome':{const o=g.outcome,f=o.finding;body=!f?wait('🔒',capital(S.place(o.room))+' is locked',o.missed.includes(g.self)?'You got it wrong, and everybody knows.':esc(names(o.missed.map(id=>g.players.find(p=>p.id===id).name)))+' got it wrong. Was it on purpose?'):f.kind==='who'?wait(item(f.item).icon,'The thief wore '+item(f.item).one,me?(g.secret.outfit.includes(f.item)?'So did you. Expect questions.':'You didn’t, so you know it wasn’t you. Now make them believe it.'):''):f.kind==='where'?wait('👣','A trail of crumbs','It was hidden in '+(f.rooms.length>5?'one of '+f.rooms.length+' rooms':either(f.rooms.map(S.place)))+'.'):wait('🎉','You found the hiding place!','It was hidden in '+S.place(o.room)+'.');foot=next('Next');break}
+   case 'chair':title=b.tie?'A tie! Vote again':'Who sits in the chair?';body='<div class="pm-choices pm-c2">'+b.cats[0].options.filter(id=>id!==g.self).map(id=>{const p=g.players.find(x=>x.id===id);return pickRow(m,g,'chair',id,'<span class="pm-av">'+art(p)+'</span><b>'+esc(p.name)+'</b><small>'+(p.clear?'In the clear':'')+'</small>',b.mine.chair===id)}).join('')+'</div>';foot=next('Close the vote',true);break;
+   case 'question':if(b.except===g.self){body=wait('🪑','You’re in the chair','They’re choosing a question. Look innocent.')}else{const p=g.players.find(x=>x.id===g.chair);title='Ask '+esc(p.name)+' one question';body='<div class="pm-choices pm-c1">'+b.cats[0].options.map(i=>pickRow(m,g,'question',i,'<span class="pm-em">'+askIcons(g.questions[i])+'</span><b>'+question(g.questions[i])+'</b>',b.mine.question===i,'pm-long')).join('')+'</div>'}foot=next('Close the vote',true);break;
+   case 'answer':if(g.choices){title='Pick one answer. Both are true.';body='<div class="pm-choices pm-c1">'+g.choices.map(c=>'<button type="button" class="pm-opt pm-long" data-pm-act="manorAnswer" data-pm-value="'+c.item+'"'+(m.paused?' disabled':'')+'><span class="pm-em">'+item(c.item).icon+'</span><b>'+wore(c.item,c.worn)+'</b>'+(g.evidence.includes(c.item)?'<small>The thief wore '+item(c.item).one+'</small>':'')+'</button>').join('')+'</div><p class="pm-tip">Everyone will see which one you skipped.</p>'}else body=wait('👀','Watch '+esc(g.players.find(p=>p.id===g.chair).name),'“'+question(g.question)+'” The answer on the TV is always true.');break;
+   case 'answered':{const p=g.players.find(x=>x.id===g.chair);body=wait(item(g.reply.item).icon,'“'+wore(g.reply.item,g.reply.worn)+'.”',(p.id===g.self?'You':esc(p.name))+' skipped the '+item(g.reply.skipped).name+' '+item(g.reply.skipped).icon+'. Talk about it!');foot=next('Next');break}
+   case 'huntResult':body=wait(g.what.slice(0,3).map(t=>treat(t).icon).join(' '),g.what.length===1?'It was the '+treat(g.what[0]).name.toLowerCase():'It’s one of '+g.what.length,g.what.length===1?'Every other treat was in the picture.':'The treats you didn’t find are still suspects.');foot=next('Next');break;
+   case 'midnight':body=wait('🕛','It’s midnight','Two guesses at who, what and where.');foot=next('Next');break;
+   case 'accuse':title=b.tie?'A tie! Vote again':g.verdicts.length?'Your last guess':'Your first guess';body=accusePhone(m,g,art);foot='<span class="pm-state">'+(mineDone?'All in. You can still change your mind.':'Choose one in each tab.')+'</span>'+next('Close the vote',true);break;
+   case 'verdict':{const v=g.verdicts.at(-1);body=wait('⚖️',v.right+' out of 3',rightText[v.right]+'. Talk it over, then make your last guess.');foot=next('Last guess');break}
+   case 'reveal':case 'replay':case 'done':{const s=g.solution,p=s&&g.players.find(x=>x.id===s.who),won=s&&me&&(s.caught===(me.id!==s.who));body=s?wait(treat(s.what).icon,me?(won?'You win!':me.id===s.who?'You were caught!':'The thief got away!'):s.caught?'The thief is caught!':'The thief got away!',esc(p.name)+' took the '+treat(s.what).name.toLowerCase()+' and hid it in '+S.place(s.where)+'.'):wait('🌙','Good night','');if(!m.done)foot=next('Next');break}
+  }
+  return {title,body,foot,peek:me&&!['intro','howto','guide','reveal','replay','done','puzzle','hunt'].includes(m.phase)}}
+ const time='<span class="pm-ptime pm-f" data-pm-clock></span>',timed=p=>['secrets','room','puzzle','chair','question','answer','hunt','accuse','howto'].includes(p);
+ const phoneTop=(m,g,title)=>'<div class="pm-ptop"><small>'+(['intro','howto','guide','secrets'].includes(m.phase)?'Park Manor':g.clock>=12?'Midnight':g.hourName+' · search '+Math.min(g.total,g.hour+1)+' of '+g.total)+'</small>'+(timed(m.phase)?time:'')+'</div>'+(title?'<h2 class="pm-f pm-ptitle">'+title+'</h2>':'');
+
+ // ----- puzzles: answers are checked on the phone for speed and again on the server -----
+ const fresh=p=>p.type==='order'?{taps:[],lit:-1}:p.type==='pipes'?{rot:p.rot.slice(),held:[]}:p.type==='pairs'?{set:0,done:[],pick:[],wrong:false}:{digits:[]};
+ function sock(v){const c=['#e86a71','#6199e5','#73c99a','#e9cf57'][v[0]],t=['#fff6e0','#a78aef','#2a2036'][v[2]],id='s'+v.join('');
+  const mark=[Array.from({length:6},(_,i)=>'<rect x="0" y="'+(4+i*13)+'" width="80" height="6" fill="'+t+'"/>').join(''),Array.from({length:18},(_,i)=>'<circle cx="'+(14+(i%4)*13+(i%8>3?6:0))+'" cy="'+(12+Math.floor(i/4)*14)+'" r="3.6" fill="'+t+'"/>').join(''),Array.from({length:5},(_,i)=>'<path d="M10 '+(12+i*14)+'l10 8 10-8 10 8 10-8 10 8 10-8" stroke="'+t+'" stroke-width="5" fill="none"/>').join(''),'<path d="M22 0V80M36 0V80M50 0V80M0 60H80" stroke="'+t+'" stroke-width="5"/>'][v[1]];
+  const shape='M22 6H48V44L70 58Q76 72 62 76H44Q22 74 22 54z';return '<svg viewBox="8 0 76 82" aria-hidden="true"><clipPath id="'+id+'"><path d="'+shape+'"/></clipPath><path d="'+shape+'" fill="'+c+'"/><g clip-path="url(#'+id+')">'+mark+'</g><path d="'+shape+'" fill="none" stroke="#1c1033" stroke-width="3"/><rect x="19" y="3" width="32" height="10" rx="4" fill="'+t+'" stroke="#1c1033" stroke-width="2.5"/></svg>'}
+ const pipe=mask=>{const l={1:'M50 50V0',2:'M50 50H100',4:'M50 50V100',8:'M50 50H0'},d=[1,2,4,8].filter(b=>mask&b).map(b=>l[b]).join('');return '<path d="'+d+'" class="pm-pipe-a"/><path d="'+d+'" class="pm-pipe-b"/><circle cx="50" cy="50" r="11" class="pm-pipe-c"/>'};
+ function puzzleBoard(p,st,r){
+  if(p.type==='order')return '<div class="pm-pads">'+Array.from({length:p.pads},(_,i)=>{const n=st.taps.lastIndexOf(i);return '<button type="button" data-pm-pad="'+i+'" class="'+(st.lit===i?'pm-lit':'')+(n>=0?' pm-tapped':'')+'" aria-label="Place '+(i+1)+'">'+(r.pad||'🔔')+'</button>'}).join('')+'</div><div class="pm-dots">'+p.seq.map((_,i)=>'<i class="'+(i<st.taps.length?'on':'')+'"></i>').join('')+'</div><button type="button" class="pm-btn pm-ghost pm-small" data-pm-watch'+(st.ready?'>Watch again':' disabled>Watch carefully…')+'</button>';
+  if(p.type==='pipes'){const wet=S.flow(p,st.rot);return '<div class="pm-pipes" style="--n:'+p.n+'"><b class="pm-tap">🚰</b><div>'+p.tiles.map((t,i)=>'<button type="button" data-pm-turn="'+i+'" class="'+(wet.reached.includes(i)?'pm-wet':'')+(st.held.includes(i)?' pm-held':'')+'" aria-label="Pipe '+(i+1)+'"><svg viewBox="0 0 100 100"><g style="transform:rotate('+st.rot[i]*90+'deg)">'+pipe(t)+'</g></svg></button>').join('')+'</div><b class="pm-drain">'+({conservatory:'🪴',garage:'🚗',bathroom:'🛁'}[r.id]||'🕳️')+'</b></div>'}
+  if(p.type==='pairs'){const set=p.sets[Math.min(st.set,p.sets.length-1)];return '<div class="pm-dots">'+p.sets.map((_,i)=>'<i class="'+(i<st.set?'on':'')+'"></i>').join('')+'</div><div class="pm-socks pm-s'+(set.socks.length>9?4:3)+(st.wrong?' pm-shake':'')+'">'+set.socks.map((v,i)=>'<button type="button" data-pm-sock="'+i+'" class="'+(st.pick.includes(i)?'pm-on':'')+(st.glow===i?' pm-lit':'')+'" aria-label="Sock '+(i+1)+'">'+sock(v)+'</button>').join('')+'</div>'}
+  const ic=r.icons;
+  return '<div class="pm-sums">'+(p.count?'<div class="pm-count">'+p.vals.map((v,i)=>'<span>'+ic[i].repeat(v)+'</span>').join('')+'</div><p>How many of each?</p>':p.lines.map(l=>'<div>'+l.of.map(i=>ic[i]).join(' + ')+' = <b>'+l.sum+'</b></div>').join(''))+'<div class="pm-code'+(st.wrong?' pm-shake':'')+'">'+ic.map((e,i)=>'<span><small>'+e+'</small><b class="pm-f">'+(st.digits[i]??'')+'</b></span>').join('')+'</div></div><div class="pm-keys">'+[1,2,3,4,5,6,7,8,9].map(n=>'<button type="button" data-pm-key="'+n+'">'+n+'</button>').join('')+'<button type="button" data-pm-key="del" aria-label="Delete">⌫</button></div>'}
+ function puzzlePhone(sec,m,g,opts){
+  const key=m.id+':puzzle:'+m.round,p=g.puzzle,r=room(g.room);
+  if(!p.data)return phoneFull(sec,m,g,opts,{title:r.title,body:wait('🧩',r.title,'Everyone is working on the puzzle. Watch the TV.'),foot:'',peek:false});
+  if(local.key!==key||!local.puzzle){local.key=key;local.puzzle={key,st:fresh(p.data),sent:false};if(p.data.type==='order')setTimeout(()=>showOrder(sec,p.data,key),700)}
+  const L=local.puzzle,st=L.st;
+  const draw=()=>{
+   const thief=g.secret?.thief,done=p.mine||L.sent;
+   sec.innerHTML='<section class="pm-phone pm-puzzle">'+phoneTop(m,g,r.title)+'<p class="pm-how">'+S.HOWTO[r.puzzle]+'</p><div class="pm-play">'+(done?wait('✅','Solved!',p.solved+' of '+p.of+' have finished. Don’t tell them the answer. Or do.'):puzzleBoard(p.data,st,r))+'</div>'+(done?'':p.fumbled?'<p class="pm-tip">You’ll get this wrong when time runs out. Keep tapping and look busy.</p>':'<button type="button" class="pm-hold" data-pm-hold><i></i><b class="pm-f">'+(thief?'Hold to get it wrong':'Hold for a hint')+'</b></button>')+paused(m)+'</section>';
+   bindPuzzle();opts.tick?.()};
+  const submit=a=>{if(p.fumbled){Object.assign(st,fresh(p.data),p.data.type==='order'?{ready:true}:{wrong:true});draw();return}L.sent=true;draw();Promise.resolve(opts.command('manorSolve',a)).then(ok=>{if(ok===false){L.sent=false;draw()}})};
+  const flash=()=>{st.wrong=true;draw();setTimeout(()=>{if(local.puzzle===L){st.wrong=false;L.draw()}},450)};
+  function bindPuzzle(){
+   if(m.paused)return;// Act the moment a finger lands: quick, and a redraw can never swallow the tap. Keyboards still send a plain click.
+   const on=(sel,fn)=>sec.querySelectorAll(sel).forEach(b=>{b.addEventListener('pointerdown',e=>{if(!e.button)fn(b)});b.addEventListener('click',e=>{if(!e.detail)fn(b)})});
+   on('[data-pm-pad]',b=>{if(L.showing||!st.ready)return;const i=Number(b.dataset.pmPad);st.taps.push(i);const k=st.taps.length-1;if(p.data.seq[k]!==i){st.taps=[];sec.querySelector('.pm-pads').classList.add('pm-shake');setTimeout(()=>{if(local.puzzle===L)L.draw()},420);return}if(st.taps.length===p.data.seq.length)submit(st.taps.slice());else draw()});
+   on('[data-pm-watch]',()=>{st.taps=[];showOrder(sec,p.data,key)});
+   on('[data-pm-turn]',b=>{const i=Number(b.dataset.pmTurn);if(st.held.includes(i))return;st.rot[i]=(st.rot[i]+1);if(S.flow(p.data,st.rot).done)submit(st.rot.map(x=>x&3));else draw()});
+   on('[data-pm-sock]',b=>{const i=Number(b.dataset.pmSock);st.glow=null;if(st.pick.includes(i)){st.pick=[];draw();return}st.pick.push(i);if(st.pick.length<2){draw();return}const pair=st.pick.slice().sort((a,b)=>a-b);st.pick=[];if(pair.join()!==p.data.sets[st.set].pair.join()){flash();return}st.done.push(pair);st.set++;if(st.set===p.data.sets.length)submit(st.done);else draw()});
+   on('[data-pm-key]',b=>{const v=b.dataset.pmKey;if(v==='del'){st.digits.pop();draw();return}if(st.digits.length>=3)return;st.digits.push(Number(v));if(st.digits.length<3){draw();return}const d=st.digits.slice();if(S.solved(p.data,d))submit(d);else{st.digits=[];flash()}});
+   const hold=sec.querySelector('[data-pm-hold]');if(hold)holdButton(hold,()=>{if(g.secret.thief){Promise.resolve(opts.command('manorFumble')).catch(()=>{})}else{hint(p.data,st);if(p.data.type==='order')showOrder(sec,p.data,key,true);else if(S.solved(p.data,p.data.type==='pipes'?st.rot.map(x=>x&3):null))submit(st.rot.map(x=>x&3));else draw()}});
+  }
+  L.draw=draw;L.drawLit=i=>{st.lit=i;draw()};
+  if(same(sec,[key,m.paused,p.fumbled,p.mine,p.mine||L.sent?p.solved:''].join()))return;
+  if(L.showing)return; // the lights are playing; they redraw themselves
+  draw();
+ }
+ function hint(p,st){
+  if(p.type==='pipes'){const next=p.path.filter(i=>!st.held.includes(i)&&S.turn(p.tiles[i],st.rot[i]&3)!==S.turn(p.tiles[i],p.sol[i]))[0]??p.path.find(i=>!st.held.includes(i));if(next!==undefined){while(S.turn(p.tiles[next],st.rot[next]&3)!==S.turn(p.tiles[next],p.sol[next]))st.rot[next]++;st.held.push(next)}}
+  else if(p.type==='pairs')st.glow=p.sets[st.set].pair[0];
+  else if(p.type==='sums'){st.hints=(st.hints||0)+1;st.digits=p.vals.slice(0,Math.min(2,st.hints))}}
+ function showOrder(sec,p,key,slow){const L=local.puzzle;if(!L||L.key!==key||L.sent||L.showing)return;L.showing=true;L.st.ready=false;L.st.taps=[];let k=0;const beat=slow?900:620;
+  const step=()=>{if(local.puzzle!==L||!sec.isConnected)return;if(L.sent){L.showing=false;return}if(k>=p.seq.length){L.showing=false;L.st.ready=true;L.drawLit(-1);return}L.drawLit(p.seq[k++]);setTimeout(()=>{if(local.puzzle===L&&sec.isConnected)L.drawLit(-1)},beat*.7);setTimeout(step,beat)};step()}
+ function holdButton(b,done){let t=null;const stop=()=>{clearTimeout(t);t=null;b.classList.remove('pm-holding')};b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('pm-holding');t=setTimeout(()=>{stop();done()},900)});for(const n of ['pointerup','pointercancel','pointerleave'])b.addEventListener(n,stop);b.addEventListener('contextmenu',e=>e.preventDefault())}
+
+ // ----- the picture hunt: drag, pinch and tap -----
+ function huntPhone(sec,m,g,opts){
+  const key=m.id+':hunt';
+  sec.pmKey='';if(local.key!==key||!sec.querySelector('[data-pm-canvas]')){
+   local.key=key;local.hunt={k:0,x:0,y:0};
+   sec.innerHTML='<section class="pm-phone pm-hunt">'+phoneTop(m,g,'Tap a treat when you spot it')+'<div class="pm-view" data-pm-view><div class="pm-sheet"><canvas data-pm-canvas></canvas><div data-pm-rings></div></div><div class="pm-zoom"><button type="button" data-pm-zoom="1.5" aria-label="Zoom in">＋</button><button type="button" data-pm-zoom="0.667" aria-label="Zoom out">−</button></div></div><div class="pm-mini" data-pm-list></div>'+'<div data-pm-pausenote></div></section>';
+   paint(sec.querySelector('[data-pm-canvas]'),g.hunt.picture);panZoom(sec,opts);
+  }
+  sec.querySelector('[data-pm-rings]').innerHTML=g.hunt.found.map(f=>ring(g,f.treat)).join('');sec.querySelector('[data-pm-list]').innerHTML=huntList(g,false);sec.querySelector('[data-pm-pausenote]').innerHTML=paused(m);
+ }
+ function panZoom(sec,opts){
+  const view=sec.querySelector('[data-pm-view]'),sheet=view.querySelector('.pm-sheet'),H=local.hunt,{w,h}=S.SCENE,pts=new Map();let moved=0,last=null,size=[0,0];
+  const box=()=>view.getBoundingClientRect();
+  const fit=()=>{const b=box();return Math.max(b.width/w,b.height/h)};
+  const apply=()=>{const b=box(),min=fit();if(!b.width)return;if(!H.k||size[0]!==b.width||size[1]!==b.height){size=[b.width,b.height];if(!H.k){H.k=min*1.25;H.x=(b.width-w*H.k)/2;H.y=(b.height-h*H.k)/2}}H.k=Math.max(min,Math.min(min*7,H.k));H.x=Math.min(0,Math.max(b.width-w*H.k,H.x));H.y=Math.min(0,Math.max(b.height-h*H.k,H.y));sheet.style.transform='translate('+H.x+'px,'+H.y+'px) scale('+H.k+')'};
+  const zoom=(f,cx,cy)=>{const k=Math.max(fit(),Math.min(fit()*7,H.k*f));H.x=cx-(cx-H.x)*k/H.k;H.y=cy-(cy-H.y)*k/H.k;H.k=k;apply()};
+  sheet.style.width=w+'px';sheet.style.height=h+'px';apply();requestAnimationFrame(apply);if(typeof ResizeObserver==='function')new ResizeObserver(apply).observe(view);
+  view.addEventListener('pointerdown',e=>{if(e.target.closest('[data-pm-zoom]'))return;view.setPointerCapture?.(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1)moved=0;last=null});
+  view.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];pts.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
+   if(pts.size===1){if(moved>8){H.x+=dx;H.y+=dy;apply()}return}
+   const [a,b]=[...pts.values()],b0=box(),d=Math.hypot(a[0]-b[0],a[1]-b[1]),cx=(a[0]+b[0])/2-b0.left,cy=(a[1]+b[1])/2-b0.top;if(last){H.x+=cx-last[1];H.y+=cy-last[2];zoom(d/Math.max(1,last[0]),cx,cy)}last=[d,cx,cy];moved=99});
+  const up=e=>{if(!pts.delete(e.pointerId))return;last=null;if(e.type==='pointerup'&&!pts.size&&moved<=8){const b=box();opts.command('manorTap',{x:Math.round((e.clientX-b.left-H.x)/H.k),y:Math.round((e.clientY-b.top-H.y)/H.k)});const dot=document.createElement('i');dot.className='pm-poke';dot.style.left=e.clientX-b.left+'px';dot.style.top=e.clientY-b.top+'px';view.append(dot);setTimeout(()=>dot.remove(),500)}};
+  view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);
+  view.addEventListener('wheel',e=>{e.preventDefault();const b=box();zoom(e.deltaY<0?1.15:.87,e.clientX-b.left,e.clientY-b.top)},{passive:false});
+  view.querySelectorAll('[data-pm-zoom]').forEach(z=>z.addEventListener('click',()=>{const b=box();zoom(Number(z.dataset.pmZoom),b.width/2,b.height/2)}));
+ }
+
+ // ---------- render ----------
+ const paused=m=>m.paused?'<div class="pm-pausenote pm-f">❚❚ Paused</div>':'';
+ // Other people’s taps refresh every phone. Redrawing a button under a finger would lose the tap, so leave an unchanged screen alone.
+ const same=(sec,key)=>{const hit=sec.pmKey===key&&!!sec.firstElementChild;sec.pmKey=key;return hit};
+ function phoneFull(sec,m,g,opts,part){
+  const {title,body,foot,peek}=part;
+  const html='<section class="pm-phone pm-p-'+esc(m.phase)+(local.peeking&&peek?' pm-peeking':'')+'">'+phoneTop(m,g,title)+'<div class="pm-body">'+body+'</div>'+(peek?peekBar(g):'')+(foot?'<div class="pm-foot">'+foot+'</div>':'')+paused(m)+'</section>';
+  if(same(sec,m.id+':'+m.round+html))return;
+  sec.innerHTML=html;
+  sec.querySelectorAll('[data-pm-act]').forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;const v=b.dataset.pmValue===undefined?undefined:JSON.parse(b.dataset.pmValue);if(b.dataset.pmAct==='manorVote'&&m.phase==='accuse'){const cats=g.ballot.cats,next=cats.find(c=>c.key!==v.key&&g.ballot.mine[c.key]===undefined);if(next)local.tab=next.key}else b.disabled=true;Promise.resolve(opts.command(b.dataset.pmAct,v)).catch(()=>{}).finally(()=>{if(b.isConnected)b.disabled=false})}));
+  sec.querySelectorAll('[data-pm-tab]').forEach(b=>b.addEventListener('click',()=>{local.tab=b.dataset.pmTab;render(sec,m,opts)}));
+  const p=sec.querySelector('[data-pm-peek]');
+  if(p){const stage=sec.firstElementChild,show=v=>{local.peeking=v;stage.classList.toggle('pm-peeking',v)};p.addEventListener('pointerdown',e=>{e.preventDefault();show(true);if(local.peeked!==m.id){local.peeked=m.id;const r=sec.querySelector('[data-pm-act="manorReady"]');if(r&&!m.paused)r.disabled=false}});p.addEventListener('contextmenu',e=>e.preventDefault())}
+ }
+ if(typeof document==='object')for(const n of ['pointerup','pointercancel'])document.addEventListener(n,()=>{if(!local.peeking)return;local.peeking=false;document.querySelectorAll('.pm-peeking').forEach(e=>e.classList.remove('pm-peeking'))});
+ function render(sec,m,opts={}){
+  if(!m?.manor)return;const g=m.manor,art=opts.avatarMarkup||(()=>'');loadPlan(()=>{if(sec.isConnected){sec.pmKey='';opts.redraw?.()}});
+  opts.tick=()=>refreshClock(sec,m,opts.serverNow?.()??Date.now());
+  if(m.mainScreen){
+   const key=m.id+':'+m.phase+':'+m.serial,isNew=sec.dataset.scene!==key,keep=m.phase==='hunt'&&sec.dataset.hunt===m.id&&sec.querySelector('[data-pm-canvas]');
+   sec.dataset.scene=key;
+   if(keep){sec.querySelector('.pm-cap').outerHTML=U(caption(m))}
+   else{sec.innerHTML='<div class="pm-tv pm-tv-'+esc(m.phase)+(isNew?' pm-new':'')+'"><div class="pm-canvas">'+U(tv(m,g,art))+(m.paused?'<div class="pm-pausetv pm-f">Paused</div>':'')+'</div></div>';delete sec.dataset.hunt;if(m.phase==='hunt'){sec.dataset.hunt=m.id;paint(sec.querySelector('[data-pm-canvas]'),g.hunt.picture)}}
+   if(m.phase==='hunt'){sec.querySelector('[data-pm-rings]').innerHTML=g.hunt.found.map(f=>ring(g,f.treat)).join('');sec.querySelector('[data-pm-list]').innerHTML=huntList(g,true)}
+  }else if(m.phase==='puzzle')puzzlePhone(sec,m,g,opts);
+  else if(m.phase==='hunt'){local.puzzle=null;huntPhone(sec,m,g,opts)}
+  else{local.puzzle=null;phoneFull(sec,m,g,opts,phoneBody(m,g,art))}
+  opts.tick();
+ }
+ function refreshClock(el,m,serverNow=Date.now()){el.querySelectorAll('[data-pm-clock]').forEach(c=>{const n=Math.max(0,Math.ceil((m.paused?m.remaining:m.deadline-serverNow)/1000));c.textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');c.classList.toggle('pm-low',n<=10)})}
+ const api={render,refreshClock,inspector:A.inspector,logo:A.logo};
+ if(typeof module==='object'&&module.exports)module.exports=api;else root.PAPBManorUI=api;
+})(typeof globalThis==='object'?globalThis:this);

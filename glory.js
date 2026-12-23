@@ -1,8 +1,9 @@
 'use strict';
-const gameNames={wizardingworld:'Wizarding World',fortunewheel:'Fortune Wheel',fortunes:'Survey Says!',avalie:"Avalie's Adventure",sheep:"Don't Be a Sheep!",dicebluff:'Dice Bluff',stupidity:'Cards of Stupidity',lost:'Lost in Translation',vault:'Vault Heist',golf:'Park Golf'};
+const gameNames={wizardingworld:'Wizarding World',fortunewheel:'Fortune Wheel',fortunes:'Survey Says!',avalie:"Avalie's Adventure",sheep:"Don't Be a Sheep!",dicebluff:'Dice Bluff',stupidity:'Cards of Stupidity',lost:'Lost in Translation',vault:'Vault Heist',golf:'Park Golf',manor:'Midnight at Park Manor'};
 // Preview label only (launcher status, lobby badge). Since 19 Dec every game records Glory under the same no-bot, full-content rules.
 // Release pass (20 Dec): no game is a preview any more; Lost in Translation, CHAOS! and Vault Heist joined the full library.
-const developmentGame=()=>false;
+// Midnight at Park Manor (23 Dec) is in the library but still being built, so it is labelled and kept out of Glory.
+const developmentGame=id=>id==='manor';
 const nameKey=n=>String(n||'').trim().toLowerCase();
 const eligible=r=>Object.hasOwn(gameNames,r.gameId)&&r.gloryEligible!==false&&(r.gameId==='stupidity'?r.recordMode==='family':r.contentMode==='full')&&![...(r.players||[]),...(r.winningPlayers||[])].some(p=>p.bot&&!(r.gameId==='stupidity'&&r.recordMode==='family'&&r.rando===true&&p.rando===true&&p.id==='cards-rando'))&&(!['fortunes','wizardingworld'].includes(r.gameId)||r.gloryEligible===true);
 const won=(r,p)=>r.gameId==='fortunes'?r.winner!==-1&&r.winner===p.team:Array.isArray(r.winnerIds)&&r.winnerIds.includes(p.id);

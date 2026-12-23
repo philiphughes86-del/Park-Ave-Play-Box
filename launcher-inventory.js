@@ -2,11 +2,11 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const definitions=[
  ['launcher','Control Centre','31',['Play Box Launcher.ps1','launcher.xaml','Update Play Box.ps1','launcher-inventory.js']],
- ['server','LAN server','1.0.193',['server.js','family-roles.js','installation-paths.js','lan-client.js','lan-qr.js','launcher-server.js','dev-tools/archive-flat-layout.cjs','session-diagnostics.js','glory.js','player-identity.js','winner-results.js','pages/admin/device-manager.html']],
- ['lobby','Lobby & interface','0.27.3',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
+ ['server','LAN server','1.0.194',['server.js','family-roles.js','installation-paths.js','lan-client.js','lan-qr.js','launcher-server.js','dev-tools/archive-flat-layout.cjs','session-diagnostics.js','glory.js','player-identity.js','winner-results.js','pages/admin/device-manager.html']],
+ ['lobby','Lobby & interface','0.28.0',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
  ['avatars','Bloobies & cosmetics','2.4.3',['avatars']],
- ['voice','Voice Studio & engine','1.0.24',['installation-paths.js','voice-studio.js','voice-bank.js','voice-engine.js','pages/admin/voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],
- ['saves','Session & game saves','1.0.43',['game-save.js','server.js']],
+ ['voice','Voice Studio & engine','1.0.25',['installation-paths.js','voice-studio.js','voice-bank.js','voice-engine.js','pages/admin/voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],
+ ['saves','Session & game saves','1.0.44',['game-save.js','server.js']],
  ['fortunes','Survey Says!','1.5.28',['games/survey/survey-engine.js','games/survey/survey-content.js','index.html','dialogue/fortunes.js','assets/presenters']],
  ['stupidity','Cards of Stupidity','2.8.4',['games/cards/cards-engine.js','games/cards/cards-browser.js','dialogue/stupidity.js']],
  ['sheep',"Don't Be A Sheep",'1.4.2',['games/sheep/sheep-engine.js','games/sheep/sheep-lan.js','games/sheep/sheep-content.js','games/sheep/sheep-browser.js','games/sheep/sheep-questions.js','games/sheep/sheep-shared.js','dialogue/sheep.js','assets/sheep']],
@@ -15,6 +15,7 @@ const definitions=[
  ['lost','Lost in Translation','0.3.5',['games/lost-in-translation/lost-lan.js','games/lost-in-translation/lost-content.js','games/lost-in-translation/lost-ui.js','games/lost-in-translation/lost.css','dialogue/lost.js','assets/lost-in-translation']],
  ['vault','Vault Heist','0.4.5',['games/vault/vault-lan.js','games/vault/vault-engine.js','games/vault/vault-elements.js','games/vault/vault-ui.js','games/vault/vault.css','dialogue/vault.js']],
  ['golf','Park Golf','0.8.6',['games/golf/golf-lan.js','games/golf/golf-physics.js','games/golf/golf-courses.js','games/golf/golf-ai.js','games/golf/golf-locker.js','games/golf/golf-render.js','games/golf/golf-ui.js','games/golf/golf.css','dialogue/golf.js','assets/golf/course-football.webp','assets/golf/course-racing.webp','assets/golf/course-christmas.webp']],
+ ['manor','Midnight at Park Manor','0.1.0',['games/manor/manor-lan.js','games/manor/manor-shared.js','games/manor/manor-house.js','games/manor/manor-ui.js','games/manor/manor.css','dialogue/manor.js']],
  ['avalie',"Avalie's Adventure",'6.6.66',['games/adventure/adventure-preview.html','games/adventure/adventure-engine.js','games/adventure/adventure-lan.js','games/adventure/adventure-guide.js','lan-client.js','index.html','dialogue/avalie.js','assets/adventure','assets/adventure-guide.css']]
 ];
 const required={
@@ -32,6 +33,7 @@ const required={
  lost:['games/lost-in-translation/lost-lan.js','games/lost-in-translation/lost-content.js','games/lost-in-translation/lost-ui.js','dialogue/lost.js'],
  vault:['games/vault/vault-lan.js','games/vault/vault-engine.js','games/vault/vault-elements.js','games/vault/vault-ui.js','dialogue/vault.js'],
  golf:['games/golf/golf-lan.js','games/golf/golf-physics.js','games/golf/golf-courses.js','games/golf/golf-ai.js','games/golf/golf-locker.js','games/golf/golf-render.js','games/golf/golf-ui.js','dialogue/golf.js','assets/golf/course-football.webp','assets/golf/course-racing.webp','assets/golf/course-christmas.webp'],
+ manor:['games/manor/manor-lan.js','games/manor/manor-shared.js','games/manor/manor-house.js','games/manor/manor-ui.js','dialogue/manor.js'],
  avalie:['games/adventure/adventure-preview.html','games/adventure/adventure-engine.js','games/adventure/adventure-lan.js','games/adventure/adventure-guide.js']
 };
 function inventory(root=__dirname,{persist=true}={}){

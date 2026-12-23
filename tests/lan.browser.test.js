@@ -238,14 +238,14 @@ test('host PC, TV and two phone browsers share the same live match',async t=>{
   await stalePreview.close();
 
   await host.getByRole('button',{name:'All games',exact:true}).click();
-  assert.equal(await host.locator('#dialog .pav-library-tile').count(),9);assert.equal(await host.locator('#dialog .pav-library-tile .pav-development-badge').count(),0,'no playable title carries the Under Development badge');assert.equal(await host.locator('#dialog .pav-library-tile').filter({hasText:'Park Golf'}).locator('.pav-development-badge').count(),0);assert.equal(await host.evaluate(()=>{const box=document.createElement('div');box.innerHTML=gloryView({all:{players:[]},games:{}},'all','cash','rankings','Host',null,'');return box.querySelectorAll('[data-glory-scope="golf"]').length;}),1,'Golf is listed exactly once in Glory');assert.equal(await host.locator('#dialog .pav-library-tile').filter({hasText:'Wizarding World'}).locator('.pav-development-badge').count(),0);
+  assert.equal(await host.locator('#dialog .pav-library-tile').count(),10);assert.equal(await host.locator('#dialog .pav-library-tile .pav-development-badge').count(),1,'only Park Manor carries the Under Development badge');assert.equal(await host.locator('#dialog .pav-library-tile').filter({hasText:'Park Manor'}).locator('.pav-development-badge').count(),1);assert.equal(await host.locator('#dialog .pav-library-tile').filter({hasText:'Park Golf'}).locator('.pav-development-badge').count(),0);assert.equal(await host.evaluate(()=>{const box=document.createElement('div');box.innerHTML=gloryView({all:{players:[]},games:{}},'all','cash','rankings','Host',null,'');return box.querySelectorAll('[data-glory-scope="golf"]').length;}),1,'Golf is listed exactly once in Glory');assert.equal(await host.locator('#dialog .pav-library-tile').filter({hasText:'Wizarding World'}).locator('.pav-development-badge').count(),0);
   assert.match(await host.locator('#dialog .pav-library-tile').last().textContent(),/Cards of Stupidity.*18\+/);
   await tv.evaluate(()=>{window.__lobbyMotions=[];const original=Element.prototype.animate;Element.prototype.animate=function(frames,options){if(this.matches('.party-stage,[data-voter]'))window.__lobbyMotions.push({stage:this.matches('.party-stage'),frames,options});return original.call(this,frames,options);};});
   await host.locator('#dialog .pav-library-tile').filter({hasText:'Fortune Wheel'}).click();
   await tv.locator('#main .party-stage[data-pav-lobby-game="fortunewheel"]').waitFor();
   await host.getByRole('button',{name:'TV library',exact:true}).click();
   await tv.locator('#main .party-stage[data-pav-lobby-game="neutral"] .pav-game-library').waitFor();
-  assert.equal(await tv.locator('#main .pav-library-tile').count(),9);const library=await tv.locator('#main .pav-library-tile').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,logo:e.querySelector('[data-game-logo]')?.dataset.gameLogo,art:!!e.querySelector('.pav-library-brand img,.pav-library-brand svg')};}));assert.ok(library.every(e=>Math.abs(e.w-library[0].w)<2&&Math.abs(e.h-library[0].h)<2&&e.art),JSON.stringify(library));assert.equal(new Set(library.map(e=>e.logo)).size,9);const titlePaths=await tv.locator('#main .pav-library-brand').evaluateAll(es=>Object.fromEntries(es.map(e=>[e.dataset.gameLogo,e.querySelector('img')?.getAttribute('src')?.replace(/^\//,'')])));assert.equal(titlePaths.stupidity,'assets/cos/logo.png');assert.equal(titlePaths.vault,'assets/vault/logo.png');assert.equal(new Set(library.map(e=>Math.round(e.y))).size,5);
+  assert.equal(await tv.locator('#main .pav-library-tile').count(),10);const library=await tv.locator('#main .pav-library-tile').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,logo:e.querySelector('[data-game-logo]')?.dataset.gameLogo,art:!!e.querySelector('.pav-library-brand img,.pav-library-brand svg')};}));assert.ok(library.every(e=>Math.abs(e.w-library[0].w)<2&&Math.abs(e.h-library[0].h)<2&&e.art),JSON.stringify(library));assert.equal(new Set(library.map(e=>e.logo)).size,10);const titlePaths=await tv.locator('#main .pav-library-brand').evaluateAll(es=>Object.fromEntries(es.map(e=>[e.dataset.gameLogo,e.querySelector('img')?.getAttribute('src')?.replace(/^\//,'')])));assert.equal(titlePaths.stupidity,'assets/cos/logo.png');assert.equal(titlePaths.vault,'assets/vault/logo.png');assert.equal(new Set(library.map(e=>Math.round(e.y))).size,5);
   await host.getByRole('button',{name:'Next game',exact:true}).click();
   await tv.locator('#main .party-stage[data-pav-lobby-game="fortunes"]').waitFor();
   await tv.waitForFunction(()=>!document.querySelector('#main>.party-stage')?.getAnimations().some(a=>a.playState==='running'));
@@ -2063,4 +2063,63 @@ test('Moonlight Runes Easy and Medium prefill and lock the saved prefix on a ret
   for(let j=2;j<sol.answer.length;j++)await choose(j);
   assert.equal(await submit.isEnabled(),true);await submit.click();await page.getByText('Moonstone won!',{exact:true}).waitFor();
  }
+});
+
+test('Midnight at Park Manor: setup, secrets, all four puzzles by touch, the picture hunt, the guess and the final results',async t=>{
+ // Four phones at once would be slow here, so two real phones play and the other two guests act through the room.
+ let now=Date.now();const S=require('../games/manor/manor-shared'),room=createRoom(()=>now,{fast:true}),server=createServer(room);await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});
+ t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close();});
+ const errors=[],h=room.join({role:'host',name:'Phil'}),others=['Mia','Jo','Annabelle'].map(name=>room.join({role:'player',name})),p=others[0],all=[h,...others],tv=room.join({role:'tv',name:'TV'});
+ const url='http://127.0.0.1:'+server.address().port,open=async(token,viewport,display)=>{const page=await browser.newPage({viewport,hasTouch:!display});page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(([k,x])=>sessionStorage.setItem(k,x),[display?'pav-lan-tv-session':'pav-lan-session',token]);await page.goto(url+(display?'/tv':''));return page;};
+ room.action(h.token,{type:'game',value:'manor'});
+ const screen=await open(tv.token,{width:1280,height:720},true),host=await open(h.token,{width:390,height:844}),player=await open(p.token,{width:360,height:640});
+ await screen.waitForFunction(()=>/park manor/i.test(document.querySelector('.party-stage')?.textContent||''));
+ await host.getByRole('button',{name:'Setup Game →',exact:true}).click();await screen.locator('.pav-setup-screen').waitFor();
+ await player.getByRole('button',{name:'✓ I’m ready',exact:true}).click();for(const x of others.slice(1))room.action(x.token,{type:'ready',value:true});
+ await host.getByRole('button',{name:'Start game',exact:true}).click();
+ const view=x=>room.state(x.token).match,id=x=>room.state(x.token).self.id,cmd=(x,type,value)=>{const v=view(x);room.action(x.token,{type:'matchCommand',value:{type,value,matchId:v.id,serial:v.serial,phase:v.phase}})},phase=()=>view(tv).phase;
+ const pass=(ms,until)=>{for(let i=0;i<ms&&(!until||phase()!==until);i+=1000){now+=1000;room.state(tv.token)}};
+ const at=name=>screen.locator('.pm-tv-'+name).waitFor();
+ // Nothing may leave the TV canvas or either phone.
+ const fits=async label=>{for(const [name,page,root] of [['tv',screen,'.pm-canvas'],['host',host,'.pm-phone'],['phone',player,'.pm-phone']]){const bad=await page.evaluate(root=>{const c=document.querySelector(root);if(!c)return ['missing '+root];const b=c.getBoundingClientRect(),out=[];for(const e of c.querySelectorAll('*')){if(e.closest('svg')&&e.tagName!=='svg'||e.closest('.pm-sheet,.pm-frontwrap,.papb-blob,.pm-pic,.pm-pop'))continue;const r=e.getBoundingClientRect();if(!r.width||!r.height)continue;if(r.right>b.right+2||r.bottom>b.bottom+2||r.left<b.left-2||r.top<b.top-2)out.push(e.className+' '+e.textContent.slice(0,20))}return out.slice(0,5)},root);assert.deepEqual(bad,[],label+' on the '+name)}};
+ await at('intro');assert.match(await screen.locator('.pm-canvas').textContent(),/Inspector Éclair/i);
+ cmd(h,'manorNext');await at('howto');await host.getByRole('button',{name:/^Yes/}).click();await at('guide');await screen.waitForTimeout(700);await fits('guide');for(let i=0;i<5;i++)cmd(h,'manorGuide','next');
+ await at('secrets');assert.ok(!/is the thief/i.test(await screen.locator('.pm-canvas').textContent()));for(const x of all)cmd(x,'manorReady');pass(9000,'room');await at('room');await screen.waitForTimeout(700);
+ const thief=all.find(x=>view(x).manor.secret.thief),s=view(thief).manor.secret,played=new Set();
+ assert.ok(!JSON.stringify(view(tv)).includes('"contents"'),'the TV never holds the thief’s map');
+ await fits('room');
+ // Play a puzzle on a real phone exactly as a person would.
+ const solve=async page=>{const x=page===host?h:p,d=view(x).manor.puzzle.data,a=S.solution(d);played.add(d.type);
+  if(d.type==='sums')for(const n of a)await page.locator('[data-pm-key="'+n+'"]').click();
+  else if(d.type==='pairs')for(const pair of a)for(const i of pair)await page.locator('[data-pm-sock="'+i+'"]').click();
+  else if(d.type==='order'){await page.getByRole('button',{name:'Watch again',exact:true}).waitFor();for(const i of a)await page.locator('[data-pm-pad="'+i+'"]').click()}
+  else{await page.locator('.pm-pipes').waitFor();for(let i=0;i<a.length;i++)for(let k=(a[i]-d.rot[i]+4)%4;k>0;k--){if(await page.locator('.pm-pipes').count())await page.locator('[data-pm-turn="'+i+'"]').click()}}
+  await page.getByText('Solved!',{exact:true}).waitFor()};
+ while(phase()==='room'){
+  const hour=view(tv).manor.hour,options=view(tv).manor.ballot.cats[0].options,want=options.find(r=>!played.has(S.ROOMS.find(q=>q.id===r).puzzle))||options[0];
+  await at('room');await player.locator('[data-pm-act=manorVote][data-pm-value*="\\"'+want+'\\""]').click();await host.locator('[data-pm-act=manorVote][data-pm-value*="\\"'+want+'\\""]').click();
+  for(let i=0;i<100&&[h,p].some(x=>view(x).phase==='room'&&view(x).manor.ballot.mine.room!==want);i++)await screen.waitForTimeout(50);
+  for(const x of others.slice(1))cmd(x,'manorVote',{key:'room',option:want});pass(12000,'puzzle');await at('puzzle');await fits('puzzle '+hour);
+  await Promise.all([solve(player),solve(host)]);for(const x of others.slice(1))cmd(x,'manorSolve',S.solution(view(x).manor.puzzle.data));pass(9000,'outcome');
+  await at('outcome');assert.equal(view(tv).manor.outcome.missed.length,0);await screen.waitForTimeout(700);await fits('outcome '+hour);cmd(h,'manorNext');
+  await at('chair');cmd(h,'manorNext');await at('question');cmd(h,'manorNext');await at('answer');await fits('answer');const sat=all.find(x=>id(x)===view(tv).manor.chair);cmd(sat,'manorAnswer',view(tv).manor.question[0]);await at('answered');cmd(h,'manorNext');
+  if(phase()==='hunt'){await at('hunt');await player.locator('[data-pm-canvas]').waitFor();await player.waitForTimeout(300);await fits('hunt');
+   // Zoom right out, then tap a treat that is on screen.
+   for(let i=0;i<4;i++)await player.locator('[data-pm-zoom="0.667"]').click();
+   const spots=view(p).manor.hunt.picture.filter(o=>o.kind==='treat').map(o=>[o.x,o.y]);
+   const findSpot=()=>player.evaluate(({spots,w})=>{const v=document.querySelector('[data-pm-view]').getBoundingClientRect(),c=document.querySelector('[data-pm-canvas]').getBoundingClientRect(),k=c.width/w;for(const [x,y] of spots){const px=c.left+x*k,py=c.top+y*k;if(px>v.left+15&&px<v.right-15&&py>v.top+15&&py<v.bottom-110)return [px,py]}return null},{spots,w:S.SCENE.w});
+   // Drag across the picture until one shows, as a person would.
+   let point=await findSpot();for(let i=0;i<10&&!point;i++){const y=300,right=i<5;await player.mouse.move(right?300:60,y);await player.mouse.down();await player.mouse.move(right?60:300,y,{steps:4});await player.mouse.up();point=await findSpot()}
+   assert.ok(point,'a treat is on screen');await player.mouse.click(...point);await player.waitForTimeout(300);assert.equal(view(tv).manor.hunt.found.length,1,'a tap on the phone circles the treat');
+   cmd(h,'manorNext');await at('huntResult');cmd(h,'manorNext')}
+ }
+ assert.equal(played.size,4,'every kind of puzzle was solved by touch');
+ await at('midnight');cmd(h,'manorNext');await at('accuse');await fits('accuse');const truth={who:id(thief),what:s.treat,where:s.room};
+ for(const x of all)for(const c of view(x).manor.ballot.cats){let o=truth[c.key];if(c.key==='who'&&o===id(x))o=c.options.find(q=>q!==o);cmd(x,'manorVote',{key:c.key,option:o})}
+ pass(9000,'reveal');await at('reveal');cmd(h,'manorNext');await at('replay');await screen.waitForTimeout(700);await fits('replay');cmd(h,'manorNext');
+ const record=room.state(h.token).results.find(r=>r.gameId==='manor');assert.equal(record.caught,true);assert.equal(record.winnerIds.length,3);assert.equal(record.gloryEligible,false,'under development');
+ pass(16000);await screen.waitForFunction(()=>!document.querySelector('.pm-canvas'));await screen.waitForTimeout(500);
+ for(let i=0;i<60&&!/PARK MANOR · FINAL RESULTS/i.test(await screen.locator('#main').textContent());i++){now+=1500;room.state(tv.token);if(i%6===5)try{room.action(h.token,{type:'winnerAction',value:'award'})}catch{}await screen.waitForTimeout(120)}
+ assert.match(await screen.locator('#main').textContent(),/PARK MANOR · FINAL RESULTS/i);assert.match(await screen.locator('#main').textContent(),/detectives win/i);
+ assert.deepEqual(errors,[]);
 });
