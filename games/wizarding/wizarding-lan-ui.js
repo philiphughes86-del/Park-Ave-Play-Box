@@ -637,6 +637,9 @@ const wwTrialCss=`
 .wwt .mt-assistance{text-align:center;font-size:11px;color:#d8c7ff}
 .ww-phone .ww-phonebody:has(.wwt-learn)>*:not(.ww-controlslot){display:none!important}
 .ww-phone .ww-phonebody:has(.wwt-learn){overflow:hidden!important}
+/* The celebration owns the whole phone, even when the waiting layout would cap the controls at 40%. */
+.ww-phone .ww-phonebody:has(.wwt-learn)>.ww-controlslot{max-height:none!important}
+@media(orientation:landscape) and (max-height:350px){.wwt-learn .wwt-burst{display:none}}
 .wwt-learn .wwt-foot{width:100%;grid-template-columns:1fr}
 .wwt-spell-burst span{font-size:72px;filter:drop-shadow(0 0 14px #ffd78a)}
 .wwt-key-burst{background:radial-gradient(circle,#ffffff66,transparent 70%)}

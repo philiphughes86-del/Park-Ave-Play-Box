@@ -1873,9 +1873,16 @@ Phil signed off Cards of Stupidity 2.8.4, Don't Be A Sheep 1.4.2, Wizarding Worl
 - The shared host Settings modal (not Golf) scrolls in short landscape, which is expected.
 - No physical sign-off claimed.
 
+### Phones held sideways, and a 30-second treat hunt (23 December 2026)
+- Park Manor's picture hunt runs for 30 seconds (was 75). Treats nobody finds stay suspects, so a miss makes the last guess harder but never ends the game.
+- Every game except Golf (handled separately) was checked at 780×310, 844×390, 390×664 and 360×560. 780×310 is a phone turned sideways with the browser's own bars showing, which earlier tests missed.
+- Park Manor, Fortune Wheel and Vault Heist have new sideways layouts. Reactions move to a slim right-hand column (index.html), so games keep the full height. Fortune Wheel had been losing Buzz In, Buy a vowel and Solve off the edge.
+- Wizarding: the spell-learned card is no longer capped at 40% while waiting. Cards: write-your-own hides the reactions on very short screens.
+- `offscreenButtons` in tests/lan.browser.test.js guards this. New phone screens should be checked at 780×310.
+
 ### Reworded voice lines — no awkward marks for Chatterbox (23 December 2026)
 - Phil: marks inside words (Éclair, everyone's) always cause trouble when clips are generated. 139 recorded lines and guide pages across the ten active games are reworded without accents, possessive or unusual apostrophes, money signs, brackets or long dashes. Money is written as words. Scene ids, presenters and rules are unchanged.
 - Everyday contractions (that's, let's, you've, I'm…) stay for now. `tests/presenter-voice.test.js` holds the allowed list and fails if a new line breaks the rule.
 - The Inspector's lines say "Eclair" so the voice reads it; the TV caption puts the accent back.
 - Player-name lines follow the same rule: Survey's team captain and Bonus Wheel wins, and Fortune Wheel's player welcome. Card text in Cards of Stupidity and the Lost in Translation phrases are game content and are untouched.
-- Phil regenerates in Voice Studio: open each game, generate the missing clips, listen, then Save to game. Saved games from the previous build still resume. LAN server 1.0.197, lobby 0.28.3, Voice Studio 1.0.26, saves 1.0.45.
+- Phil regenerates in Voice Studio: open each game, generate the missing clips, listen, then Save to game. Saved games from the previous build still resume. LAN server 1.0.197, lobby 0.28.4, Voice Studio 1.0.26, saves 1.0.45.

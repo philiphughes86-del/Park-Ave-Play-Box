@@ -15,7 +15,7 @@ const fail=(message,status=409)=>{throw Object.assign(Error(message),{status})};
 const MIN_PLAYERS=4,MAX_PLAYERS=8,TITLE='Midnight at Park Manor';
 const WHO_ROOMS=7;
 const DEBATE=Object.freeze({short:45000,normal:75000,long:120000});
-const T=Object.freeze({intro:9000,howto:20000,guide:60000,secrets:45000,tie:20000,roomResult:6000,puzzle:75000,lastOne:25000,outcome:10000,chair:35000,question:25000,answer:25000,answered:11000,hunt:75000,huntResult:9000,midnight:8000,accuse:90000,verdict:9000,accuse2:75000,reveal:13000,replay:16000,grace:3000,tapGap:400});
+const T=Object.freeze({intro:9000,howto:20000,guide:60000,secrets:45000,tie:20000,roomResult:6000,puzzle:75000,lastOne:25000,outcome:10000,chair:35000,question:25000,answer:25000,answered:11000,hunt:30000,huntResult:9000,midnight:8000,accuse:90000,verdict:9000,accuse2:75000,reveal:13000,replay:16000,grace:3000,tapGap:400});
 // The host can move these on early; ballots and puzzles also finish by themselves once everybody has acted.
 const NEXT=Object.freeze(['intro','secrets','room','roomResult','outcome','chair','question','answered','hunt','huntResult','midnight','accuse','verdict','reveal','replay']);
 const CASH=Object.freeze({puzzle:1000,treat:500,right:2000,guests:6000,thief:10000,award:2500});
@@ -231,7 +231,7 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
    else if(['room','chair','question','accuse'].includes(s.phase)&&s.ballot&&p.id!==s.ballot.except)add('vote',at(5000,16000));
    else if(s.phase==='puzzle'){const spoil=p.id===s.thief&&(s.contents[s.room]==='here'?rng()<.6:s.contents[s.room]==='who'?rng()<.3:false);add(spoil?'fumble':'solve',at(9000,30000))}
    else if(s.phase==='answer'&&p.id===s.chair)add('answer',at(3500,8000));
-   else if(s.phase==='hunt')add('find',at(12000,30000));
+   else if(s.phase==='hunt')add('find',at(4000,12000));
   }
  }
  function botVote(p){
@@ -254,7 +254,7 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
    answer(clears.length?clears[0]:p.id===s.thief&&safe.length?pick(safe):pick([a,c]));
   }else if(b.kind==='find'){
    const left=picture().filter(o=>o.kind==='treat'&&!s.hunt.found.some(f=>f.treat===o.id));if(left.length)find(p,pick(left).id);
-   if(s.phase==='hunt'&&rng()<.7)s.bots.push({id:p.id,kind:'find',at:now()+14000+rng()*16000});
+   if(s.phase==='hunt'&&rng()<.7)s.bots.push({id:p.id,kind:'find',at:now()+5000+rng()*7000});
   }
  }
  function markReady(p){if(!s.ready.includes(p.id))s.ready.push(p.id);if(s.players.filter(present).every(q=>s.ready.includes(q.id)))hurry(1200);onChange()}
