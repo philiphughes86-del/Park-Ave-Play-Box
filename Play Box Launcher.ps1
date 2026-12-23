@@ -823,7 +823,7 @@ try{
     if($script:updateTestClicks -ne 1){throw 'Updates button click did not reach update handler'}
     Set-UpdateIndicator ('a'*40);if($script:ui.UpdateButton.Content -ne 'Update ready' -or $script:ui.UpdateButton.Background.Color.ToString() -ne '#FF21764D'){throw 'Update ready indicator failed'}
     Set-UpdateIndicator '';if($script:ui.UpdateButton.Content -ne 'Updates'){throw 'Update indicator did not clear'}
-    Refresh-Inventory -Force;$inventoryDeadline=[DateTime]::UtcNow.AddSeconds(60);while($script:ui.InventoryList.Items.Count -ne 9 -and [DateTime]::UtcNow -lt $inventoryDeadline){Start-Sleep -Milliseconds 500;Refresh-Inventory -Force};if($script:ui.InventoryList.Items.Count -ne 9 -or $script:ui.InventoryList.Columns[4].Visibility -ne 'Visible'){throw 'Game inventory missing rows'}
+    Refresh-Inventory -Force;$inventoryDeadline=[DateTime]::UtcNow.AddSeconds(60);while($script:ui.InventoryList.Items.Count -ne 10 -and [DateTime]::UtcNow -lt $inventoryDeadline){Start-Sleep -Milliseconds 500;Refresh-Inventory -Force};if($script:ui.InventoryList.Items.Count -ne 10 -or $script:ui.InventoryList.Columns[4].Visibility -ne 'Visible'){throw 'Game inventory missing rows'}
     $wizardRow=$script:ui.InventoryList.ItemsSource|Where-Object {$_.Name -eq 'Wizarding World'}|Select-Object -First 1
     $wheelRow=$script:ui.InventoryList.ItemsSource|Where-Object {$_.Name -like 'Fortune Wheel*'}|Select-Object -First 1
     if($wizardRow.Status -ne 'Finalised' -or $wizardRow.HealthColour -ne '#81E1B0' -or $wizardRow.Voice -in @('Not yet implemented','No script','Not applicable')){throw 'Wizarding finalised status or voice inventory incorrect'}
