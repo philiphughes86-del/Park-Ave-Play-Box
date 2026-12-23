@@ -112,8 +112,8 @@ test('midnight: right first time ends it; a wrong first guess says only how many
 test('cash: everyone gets at least £300, the winning side is £50 clear, bots get no bonus and an early finish pays nothing',()=>{
  for(let seed=0;seed<30;seed++){const g=setup(4+seed%5,{seed,bots:seed%3});g.to('done');const r=g.result(),humans=r.players.filter(p=>!p.bot),win=humans.filter(p=>r.winnerIds.includes(p.id)),lose=humans.filter(p=>!r.winnerIds.includes(p.id)),base=p=>p.stats.winningsPence-p.stats.awardBonusPence;
   for(const p of humans)assert.ok(base(p)>=30000);if(win.length&&lose.length)assert.ok(Math.min(...win.map(base))>=Math.max(...lose.map(base))+5000);for(const p of r.players.filter(p=>p.bot))assert.equal(p.stats.gameBonusPence,0);
-  assert.equal(r.gloryEligible,false,'under development');assert.ok(r.awards.every(a=>a.recipientIds.every(id=>humans.some(p=>p.id===id))))}
- const g=setup(4);g.to('chair');g.cmd('p0','finishEarly');assert.equal(g.s().phase,'done');assert.deepEqual(g.result().winnerIds,[]);assert.ok(g.result().players.every(p=>p.stats.winningsPence===0));
+  assert.equal(r.gloryEligible,!r.players.some(p=>p.bot),'only all-human matches count');assert.ok(r.awards.every(a=>a.recipientIds.every(id=>humans.some(p=>p.id===id))))}
+ const g=setup(4);g.to('chair');g.cmd('p0','finishEarly');assert.equal(g.s().phase,'done');assert.deepEqual(g.result().winnerIds,[]);assert.equal(g.result().gloryEligible,false,'an early finish never counts');assert.ok(g.result().players.every(p=>p.stats.winningsPence===0));
 });
 test('pause freezes every clock, host-only controls stay host-only, and bad starts are refused',()=>{
  const g=setup(4,{bots:1});g.to('room');const left=g.s().deadline-g.view('tv').deadline;assert.equal(left,0);g.cmd('p0','manorPause',true);const phase=g.s().phase,rem=g.s().remaining;g.wait(300000);assert.equal(g.s().phase,phase);assert.throws(()=>vote(g,['p1'],'room',g.s().ballot.cats[0].options[0]),/paused/);

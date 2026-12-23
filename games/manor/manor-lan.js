@@ -325,8 +325,8 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
    return {...p,side:thief?'thief':'guests',stats:{...st,thief:thief?1:0,caught:done&&thief&&s.caught?1:0,escaped:done&&thief&&!s.caught?1:0,solvedCase:done&&!thief&&s.caught?1:0,awardBonusPence:award,
     gameCashPence:done?st.puzzles*CASH.puzzle+st.treatsFound*CASH.treat+(thief?0:st.rightGuesses*CASH.right)+(winners.includes(p.id)?(thief?CASH.thief:CASH.guests):0):0}}});
   floorPayouts(rows,done?(s.caught?'guests':'thief'):null,!done);
-  // First playable version: matches are real but stay out of Glory until the game is signed off.
-  return {gameId:'manor',matchId:s.id,mode:'hidden',contentMode:'full',gloryEligible:false,completed:done,winnerIds:winners,thiefId:s.thief,thiefName:P(s.thief).name,caught:done?!!s.caught:null,treat:s.treat,room:s.hideout,awards:list,players:rows.map(({side,...p})=>p)};
+  // Like the other games: only a finished match with no computer guests counts towards Glory and family cash.
+  return {gameId:'manor',matchId:s.id,mode:'hidden',contentMode:'full',gloryEligible:done&&!s.players.some(p=>p.bot),completed:done,winnerIds:winners,thiefId:s.thief,thiefName:P(s.thief).name,caught:done?!!s.caught:null,treat:s.treat,room:s.hideout,awards:list,players:rows.map(({side,...p})=>p)};
  }
 
  // ---- views ----

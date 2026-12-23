@@ -1860,3 +1860,7 @@ Phil signed off Cards of Stupidity 2.8.4, Don't Be A Sheep 1.4.2, Wizarding Worl
 - Glory has Park Manor stats and news (cases solved, got away with it, times the thief, times caught and so on). Results still carry `gloryEligible:false` while the game is Under Development, so nothing counts yet.
 - Phil's Inspector Éclair artwork is in `assets/manor`. **The logo shows the family's own house, so it stays out of Git:** it loads from `assets/manor/logo.png` (ignored by Git, like the other games' local logos) or `data/games/manor/logo.png`, and a drawn title stands in when it is missing.
 - LAN server 1.0.196, lobby 0.28.1. Voice clips are still to be made in Voice Studio; there is no music track and no mid-game save yet.
+
+### Midnight at Park Manor 1.0.0 — open for family play (23 December 2026)
+- Phil asked to remove Under Development and count everything. Finished matches without computer guests now go into Glory (records, stats, news) and add to each player's cash. Bot games and early finishes don't count, as in the other games. Test games recorded before this release stay out. Not marked finalised: the first family playtest is still to come.
+- Logo: `assets/manor/logo.png`. Music: `assets/music/park-manor-gameplay.mp3`. House: `data/games/manor/house.json`. All three are local files on the home PC. Lobby 0.28.2.
