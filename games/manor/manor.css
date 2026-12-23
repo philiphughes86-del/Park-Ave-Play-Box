@@ -97,7 +97,6 @@
 .pm-mini{flex:none;display:grid;grid-template-columns:repeat(10,1fr);gap:3px;padding:3px 0}.pm-mini .pm-treat{height:34px;display:grid;place-items:center;border:0;border-radius:9px;background:rgba(255,255,255,.12);font-size:21px;gap:0}.pm-mini .pm-got{opacity:.28}
 .pm-pausenote{position:absolute;inset:0;z-index:6;display:grid;place-items:center;font-size:30px;background:rgba(13,8,34,.82)}
 @media(max-height:680px){.pm-emoji{font-size:46px}.pm-wait h2{font-size:23px}.pm-wait{gap:8px}.pm-phone{gap:6px;padding-top:4px}.pm-ptitle{font-size:19px}.pm-map{min-height:100px}.pm-opt{min-height:62px}.pm-opt .pm-av{width:38px;height:38px}.pm-secret{bottom:116px}}
-@media(max-height:520px) and (orientation:landscape){.pm-body{overflow-y:auto}.pm-map{grid-template-columns:repeat(6,1fr);min-height:56px}}
 @media(prefers-reduced-motion:reduce){.pm-new *,.pm-shake,.pm-poke{animation:none!important}}
 /* While choosing a room the secret sits above the map, so the thief can still read what every room holds. */
 .pm-p-room .pm-secret{top:2px;bottom:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:62px;padding:6px 12px}.pm-p-room .pm-secret p,.pm-p-room .pm-worn small{display:none}.pm-p-room .pm-secret>b{font-size:16px;line-height:1.15}.pm-p-room .pm-worn{font-size:0;gap:5px}.pm-p-room .pm-worn i{font-size:24px}
@@ -111,3 +110,25 @@
 .pm-p-secrets .pm-peek{min-height:58px;font-size:17px;border-color:#ffcf6b}.pm-p-secrets.pm-peeking .pm-secret{animation:pmReveal .4s ease-out}
 @keyframes pmReveal{from{transform:perspective(700px) rotateY(85deg)}to{transform:none}}
 @media(prefers-reduced-motion:reduce){.pm-p-secrets.pm-peeking .pm-secret{animation:none}}
+/* ---------- phone held sideways: title beside the clock, buttons in one row, puzzles beside their instructions ---------- */
+@media(max-height:600px) and (orientation:landscape){
+ .pm-phone{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:6px 8px;padding:2px 8px 6px}
+ .pm-phone>*{grid-column:1/-1}
+ .pm-ptop{grid-row:1}.pm-ptitle{grid-row:1;align-self:center;font-size:18px;padding:0 172px 0 168px;white-space:nowrap}
+ .pm-body{grid-row:2;overflow-y:auto}.pm-body>:first-child{margin-top:auto}.pm-body>:last-child{margin-bottom:auto}
+ .pm-peek{grid-row:3;min-height:46px}.pm-foot{grid-row:3;flex-wrap:nowrap}.pm-peek:has(~.pm-foot){grid-column:1}.pm-peek~.pm-foot{grid-column:2}
+ .pm-btn{min-height:44px;font-size:17px}.pm-state{flex:1 1 0;font-size:12px;line-height:1.2}
+ .pm-secret{bottom:58px}
+ .pm-body{gap:3px}.pm-map{grid-template-columns:repeat(6,1fr);min-height:48px;max-height:none;gap:5px}.pm-k{font-size:10px;line-height:1.1}
+ .pm-wait{gap:5px}.pm-emoji{font-size:40px}.pm-wait h2{font-size:21px}.pm-wait p{font-size:15px;line-height:1.3}
+ .pm-choices{grid-template-columns:repeat(4,minmax(0,1fr))}.pm-choices.pm-c3{grid-template-columns:repeat(6,minmax(0,1fr))}.pm-choices.pm-c1{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+ .pm-opt{min-height:56px;font-size:14px}.pm-c2 .pm-opt{flex-direction:row;gap:7px}.pm-opt .pm-av{width:32px;height:32px}.pm-long{min-height:84px;font-size:16px}.pm-c3 .pm-opt{font-size:12.5px}.pm-c3 .pm-em{font-size:20px}
+ .pm-tabs button{min-height:44px;padding:2px 4px}
+ .pm-puzzle{grid-template-columns:168px minmax(0,1fr)}.pm-puzzle>.pm-how{grid-column:1;grid-row:2;align-self:center;font-size:14px}.pm-puzzle>.pm-play{grid-column:2;grid-row:2/4;flex-direction:row;gap:14px}.pm-puzzle>:is(.pm-hold,.pm-tip){grid-column:1;grid-row:3}.pm-hold{min-height:48px;font-size:15px}
+ .pm-play:has(>.pm-pads){display:grid;grid-template-columns:minmax(0,auto) 128px;grid-template-rows:1fr auto auto 1fr;justify-content:center;align-items:center}.pm-pads{grid-column:1;grid-row:1/-1;width:min(40vw,calc((100dvh - 100px)*1.6));padding:10px;gap:8px}.pm-pads:has(>:nth-child(5)){grid-template-columns:repeat(3,1fr)}.pm-pads button{font-size:28px;border-width:3px}.pm-play>.pm-pads~.pm-dots{grid-column:2;grid-row:2;flex-wrap:wrap}.pm-play>.pm-small{grid-column:2;grid-row:3;padding:6px;font-size:14px}
+ .pm-slide{width:min(50vw,calc(100dvh - 98px))}
+ .pm-play:has(>.pm-socks){flex-direction:column;gap:7px}.pm-socks{width:min(100%,calc((100dvh - 124px)*1.02));gap:6px}.pm-socks.pm-s4{width:min(100%,calc((100dvh - 124px)*1.4))}
+ .pm-sums{font-size:19px;gap:2px}.pm-code span{width:52px}.pm-keys{width:min(48%,280px);gap:6px}
+ .pm-hunt{grid-template-columns:minmax(0,1fr) 84px}.pm-view{grid-column:1;grid-row:2/4;min-height:0;margin:3px}.pm-mini{grid-column:2;grid-row:2/4;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);align-self:stretch}.pm-mini .pm-treat{height:auto;min-height:0}.pm-zoom{flex-direction:row}
+ .pm-pausenote{grid-area:auto}
+}

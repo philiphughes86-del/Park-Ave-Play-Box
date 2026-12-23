@@ -407,3 +407,35 @@ svg.vh-lobby-logo{display:block;width:min(100%,320px);height:auto;max-height:100
 .vh-has-review .vh-review{margin:0;max-height:calc(1000*var(--u));overflow:hidden;font-size:calc(18*var(--u))}
 .vh-final:has(.vh-has-review) h2{font-size:calc(72*var(--u));margin:0}
 .vh-review.phone p,.vh-review.phone li{text-align:left}
+
+/* ---------------- phone held sideways: name, clock and tabs on the left, the lock itself on the right ---------------- */
+@media(orientation:landscape) and (max-height:600px){
+ #main .pav-match-body>.vh-live-phone{overflow:hidden}
+ #main .pav-match-body>.vh-live-phone>.vh-phone{flex:1 1 0;height:100%;min-height:0}
+ .vh-phone{display:grid;grid-template-columns:174px minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;gap:0 8px;padding:0}
+ .vh-phone>*{grid-column:1}
+ .vh-phone>:is(.vh-pbody,.vh-results,p.vh-note){grid-column:2;grid-row:1/-1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+ .vh-phone>.vh-results~p.vh-note{grid-column:1;grid-row:auto}
+ .vh-top{grid-row:1;flex-wrap:wrap;gap:4px 8px;padding:4px 0 2px 8px}.vh-top .vh-av{width:30px;height:30px}.vh-top>div:not(.vh-tclock){flex:1 1 0}.vh-top small{font-size:9px;letter-spacing:.04em}
+ .vh-tclock{flex:1 1 100%;margin:0;flex-direction:row;align-items:center;justify-content:space-between}
+ .vh-tabs{grid-row:2;flex-direction:column;gap:5px;padding:4px 0 0 8px}.vh-tabs button{flex:none;min-height:38px;padding:4px 6px;font-size:14px}.vh-tabs button.on{box-shadow:inset 3px 0 0 var(--teal)}
+ .vh-hint{grid-row:3;align-self:end;margin:4px 0 4px 8px;padding:5px;gap:4px;max-height:100%;overflow-y:auto}.vh-hint button{padding:8px 4px;font-size:13px;min-height:38px}.vh-hint p{font-size:12px;line-height:1.25}
+ .vh-hostbar{grid-row:4;padding:0 0 4px 8px}.vh-hostbar .vh-go{margin:0;padding:8px 4px;font-size:14px;width:100%}
+ .vh-phone .vh-paused{position:absolute;inset:auto 0 0;margin:4px 12px;padding:6px}
+ .vh-pbody{padding:4px 4px 8px;gap:8px}.vh-pbody.solo{justify-content:center}
+ .vh-ctl{display:grid;grid-template-columns:minmax(0,1fr) 138px;gap:6px 10px;align-content:center;min-height:calc(100dvh - 60px);flex:none;padding:2px 0}
+ .vh-ctl+.vh-ctl{padding-top:8px}
+ .vh-ctl:not(:last-child)::after{content:'Swipe up for your next lock ↓';grid-column:1/-1;align-self:end;text-align:center;font-size:11px;font-weight:800;color:var(--steel)}
+ .vh-ctl>*{grid-column:2}.vh-ctl>h4{align-self:end;font-size:15px}.vh-ctl>h4 span{display:block;margin:0}.vh-ctl>:is(p,.vh-go,.vh-row){align-self:start}.vh-ctl p,.vh-dial-next{font-size:12px;text-align:left}
+ .vh-ctl>:is(.vh-cwires,.vh-cgrid,.vh-cbtn,.vh-cdial,.vh-ckeys,.vh-cswitches,.vh-hold,.vh-ckeyring,.vh-cpads,h5,.vh-bopts){grid-column:1}
+ .vh-ctl>:is(.vh-cwires,.vh-cgrid,.vh-cbtn,.vh-cdial,.vh-ckeys,.vh-cswitches,.vh-hold,.vh-ckeyring,.vh-cpads){grid-row:1/span 5;align-self:center}
+ .vh-go{padding:10px 6px;font-size:15px}.vh-ghost{padding:10px 6px}.vh-row{flex-direction:column}
+ .vh-cwires{gap:5px}.vh-cwires button{height:clamp(30px,calc((100dvh - 100px)/6),46px)}
+ .vh-cgrid{justify-self:center;width:100%;max-width:calc((100dvh - 76px)*1.75)}.vh-cgrid button{aspect-ratio:1.75;font-size:28px;padding:0}
+ .vh-cbtn,.vh-hold{justify-self:center;width:min(38vw,calc(100dvh - 88px),230px)}.vh-cdial{justify-self:center;width:min(44vw,calc(100dvh - 66px),280px)}.vh-cdial button{width:44px;height:44px;font-size:18px}.vh-cdial b{font-size:28px}
+ .vh-ckeys{gap:6px}.vh-ckeys button{height:clamp(38px,calc((100dvh - 92px)/4),52px)}.vh-cscreen{font-size:24px;letter-spacing:.2em;padding:5px}
+ .vh-cpads button{height:clamp(44px,calc((100dvh - 100px)/3),76px)}.vh-cseq{min-height:34px;padding:3px;flex-wrap:wrap;gap:3px}.vh-cseq i{width:18px;height:18px}
+ .vh-ckeyring button .vh-key{height:60px}
+ .vh-ctl:has(>.vh-cblob){grid-template-rows:repeat(6,auto);gap:3px 10px}.vh-ctl:has(>.vh-cblob)>h4{grid-row:1}.vh-cblob{grid-row:2/span 4;width:112px;height:112px;justify-self:center}.vh-ctl:has(>.vh-cblob)>.vh-go{grid-row:6}
+ .vh-bopts{gap:4px}.vh-bopts button{padding:5px 8px;font-size:12px;min-height:32px}.vh-ctl h5{margin:0;font-size:10px}
+}

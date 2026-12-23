@@ -1872,3 +1872,10 @@ Phil signed off Cards of Stupidity 2.8.4, Don't Be A Sheep 1.4.2, Wizarding Worl
 - Browser test now also checks the shooter at 1024x768 and the waiting player's screen at 844x390, 667x375, 1024x768 and 390x844 with nothing off screen or scrolling.
 - The shared host Settings modal (not Golf) scrolls in short landscape, which is expected.
 - No physical sign-off claimed.
+
+### Phones held sideways, and a 30-second treat hunt (23 December 2026)
+- Park Manor's picture hunt runs for 30 seconds (was 75). Treats nobody finds stay suspects, so a miss makes the last guess harder but never ends the game.
+- Every game except Golf (handled separately) was checked at 780×310, 844×390, 390×664 and 360×560. 780×310 is a phone turned sideways with the browser's own bars showing, which earlier tests missed.
+- Park Manor, Fortune Wheel and Vault Heist have new sideways layouts. Reactions move to a slim right-hand column (index.html), so games keep the full height. Fortune Wheel had been losing Buzz In, Buy a vowel and Solve off the edge.
+- Wizarding: the spell-learned card is no longer capped at 40% while waiting. Cards: write-your-own hides the reactions on very short screens.
+- `offscreenButtons` in tests/lan.browser.test.js guards this. New phone screens should be checked at 780×310.
