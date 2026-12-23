@@ -840,7 +840,7 @@ try{
     $script:ui.ServerTab.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
     if($script:ui.InventoryList.Items.Count -ne 2 -or @($script:ui.InventoryList.ItemsSource|Where-Object {$_.Status -eq 'Running'}).Count -ne 2){throw 'Server inventory health failed'}
     $script:ui.GamesTab.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
-    if($script:ui.InventoryList.Items.Count -ne 9){throw 'Game inventory filter failed'}
+    if($script:ui.InventoryList.Items.Count -ne 10){throw 'Game inventory filter failed'}
     $script:lastProbe=[DateTime]::MinValue;$script:nextProbe=[DateTime]::MinValue
     Render-UpdateCheck
     if($script:ui.UpdateNext.Text -ne 'Next check: due now'){throw 'Initial countdown sentinel failed'}
