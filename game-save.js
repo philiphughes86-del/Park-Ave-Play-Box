@@ -46,7 +46,7 @@ if(versions.sheep.fingerprint==='1018d700e4785313d0664c0d38be955ccb71d4fbbe046e2
 // 23 December 2026: presenter wording only (no possessives, accents or money signs in recorded lines). Rules and saved
 // state are unchanged, so games saved just before it still resume.
 const rewordedLines={
- golf:['fe9c952afa558d7dd9c6c16d284c4a84d728a1af7fdc9db06ec2051f6ee19545','01b4e30f44d343880a2d9c071bc9872bf04992fa15f3f44934dabb4a4cc873cd'],
+ golf:['17966761dea8c944dea5634a3f53809f5d019c8a22cf6accc5ae9fe347d8babc','01b4e30f44d343880a2d9c071bc9872bf04992fa15f3f44934dabb4a4cc873cd'],
  vault:['4aa6cdaaaf345d6a6d7265c9d87c63527e8f5eafea2ac11a95f5ab18d6aefdbe','30879d766bf982cdd7d0e14eb89816b7f05d58ad128d7e6aa045bedef5e1e9da'],
  lost:['3e8aa84b098221b1e3ecacce376ac88d44bdf370a9ccbbac0ef02182cc2ffecd','a33104719327e03fac880bfa9231a1c0de7de317ec1a36b9f6464d6309592ff7'],
  fortunewheel:['9a52874e230b682ca385c40fb68694acbed3492f136e582268393c172c7c304b','cb67cbd8ebc0251ceb6683bd5376dc0fad4e4ac9fc93bc834d46b0d6c606e70e'],

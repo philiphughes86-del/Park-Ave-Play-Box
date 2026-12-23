@@ -346,7 +346,7 @@ test('Park Golf briefings describe actual traps and use the correct public hole 
  const zoneIds=new Set(['sprinkler','lights','gust','ice','sand','mud','slope','boost','water']);
  for(const h of C.allHoles()){
   const cue=D.lines.find(l=>l.id==='course-'+h.id),hazards=C.holeHazards(h),keys=new Set(hazards.map(x=>x.id));
-  assert.ok(cue.text.toLowerCase().startsWith(h.name.toLowerCase()),h.id+' correctly named');
+  assert.ok(cue.text.toLowerCase().startsWith(h.name.replace(/’s\b|’/g,'').toLowerCase()),h.id+' correctly named');
   assert.ok(cue.text.length<=180&&cue.text.length>=70,h.id+' readable briefing length');
   for(const x of h.zones||[])if(zoneIds.has(x.kind))assert.ok(keys.has(x.kind),h.id+' explains zone '+x.kind);
   for(const x of h.bumpers||[])assert.ok(keys.has(x.kind),h.id+' explains bumper '+x.kind);

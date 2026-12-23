@@ -17,7 +17,7 @@ test('content: twelve rooms on two floors, ten treats, seven items and a line fo
  assert.equal(S.ROOMS.length,12);assert.equal(S.ROOMS.filter(r=>r.floor===0).length,6);assert.equal(S.TREATS.length,10);assert.equal(S.ITEMS.length,7);
  const ids=new Set(D.lines.map(l=>l.id));assert.equal(ids.size,D.lines.length);
  for(const id of [...S.ROOMS.map(r=>'go-'+r.id),...S.TREATS.map(t=>'treat-'+t.id),...S.ITEMS.map(i=>'item-'+i.id),...S.guide.map((_,i)=>'guide-'+(i+1))])assert.ok(ids.has(id),id);
- for(const l of D.lines.filter(l=>/^welcome/.test(l.id))){assert.ok(l.text.includes(D.presenter));assert.ok(l.text.includes(D.title))}
+ for(const l of D.lines.filter(l=>/^welcome/.test(l.id))){assert.ok(l.text.includes(D.presenter.replace('É','E')));assert.ok(l.text.includes(D.title))}
  assert.deepEqual([...new Set(S.ROOMS.map(r=>r.puzzle))].sort(),['order','pairs','slide','sums']);
 });
 test('every line the engine can ask for exists',()=>{
