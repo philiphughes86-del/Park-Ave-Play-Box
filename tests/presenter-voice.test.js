@@ -35,3 +35,17 @@ test('Clive, Sheila and Nova have usable variation banks with truthful named int
  assert.ok(pool(g,'turn').every(x=>!/twenty seconds|20 seconds/i.test(x.text)));
  assert.ok(pool(v,'welcome').every(x=>!/job card/i.test(x.text)));
 });
+
+// Phil, 23 December 2026: Chatterbox trips over marks inside words (Éclair, everyone's) and money signs. Everyday
+// contractions such as "that's" and "you've" record well, so they stay. Reword anything else instead of allowing it here.
+test('No recorded line has accents, possessive apostrophes, money signs, brackets or long dashes',()=>{
+ const everyday=/^(?:(?:that|let|it|here|there|what|who)['’]s|(?:you|we|they)['’](?:ve|re|ll)|i['’](?:m|ve|ll|d)|(?:is|was|are|were|do|does|did|has|have|ca|wo|could|should|would)n['’]t)$/i;
+ for(const id of ids){
+  const manifest=require('../dialogue/'+id);
+  for(const l of [...manifest.lines,...(lobby[id]||[]),...(manifest.templates||[])]){
+   const words=(l.text.match(/[\p{L}\p{N}]*['’][\p{L}\p{N}]*/gu)||[]).filter(w=>!everyday.test(w));
+   assert.deepEqual(words,[],id+' '+l.id+': '+l.text);
+   assert.doesNotMatch(l.text,/[^\x00-\x7f‘’“”…]|["“”()\[\]*#&@%\/+]|\d,\d|[!?]\./,id+' '+l.id+': '+l.text);
+  }
+ }
+});

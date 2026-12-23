@@ -68,7 +68,7 @@
 {"id":"v71-goldReveal-1","slot":1,"scene":"goldReveal","kind":"fixed","text":"Look, sparkly Gold! Be the first to land on it!"},
 {"id":"v71-goldReveal-2","slot":1,"scene":"goldReveal","kind":"fixed","text":"Ooh, shiny! Who will find the Gold?"},
 {"id":"v71-prankDraw-1","slot":1,"scene":"prankDraw","kind":"fixed","text":"Ooh, mischief time! Who will it be?"},
-{"id":"v71-prankDraw-2","slot":1,"scene":"prankDraw","kind":"fixed","text":"Hee hee! Someone's about to be pranked!"},
+{"id":"v71-prankDraw-2","slot":1,"scene":"prankDraw","kind":"fixed","text":"Hee hee! Somebody is about to be pranked!"},
 {"id":"v71-prankDraw-3","slot":1,"scene":"prankDraw","kind":"fixed","text":"Uh oh! Time for a little bit of mischief!"},
 {"id":"v71-raceReady-1","slot":1,"scene":"raceReady","kind":"fixed","text":"Everybody spin! Let's see who's quickest!"},
 {"id":"v71-raceReady-2","slot":1,"scene":"raceReady","kind":"fixed","text":"Get ready, get set, spin!"},
@@ -252,7 +252,7 @@
       "slot": 1,
       "scene": "reveal-prankClothes-demon",
       "kind": "fixed",
-      "text": "Haunted Makeover! Change a chosen player’s eyes and hat colours."
+      "text": "Haunted Makeover! Choose a player and change the colours of their eyes and hat."
     },
     {
       "id": "v35-classic-prankBack",
@@ -280,7 +280,7 @@
       "slot": 1,
       "scene": "reveal-prankClothes-classic",
       "kind": "fixed",
-      "text": "Rainbow Makeover! Change a chosen player’s horn, mane and tail colours."
+      "text": "Rainbow Makeover! Choose a player and change the colours of their horn, mane and tail."
     },
     {
       "id": "v35-capybara-prankBack",
@@ -308,7 +308,7 @@
       "slot": 1,
       "scene": "reveal-prankClothes-capybara",
       "kind": "fixed",
-      "text": "Fashion Disaster! Change a chosen player’s hat and scarf colours."
+      "text": "Fashion Disaster! Choose a player and change the colours of their hat and scarf."
     },
     {
       "id": "v35-duck-prankBack",
@@ -336,7 +336,7 @@
       "slot": 1,
       "scene": "reveal-prankClothes-duck",
       "kind": "fixed",
-      "text": "Poolside Makeover! Change a chosen player’s beak and rubber ring colours."
+      "text": "Poolside Makeover! Choose a player and change the colours of their beak and rubber ring."
     },
     {
       "id": "v35-unicorn-prankBack",
@@ -364,7 +364,7 @@
       "slot": 1,
       "scene": "reveal-prankClothes-unicorn",
       "kind": "fixed",
-      "text": "Undersea Makeover! Change a chosen player’s shell and spiral colours."
+      "text": "Undersea Makeover! Choose a player and change the colours of their shell and spiral."
     },
     {
       "id": "v32-demon-sum-003",
@@ -1379,7 +1379,7 @@
       "slot": 1,
       "scene": "reveal-prankTreat-other",
       "kind": "fixed",
-      "text": "Treat Bandit! Steal someone’s treat, or claim it if nobody has claimed it. No movement required."
+      "text": "Treat Bandit! Steal the treat from another player, or claim it if nobody has claimed it. No movement required."
     },
     {
       "id": "plain-starter-1",
@@ -1869,7 +1869,7 @@
       "slot": 1,
       "scene": "reveal-deduct",
       "kind": "fixed",
-      "text": "spin a spinner and deduct it from the next player's next spin"
+      "text": "Spin a spinner, and the next player loses that many from their next spin."
     },
     {
       "id": "reveal-copy",
@@ -2168,14 +2168,14 @@
     {
       "id": "welcome-1",
       "slot": 1,
-      "text": "I'm {{voice1}}. Welcome to Avalie's Adventure! Ready for a little magic and a lot of surprises?",
+      "text": "Hello, I am {{voice1}}. Welcome to our magical adventure! Ready for a little magic and a lot of surprises?",
       "scene": "welcome",
       "kind": "fixed"
     },
     {
       "id": "welcome-2",
       "slot": 1,
-      "text": "I'm {{voice1}}, your guide for Avalie's Adventure. Let's see where the path takes us!",
+      "text": "Hello, I am {{voice1}}, your guide for this adventure. Let us see where the path takes us!",
       "scene": "welcome",
       "kind": "fixed"
     },
@@ -2849,14 +2849,14 @@
       "slot": 1,
       "scene": "reveal-prankHalf-classic",
       "kind": "fixed",
-      "text": "Half a Spell! Halve a chosen player’s next numbered move."
+      "text": "Half a Spell! Choose a player and halve their next numbered move."
     },
     {
       "id": "v36-reveal-prankOne-classic",
       "slot": 1,
       "scene": "reveal-prankOne-classic",
       "kind": "fixed",
-      "text": "Single Spark! Fix a chosen player’s next numbered move at one."
+      "text": "Single Spark! Choose a player and fix their next numbered move at one."
     },
     {
       "id": "v36-reveal-prankBackFive-classic",
@@ -2933,14 +2933,14 @@
       "slot": 1,
       "scene": "reveal-prankHalf-demon",
       "kind": "fixed",
-      "text": "Half Power! Halve a chosen player’s next combined reel total."
+      "text": "Half Power! Choose a player and halve their next combined reel total."
     },
     {
       "id": "v36-reveal-prankOne-demon",
       "slot": 1,
       "scene": "reveal-prankOne-demon",
       "kind": "fixed",
-      "text": "Fading Spark! Fix a chosen player’s next combined reel total at one."
+      "text": "Fading Spark! Choose a player and fix their next combined reel total at one."
     },
     {
       "id": "v36-reveal-prankFlip-demon",
@@ -3024,14 +3024,14 @@
       "slot": 1,
       "scene": "reveal-prankHalf-capybara",
       "kind": "fixed",
-      "text": "Half a Mango! Halve a chosen player’s next numbered move."
+      "text": "Half a Mango! Choose a player and halve their next numbered move."
     },
     {
       "id": "v36-reveal-prankOne-capybara",
       "slot": 1,
       "scene": "reveal-prankOne-capybara",
       "kind": "fixed",
-      "text": "Tiny Paw! Fix a chosen player’s next numbered move at one."
+      "text": "Tiny Paw! Choose a player and fix their next numbered move at one."
     },
     {
       "id": "v36-reveal-prankBackFive-capybara",
@@ -3129,14 +3129,14 @@
       "slot": 1,
       "scene": "reveal-prankHalf-duck",
       "kind": "fixed",
-      "text": "Half a Paddle! Halve a chosen player’s next numbered move."
+      "text": "Half a Paddle! Choose a player and halve their next numbered move."
     },
     {
       "id": "v36-reveal-prankOne-duck",
       "slot": 1,
       "scene": "reveal-prankOne-duck",
       "kind": "fixed",
-      "text": "One Little Splash! Fix a chosen player’s next numbered move at one."
+      "text": "One Little Splash! Choose a player and fix their next numbered move at one."
     },
     {
       "id": "v36-reveal-prankBackFive-duck",
@@ -3234,14 +3234,14 @@
       "slot": 1,
       "scene": "reveal-prankHalf-unicorn",
       "kind": "fixed",
-      "text": "Half a Bubble! Halve a chosen player’s next numbered move."
+      "text": "Half a Bubble! Choose a player and halve their next numbered move."
     },
     {
       "id": "v36-reveal-prankOne-unicorn",
       "slot": 1,
       "scene": "reveal-prankOne-unicorn",
       "kind": "fixed",
-      "text": "One Tiny Bubble! Fix a chosen player’s next numbered move at one."
+      "text": "One Tiny Bubble! Choose a player and fix their next numbered move at one."
     },
     {
       "id": "v36-reveal-prankBackFive-unicorn",
@@ -3656,7 +3656,7 @@
     {
       "id": "ladder-destination",
       "scene": "ladder",
-      "text": "Fantastic! {player} takes a ladder — up to tile {space}!",
+      "text": "Fantastic! {player} takes a ladder, up to tile {space}!",
       "fallback": [
         "ladder-1",
         "ladder-2"
@@ -3667,7 +3667,7 @@
     {
       "id": "snake-destination",
       "scene": "snake",
-      "text": "Oh dear! {player} hits a snake — back to tile {space}!",
+      "text": "Oh dear! {player} hits a snake, back to tile {space}!",
       "fallback": [
         "snake-1",
         "snake-2"
@@ -3678,7 +3678,7 @@
     {
       "id": "portal-destination",
       "scene": "portal",
-      "text": "Fantastic! {player} finds a portal — up to tile {space}!",
+      "text": "Fantastic! {player} finds a portal, up to tile {space}!",
       "fallback": [
         "portal-1",
         "portal-2"
@@ -3689,7 +3689,7 @@
     {
       "id": "demonAttack-destination",
       "scene": "demonAttack",
-      "text": "Oh dear! {player} is caught by a demon — back to tile {space}!",
+      "text": "Oh dear! {player} is caught by a demon, back to tile {space}!",
       "fallback": [
         "demonAttack-1",
         "demonAttack-2"
@@ -3700,7 +3700,7 @@
     {
       "id": "river-destination",
       "scene": "river",
-      "text": "Fantastic! {player} takes a river ride — up to tile {space}!",
+      "text": "Fantastic! {player} takes a river ride, up to tile {space}!",
       "fallback": [
         "river-1",
         "river-2"
@@ -3711,7 +3711,7 @@
     {
       "id": "mud-destination",
       "scene": "mud",
-      "text": "Oh dear! {player} hits a mudslide — back to tile {space}!",
+      "text": "Oh dear! {player} hits a mudslide, back to tile {space}!",
       "fallback": [
         "mud-1",
         "mud-2"
@@ -3722,7 +3722,7 @@
     {
       "id": "bridge-destination",
       "scene": "bridge",
-      "text": "Fantastic! {player} crosses a rainbow bridge — up to tile {space}!",
+      "text": "Fantastic! {player} crosses a rainbow bridge, up to tile {space}!",
       "fallback": [
         "bridge-1",
         "bridge-2"
@@ -3733,7 +3733,7 @@
     {
       "id": "storm-destination",
       "scene": "storm",
-      "text": "Oh dear! {player} hits a storm cloud — back to tile {space}!",
+      "text": "Oh dear! {player} hits a storm cloud, back to tile {space}!",
       "fallback": [
         "storm-1",
         "storm-2"
@@ -3744,7 +3744,7 @@
     {
       "id": "slide-destination",
       "scene": "slide",
-      "text": "Fantastic! {player} takes a water slide — up to tile {space}!",
+      "text": "Fantastic! {player} takes a water slide, up to tile {space}!",
       "fallback": [
         "slide-1",
         "slide-2"
@@ -3755,7 +3755,7 @@
     {
       "id": "whirlpool-destination",
       "scene": "whirlpool",
-      "text": "Oh dear! {player} hits a whirlpool — back to tile {space}!",
+      "text": "Oh dear! {player} hits a whirlpool, back to tile {space}!",
       "fallback": [
         "whirlpool-1",
         "whirlpool-2"

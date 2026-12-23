@@ -43,6 +43,18 @@ if(versions.stupidity.fingerprint==='5daf4bd1fb5a17b3d7626b2140aee6122b578caaf80
 if(versions.fortunewheel.fingerprint==='45e195fbfe9441f8940477e0ab51ee2db20fa5fab6be917738bd2726e80d85e8')versions.fortunewheel.fingerprint='e9b47791c595551290fd8e127ea99e91e8a10e430605b0fb91d82752ae19be86';
 if(versions.fortunes.fingerprint==='86fd99ca1338de4498c3d17c68aec9eb4663d202f2f8827b06814de5401cdc13')versions.fortunes.fingerprint='b3654f03da78cdd0f513e5189d7012235965b8fa11a51a8ba3ccbff56f3b0d53';
 if(versions.sheep.fingerprint==='1018d700e4785313d0664c0d38be955ccb71d4fbbe046e2bf1ba05ff7dd20ca6')versions.sheep.fingerprint='9590a43ac9ff963ca199184d3a9bc664ce498b12e0c018273e83adeff1d263ea';
+// 23 December 2026: presenter wording only (no possessives, accents or money signs in recorded lines). Rules and saved
+// state are unchanged, so games saved just before it still resume.
+const rewordedLines={
+ golf:['fe9c952afa558d7dd9c6c16d284c4a84d728a1af7fdc9db06ec2051f6ee19545','01b4e30f44d343880a2d9c071bc9872bf04992fa15f3f44934dabb4a4cc873cd'],
+ vault:['4aa6cdaaaf345d6a6d7265c9d87c63527e8f5eafea2ac11a95f5ab18d6aefdbe','30879d766bf982cdd7d0e14eb89816b7f05d58ad128d7e6aa045bedef5e1e9da'],
+ lost:['3e8aa84b098221b1e3ecacce376ac88d44bdf370a9ccbbac0ef02182cc2ffecd','a33104719327e03fac880bfa9231a1c0de7de317ec1a36b9f6464d6309592ff7'],
+ fortunewheel:['9a52874e230b682ca385c40fb68694acbed3492f136e582268393c172c7c304b','cb67cbd8ebc0251ceb6683bd5376dc0fad4e4ac9fc93bc834d46b0d6c606e70e'],
+ fortunes:['7066ffed82ef31cf118a69441aa053206c981ba9785fd03bedcc9bd3b63f430f','5bc9fc56a02fd870f18b0b5628f7977a27beeb250dca46353ee126e937c9e49a'],
+ stupidity:['ee23e19774fdf07a72e8382fbc7a4989c4299eae51bfe5430394ae87d2400148','db0b6d8836d6ce42936449090258f911ce54acd7871382fdb4c8b739b90c692e'],
+ sheep:['4b4a234d4d06f40f891ee1a682d4ef8f7e7770cbc2348ec6d054e672c4f54e21','509c8fec7b0f5901fe71f78a1d74baf0665340d057204bb35d938e920dfc9880']
+};
+for(const [id,[current,previous]] of Object.entries(rewordedLines))if(versions[id].fingerprint===current)versions[id].fingerprint=previous;
 function capture(id,engine){const v=versions[id];if(!v||!v.save||!engine?.checkpoint)return null;const data=engine.checkpoint();return data?{id,release:v.release,rules:v.rules,save:v.save,fingerprint:v.fingerprint,data}:null;}
 // Exact audited 0.6.92/0.6.93 Wizarding checkpoints use the same schema. Restore replaces only uncompleted Moonstone stars.
 const moonstoneCompatible=new Map([['226652be590e690581b59409f703f085d622e2ee3eab03e4d3cbdf2e9007562b','0.6.96'],['4e9e6827319b3045fb5f251e7f3a5de12005493409ad5d910d9a0482efed6ddb','0.6.93'],['39cb6cd268de41dbb1a06f54ad8038c5903bbb9fbc7cfd7a1c7abecc834e8296','0.6.92']]);

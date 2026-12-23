@@ -7,9 +7,9 @@ const lines=[];
 const add=(scene,id,...texts)=>texts.forEach((text,i)=>lines.push({id:i?id+'-v'+(i+1):id,slot:1,scene,kind:'fixed',text}));
 
 add('intro','welcome',
- "Bonsoir, and welcome to Midnight at Park Manor. I am Inspector Éclair. I am retired. I came for the pudding.",
- "Good evening, mes amis. Inspector Éclair, retired, at your service. This is Midnight at Park Manor, and I have been here ten minutes, and already there is a crime.",
- "Welcome to Midnight at Park Manor. My name is Inspector Éclair. I have solved ninety-nine cases. I was hoping to stop there.");
+ "Bonsoir, and welcome to Midnight at Park Manor. I am Inspector Eclair. I am retired. I came for the pudding.",
+ "Good evening, mes amis. Inspector Eclair, retired, at your service. This is Midnight at Park Manor, and I have been here ten minutes, and already there is a crime.",
+ "Welcome to Midnight at Park Manor. My name is Inspector Eclair. I have solved ninety-nine cases. I was hoping to stop there.");
 add('intro','crime',
  "Somebody in this house has stolen a treat. One of you. Sitting there. With that face.",
  "A treat has vanished from the table, and I regret to say the thief is still in the room.",
@@ -44,7 +44,7 @@ add('room','tie',
  "You cannot agree. I am not surprised. Once more, please.");
 const rooms={conservatory:"To the conservatory. Mind the plants. They have seen everything.",kitchen:"To the kitchen. The scene of many crimes, most of them soup.",office:"To the office. Touch nothing. Especially the paperwork.",
  utility:"To the utility room. Where socks go to disappear.",lounge:"To the lounge. Look under the cushions. Always the cushions.",garage:"To the garage. It is cold, it is dark, and it is full of things you promised to fix.",
- bed1:"To bedroom one. Knock first. We are not animals.",bed2:"To bedroom two. Somebody has made the bed. Suspicious.",bed3:"To bedroom three. Check behind the curtains.",bed4:"To bedroom four. Under the bed, s'il vous plaît.",
+ bed1:"To bedroom one. Knock first. We are not animals.",bed2:"To bedroom two. Somebody has made the bed. Suspicious.",bed3:"To bedroom three. Check behind the curtains.",bed4:"To bedroom four. Under the bed, if you please.",
  bathroom:"To the bathroom. One at a time, please.",nursery:"To the nursery. Quietly. Teddy is a witness."};
 for(const [id,text] of Object.entries(rooms))add('room','go-'+id,text);
 
@@ -73,7 +73,7 @@ add('evidence','crumbs',
  "Aha. The crumbs lead away from here. Look at the map.",
  "A trail of crumbs. The thief is not a tidy eater.");
 add('evidence','found-here',
- "Voilà! This is the hiding place. The treat was here. We know where.",
+ "Aha! This is the hiding place. The treat was here. We know where.",
  "Here it is. The hiding place. And a very guilty little plate.");
 add('evidence','locked-one',
  "Non. One of you was wrong, and the room is locked. An honest slip? Perhaps. Perhaps not.",

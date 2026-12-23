@@ -1,10 +1,10 @@
 module.exports={
   // Read from the same pages the phones and the lobby guide show, so the narration can never drift from them.
   manor:[{id:'lobby-title',slot:1,scene:'lobby',text:'Midnight at Park Manor!'},...require('../games/manor/manor-shared').guide.map((p,i)=>({id:'lobby-guide-'+i,slot:1,scene:'how-to-play',text:p.title+'. '+p.body}))],
-  golf:[{"id":"lobby-title","slot":1,"scene":"lobby","text":"Park Golf!"},{"id":"lobby-guide-0","slot":1,"scene":"how-to-play","text":"Your phone is your putter. Every hole fits on the TV. Your phone shows the hole and a big pad with your ball in the middle."},{"id":"lobby-guide-1","slot":1,"scene":"how-to-play","text":"Pull back like a slingshot. Drag away from where you want the ball to go. The further you pull, the harder you hit. Fine-tune with the nudge buttons, then lock in."},{"id":"lobby-guide-2","slot":1,"scene":"how-to-play","text":"Together or Turns. Together: everyone aims at the same time, then all the balls go at once and crash into each other. Turns: one player at a time, lowest score first."},{"id":"lobby-guide-3","slot":1,"scene":"how-to-play","text":"Mystery boxes. Roll through a ? box to win a card. Power-ups help you (double power, a free shot, a bigger cup, a penalty shield). Pranks are for rivals (square ball, beach ball, a wall in their way)."},{"id":"lobby-guide-4","slot":1,"scene":"how-to-play","text":"Scoring. Water costs a stroke, and each bonk earns each ball a pound. There are at most eight attempts per hole. Lowest total wins the match. Ready up between holes."}],
-  vault:[{"id":"lobby-title","slot":1,"scene":"lobby","text":"Vault Heist!"},{"id":"lobby-guide-0","slot":1,"scene":"how-to-play","text":"Crack the vault together. The TV shows a vault door full of locks: wires, buttons, dials, keypads, keys, colour pads, even a Bloobie to dress up. Nobody can open it alone: the instructions for your locks are usually on somebody else’s phone."},{"id":"lobby-guide-1","slot":1,"scene":"how-to-play","text":"Your crew role. Everyone gets a role. Electronics works wires, switches and keypads. Tech works dials, keys and handles. The Thinker handles timing, symbols, colours and the Bloobie. From four players a Researcher carries extra blueprint pages."},{"id":"lobby-guide-2","slot":1,"scene":"how-to-play","text":"Nova’s briefing. Before the clock starts, Nova shows the vault’s brand and model, the order the locks must be opened in, and who works each one. It stays on the Briefing tab of your phone."},{"id":"lobby-guide-3","slot":1,"scene":"how-to-play","text":"Blueprints and fakes. Read your blueprint sheets out loud. Only sheets for tonight’s brand and model are real: the others are fakes, and some are duplicates. Manuals read the door: the lamps, the serial number and what sits in each slot."},{"id":"lobby-guide-4","slot":1,"scene":"how-to-play","text":"Strikes, time and the haul. A wrong move, or the right move out of order, is a strike. Three strikes or running out of time locks the vault down. Each lock you crack banks part of the £300 bag; opening the vault adds a bonus and up to £200 for speed. Hard brings power cuts and scrambled pages."}],
+  golf:[{"id":"lobby-title","slot":1,"scene":"lobby","text":"Park Golf!"},{"id":"lobby-guide-0","slot":1,"scene":"how-to-play","text":"Your phone is your putter. Every hole fits on the TV. Your phone shows the hole and a big pad with your ball in the middle."},{"id":"lobby-guide-1","slot":1,"scene":"how-to-play","text":"Pull back like a slingshot. Drag away from where you want the ball to go. The further you pull, the harder you hit. Fine-tune with the nudge buttons, then lock in."},{"id":"lobby-guide-2","slot":1,"scene":"how-to-play","text":"Together or Turns. Together: everyone aims at the same time, then all the balls go at once and crash into each other. Turns: one player at a time, lowest score first."},{"id":"lobby-guide-3","slot":1,"scene":"how-to-play","text":"Mystery boxes. Roll through a mystery box to win a card. Power-ups help you, with double power, a free shot, a bigger cup or a penalty shield. Pranks are for rivals, like a square ball, a beach ball or a wall in their way."},{"id":"lobby-guide-4","slot":1,"scene":"how-to-play","text":"Scoring. Water costs a stroke, and each bonk earns each ball a pound. There are at most eight attempts per hole. Lowest total wins the match. Ready up between holes."}],
+  vault:[{"id":"lobby-title","slot":1,"scene":"lobby","text":"Vault Heist!"},{"id":"lobby-guide-0","slot":1,"scene":"how-to-play","text":"Crack the vault together. The TV shows a vault door full of locks: wires, buttons, dials, keypads, keys, colour pads, even a Bloobie to dress up. Nobody can open it alone: the instructions for your locks are usually on a different phone."},{"id":"lobby-guide-1","slot":1,"scene":"how-to-play","text":"Your crew role. Everyone gets a role. Electronics works wires, switches and keypads. Tech works dials, keys and handles. The Thinker handles timing, symbols, colours and the Bloobie. From four players a Researcher carries extra blueprint pages."},{"id":"lobby-guide-2","slot":1,"scene":"how-to-play","text":"The briefing. Before the clock starts, Nova shows the brand and model of the vault, the order the locks must be opened in, and who works each one. It stays on the Briefing tab of your phone."},{"id":"lobby-guide-3","slot":1,"scene":"how-to-play","text":"Blueprints and fakes. Read your blueprint sheets out loud. Only sheets for this brand and model are real: the others are fakes, and some are duplicates. Manuals read the door: the lamps, the serial number and what sits in each slot."},{"id":"lobby-guide-4","slot":1,"scene":"how-to-play","text":"Strikes, time and the haul. A wrong move, or the right move out of order, is a strike. Three strikes or running out of time locks the vault down. Each lock you crack banks part of the three hundred pound bag, and opening the vault adds a bonus and up to two hundred pounds for speed. Hard brings power cuts and scrambled pages."}],
   lost:[{id:'lobby-title',slot:1,scene:'lobby',text:'Lost in Translation!'},...require('./lost').lines.filter(l=>/^guide-[2-5]$/.test(l.id)).map(l=>({...l,id:'lobby-guide-'+(Number(l.id.slice(-1))-2),scene:'how-to-play'}))],
-  wizardingworld:[{"id":"lobby-title","slot":1,"scene":"lobby","text":"Wizarding World"},{"id":"lobby-guide-0","slot":1,"scene":"how-to-play","text":"Choose a house. Swish your wand for movement. Tap a full-distance destination, doorway or objective and confirm. Everyone plans privately before the shared reveal."},{"id":"lobby-guide-1","slot":1,"scene":"how-to-play","text":"Reach each common room’s ingredient tile and solve its private trial. Your puzzle stays the same when you retry, so use the feedback."},{"id":"lobby-guide-2","slot":1,"scene":"how-to-play","text":"Learn up to three permanent spells. Exchange a lesson token at the Key Hut for a key. Entering a locked common room uses the matching key and unlocks that room permanently."},{"id":"lobby-guide-3","slot":1,"scene":"how-to-play","text":"When castle movement is enabled, unoccupied rooms can exchange locations at round boundaries. Check your map for open and locked entrances."},{"id":"lobby-guide-4","slot":1,"scene":"how-to-play","text":"Collect all four ingredients, then return to the Great Hall to win. Development matches do not count towards family records or Mystery Boxes."}],
+  wizardingworld:[{"id":"lobby-title","slot":1,"scene":"lobby","text":"Wizarding World"},{"id":"lobby-guide-0","slot":1,"scene":"how-to-play","text":"Choose a house. Swish your wand for movement. Tap a full-distance destination, doorway or objective and confirm. Everyone plans privately before the shared reveal."},{"id":"lobby-guide-1","slot":1,"scene":"how-to-play","text":"Reach the ingredient tile in each common room and solve its private trial. Your puzzle stays the same when you retry, so use the feedback."},{"id":"lobby-guide-2","slot":1,"scene":"how-to-play","text":"Learn up to three permanent spells. Exchange a lesson token at the Key Hut for a key. Entering a locked common room uses the matching key and unlocks that room permanently."},{"id":"lobby-guide-3","slot":1,"scene":"how-to-play","text":"When castle movement is enabled, unoccupied rooms can exchange locations at round boundaries. Check your map for open and locked entrances."},{"id":"lobby-guide-4","slot":1,"scene":"how-to-play","text":"Collect all four ingredients, then return to the Great Hall to win. Development matches do not count towards family records or Mystery Boxes."}],
   fortunewheel:[{"id":"lobby-title","slot":1,"scene":"lobby","text":"Fortune Wheel!"},{"id":"lobby-guide-0","slot":1,"scene":"how-to-play","text":"Spin for points, then choose an unused consonant. Ten Fortune Points become one pound of cash."},{"id":"lobby-guide-1","slot":2,"scene":"how-to-play","text":"Buy a vowel from your round points, or solve to bank your points plus five hundred. Bankrupt loses your round bank."},{"id":"lobby-guide-2","slot":1,"scene":"how-to-play","text":"Each match has different rounds, including Quick Solve, Spin and Solve and Mystery Wheel. Watch the category clue."},{"id":"lobby-guide-3","slot":2,"scene":"how-to-play","text":"The sole leader plays the Fortune Finale. Choose three consonants and one vowel, then solve in thirty seconds."}],
   "fortunes": [
     {
@@ -35,7 +35,7 @@ module.exports={
       "id": "lobby-guide-3",
       "slot": 2,
       "scene": "how-to-play",
-      "text": "Three crosses? Time to steal!. Three incorrect answers and answers still on the board? Time to steal! Send as many ideas as you like to your team, or remove your own suggestions. A couple of good ideas may be better than too many! Your highest scorer so far (random if tied) chooses the team's best answer. One new correct answer wins the round bank."
+      "text": "Three crosses? Time to steal! Three incorrect answers and answers still on the board? Time to steal! Send as many ideas as you like to your team, or remove your own suggestions. A couple of good ideas may be better than too many! Your highest scorer so far, picked at random if tied, chooses the best answer from the team. One new correct answer wins the round bank."
     },
     {
       "id": "lobby-guide-4",
@@ -47,7 +47,7 @@ module.exports={
       "id": "lobby-guide-5",
       "slot": 2,
       "scene": "how-to-play",
-      "text": "Win The Golden Five!. The winning team’s highest scorer (including double points) chooses two finalists. Teams of one or two qualify automatically. Both answer the same five questions privately, with 20 seconds per question. Duplicate answers score once. Reach 200 points for £500; find all five top answers for another £1,000. Solo finalists need 100 points."
+      "text": "Win The Golden Five! The highest scorer on the winning team, including double points, chooses two finalists. Teams of one or two qualify automatically. Both answer the same five questions privately, with 20 seconds per question. Duplicate answers score once. Reach 200 points for five hundred pounds. Find all five top answers for another one thousand pounds. Solo finalists need 100 points."
     },
     {
       "id": "lobby-guide-6",
@@ -67,7 +67,7 @@ module.exports={
       "id": "lobby-guide-0",
       "slot": 1,
       "scene": "how-to-play",
-      "text": "Make them laugh. An adults-only game for 3–8 players. Everyone competes individually. Choose General, Christmas or Mix, then aim to earn the most fictional cash over the chosen rounds, or reach the cash target first. No dedicated presenter is needed."
+      "text": "Make them laugh. An adults-only game for three to eight players. Everyone competes individually. Choose General, Christmas or Mix, then aim to earn the most fictional cash over the chosen rounds, or reach the cash target first. No dedicated presenter is needed."
     },
     {
       "id": "lobby-guide-1",
@@ -85,19 +85,19 @@ module.exports={
       "id": "lobby-guide-3",
       "slot": 1,
       "scene": "how-to-play",
-      "text": "Enjoy the reveal, then vote. The question is drawn automatically. Once everyone locks their cards, answers appear anonymously, one at a time in random order. Enjoy the jokes before voting opens. You then have 20 seconds to vote for someone else’s answer. Voting ends early if everyone votes."
+      "text": "Enjoy the reveal, then vote. The question is drawn automatically. Once everyone locks their cards, answers appear anonymously, one at a time in random order. Enjoy the jokes before voting opens. You then have 20 seconds to vote for an answer that is not your own. Voting ends early if everyone votes."
     },
     {
       "id": "lobby-guide-4",
       "slot": 1,
       "scene": "how-to-play",
-      "text": "Win up to £300 in one round. The answer with the most votes wins £100. Tied winners split that £100 equally. A clean sweep means every other player votes for your answer: add £50. A successful star doubles your whole award. No votes means no prize."
+      "text": "Win up to three hundred pounds in one round. The answer with the most votes wins one hundred pounds. Tied winners split that money equally. A clean sweep means every other player votes for your answer: add fifty pounds. A successful star doubles your whole award. No votes means no prize."
     },
     {
       "id": "lobby-guide-5",
       "slot": 1,
       "scene": "how-to-play",
-      "text": "See who won — and who risked a star. Winning answers turn gold and their authors are always revealed. The host can choose whether losing authors are named. Used stars appear only after voting: gold for a successful boost and red for a wasted one. Remaining star counts are public when player reveals are enabled."
+      "text": "See who won, and who risked a star. Winning answers turn gold and their authors are always revealed. The host can choose whether losing authors are named. Used stars appear only after voting: gold for a successful boost and red for a wasted one. Remaining star counts are public when player reveals are enabled."
     },
     {
       "id": "lobby-guide-6",
@@ -117,7 +117,7 @@ module.exports={
       "id": "lobby-guide-0",
       "slot": 1,
       "scene": "how-to-play",
-      "text": "Think like the flock. Answer privately. The single largest matching group earns £100 per eligible player. Tied largest groups earn nothing."
+      "text": "Think like the flock. Answer privately. The single largest matching group earns one hundred pounds per eligible player. Tied largest groups earn nothing."
     },
     {
       "id": "lobby-guide-1",
@@ -129,13 +129,13 @@ module.exports={
       "id": "lobby-guide-2",
       "slot": 1,
       "scene": "how-to-play",
-      "text": "Always give a valid answer. Missing or invalid answers cost £50 and take priority for the Sheep. If several players fail, the current Sheep keeps it if among them, otherwise one is picked at random."
+      "text": "Always give a valid answer. Missing or invalid answers cost fifty pounds and take priority for the Sheep. If several players fail, the current Sheep keeps it if among them, otherwise one is picked at random."
     },
     {
       "id": "lobby-guide-3",
       "slot": 1,
       "scene": "how-to-play",
-      "text": "Split the Flock. Rounds 3 and 7 are special choices. Even the Sheep can earn £100 in the winning group. The usual Sheep transfer rules apply."
+      "text": "Split the Flock. Rounds 3 and 7 are special choices. Even the Sheep can earn one hundred pounds in the winning group. The usual Sheep transfer rules apply."
     },
     {
       "id": "lobby-guide-4",
@@ -147,7 +147,7 @@ module.exports={
       "id": "lobby-guide-5",
       "slot": 1,
       "scene": "how-to-play",
-      "text": "Finish without the Sheep. After ten rounds the eligible podium earns £50, £25 and £10. Tied places share bonuses. The final Sheep cannot win or receive a bonus."
+      "text": "Finish without the Sheep. After ten rounds the eligible podium earns fifty, twenty-five and ten pounds. Tied places share bonuses. The final Sheep cannot win or receive a bonus."
     }
   ],
   "dicebluff": [
@@ -198,7 +198,7 @@ module.exports={
       "id": "lobby-title",
       "slot": 1,
       "scene": "lobby",
-      "text": "Avalie's Adventure! Let the magic begin!"
+      "text": "Welcome, adventurers! Let the magic begin!"
     },
     {
       "id": "lobby-guide-0",
@@ -240,7 +240,7 @@ module.exports={
       "id": "lobby-guide-6",
       "slot": 1,
       "scene": "how-to-play",
-      "text": "Race to the podium. The game ends when three players finish or only one unfinished player remains, whichever comes first. First place wins £300, second £200 and third £100 in fictional cash.  If exact finish is enabled, an overshoot leaves you where you are; otherwise reaching or passing the finish counts."
+      "text": "Race to the podium. The game ends when three players finish or only one unfinished player remains, whichever comes first. First place wins three hundred pounds, second two hundred and third one hundred, all in fictional cash. If exact finish is enabled, an overshoot leaves you where you are; otherwise reaching or passing the finish counts."
     },
     {
       "id": "lobby-guide-7",

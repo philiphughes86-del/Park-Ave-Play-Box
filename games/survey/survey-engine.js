@@ -107,7 +107,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
       let lastIntro=-1;const openingIntro=()=>{const variants=Array.from({length:7},(_,i)=>i).filter(i=>i!==lastIntro).filter(i=>i===0||['j','n'].slice(0,ssDual()?2:1).every(k=>{const l=resolveLine('intro-variant-'+i+'-'+k);return l&&chooseVoice(l.text,{slot:l.slot,fallback:[]})?.bank}));const i=variants[Math.floor(Math.random()*variants.length)]??0;lastIntro=i;return i===0?[resolveLine('intro-jerry'),...(ssDual()?[resolveLine('intro-janine')]:[])]:[resolveLine('intro-variant-'+i+'-j'),...(ssDual()?[resolveLine('intro-variant-'+i+'-n')]:[])];};
       const teamIntro=t=>'Team '+teamName(t)+': '+members(t).map(i=>ssSafe(who(i))).join(', ')+'.';
       ssNamedTurn=i=>{let text=ssSafe(who(i))+', over to you.';return chooseVoice(text,{slot:1,fallback:[]})?.bank?text:null;};
-      ssCaptainName=i=>{let text=ssSafe(who(i))+', you are your team’s captain.';return chooseVoice(text,{slot:ssDual()?2:1,fallback:[]})?.bank?text:null;};
+      ssCaptainName=i=>{let text=ssSafe(who(i))+', you are the captain of your team.';return chooseVoice(text,{slot:ssDual()?2:1,fallback:[]})?.bank?text:null;};
       const originalEnterPhase=enterPhase;enterPhase=(phase,seconds,actor)=>{originalEnterPhase(phase,seconds,actor);if(phase==='roundEnd'&&game.settings.autoAdvance){const g=game;autoTimer=setTimeout(()=>{if(game===g&&g.phase==='roundEnd')revealRest()},1500);}};
       const autoFinale=()=>{const g=game;if(g?.settings.autoAdvance&&g.phase==='finaleSetup'&&g.finale.selectionLocked)autoTimer=setTimeout(()=>{if(game===g&&g.phase==='finaleSetup')beginFinale()},2500);};
       const origStartFinale=startFinale,origConfirm=confirmFinalists,origDefault=lockDefaultFinalists;startFinale=()=>{origStartFinale();autoFinale()};confirmFinalists=(...a)=>{const ok=origConfirm(...a);if(ok)autoFinale();return ok};lockDefaultFinalists=()=>{origDefault();autoFinale()};
@@ -155,7 +155,7 @@ function createEngine({onChange=()=>{},onResult=()=>{},fast=false,prepareVoice=(
         const g=game;if(!prepareNames||!ssEnabled()){if(autoStartSurvey){g.phase='loading';g.serial++;g.deadline=0;g.loadingStarted=Date.now();g.nameTotal=0;autoTimer=setTimeout(()=>{if(game===g&&g.phase==='loading')finishLoading()},fastPreparation?10:5000);}return;}
         const teamSlot=ssDual()?2:1,lines=g.settings.customColours||g.settings.openingTeams?[]:[{text:teamIntro(0),slot:teamSlot},{text:teamIntro(1),slot:teamSlot}];
         // Actual dialogue text is cached; no questions or hidden answers are generated here.
-        for(let i=0;i<g.roster.length;i++){const n=ssSafe(who(i));lines.push({text:n+', over to you.',slot:1});lines.push({text:n+', you are your team’s captain.',slot:ssDual()?2:1});}
+        for(let i=0;i<g.roster.length;i++){const n=ssSafe(who(i));lines.push({text:n+', over to you.',slot:1});lines.push({text:n+', you are the captain of your team.',slot:ssDual()?2:1});}
         // Only prepare full lines actually consumed by this game. Standalone names are not spoken independently.
         if(!autoStartSurvey)for(let i=0;i<g.roster.length;i++){const n=ssSafe(who(i));lines.push({text:n,slot:1});if(ssDual())lines.push({text:n,slot:2});}
         if(!g.settings.openingTeams)for(let r=0;r<g.types.length;r++){const ids=[0,1].map(t=>{const team=members(t);return team[r%team.length]});lines.push({text:who(ids[0])+' and '+who(ids[1])+', join me at the front for the face-off!',slot:1});}

@@ -123,7 +123,7 @@
     {
       "id": "special",
       "slot": 1,
-      "text": "Split the Flock. A temporary suspension of the Sheep's financial restrictions. Even the Sheep may earn cash in the winning group.",
+      "text": "Split the Flock. A temporary suspension of the financial restrictions on the Sheep. Even the Sheep may earn cash in the winning group.",
       "scene": "special",
       "kind": "fixed"
     },

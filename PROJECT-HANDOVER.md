@@ -1864,3 +1864,10 @@ Phil signed off Cards of Stupidity 2.8.4, Don't Be A Sheep 1.4.2, Wizarding Worl
 ### Midnight at Park Manor 1.0.0 — open for family play (23 December 2026)
 - Phil asked to remove Under Development and count everything. Finished matches without computer guests now go into Glory (records, stats, news) and add to each player's cash. Bot games and early finishes don't count, as in the other games. Test games recorded before this release stay out. Not marked finalised: the first family playtest is still to come.
 - Logo: `assets/manor/logo.png`. Music: `assets/music/park-manor-gameplay.mp3`. House: `data/games/manor/house.json`. All three are local files on the home PC. Lobby 0.28.2.
+
+### Reworded voice lines — no awkward marks for Chatterbox (23 December 2026)
+- Phil: marks inside words (Éclair, everyone's) always cause trouble when clips are generated. 139 recorded lines and guide pages across the ten active games are reworded without accents, possessive or unusual apostrophes, money signs, brackets or long dashes. Money is written as words. Scene ids, presenters and rules are unchanged.
+- Everyday contractions (that's, let's, you've, I'm…) stay for now. `tests/presenter-voice.test.js` holds the allowed list and fails if a new line breaks the rule.
+- The Inspector's lines say "Eclair" so the voice reads it; the TV caption puts the accent back.
+- Player-name lines follow the same rule: Survey's team captain and Bonus Wheel wins, and Fortune Wheel's player welcome. Card text in Cards of Stupidity and the Lost in Translation phrases are game content and are untouched.
+- Phil regenerates in Voice Studio: open each game, generate the missing clips, listen, then Save to game. Saved games from the previous build still resume. LAN server 1.0.197, lobby 0.28.3, Voice Studio 1.0.26, saves 1.0.45.

@@ -15,7 +15,7 @@ const lines=[
   {"id":"voice-correct-0","slot":1,"scene":"correct","text":"That's how you play this game!"},
   {"id":"voice-correct-1","slot":1,"scene":"correct","text":"Well, I'll be having words with our survey team!"},
   {"id":"voice-correct-2","slot":1,"scene":"correct","text":"Lovely stuff. Bank those points!"},
-  {"id":"voice-correct-3","slot":1,"scene":"correct","text":"That's a good day's work!"},
+  {"id":"voice-correct-3","slot":1,"scene":"correct","text":"Now that is a good day of work!"},
   {"id":"voice-correct-4","slot":1,"scene":"correct","text":"There it is. You can relax now!"},
   {"id":"voice-wrong-0","slot":1,"scene":"wrong","text":"You actually pressed submit on that?"},
   {"id":"voice-wrong-1","slot":1,"scene":"wrong","text":"Not even close. But I admire the confidence!"},
@@ -548,7 +548,7 @@ const lines=[
   {
     "id": "steal-captain",
     "slot": 2,
-    "text": "Your selected captain will choose the team's final answer.",
+    "text": "Your selected captain will choose the final answer for the team.",
     "scene": "steal",
     "kind": "fixed"
   },
@@ -870,21 +870,21 @@ const lines=[
   {
     "id": "finale-result-full",
     "slot": 2,
-    "text": "Congratulations! You have won £1,500 extra for your team!",
+    "text": "Congratulations! You have won fifteen hundred pounds extra for your team!",
     "scene": "finale",
     "kind": "fixed"
   },
   {
     "id": "finale-result-cash",
     "slot": 2,
-    "text": "Congratulations! You have won £500 extra for your team!",
+    "text": "Congratulations! You have won five hundred pounds extra for your team!",
     "scene": "finale",
     "kind": "fixed"
   },
   {
     "id": "finale-result-stars",
     "slot": 2,
-    "text": "Congratulations! You have won £1,000 extra for your team!",
+    "text": "Congratulations! You have won one thousand pounds extra for your team!",
     "scene": "finale",
     "kind": "fixed"
   },
@@ -1514,7 +1514,7 @@ const lines=[
   {
     "id": "banter-open-3",
     "slot": 1,
-    "text": "Thanks, {{voice2}}. I see the show's budget is in safe hands.",
+    "text": "Thanks, {{voice2}}. I see the budget for this show is in safe hands.",
     "scene": "opening",
     "kind": "fixed"
   },
@@ -1563,7 +1563,7 @@ const lines=[
   {
     "id": "banter-score-1",
     "slot": 1,
-    "text": "I was told there'd be no maths.",
+    "text": "I was told there would be no maths.",
     "scene": "round",
     "kind": "fixed"
   },
@@ -2028,7 +2028,7 @@ const templates=[
   {
     "id": "steal-captain-points",
     "slot": 2,
-    "text": "With {captainPoints} points, {captain}, you're your team's captain.",
+    "text": "With {captainPoints} points, {captain}, you are the captain of your team.",
     "fallback": [
       "steal-captain"
     ],
@@ -2095,7 +2095,7 @@ lines.push(
 );
 lines.push({id:'reveal-missed-intro',slot:2,scene:'round',text:"Let's reveal those answers!"},{id:'face-winner-purple',slot:1,scene:'round',text:'Team Purple wins the face-off!'},{id:'face-winner-yellow',slot:1,scene:'round',text:'Team Yellow wins the face-off!'});lines.push({id:'award-fallback',slot:2,scene:'awards',text:'And here is our next star of the night!'},{id:'award-fallback-single',slot:1,scene:'awards',text:'And here is our next star of the night!'});lines.push({id:'opening-pick-team',slot:2,scene:'opening',text:"Let's meet our teams! Choose your side."},{id:'captains-colour-pick',slot:1,scene:'opening',text:'Captains, choose your team colours!'});for(const colour of ["purple","pink","blue","green","orange","red","ginger","yellow","brown","lime","teal","navy","white","black","peach","grey"]){const name=colour[0].toUpperCase()+colour.slice(1);lines.push({id:'team-colour-'+colour,slot:1,scene:'opening',text:'Team '+name+'!'});if(!['purple','yellow'].includes(colour))lines.push({id:'face-winner-'+colour,slot:1,scene:'round',text:'Team '+name+' wins the face-off!'});lines.push({id:'team-lead-'+colour,slot:2,scene:'round',text:'Team '+name+' takes the lead!'});}lines.push({id:'face-retry-jerry',slot:1,scene:'round',text:'No luck there! Let us give the next two contestants a go.'},{id:'face-retry-janine',slot:2,scene:'round',text:'Come on, someone must know an answer!'},{id:'face-abandon-jerry',slot:1,scene:'round',text:'The survey has beaten us this time. Let us try a new question.'},{id:'face-abandon-janine',slot:2,scene:'round',text:'We will pretend that one never happened!'});for(let i=lines.length-1;i>=0;i--)if(/^prize-(script|value)-\d/.test(lines[i].id))lines.splice(i,1);
 for(const line of lines){if(line.scene==='prize')line.text=line.text.replace(/a mystery prize/gi,'bonus money').replace(/our mystery prize/gi,'our bonus money').replace(/your prize collection/gi,'your personal winnings').replace(/their prize collection/gi,'their personal winnings');}
-lines.push({"id":"bonus-alert","slot":1,"scene":"prize","kind":"fixed","text":"You've got an answer, and that noise means you've won some bonus money. Let's see what you've got!"},{"id":"bonus-spin-jerry","slot":1,"scene":"prize","kind":"fixed","text":"Give the bonus wheel a spin!"},{"id":"bonus-spin-janine","slot":2,"scene":"prize","kind":"fixed","text":"Give the bonus wheel a spin!"},{"id":"bonus-win-50","slot":1,"scene":"prize","kind":"fixed","text":"You've won £50 in bonus money!"},{"id":"bonus-win-100","slot":1,"scene":"prize","kind":"fixed","text":"You've won £100 in bonus money!"},{"id":"bonus-win-150","slot":1,"scene":"prize","kind":"fixed","text":"You've won £150 in bonus money!"},{"id":"bonus-win-200","slot":1,"scene":"prize","kind":"fixed","text":"You've won £200 in bonus money!"},{"id":"bonus-win-250","slot":1,"scene":"prize","kind":"fixed","text":"You've won £250 in bonus money!"},{"id":"bonus-win-300","slot":1,"scene":"prize","kind":"fixed","text":"You've won £300 in bonus money!"},{"id":"bonus-win-500","slot":1,"scene":"prize","kind":"fixed","text":"You've won £500 in bonus money!"});
+lines.push({"id":"bonus-alert","slot":1,"scene":"prize","kind":"fixed","text":"You've got an answer, and that noise means you've won some bonus money. Let's see what you've got!"},{"id":"bonus-spin-jerry","slot":1,"scene":"prize","kind":"fixed","text":"Give the bonus wheel a spin!"},{"id":"bonus-spin-janine","slot":2,"scene":"prize","kind":"fixed","text":"Give the bonus wheel a spin!"},{"id":"bonus-win-50","slot":1,"scene":"prize","kind":"fixed","text":"You have won fifty pounds in bonus money!"},{"id":"bonus-win-100","slot":1,"scene":"prize","kind":"fixed","text":"You have won one hundred pounds in bonus money!"},{"id":"bonus-win-150","slot":1,"scene":"prize","kind":"fixed","text":"You have won one hundred and fifty pounds in bonus money!"},{"id":"bonus-win-200","slot":1,"scene":"prize","kind":"fixed","text":"You have won two hundred pounds in bonus money!"},{"id":"bonus-win-250","slot":1,"scene":"prize","kind":"fixed","text":"You have won two hundred and fifty pounds in bonus money!"},{"id":"bonus-win-300","slot":1,"scene":"prize","kind":"fixed","text":"You have won three hundred pounds in bonus money!"},{"id":"bonus-win-500","slot":1,"scene":"prize","kind":"fixed","text":"You have won five hundred pounds in bonus money!"});
 lines.push(...[{"id":"intro-variant-1-j","slot":1,"scene":"intro","kind":"fixed","text":"Welcome to Survey Says! I'm {{voice1}}. Tonight, being ordinary could make you a fortune."},{"id":"intro-variant-1-n","slot":2,"scene":"intro","kind":"fixed","text":"And I'm {{voice2}}. I'll be keeping score while you lot try to agree with the public."},{"id":"intro-variant-2-j","slot":1,"scene":"intro","kind":"fixed","text":"Hello, I'm {{voice1}}. Welcome to Survey Says! Two teams, one survey board, and absolutely no excuses."},{"id":"intro-variant-2-n","slot":2,"scene":"intro","kind":"fixed","text":"I'm {{voice2}}. Let's hope the answers are better than his jokes."},{"id":"intro-variant-3-j","slot":1,"scene":"intro","kind":"fixed","text":"Welcome back to Survey Says! I'm {{voice1}}. Think like the crowd and you could be our champions."},{"id":"intro-variant-3-n","slot":2,"scene":"intro","kind":"fixed","text":"I'm {{voice2}}. No pressure, everyone. Apart from the scoreboard, the clock and the other team."},{"id":"intro-variant-4-j","slot":1,"scene":"intro","kind":"fixed","text":"I'm {{voice1}}. Welcome to Survey Says! How well do you know the rest of us?"},{"id":"intro-variant-4-n","slot":2,"scene":"intro","kind":"fixed","text":"I'm {{voice2}}. And if you know the answers, please tell your team, not Jerry."},{"id":"intro-variant-5-j","slot":1,"scene":"intro","kind":"fixed","text":"Good evening, contestants! I'm {{voice1}}. Welcome to Survey Says! Find the most popular answers to win."},{"id":"intro-variant-5-n","slot":2,"scene":"intro","kind":"fixed","text":"I'm {{voice2}}. Remember, it's only a game until someone wins."},{"id":"intro-variant-6-j","slot":1,"scene":"intro","kind":"fixed","text":"Hello and welcome to Survey Says! I'm {{voice1}}. The most popular answers are worth the most money."},{"id":"intro-variant-6-n","slot":2,"scene":"intro","kind":"fixed","text":"I'm {{voice2}}. Think obvious, think quickly, and try not to blame your teammates."},{"id":"answer-locked-short","slot":1,"scene":"holding","kind":"fixed","text":"Answer locked!"}]);
 lines.push({id:'it-is-there',slot:1,scene:'correct',kind:'fixed',text:'It is there!'});
 lines.push({id:'bonus-mystery-box',slot:1,scene:'prize',kind:'fixed',text:"You've found a free Mystery Box! Time to open it!"},{id:'bonus-prize-alert',slot:1,scene:'prize',kind:'fixed',text:"You've found the bonus wheel. Let's see what you've got!"});
@@ -2210,7 +2210,7 @@ lines.push(...[
     "id": "janine-duplicate-2",
     "slot": 2,
     "scene": "duplicate",
-    "text": "That answer's already on the board.",
+    "text": "That answer is already on the board.",
     "kind": "fixed"
   },
   {
@@ -2224,7 +2224,7 @@ lines.push(...[
     "id": "janine-timeout-1",
     "slot": 2,
     "scene": "timeout",
-    "text": "Time's up!",
+    "text": "You are out of time!",
     "kind": "fixed"
   },
   {

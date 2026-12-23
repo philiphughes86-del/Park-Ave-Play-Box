@@ -58,7 +58,7 @@ module.exports={
     {
       "id": "intro-rules",
       "slot": 1,
-      "text": "Pick the funniest cards, vote for somebody else's answer, and try to finish with the most cash. All entirely fictional, I'm afraid.",
+      "text": "Pick the funniest cards, vote for an answer that is not your own, and try to finish with the most cash. All entirely fictional, I am afraid.",
       "scene": "intro",
       "kind": "fixed"
     },
@@ -163,7 +163,7 @@ module.exports={
     {
       "id": "round-target",
       "slot": 1,
-      "text": "Someone's getting close to the cash target.",
+      "text": "Somebody is getting close to the cash target.",
       "scene": "round",
       "kind": "fixed"
     },
@@ -233,7 +233,7 @@ module.exports={
     {
       "id": "reveal-start",
       "slot": 1,
-      "text": "Right. The answers are in. Nobody's name attached. Probably for the bloody best.",
+      "text": "Right. The answers are in. No names attached. Probably for the bloody best.",
       "scene": "reveal",
       "kind": "fixed"
     },
@@ -296,7 +296,7 @@ module.exports={
     {
       "id": "reveal-visual",
       "slot": 1,
-      "text": "That one's on the screen. I'll leave you to read it.",
+      "text": "That one is on the screen. You can read it yourselves.",
       "scene": "reveal",
       "kind": "fixed"
     },
@@ -310,14 +310,14 @@ module.exports={
     {
       "id": "question-visual",
       "slot": 1,
-      "text": "The question's on the screen. Choose your cards.",
+      "text": "The question is on the screen. Choose your cards.",
       "scene": "reveal",
       "kind": "fixed"
     },
     {
       "id": "vote-open",
       "slot": 1,
-      "text": "That's all of them. Vote for somebody else's answer. No clock, so no excuses.",
+      "text": "That is all of them. Vote for an answer that is not your own. No clock, so no excuses.",
       "scene": "vote",
       "kind": "fixed"
     },
@@ -331,7 +331,7 @@ module.exports={
     {
       "id": "vote-open-2",
       "slot": 1,
-      "text": "Vote for somebody else's answer. Try not to make a complete balls of it.",
+      "text": "Vote for any answer but your own. Try not to make a complete balls of it.",
       "scene": "vote",
       "kind": "fixed"
     },
@@ -352,7 +352,7 @@ module.exports={
     {
       "id": "vote-all",
       "slot": 1,
-      "text": "Everyone's voted. Let's see the result.",
+      "text": "The votes are in. Time to see the result.",
       "scene": "vote",
       "kind": "fixed"
     },
@@ -387,7 +387,7 @@ module.exports={
     {
       "id": "round-win-3",
       "slot": 1,
-      "text": "Money. For that. The world's gone mad.",
+      "text": "Money. For that. The world has gone mad.",
       "scene": "result",
       "kind": "fixed"
     },
@@ -485,7 +485,7 @@ module.exports={
     {
       "id": "star-tie-alt",
       "slot": 1,
-      "text": "It's a tie, but a winning star doubles its owner's share.",
+      "text": "It is a tie, but a winning star doubles the share for its owner.",
       "scene": "result",
       "kind": "fixed"
     },
@@ -984,7 +984,7 @@ module.exports={
       "slot": 1,
       "scene": "howto",
       "kind": "fixed",
-      "text": "For fuck's sake. I just want to get on with it. Do you lot need to know how to play?"
+      "text": "For fuck sake. I just want to get on with it. Do you lot need to know how to play?"
     },
     {
       "id": "howto-offer-3",
@@ -1033,7 +1033,7 @@ module.exports={
       "slot": 1,
       "scene": "howto",
       "kind": "fixed",
-      "text": "Right. The idiot's guide it is."
+      "text": "Right. The guide for idiots it is."
     },
     {
       "id": "howto-yes-3",
@@ -1089,14 +1089,14 @@ module.exports={
       "slot": 1,
       "scene": "howto",
       "kind": "fixed",
-      "text": "You've got a minute to lock in. The answers go up on the TV with nobody's name on them, so you can deny everything."
+      "text": "You have got a minute to lock in. The answers go up on the TV with no names on them, so you can deny everything."
     },
     {
       "id": "howto-3",
       "slot": 1,
       "scene": "howto",
       "kind": "fixed",
-      "text": "Then vote for the funniest answer that isn't yours. Most votes takes the round's money. Win every other vote and that's a clean sweep, with a bonus on top."
+      "text": "Then vote for the funniest answer that is not yours. Most votes takes the money for the round. Win every other vote and that is a clean sweep, with a bonus on top."
     },
     {
       "id": "howto-4",
@@ -1152,7 +1152,7 @@ module.exports={
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "Someone's nearly at the target. Somebody stop them."
+      "text": "Somebody is nearly at the target. Somebody stop them."
     },
     {
       "id": "round-close-2",
@@ -1201,7 +1201,7 @@ module.exports={
       "slot": 1,
       "scene": "submit",
       "kind": "fixed",
-      "text": "One person still deciding. No pressure. Everyone's just staring at you."
+      "text": "One person still deciding. No pressure. We are all just staring at you."
     },
     {
       "id": "reveal-start-2",
@@ -1257,7 +1257,7 @@ module.exports={
       "slot": 1,
       "scene": "reveal",
       "kind": "fixed",
-      "text": "Someone's gone off script. Let's see if it was worth it."
+      "text": "Somebody has gone off script. Time to see if it was worth it."
     },
     {
       "id": "vote-five-2",
@@ -1306,7 +1306,7 @@ module.exports={
       "slot": 1,
       "scene": "result",
       "kind": "fixed",
-      "text": "Hang on. Bloody hell. Someone's found a Mystery Box."
+      "text": "Hang on. Bloody hell. Somebody has found a Mystery Box."
     },
     {
       "id": "lucky-2",
@@ -1327,14 +1327,14 @@ module.exports={
       "slot": 1,
       "scene": "result",
       "kind": "fixed",
-      "text": "Somebody's had a lucky night."
+      "text": "Somebody has had a lucky night."
     },
     {
       "id": "refresh-ready-2",
       "slot": 1,
       "scene": "refresh",
       "kind": "fixed",
-      "text": "Everyone's sorted. On we go."
+      "text": "All sorted. On we go."
     },
     {
       "id": "refresh-wait-2",
@@ -1382,7 +1382,7 @@ module.exports={
     {
       "id": "award-generic",
       "slot": 1,
-      "text": "And now, another award for tonight's questionable achievements.",
+      "text": "And now, another award for questionable achievements.",
       "scene": "close",
       "kind": "fixed"
     }

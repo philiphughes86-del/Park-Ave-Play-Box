@@ -184,7 +184,7 @@ module.exports={
       "slot": 2,
       "scene": "turn",
       "kind": "fixed",
-      "text": "Time's up. Moving on!"
+      "text": "Out of time. Moving on!"
     },
     {
       "id": "bank",
@@ -212,7 +212,7 @@ module.exports={
       "slot": 1,
       "scene": "turn",
       "kind": "fixed",
-      "text": "Keep your points or take the gamble? What'll it be?"
+      "text": "Keep your points or take the gamble? What will it be?"
     },
     {
       "id": "quick-resume",
@@ -563,7 +563,7 @@ module.exports={
       "slot": 2,
       "scene": "play",
       "kind": "fixed",
-      "text": "Not there! The wheel's not your problem this time.",
+      "text": "Not there! You cannot blame the wheel this time.",
       "group": "miss"
     },
     {
@@ -699,7 +699,7 @@ module.exports={
       "slot": 2,
       "scene": "play",
       "kind": "fixed",
-      "text": "That wheel's got a wicked sense of humour.",
+      "text": "That wheel has got a wicked sense of humour.",
       "group": "bankrupt"
     },
     {
@@ -739,7 +739,7 @@ module.exports={
       "slot": 1,
       "scene": "play",
       "kind": "fixed",
-      "text": "The wheel says it's somebody else's go.",
+      "text": "The wheel says you miss this go.",
       "group": "lose-turn"
     },
     {
@@ -939,7 +939,7 @@ module.exports={
       "slot": 2,
       "scene": "play",
       "kind": "fixed",
-      "text": "Time's up, pet!",
+      "text": "Out of time, pet!",
       "group": "timeout"
     },
     {
@@ -947,7 +947,7 @@ module.exports={
       "slot": 2,
       "scene": "play",
       "kind": "fixed",
-      "text": "Oh, the clock's not waiting for anyone!",
+      "text": "Oh, that clock waits for nobody!",
       "group": "timeout"
     },
     {
@@ -1339,7 +1339,7 @@ module.exports={
       "slot": 2,
       "scene": "play",
       "kind": "fixed",
-      "text": "Somebody's confident! Let's hear it.",
+      "text": "Somebody is confident! Let us hear it.",
       "group": "buzz"
     },
     {
@@ -2289,7 +2289,7 @@ module.exports={
       "slot": 1,
       "scene": "awards",
       "kind": "fixed",
-      "text": "Before we go, it's time for tonight's special awards!"
+      "text": "Before we go, it is time for the special awards!"
     },
     {
       "id": "award-intro-deb",
@@ -2515,7 +2515,7 @@ module.exports={
       "slot": 2,
       "scene": "intro",
       "kind": "fixed",
-      "text": "A big welcome to our next player! No pressure, but everyone's watching."
+      "text": "A big welcome to our next player! No pressure, but the whole room is watching."
     },
     {
       "id": "player-intro-ann-3",
@@ -3323,14 +3323,14 @@ module.exports={
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "Tonight’s Mystery Box goes on the 350 points segment. Land on it for fifty to five hundred pounds of banked cash, or a five percent chance at a Bloobie Mystery Box."
+      "text": "The Mystery Box goes on the 350 points segment. Land on it for fifty to five hundred pounds of banked cash, or a five percent chance at a Bloobie Mystery Box."
     },
     {
       "id": "place-box-500",
       "slot": 1,
       "scene": "round",
       "kind": "fixed",
-      "text": "Tonight’s Mystery Box goes on the 500 points segment. Land on it for fifty to five hundred pounds of banked cash, or a five percent chance at a Bloobie Mystery Box."
+      "text": "The Mystery Box goes on the 500 points segment. Land on it for fifty to five hundred pounds of banked cash, or a five percent chance at a Bloobie Mystery Box."
     },
     {
       "id": "place-bankrupt-shield-700",
@@ -3407,7 +3407,7 @@ module.exports={
       "slot": 2,
       "scene": "round",
       "kind": "fixed",
-      "text": "Tonight's prize is still up for grabs. Let's put the Mystery Box back on the wheel!"
+      "text": "That prize is still up for grabs. Let us put the Mystery Box back on the wheel!"
     },
     {
       "id": "shield-return",
@@ -3428,7 +3428,7 @@ module.exports={
       "slot": 2,
       "scene": "intro",
       "kind": "fixed",
-      "text": "Now, let's take a look at tonight's rounds! Here's what we've got lined up for you."
+      "text": "Now, let us take a look at the rounds! Here is what we have got lined up for you."
     }
   ],
   "exchanges": [

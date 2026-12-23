@@ -597,14 +597,14 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Professor Mossbottom will teach you Nature’s Bounty. Follow the glowing orb with your wand, and do not cross your trail."
+      "text": "Professor Mossbottom will teach you the Bounty spell. Follow the glowing orb with your wand, and do not cross your trail."
     },
     {
       "id": "master-offer-11",
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Do you wish to stay and master Nature’s Bounty with Professor Mossbottom? Or you can continue your journey through the castle."
+      "text": "Do you wish to stay and master the Bounty spell with Professor Mossbottom? Or you can continue your journey through the castle."
     },
     {
       "id": "master-start",
@@ -730,7 +730,7 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "Before we begin, it is time to welcome this year's students into their houses."
+      "text": "Before we begin, it is time to welcome the new students into their houses."
     },
     {
       "id": "opening-sorting-v1",
@@ -1045,7 +1045,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "The Serpent's Path awaits. Cross the chamber one stone at a time."
+      "text": "The Serpent Path awaits. Cross the chamber one stone at a time."
     },
     {
       "id": "trial2-v2",
@@ -1304,7 +1304,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Another crossing of the Serpent's Path. Remember the stones you have already tested."
+      "text": "Another crossing of the Serpent Path. Remember the stones you have already tested."
     },
     {
       "id": "trial3-retry",
@@ -2431,7 +2431,7 @@ module.exports={
       "slot": 1,
       "scene": "opening",
       "kind": "fixed",
-      "text": "These houses shall work together on Professor Mumble's team errands. Your original house and magical abilities remain unchanged."
+      "text": "These houses shall work together on my team errands. Your original house and magical abilities remain unchanged."
     },
     {
       "id": "points-ingredient-team",
@@ -2578,7 +2578,7 @@ module.exports={
       "slot": 1,
       "scene": "reveal",
       "kind": "fixed",
-      "text": "Roomrunner! +2 movement when starting in a room."
+      "text": "Roomrunner! Two extra spaces of movement when starting in a room."
     },
     {
       "id": "card-beanward",
@@ -2802,14 +2802,14 @@ module.exports={
       "slot": 1,
       "scene": "errands",
       "kind": "fixed",
-      "text": "Seventy-five House Points to the first wizard to learn Nature’s Bounty in Herbology!"
+      "text": "Seventy-five House Points to the first wizard to learn the Bounty spell in Herbology!"
     },
     {
       "id": "bounty-discovery",
       "slot": 1,
       "scene": "gameplay",
       "kind": "fixed",
-      "text": "Ah, Nature’s Bounty! Peek at the bean before you choose your reward."
+      "text": "Ah, the Bounty spell! Peek at the bean before you choose your reward."
     },
     {
       "id": "phoenix-first",
@@ -2928,7 +2928,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Here is everyone’s progress."
+      "text": "Here is how the whole class is doing."
     },
     {
       "id": "progress-lead-0-0",
