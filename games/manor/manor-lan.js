@@ -30,6 +30,7 @@ const hourName=h=>h>=12?'midnight':h+' o’clock';
 
 function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},onResult=()=>{},chooseVoice=()=>null,isOnline=()=>true}={}){
  let s=null;
+ const lastTime={}; // which puzzle each room had the last time it was searched
  const voiceRotation={}; // start anywhere, then take turns, so two nights never sound the same
  const int=n=>S.int(rng,n),pick=a=>a[int(a.length)],active=()=>!!s,P=id=>s.players.find(p=>p.id===id);
  const present=p=>p.bot||isOnline(p.id);
@@ -65,7 +66,7 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
    rooms:Object.fromEntries(S.ROOMS.map(r=>[r.id,{status:'open',by:[],finding:null}])),
    evidence:[],where:S.ROOMS.map(r=>r.id),what:S.TREATS.map(t=>t.id),
    known:Object.fromEntries(players.map(p=>[p.id,{items:{},type:null,fav:null,floor:null,room:null,ate:{},been:{},notFav:[],notIn:[],asked:{treat:0,room:0,clothes:0}}])),
-   ready:[],ballot:null,clue:null,room:null,lastVotes:null,lucky:false,puzzles:null,solved:{},fumbled:[],half:false,trick:null,trickHour:-9,trickSeq:0,huntTrick:false,outcome:null,chair:null,lastChair:null,sat:[],question:null,reply:null,
+   ready:[],ballot:null,clue:null,room:null,lastVotes:null,lucky:false,puzzles:null,solved:{},fumbled:[],kind:null,kinds:S.shuffle(S.PUZZLES,rng),half:false,trick:null,trickHour:-9,trickSeq:0,huntTrick:false,outcome:null,chair:null,lastChair:null,sat:[],question:null,reply:null,
    hunt:null,verdicts:[],log:[],bots:[],cues:[],queue:[],cueSeq:0,cueUntil:0,guidePage:0,endedEarly:false,completed:false,recorded:false};
   s.hideout=pick(S.ROOMS).id;
   const mix=S.shuffle(S.ROOMS.map((_,i)=>KINDS[i%3]),rng);S.ROOMS.forEach((r,i)=>s.contents[r.id]=mix[i]);
@@ -139,8 +140,11 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   phase('roomResult',T.roomResult,[s.lucky&&'lucky','go-'+id]);
  }
  function beginPuzzle(){
-  const r=roomOf(s.room),seed=int(2**31);s.puzzles={};s.solved={};s.fumbled=[];s.half=false;
-  for(const level of new Set(s.players.map(p=>p.level)))s.puzzles[level]=S.makePuzzle(r.puzzle,level,S.mulberry(seed));
+  // Every kind of puzzle comes up once before any repeats, and a room avoids the one it had last time.
+  if(!s.kinds.length)s.kinds=S.shuffle(S.PUZZLES,rng);
+  const at=Math.max(0,s.kinds.findIndex(k=>k!==lastTime[s.room]));s.kind=lastTime[s.room]=s.kinds.splice(at,1)[0];
+  const seed=int(2**31);s.puzzles={};s.solved={};s.fumbled=[];s.half=false;
+  for(const level of new Set(s.players.map(p=>p.level)))s.puzzles[level]=S.makePuzzle(s.kind,level,S.mulberry(seed));
   phase('puzzle',T.puzzle,['puzzle']);
  }
  function solve(p){
@@ -184,7 +188,9 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
  const stageOf=(id,line)=>Math.min(3,s.known[id].asked[line]+1);
  function seat(id){
   s.chair=id;s.lastChair=id;if(!s.sat.includes(id))s.sat.push(id);s.reply=null;s.question=null;
-  openBallot('question',[{key:'question',options:KINDS.filter(k=>stageOf(id,k)===1||targets(id,k).length)}],T.question,[s.lucky&&'lucky',s.known[id].asked.treat+s.known[id].asked.room+s.known[id].asked.clothes?'question-again':'question'],{except:id});
+  // With one subject left to ask about there is nothing to vote on.
+  const options=KINDS.filter(k=>stageOf(id,k)===1||targets(id,k).length);if(options.length===1)return chooseLine(options[0]);
+  openBallot('question',[{key:'question',options}],T.question,[s.lucky&&'lucky',s.known[id].asked.treat+s.known[id].asked.room+s.known[id].asked.clothes?'question-again':'question'],{except:id});
  }
  // What this person could still say yes to, as far as the board knows.
  const mayLove=(k,t)=>k.fav?k.fav===t:k.ate[t]!==3&&!k.notFav.includes(t)&&(!k.type||treatOf(t).type===k.type);
@@ -237,7 +243,7 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
  // ---- the thief's tricks: one every second search, and one of their own in the picture hunt ----
  const trickReady=()=>!s.trick&&(s.phase==='hunt'?!s.huntTrick:s.hour-s.trickHour>=2);
  // The goal can only be moved once half the time has gone.
- const trickKinds=()=>S.tricksFor(s.phase==='hunt'?'hunt':roomOf(s.room).puzzle).filter(k=>k!=='goal'||s.half);
+ const trickKinds=()=>S.tricksFor(s.phase==='hunt'?'hunt':s.kind).filter(k=>k!=='goal'||s.half);
  function playTrick(kind){
   if(s.phase==='hunt')s.huntTrick=true;else s.trickHour=s.hour;
   s.trick={id:++s.trickSeq,kind,until:now()+T.trick};s.log.push({icon:S.TRICKS[kind].icon,hour:clockHour(),text:S.TRICKS[kind].log});
@@ -435,10 +441,10 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
     ballot:b?{kind:b.kind,tie:b.tie,cats:b.cats,except:b.except,fixed:b.fixed,mine:me?b.votes[me.id]||{}:{},open:['clue','room','chair'].includes(b.kind)?b.votes:null,
      totals:Object.fromEntries(b.cats.map(c=>[c.key,Object.fromEntries(c.options.map(o=>[o,Object.values(b.votes).filter(v=>v[c.key]===o).length]))]))}:null,
     room:s.room,roomVotes:s.phase==='roomResult'?s.lastVotes:null,
-    puzzle:s.phase==='puzzle'?{type:roomOf(s.room).puzzle,solved:Object.keys(s.solved).length,of:s.players.filter(present).length,...(me?{data:s.puzzles[me.level],mine:solvedByMe,fumbled:s.fumbled.includes(me.id)}:{})}:null,
+    puzzle:s.phase==='puzzle'?{type:s.kind,solved:Object.keys(s.solved).length,of:s.players.filter(present).length,...(me?{data:s.puzzles[me.level],mine:solvedByMe,fumbled:s.fumbled.includes(me.id)}:{})}:null,
     trick:s.trick,
     // Only the thief is told about their tricks.
-    ...(thief&&['puzzle','hunt'].includes(s.phase)?{tricks:{ready:trickReady(),kinds:trickKinds(),later:s.phase==='puzzle'&&!s.half&&S.tricksFor(roomOf(s.room).puzzle).includes('goal')?['goal']:[],next:s.phase==='hunt'?null:s.trickHour+3}}:{}),
+    ...(thief&&['puzzle','hunt'].includes(s.phase)?{tricks:{ready:trickReady(),kinds:trickKinds(),later:s.phase==='puzzle'&&!s.half&&S.tricksFor(s.kind).includes('goal')?['goal']:[],next:s.phase==='hunt'?null:s.trickHour+3}}:{}),
     outcome:s.phase==='outcome'?s.outcome:null,chair:s.chair,question:s.question,reply:s.reply,
     hunt:s.hunt&&s.phase==='hunt'?{picture:picture(),found:s.hunt.found}:null,
     verdicts:s.verdicts,

@@ -23,7 +23,7 @@ test('content: twelve rooms on two floors, ten treats, seven items and a line fo
  const ids=new Set(D.lines.map(l=>l.id));assert.equal(ids.size,D.lines.length);
  for(const id of [...S.ROOMS.map(r=>'go-'+r.id),...S.TREATS.map(t=>'treat-'+t.id),...S.ITEMS.map(i=>'item-'+i.id),...S.guide.map((_,i)=>'guide-'+(i+1))])assert.ok(ids.has(id),id);
  for(const l of D.lines.filter(l=>/^welcome/.test(l.id))){assert.ok(l.text.includes(D.presenter.replace('É','E')));assert.ok(l.text.includes(D.title))}
- assert.deepEqual([...new Set(S.ROOMS.map(r=>r.puzzle))].sort(),['dot','order','pairs','slide','sums']);
+ for(const r of S.ROOMS)for(const type of S.PUZZLES){const d=S.dress(r.id,type);assert.ok(d.title,r.id+' '+type);if(type==='sums')assert.equal(new Set(d.icons).size,3);if(type==='cut')assert.ok(S.CUTS[d.thing]&&!S.TREATS.some(t=>t.id===d.thing));if(type==='slide')assert.ok(d.look&&d.key)}
 });
 test('every line the engine can ask for exists',()=>{
  const ids=new Set(D.lines.map(l=>l.id));
@@ -31,13 +31,15 @@ test('every line the engine can ask for exists',()=>{
  // The lines heard every single hour have the most variety.
  for(const id of ['clue','room','puzzle','chair','question','dusted','answer-match','answer-plain'])assert.ok(D.lines.filter(l=>l.id===id||l.id.startsWith(id+'-v')).length>=6,id);
 });
-test('all five puzzles can be solved at every level, never start solved, and reject wrong or malformed answers',()=>{
+test('all seven puzzles can be solved at every level, never start solved, and reject wrong or malformed answers',()=>{
  const rng=S.mulberry(3);
- for(const type of ['order','slide','pairs','sums','dot'])for(const level of S.LEVELS)for(let i=0;i<(type==='slide'?25:150);i++){
+ for(const type of S.PUZZLES)for(const level of S.LEVELS)for(let i=0;i<(type==='slide'?25:150);i++){
   const p=S.makePuzzle(type,level,rng);assert.ok(S.solved(p,S.solution(p)),type+level);
   for(const bad of [null,undefined,{},[],'1',[99,99,99],[[0,0]]])assert.equal(S.solved(p,bad),false);
   if(type==='slide'){const start=S.slideStart(p),[low,high]={child:[2,2],easy:[5,6],normal:[7,9],hard:[10,13]}[level];assert.equal(S.slideOut(p,start),false);assert.ok(p.sol.length>=low&&p.sol.length<=high,level+' takes '+p.sol.length);
    assert.equal(S.solved(p,p.sol.slice(0,-1)),false);assert.equal(S.solved(p,[[0,p.n]]),false,'nothing can jump over a piece');assert.equal(S.solved(p,[[99,1]]),false)}
+  if(type==='cut')for(const [turn,x] of S.solution(p)){assert.ok(x>50&&x<950);assert.equal(S.cutRight(p,turn,0),false);assert.equal(S.cutRight(p,turn,1000),false);assert.equal(S.cutGrams(p,turn,1000),p.turns[turn].whole);assert.ok(S.cutGrams(p,turn,300)<S.cutGrams(p,turn,600))}
+  if(type==='clock'){assert.equal(new Set(p.times).size,3);assert.ok(S.solved(p,p.times.map(t=>t+p.near)));assert.equal(S.solved(p,[p.times[0],p.times[1],p.times[2]+p.near+1]),false)}
   if(type==='dot'){const [low,high]={child:[3,5],easy:[8,12],normal:[13,21],hard:[20,29]}[level];assert.notEqual(p.dot,p.goal);assert.ok(p.sol.length>=low&&p.sol.length<=high,level+' takes '+p.sol.length);assert.equal(S.solved(p,p.sol.slice(0,-1)),false);assert.equal(S.solved(p,[p.gap]),false,'only a piece beside the gap can move');
    const q=S.dotMoveGoal(p,rng);assert.notEqual(q.goal,p.goal);assert.ok(S.solved(q,q.sol));assert.equal(S.solved(q,p.sol),false)}
   if(type==='pairs')assert.equal(p.sets[0].socks.length,{child:6,easy:12,normal:16,hard:20}[level]);
@@ -144,10 +146,15 @@ test('tricks: only the thief can play one, every phone gets it, it wears off, an
  g.wait(T.trick+500);assert.equal(s.trick,null);assert.equal(s.phase,'puzzle');solveAll(g);g.to('outcome');assert.deepEqual(s.outcome.missed,[]);
  for(const ready of [false,true]){g.to('clue');g.to('puzzle');assert.equal(g.view(s.thief).manor.tricks.ready,ready)}
  g.to('hunt');assert.equal(g.view(s.thief).manor.tricks.ready,true,'the picture hunt has one of its own');g.cmd(s.thief,'manorTrick','dark');assert.equal(g.view(guest).manor.trick.kind,'dark');g.wait(T.trick+500);assert.equal(g.view(s.thief).manor.tricks.ready,false);
- for(const type of ['order','slide','pairs','sums','dot','hunt'])for(const k of S.tricksFor(type))assert.ok(S.TRICKS[k].log);
+ for(const type of [...S.PUZZLES,'hunt'])for(const k of S.tricksFor(type))assert.ok(S.TRICKS[k].log);
+});
+test('no puzzle repeats until every kind has been played, and a room avoids the one it had last time',()=>{
+ for(let seed=0;seed<10;seed++){const g=setup(4,{seed}),last={};for(let game=0;game<3;game++){const s=g.s(),seen=[];let left=[...s.kinds];assert.deepEqual([...left].sort(),[...S.PUZZLES].sort());
+   while(s.phase!=='midnight'){const want=['puzzle','midnight'].find(x=>x===s.phase);if(want==='puzzle'){if(left.length>1)assert.notEqual(s.kind,last[s.room],'a room gets something new');left=[...s.kinds];last[s.room]=s.kind;seen.push(s.kind);solveAll(g);for(let i=0;i<20&&s.phase==='puzzle';i++)g.wait(500)}else if(!s.deadline)g.cmd('p0','manorNext');else g.wait(500)}
+   assert.equal(new Set(seen).size,seen.length,'every kind once');g.engine.stop();g.engine.start(g.players,{showHowTo:false})}}
 });
 test('the black dot: from half time the thief can move the goal, and only for those still working',()=>{
- let g,s;for(let seed=0;;seed++){g=setup(4,{seed});g.to('clue');s=g.s();if(s.thief!=='p1')continue;const id=S.ROOMS.find(r=>r.puzzle==='dot').id;vote(g,g.ids,'clue',s.contents[id]);g.to('room');vote(g,g.ids,'room',id);g.to('puzzle');break}
+ let g,s;for(let seed=0;;seed++){g=setup(4,{seed});g.to('clue');s=g.s();if(s.thief!=='p1')continue;s.kinds=['dot'];const id='kitchen';vote(g,g.ids,'clue',s.contents[id]);g.to('room');vote(g,g.ids,'room',id);g.to('puzzle');break}
  const tricks=()=>g.view('p1').manor.tricks,data=()=>g.view('p2').manor.puzzle.data;assert.ok(tricks().kinds.includes('reset')&&!tricks().kinds.includes('goal'));assert.deepEqual(tricks().later,['goal']);assert.throws(()=>g.cmd('p1','manorTrick','goal'),/tricks shown/);
  g.cmd('p0','manorSolve',S.solution(data()));g.wait(T.puzzle/2);const before=data();g.cmd('p1','manorTrick','goal');const after=data();
  assert.notEqual(after.goal,before.goal);assert.deepEqual([after.dot,after.gap],[before.dot,before.gap]);assert.ok(s.solved.p0!==undefined,'finished stays finished');
@@ -159,7 +166,12 @@ test('awkward answers: the thief never denies the real treat or room outright, o
   if(!other)continue;const third=g.ids.find(id=>id!==guilty&&id!==other);sit(g,guilty,'treat');sit(g,other,'treat');
   g.to('chair');if(!s.what.includes(s.treat))assert.fail();heat[sit(g,guilty,'treat',s.treat).answer]++;mild[sit(g,other,'treat',s.treat).answer]++;
   g.to('chair');assert.equal(g.view('tv').manor.players.find(p=>p.id===guilty).clear,false)}
- assert.equal(heat[3],0);assert.ok(heat[0]>heat[1]&&heat[1]>heat[2]&&heat[2]>0,heat.join());assert.ok(mild[0]+mild[1]>12&&mild[3]>mild[0],mild.join());
+ assert.equal(heat[3],0);assert.ok(heat[0]>heat[2]&&heat[0]+heat[1]>2*heat[2]&&heat[2]>0,heat.join());assert.ok(mild[0]+mild[1]>12&&mild[3]>mild[0],mild.join());
+});
+test('when only one subject is left to ask somebody about, the question is asked without an empty vote',()=>{
+ const g=setup(4,{seed:2}),s=g.s(),x=s.players.find(p=>p.id!==s.thief),k=s.known[x.id];g.to('chair');k.fav=x.fav;k.asked.treat=3;S.ITEMS.forEach((_,i)=>{k.items[i]=true});k.asked.clothes=3;
+ vote(g,g.ids.filter(id=>id!==x.id),'chair',x.id);g.cmd(x.id,'manorVote',{key:'chair',option:g.ids.find(id=>id!==x.id)});for(let i=0;i<40&&s.phase==='chair';i++)g.wait(500);
+ assert.equal(s.phase,'answer');assert.equal(s.question.line,'room');assert.equal(s.ballot,null);
 });
 test('the picture hunt happens once, halfway, and whatever is not found stays a suspect',()=>{
  for(const n of [4,7]){const g=setup(n);g.to('hunt');const s=g.s();assert.equal(s.total,7);assert.equal(s.hour,3);

@@ -1916,3 +1916,9 @@ Phil signed off Cards of Stupidity 2.8.4, Don't Be A Sheep 1.4.2, Wizarding Worl
 - Phil's find: a sliding puzzle with one gap and one black dot among identical pieces. Slide one piece at a time until the black one sits on the goal shown. It is used in the Kitchen, Bedroom 3 and Bedroom 4, which previously repeated order, sums and pairs.
 - Shortest answers: child 3 to 5 slides on 3x3, easy 8 to 12 and normal 13 to 21 on 4x4, hard 20 to 29 on 5x5. Every board is made fresh and can always be solved.
 - Tricks: jam, upside down, shake, put it all back, and Move the goal. The goal can only be moved once half the puzzle time has gone. Anybody already finished stays finished.
+
+### Midnight at Park Manor 1.3.0 — two more puzzles, and any puzzle in any room (23 December 2026)
+- Phil's ideas: Match the weight (cut a lumpy shape so the left piece weighs what is asked, two or three times; a miss brings a new shape and weight) and Stop the clock (stop three clocks at the times shown). Special tricks: slippery knife, hidden numbers, and back to the start for both.
+- Puzzles no longer belong to rooms. The seven kinds are shuffled each game, every kind comes up once before any repeats, and a room avoids the kind it had last time. `DRESS` in manor-shared.js gives every room its own title and pictures for every kind. To add a puzzle: PUZZLES, DRESS, HOWTO, a maker, solved/solution, tricksFor, and the phone board.
+- The clock is timed on the phone, so a slow network never costs anybody a stop.
+- Fixed: when only one subject was left to ask somebody about, the phones briefly showed an empty vote. The question is now asked straight away.
