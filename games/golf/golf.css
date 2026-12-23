@@ -280,9 +280,11 @@
 .pg-briefing .pg-briefing-text{background:#ffffff0c;padding:12px;text-align:left;line-height:1.45;border-radius:12px;color:var(--pg-muted)}
 .pg-briefing-text strong{color:#ffd43b}
 
-/* LANDSCAPE PHONE: keep the pad and controls side by side, inside the actual
-   available match viewport (including the shared header and reaction tray). */
-@media (orientation:landscape) and (max-height:600px){
+/* LANDSCAPE PLAYER SCREEN: keep the pad and controls side by side, inside the actual
+   available match viewport (including the shared header and reaction tray). Applies to
+   every landscape phone or tablet, not just short phones: a 1024x768 tablet used to
+   stack a full-width pad that pushed the Lock in shot button off screen. */
+@media (orientation:landscape){
  #main .pav-match-body:has(>.pg-live-phone){flex-direction:row!important;overflow:hidden!important;min-height:0;gap:0}
  #main .pav-match-body>.pg-live-phone{flex:1 1 0!important;min-width:0;min-height:0;overflow:hidden!important}
  #main .pav-match-body>.pg-live-phone>.pg-phone{flex:1 1 0!important;min-height:0!important;min-width:0;padding:5px 8px;gap:5px;overflow:hidden}
