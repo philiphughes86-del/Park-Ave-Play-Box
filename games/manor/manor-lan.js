@@ -23,7 +23,7 @@ const T=Object.freeze({intro:9000,howto:20000,guide:60000,secrets:60000,tie:2000
 const VOTES=Object.freeze(['clue','room','chair','question','target','accuse']);
 // The host can move these on early; ballots and puzzles also finish by themselves once everybody has acted.
 const NEXT=Object.freeze(['intro','secrets',...VOTES,'roomResult','outcome','answered','hunt','huntResult','midnight','verdict','reveal','replay']);
-const CASH=Object.freeze({puzzle:1000,treat:500,right:2000,guests:6000,thief:10000,award:2500});
+const CASH=Object.freeze({puzzle:1000,treat:500,right:2000,guests:6000,thief:20000,award:2500});
 const roomOf=id=>S.ROOMS.find(r=>r.id===id),treatOf=id=>S.TREATS.find(t=>t.id===id);
 const ROUNDS=7;
 const hourName=h=>h>=12?'midnight':h+' o’clock';

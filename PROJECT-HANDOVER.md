@@ -1937,3 +1937,6 @@ Phil signed off Cards of Stupidity 2.8.4, Don't Be A Sheep 1.4.2, Wizarding Worl
 
 ### Midnight at Park Manor 1.4.2 — prize check (23 December 2026)
 - Fixed: the thief could win Super Sleuth, and add to "Right answers at midnight" in Glory, although they always know the answer. Their midnight votes no longer count for either. Cash amounts are unchanged; Glory totals were checked against 150 simulated games.
+
+### Midnight at Park Manor 1.4.3 — bigger prize for getting away (23 December 2026)
+- Phil: a thief who gets away now earns £200, up from £100. The thief is never paid for right answers at midnight.
