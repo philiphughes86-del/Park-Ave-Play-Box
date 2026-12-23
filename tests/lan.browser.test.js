@@ -2120,10 +2120,9 @@ test('Midnight at Park Manor: setup, secrets, all four puzzles by touch, the pic
  // Everybody starts with a full-screen reveal, only while they hold the button.
  for(const [x,page] of [[h,host],[p,player]]){const button=await page.locator('[data-pm-peek]').boundingBox(),role=page.locator('.pm-role h1');assert.equal(await role.isVisible(),false,'hidden until held');await page.mouse.move(button.x+40,button.y+20);await page.mouse.down();await page.waitForTimeout(500);assert.equal(await role.isVisible(),true);assert.equal(await role.textContent(),view(x).manor.secret.thief?'The thief':'An investigator');
   assert.equal(await page.evaluate(()=>{const c=document.querySelector('.pm-secret'),b=document.querySelector('[data-pm-peek]').getBoundingClientRect(),r=c.getBoundingClientRect();return c.scrollHeight<=c.clientHeight+1&&r.bottom<=b.top+1}),true,'the reveal fits above the button');await page.mouse.up();assert.equal(await role.isVisible(),false)}
- for(const x of all)cmd(x,'manorReady');pass(9000,'room');await at('room');await screen.waitForTimeout(700);
+ for(const x of all)cmd(x,'manorReady');pass(9000,'clue');await at('clue');await screen.waitForTimeout(700);await fits('clue');
  const thief=all.find(x=>view(x).manor.secret.thief),s=view(thief).manor.secret,played=new Set();
  assert.ok(!JSON.stringify(view(tv)).includes('"contents"'),'the TV never holds the thief’s map');
- await fits('room');
  // Play a puzzle on a real phone exactly as a person would.
  const solve=async page=>{const x=page===host?h:p,d=view(x).manor.puzzle.data,a=S.solution(d);played.add(d.type);
   if(d.type==='sums')for(const n of a)await page.locator('[data-pm-key="'+n+'"]').click();
@@ -2131,14 +2130,29 @@ test('Midnight at Park Manor: setup, secrets, all four puzzles by touch, the pic
   else if(d.type==='order'){await page.getByRole('button',{name:'Watch again',exact:true}).waitFor();for(const i of a)await page.locator('[data-pm-pad="'+i+'"]').click()}
   else for(const [i,by] of a){const piece=page.locator('[data-pm-piece="'+i+'"]');await piece.waitFor();const r=await piece.boundingBox(),cell=(await page.locator('[data-pm-tray]').boundingBox()).width/d.n,x0=r.x+r.width/2,y0=r.y+r.height/2;await page.mouse.move(x0,y0);await page.mouse.down();await page.mouse.move(x0+(d.pieces[i].v?0:by*cell),y0+(d.pieces[i].v?by*cell:0),{steps:3});await page.mouse.up()}
   await page.getByText('Solved!',{exact:true}).waitFor()};
- while(phase()==='room'){
-  const hour=view(tv).manor.hour,options=view(tv).manor.ballot.cats[0].options,want=options.find(r=>!played.has(S.ROOMS.find(q=>q.id===r).puzzle))||options[0];
-  await at('room');await player.locator('[data-pm-act=manorVote][data-pm-value*="\\"'+want+'\\""]').click();await host.locator('[data-pm-act=manorVote][data-pm-value*="\\"'+want+'\\""]').click();
-  for(let i=0;i<100&&[h,p].some(x=>view(x).phase==='room'&&view(x).manor.ballot.mine.room!==want);i++)await screen.waitForTimeout(50);
-  for(const x of others.slice(1))cmd(x,'manorVote',{key:'room',option:want});pass(12000,'puzzle');await at('puzzle');await fits('puzzle '+hour);
+ // Two real phones tap the same button; the other two follow.
+ const choose=async(key,want)=>{const sel='[data-pm-act=manorVote][data-pm-value*="\\"'+want+'\\""]',ph=phase(),serial=view(tv).serial;for(const [x,page] of [[p,player],[h,host]])if(view(x).manor.ballot.except!==id(x))await page.locator(sel).click();
+  for(let i=0;i<100&&[h,p].some(x=>view(x).phase===ph&&view(x).manor.ballot.except!==id(x)&&view(x).manor.ballot.mine[key]!==want);i++)await screen.waitForTimeout(50);
+  for(const x of others.slice(1))if(view(x).serial===serial&&view(x).manor.ballot.except!==id(x))cmd(x,'manorVote',{key,option:want});for(let i=0;i<8&&view(tv).serial===serial;i++)pass(1000)};
+ let sits=0;
+ while(['clue','room'].includes(phase())){
+  const g=view(tv).manor,hour=g.hour,fresh=r=>!played.has(S.ROOMS.find(q=>q.id===r).puzzle);
+  if(phase()==='clue'){await at('clue');const kinds=g.ballot.cats[0].options;await choose('clue',kinds.find(k=>g.clues[k].rooms.some(fresh))||kinds[0])}
+  if(phase()==='room'){
+  const options=view(tv).manor.ballot.cats[0].options,want=options.find(fresh)||options[0];
+  await at('room');await screen.waitForTimeout(700);await fits('room '+hour);await choose('room',want)}
+  pass(12000,'puzzle');await at('puzzle');await fits('puzzle '+hour);
+  // Every second search the thief may play a trick. It lands on every phone, never names anybody, and wears off.
+  if(hour%2===0){const kind=hour?'flip':'splat',sel=hour?'.pm-trick-flip':'[data-pm-splat]';assert.equal(view(thief).manor.tricks.ready,true);cmd(thief,'manorTrick',kind);for(const page of [host,player]){await page.locator(sel).first().waitFor();if(!hour){const n=await page.locator(sel).count();await page.locator(sel).last().click({force:true});assert.equal(await page.locator(sel).count(),n-1,'jam can be wiped off')}}
+   await screen.getByText(/The thief is playing tricks/).waitFor();pass(13000);for(const page of [host,player])await page.locator(sel).first().waitFor({state:'detached'})}
   await Promise.all([solve(player),solve(host)]);for(const x of others.slice(1))cmd(x,'manorSolve',S.solution(view(x).manor.puzzle.data));pass(9000,'outcome');
   await at('outcome');assert.equal(view(tv).manor.outcome.missed.length,0);await screen.waitForTimeout(700);await fits('outcome '+hour);cmd(h,'manorNext');
-  await at('chair');cmd(h,'manorNext');await at('question');cmd(h,'manorNext');await at('answer');await fits('answer');const sat=all.find(x=>id(x)===view(tv).manor.chair);cmd(sat,'manorAnswer',view(tv).manor.question[0]);await at('answered');cmd(h,'manorNext');
+  await at('chair');
+  // The same two guests take turns, so their questions climb through all three stages.
+  const seat=id(others[sits%2]);for(const x of all)if(id(x)!==seat)cmd(x,'manorVote',{key:'chair',option:seat});cmd(others[sits%2],'manorVote',{key:'chair',option:id(h)});pass(5000,'question');
+  await at('question');await screen.waitForTimeout(700);await fits('question '+hour);await choose('question',sits>5?'room':['clothes','treat'][sits%2]);
+  if(phase()==='target'){await at('target');await screen.waitForTimeout(700);await fits('target '+hour);cmd(h,'manorNext');if(phase()==='target')cmd(h,'manorNext')}
+  assert.equal(view(tv).manor.question.stage,sits>5?1:Math.floor(sits/2)+1);await at('answer');pass(6000,'answered');await at('answered');await screen.waitForTimeout(700);await fits('answered '+hour);sits++;cmd(h,'manorNext');
   if(phase()==='hunt'){await at('hunt');await player.locator('[data-pm-canvas]').waitFor();await player.waitForTimeout(300);await fits('hunt');
    // Zoom right out, then tap a treat that is on screen.
    for(let i=0;i<4;i++)await player.locator('[data-pm-zoom="0.667"]').click();
@@ -2150,7 +2164,10 @@ test('Midnight at Park Manor: setup, secrets, all four puzzles by touch, the pic
    cmd(h,'manorNext');await at('huntResult');cmd(h,'manorNext')}
  }
  assert.equal(played.size,4,'every kind of puzzle was solved by touch');
- await at('midnight');cmd(h,'manorNext');await at('accuse');await fits('accuse');const truth={who:id(thief),what:s.treat,where:s.room};
+ await at('midnight');cmd(h,'manorNext');await at('accuse');await fits('accuse');const truth={who:id(thief),what:s.fav,where:s.room};
+ // A wrong first guess stays on every screen while the last one is made.
+ const wrong=all.map(id).find(q=>q!==truth.who);for(const x of all)for(const c of view(x).manor.ballot.cats)cmd(x,'manorVote',{key:c.key,option:c.key==='who'?(wrong===id(x)?c.options.find(q=>q!==wrong&&q!==truth.who):wrong):truth[c.key]});
+ pass(9000,'verdict');await at('verdict');cmd(h,'manorNext');await at('accuse');await screen.waitForTimeout(700);assert.match(await screen.locator('.pm-last').textContent(),/First guess.*2 of 3 right/);assert.match(await player.locator('.pm-lastphone').textContent(),/2 of 3 right/);await fits('last guess');
  for(const x of all)for(const c of view(x).manor.ballot.cats){let o=truth[c.key];if(c.key==='who'&&o===id(x))o=c.options.find(q=>q!==o);cmd(x,'manorVote',{key:c.key,option:o})}
  pass(9000,'reveal');await at('reveal');cmd(h,'manorNext');await at('replay');await screen.waitForTimeout(700);await fits('replay');cmd(h,'manorNext');
  const record=room.state(h.token).results.find(r=>r.gameId==='manor');assert.equal(record.caught,true);assert.equal(record.winnerIds.length,3);assert.equal(record.gloryEligible,true);

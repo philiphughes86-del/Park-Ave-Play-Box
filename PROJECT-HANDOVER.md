@@ -1893,3 +1893,16 @@ Phil signed off Cards of Stupidity 2.8.4, Don't Be A Sheep 1.4.2, Wizarding Worl
 
 ### Game menu back on the main theme (23 December 2026)
 - Phil spotted the TV's Choose a game screen in Lost in Translation's sky blue. The sky style matched any stage containing the Lost logo, and the menu shows every logo. It now skips stages with the game library; the Lost lobby itself is unchanged. Lobby 0.28.7, guarded in the "Every live TV lobby" browser test.
+
+### Midnight at Park Manor 1.1.0 — after the first playtest (23 December 2026)
+- Seven searches for every group size (was four or five). Each search now has two votes: what to learn about (treat, room or clothing), then one of the rooms that can tell you. Four rooms teach each subject, and the map says which. A subject closes once it is settled. The hiding place is one of the twelve and only the thief knows which.
+- Everybody also has a favourite treat and a room they were in. The thief stole their own favourite and hid it where they were. The deal splits the others about evenly by sweet/savoury and by floor.
+- The chair: the group picks a subject, and the server answers. Stage 1 is a rule-out (sweet or savoury, upstairs or downstairs, one item). Stage 2 is awkward ("When did you last eat a pretzel?", "When were you last in the Kitchen?", two items). Stage 3 is the whole truth (favourite treat, exact room, full outfit). A line goes up only when the same person is asked it again. Nobody can refuse, so the old pick-one-of-two answer is gone.
+- Stage 2 treat and room answers are weighted (HINT in manor-lan.js). The thief never gives the last answer about the real treat or room; innocent guests sometimes sound guilty.
+- Chair, subject and which-one votes have no clock. They end when everybody connected has locked in, or when the host presses Close the vote. Two undecided votes are drawn at random, and the chair leans 4 to 1 towards somebody who has not sat.
+- Puzzles went up a level, except for child profiles: normal socks 16 (was 9), six lights, slides 7 to 9 moves, three sums with no easy start. Puzzle time 100 seconds.
+- Treats are now five sweet and five savoury: pretzel, popcorn, cracker and pork pie are in; beer, strawberry and biscuit are out.
+- The first midnight guess and its score stay on the TV and phones during the last guess.
+- About 400 Inspector lines (was about 130). Existing wording was kept where possible so prepared clips still match; the rest need generating in Voice Studio.
+- Computer-guest games catch the thief roughly 70 to 75% of the time. They read the board perfectly, so a real family should land lower. ROUNDS in manor-lan.js is the main balance control.
+- Thief tricks (Phil's idea): the thief still gets the same puzzle, and the button that says "Hold for a hint" on other phones opens a small tricks panel on theirs, with the old "get it wrong" inside. One trick every second search, plus one in the picture hunt. Tricks last 12 seconds and hit every phone, the thief's included, so nobody can tell who did it: jam splats (tap to wipe), upside down, shake, and one or two made for each puzzle (lights too fast or slow, everything put back, socks muddled, keypad swapped, lights out in the hunt). The TV says a trick is being played, never by whom.

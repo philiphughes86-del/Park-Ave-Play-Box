@@ -1,9 +1,10 @@
 'use strict';
-// Midnight at Park Manor 0.1: the hidden thief game for 4–8 players (rules agreed with Phil on 23 December 2026).
-// One player is secretly the thief. They took a treat and hid it in a room; everyone wore four of seven items.
-// Each hour: vote for a room → everybody solves the same puzzle → if every single person is right the room is dusted,
-// otherwise the TV names whoever missed and the room is locked for good → vote somebody into the chair → vote for a
-// question → they choose which of two true answers to give, and the board shows what they skipped.
+// Midnight at Park Manor: the hidden thief game for 4–8 players (rules agreed with Phil on 23 December 2026).
+// One player is secretly the thief. They took their favourite treat and hid it in the room they were in.
+// Each hour: vote for what to learn about (treat, room or clothing) → vote for a room that can tell you → everybody solves
+// the same puzzle → if every single person is right the room is dusted, otherwise the TV names whoever missed and the room
+// is locked for good → vote somebody into the chair → vote for a line of questioning. The same line put to the same person
+// again goes up a stage: easy, awkward, then the whole truth. The server gives every answer, and nobody can refuse.
 // Halfway through, one picture hunt narrows down the treat. At midnight the group has two guesses at who, what and where.
 // The server owns every secret: phones only receive their own outfit, and only the thief's phone sees what rooms hold.
 const {randomBytes}=require('node:crypto');
@@ -13,18 +14,23 @@ const {childProfile}=require('../../family-roles');
 const {floorPayouts}=require('../lost-in-translation/lost-lan');
 const fail=(message,status=409)=>{throw Object.assign(Error(message),{status})};
 const MIN_PLAYERS=4,MAX_PLAYERS=8,TITLE='Midnight at Park Manor';
-const WHO_ROOMS=7;
+const KINDS=S.LINES.map(l=>l.id);
+// How stage two questions are answered: chances of each answer, most suspicious first.
+const HINT=Object.freeze({guilty:[.5,.35,.15,0],innocent:[.12,.23,.32,.33]});
 const DEBATE=Object.freeze({short:45000,normal:75000,long:120000});
-const T=Object.freeze({intro:9000,howto:20000,guide:60000,secrets:45000,tie:20000,roomResult:6000,puzzle:75000,lastOne:25000,outcome:10000,chair:35000,question:25000,answer:25000,answered:11000,hunt:30000,huntResult:9000,midnight:8000,accuse:90000,verdict:9000,accuse2:75000,reveal:13000,replay:16000,grace:3000,tapGap:400});
+// A clock of 0 means no time limit: the vote ends when everybody has locked in.
+const T=Object.freeze({intro:9000,howto:20000,guide:60000,secrets:60000,tie:20000,room:45000,roomResult:6000,puzzle:100000,lastOne:35000,outcome:11000,chair:0,question:0,target:0,answer:4500,answered:15000,hunt:30000,huntResult:9000,midnight:8000,accuse:90000,verdict:9000,accuse2:75000,reveal:13000,replay:16000,grace:3000,tapGap:400,trick:12000});
+const VOTES=Object.freeze(['clue','room','chair','question','target','accuse']);
 // The host can move these on early; ballots and puzzles also finish by themselves once everybody has acted.
-const NEXT=Object.freeze(['intro','secrets','room','roomResult','outcome','chair','question','answered','hunt','huntResult','midnight','accuse','verdict','reveal','replay']);
+const NEXT=Object.freeze(['intro','secrets',...VOTES,'roomResult','outcome','answered','hunt','huntResult','midnight','verdict','reveal','replay']);
 const CASH=Object.freeze({puzzle:1000,treat:500,right:2000,guests:6000,thief:10000,award:2500});
 const roomOf=id=>S.ROOMS.find(r=>r.id===id),treatOf=id=>S.TREATS.find(t=>t.id===id);
+const ROUNDS=7;
 const hourName=h=>h>=12?'midnight':h+' o’clock';
 
 function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},onResult=()=>{},chooseVoice=()=>null,isOnline=()=>true}={}){
  let s=null;
- const voiceRotation={}; // keep one-per-match lines varied across consecutive games
+ const voiceRotation={}; // start anywhere, then take turns, so two nights never sound the same
  const int=n=>S.int(rng,n),pick=a=>a[int(a.length)],active=()=>!!s,P=id=>s.players.find(p=>p.id===id);
  const present=p=>p.bot||isOnline(p.id);
 
@@ -32,7 +38,7 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
  const pool=id=>D.lines.filter(l=>l.id===id||l.id.startsWith(id+'-v'));
  function makeCue(id){
   const lines=pool(id);if(!lines.length)return null;
-  const n=voiceRotation[id]||0,line=lines[n%lines.length];voiceRotation[id]=n+1;
+  const n=voiceRotation[id]??int(lines.length),line=lines[n%lines.length];voiceRotation[id]=n+1;
   let clip=null;if(s.settings.voice)try{clip=chooseVoice(line.text,{slot:1,fallback:lines.map(l=>l.id)})}catch{}
   const text=clip?.bank&&clip.text?clip.text:line.text;
   return {cue:{line:D.lines.find(l=>l.text===text)?.id||line.id,slot:1,speak:true,preparedOnly:true,...(clip?.bank?clip:{bank:false}),text,speaker:D.presenter},
@@ -40,7 +46,7 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
  // Lines play one after another and never hold up a player. Returns how long the whole run takes.
  function say(ids){const run=[ids].flat().filter(Boolean).map(makeCue).filter(Boolean);if(!run.length)return 0;s.queue=run;nextCue();return run.reduce((t,c)=>t+c.dwell,0)}
  function nextCue(){const c=s.queue.shift();if(!c)return;s.cues=[{id:++s.cueSeq,...c.cue}];s.cueUntil=now()+c.dwell;if(!c.dwell&&s.queue.length)nextCue()}
- function phase(name,ms,lines=[]){s.phase=name;s.serial++;s.bots=[];const spoken=say(lines);s.deadline=ms?now()+Math.max(ms,spoken+600):0;s.phaseAt=now();planBots();onChange()}
+ function phase(name,ms,lines=[]){s.phase=name;s.trick=null;s.serial++;s.bots=[];const spoken=say(lines);s.deadline=ms?now()+Math.max(ms,spoken+600):0;s.phaseAt=now();planBots();onChange()}
  const hurry=ms=>{s.deadline=Math.min(s.deadline||Infinity,now()+ms)};
 
  // ---- setup ----
@@ -49,7 +55,7 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   if(!Array.isArray(players)||players.length<MIN_PLAYERS||players.length>MAX_PLAYERS||new Set(players.map(p=>p.id)).size!==players.length)fail(TITLE+' needs 4–8 contestants. Add computer guests to reach four.',400);
   if(players.every(p=>p.bot)&&config.simulation!==true)fail(TITLE+' needs at least one human contestant.',400);
   const difficulty=['easy','normal','hard'].includes(config.difficulty)?config.difficulty:'normal',debate=Object.hasOwn(DEBATE,config.debate)?config.debate:'normal';
-  const total=players.length>=7?5:4;
+  const total=ROUNDS;
   const sets=S.shuffle(outfits(),rng),roster=S.shuffle(players,rng);
   s={id:randomBytes(12).toString('hex'),phase:'',serial:0,deadline:0,phaseAt:0,paused:false,remaining:0,hour:0,total,round:0,
    settings:{difficulty,debate,showHowTo:config.showHowTo!==false,voice:config.voice!==false,music:config.music!==false,sound:config.sound!==false,simulation:config.simulation===true},
@@ -57,13 +63,23 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
    stats:Object.fromEntries(players.map(p=>[p.id,{puzzles:0,fastestMs:null,treatsFound:0,rightGuesses:0,misses:0}])),
    thief:pick(players).id,treat:pick(S.TREATS).id,hideout:null,contents:{},
    rooms:Object.fromEntries(S.ROOMS.map(r=>[r.id,{status:'open',by:[],finding:null}])),
-   evidence:[],where:S.ROOMS.map(r=>r.id),what:S.TREATS.map(t=>t.id),known:Object.fromEntries(players.map(p=>[p.id,{}])),
-   ready:[],ballot:null,room:null,lastVotes:null,puzzles:null,solved:{},fumbled:[],outcome:null,chair:null,lastChair:null,questions:[],question:null,reply:null,
+   evidence:[],where:S.ROOMS.map(r=>r.id),what:S.TREATS.map(t=>t.id),
+   known:Object.fromEntries(players.map(p=>[p.id,{items:{},type:null,fav:null,floor:null,room:null,ate:{},been:{},asked:{treat:0,room:0,clothes:0}}])),
+   ready:[],ballot:null,clue:null,room:null,lastVotes:null,lucky:false,puzzles:null,solved:{},fumbled:[],trick:null,trickHour:-9,trickSeq:0,huntTrick:false,outcome:null,chair:null,lastChair:null,sat:[],question:null,reply:null,
    hunt:null,verdicts:[],log:[],bots:[],cues:[],queue:[],cueSeq:0,cueUntil:0,guidePage:0,endedEarly:false,completed:false,recorded:false};
-  const mix=S.shuffle(['here',...Array(WHO_ROOMS).fill('who'),...Array(S.ROOMS.length-1-WHO_ROOMS).fill('where')],rng);
-  S.ROOMS.forEach((r,i)=>{s.contents[r.id]=mix[i];if(mix[i]==='here')s.hideout=r.id});
+  s.hideout=pick(S.ROOMS).id;
+  const mix=S.shuffle(S.ROOMS.map((_,i)=>KINDS[i%3]),rng);S.ROOMS.forEach((r,i)=>s.contents[r.id]=mix[i]);
+  dealPeople();
   s.log.push({icon:treatOf(s.treat).icon,hour:startHour(),text:'Hid the '+treatOf(s.treat).name.toLowerCase()+' in '+S.place(s.hideout)});
   phase('intro',T.intro,['welcome','crime']);return s.id;
+ }
+ // The thief loves the treat they took and was in the room where they hid it. About half of the others share its type, and
+ // about half share the floor, so a first question is close to fifty-fifty. Two people may love the same treat.
+ function dealPeople(){
+  const thief=P(s.thief),others=s.players.filter(p=>p!==thief),flip=()=>{const odd=int(2);return S.shuffle(others.map((_,i)=>i%2===odd),rng)};
+  thief.fav=s.treat;thief.room=s.hideout;
+  const same=flip(),near=flip(),type=treatOf(s.treat).type,floor=roomOf(s.hideout).floor,free=S.shuffle(S.ROOMS.filter(r=>r.id!==s.hideout),rng);
+  others.forEach((p,i)=>{p.fav=pick(S.TREATS.filter(t=>(t.type===type)===same[i])).id;p.room=free.splice(free.findIndex(r=>(r.floor===floor)===near[i]),1)[0].id});
  }
  function outfits(){const out=[];for(let m=0;m<1<<S.ITEMS.length;m++){const set=S.ITEMS.map((_,i)=>i).filter(i=>m&(1<<i));if(set.length===S.WORN)out.push(set)}return out}
  const startHour=()=>12-s.total,clockHour=()=>startHour()+s.hour;
@@ -78,32 +94,49 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   const b=s.ballot,cat=b?.cats.find(c=>c.key===key);if(!cat||id===b.except)fail('That vote is not open.',403);
   if(!cat.options.includes(value)||['chair','who'].includes(key)&&value===id)fail('Choose one of the options shown.',400);
   (b.votes[id]??={})[key]=value;
-  if(voters().filter(present).every(p=>complete(p.id))&&!b.closing){b.closing=true;hurry(T.grace)}
+  allIn();
   onChange();
  }
- function count(){const b=s.ballot,winners={...b.fixed},tied=[];
+ // Everybody still connected has locked in. A moment's grace lets somebody change their mind.
+ function allIn(){const b=s.ballot;if(!b||b.closing)return;const here=voters().filter(present);if(here.length&&here.every(p=>complete(p.id))){b.closing=true;hurry(T.grace)}}
+ function count(){const b=s.ballot,winners={...b.fixed},tied=[];let lucky=false;
   for(const c of b.cats){const score=new Map(c.options.map(o=>[o,0]));for(const v of Object.values(b.votes))if(v[c.key]!==undefined)score.set(v[c.key],score.get(v[c.key])+1);
    const top=Math.max(...score.values()),best=c.options.filter(o=>score.get(o)===top);
-   if(best.length===1||b.tie||!top)winners[c.key]=pick(best);else tied.push({key:c.key,options:best})}
-  return {winners,tied}}
+   if(best.length===1)winners[c.key]=best[0];
+   // Two undecided votes, or no votes at all, and the Inspector picks. The chair leans towards somebody who has not sat yet.
+   else if(b.tie||!top){winners[c.key]=pick(c.key==='chair'?best.flatMap(o=>Array(s.sat.includes(o)?1:4).fill(o)):best);lucky=true}
+   else tied.push({key:c.key,options:best})}
+  return {winners,tied,lucky}}
  function closeBallot(){
-  const b=s.ballot,{winners,tied}=count();
+  const b=s.ballot,{winners,tied,lucky}=count();
   if(!b.tie)s.lastVotes=structuredClone(b.votes);else for(const [id,v] of Object.entries(b.votes))s.lastVotes[id]={...s.lastVotes[id],...v};
-  if(tied.length){Object.assign(b,{cats:tied,fixed:winners,votes:{},tie:true,closing:false});phase(b.kind,T.tie,['tie']);return}
-  const kind=b.kind;s.ballot=null;
-  if(kind==='room')chooseRoom(winners.room);
+  if(tied.length){Object.assign(b,{cats:tied,fixed:winners,votes:{},tie:true,closing:false});phase(b.kind,T[b.kind]===0?0:T.tie,['tie']);return}
+  const kind=b.kind;s.ballot=null;s.lucky=lucky;
+  if(kind==='clue')chooseClue(winners.clue);
+  else if(kind==='room')chooseRoom(winners.room);
   else if(kind==='chair')seat(winners.chair);
-  else if(kind==='question'){s.question=s.questions[winners.question];phase('answer',T.answer,['answer'])}
+  else if(kind==='question')chooseLine(winners.question);
+  else if(kind==='target')put(winners.target);
   else judge(winners);
  }
 
  // ---- an hour ----
- const openRooms=()=>S.ROOMS.map(r=>r.id).filter(id=>s.rooms[id].status==='open');
- function beginHour(){s.room=null;s.chair=null;s.reply=null;s.outcome=null;s.round=s.hour;openBallot('room',[{key:'room',options:openRooms()}],DEBATE[s.settings.debate],[s.hour===0?'room-first':s.hour===s.total-1?'room-last':'room'])}
+ const roomsFor=kind=>S.ROOMS.map(r=>r.id).filter(id=>s.rooms[id].status==='open'&&s.contents[id]===kind);
+ // A subject closes once there is nothing left to learn, or no room left that could teach it.
+ const settled=kind=>kind==='treat'?s.what.length===1:kind==='room'?s.where.length===1:s.evidence.length===S.WORN;
+ const clues=()=>KINDS.filter(k=>!settled(k)&&roomsFor(k).length);
+ function beginHour(){
+  Object.assign(s,{clue:null,room:null,chair:null,reply:null,question:null,outcome:null,lucky:false,round:s.hour});
+  const open=clues(),line=s.hour===0?'clue-first':s.hour===s.total-1?'clue-last':'clue';
+  if(!open.length)return beginChair();
+  if(open.length===1)return chooseClue(open[0],line);
+  openBallot('clue',[{key:'clue',options:open}],DEBATE[s.settings.debate],[line]);
+ }
+ function chooseClue(kind,line){s.clue=kind;const options=roomsFor(kind);if(options.length===1){s.lastVotes={};return chooseRoom(options[0])}openBallot('room',[{key:'room',options}],T.room,[line,'for-'+kind,s.hour===0?'room-first':s.hour===s.total-1?'room-last':'room'])}
  function chooseRoom(id){
   s.room=id;const mine=s.lastVotes[s.thief]?.room;
-  if(mine&&mine!==id&&s.contents[id]!=='where')s.log.push({icon:'🗳️',hour:clockHour(),text:'Tried to send you to '+S.place(mine)+' instead of '+S.place(id)});
-  phase('roomResult',T.roomResult,['go-'+id]);
+  if(mine&&mine!==id&&id===s.hideout)s.log.push({icon:'🗳️',hour:clockHour(),text:'Tried to send you to '+S.place(mine)+' instead of '+S.place(id)});
+  phase('roomResult',T.roomResult,[s.lucky&&'lucky','go-'+id]);
  }
  function beginPuzzle(){
   const r=roomOf(s.room),seed=int(2**31);s.puzzles={};s.solved={};s.fumbled=[];
@@ -127,45 +160,83 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
    phase('outcome',T.outcome,[missed.length===1?'locked-one':'locked-many']);return;
   }
   const finding=dust(s.room);Object.assign(room,{status:'dusted',finding});s.outcome={room:s.room,missed:[],finding};
-  phase('outcome',T.outcome,['dusted',finding.kind==='who'?'item-'+S.ITEMS[finding.item].id:finding.kind==='here'?'found-here':'crumbs']);
+  phase('outcome',T.outcome,['dusted',finding.kind==='clothes'?'item-'+S.ITEMS[finding.item].id:finding.kind==='here'?'found-here':finding.kind==='treat'?(finding.type?'type-'+finding.type:'wrappers'):finding.floor!==undefined?'floor-'+finding.floor:'crumbs']);
  }
- // A room never gives an empty clue: a used-up kind of evidence turns into the other kind.
+ // The first clue of a kind halves what is left, and later ones cut deeper. A room never gives an empty clue.
  function dust(id){
-  let kind=s.contents[id];const fresh=P(s.thief).outfit.filter(i=>!s.evidence.includes(i));
-  if(kind==='here'){s.where=[id];return {kind:'here'}}
-  s.where=s.where.filter(r=>r!==id);
-  if(kind==='where'&&s.where.length===1&&fresh.length)kind='who';
-  if(kind==='who'&&!fresh.length)kind='where';
-  if(kind==='who'){const item=pick(fresh);s.evidence.push(item);return {kind,item}}
-  const others=S.shuffle(s.where.filter(r=>r!==s.hideout),rng),keep=Math.max(1,Math.ceil(s.where.length/3));
-  s.where=S.ROOMS.map(r=>r.id).filter(r=>r===s.hideout||others.slice(0,keep-1).includes(r));
-  return {kind:'where',rooms:s.where.slice()};
+  if(id===s.hideout){s.where=[id];return {kind:'here'}}
+  s.where=s.where.filter(r=>r!==id);const kind=s.contents[id];
+  if(kind==='clothes'){const item=pick(P(s.thief).outfit.filter(i=>!s.evidence.includes(i)));s.evidence.push(item);return {kind,item}}
+  const cut=(list,real,keep)=>{const others=S.shuffle(list.filter(x=>x!==real),rng).slice(0,keep-1);return list.filter(x=>x===real||others.includes(x))};
+  if(kind==='treat'){const type=treatOf(s.treat).type;
+   if(!treatType()){s.what=s.what.filter(t=>treatOf(t).type===type);return {kind,type,treats:s.what.slice()}}
+   s.what=cut(s.what,s.treat,Math.max(1,Math.ceil(s.what.length/3)));return {kind,treats:s.what.slice()}}
+  const floor=roomOf(s.hideout).floor;
+  if(floorKnown()===null){s.where=s.where.filter(r=>roomOf(r).floor===floor);return {kind,floor,rooms:s.where.slice()}}
+  s.where=cut(s.where,s.hideout,Math.max(1,Math.ceil(s.where.length/3)));return {kind,rooms:s.where.slice()};
  }
+ // What the evidence has settled so far: the type of treat and the floor, or null.
+ const only=list=>new Set(list).size===1?list[0]:null;
+ const treatType=()=>only(s.what.map(t=>treatOf(t).type)),floorKnown=()=>only(s.where.map(r=>roomOf(r).floor));
+
+ // ---- the chair ----
  const beginChair=()=>openBallot('chair',[{key:'chair',options:s.players.map(p=>p.id).filter(id=>id!==s.lastChair)}],T.chair,['chair']);
+ const stageOf=(id,line)=>Math.min(3,s.known[id].asked[line]+1);
  function seat(id){
-  s.chair=id;s.lastChair=id;s.reply=null;s.question=null;s.questions=askable(id);
-  openBallot('question',[{key:'question',options:s.questions.map((_,i)=>i)}],T.question,['question'],{except:id});
+  s.chair=id;s.lastChair=id;if(!s.sat.includes(id))s.sat.push(id);s.reply=null;s.question=null;
+  openBallot('question',[{key:'question',options:KINDS.filter(k=>s.known[id].asked[k]<3)}],T.question,[s.lucky&&'lucky',s.known[id].asked.treat+s.known[id].asked.room+s.known[id].asked.clothes?'question-again':'question'],{except:id});
  }
- // Three pairs of things this player has not answered yet, leaning towards items the thief is known to have worn.
- function askable(id){
-  const unknown=S.shuffle(S.ITEMS.map((_,i)=>i).filter(i=>typeof s.known[id][i]!=='boolean'),rng),hot=unknown.filter(i=>s.evidence.includes(i)),out=[];
-  const add=pair=>{const p=pair.slice().sort((a,b)=>a-b);if(p.length===2&&p[0]!==p[1]&&!out.some(q=>q.join()===p.join()))out.push(p)};
-  for(const h of hot.slice(0,2)){const rest=unknown.filter(i=>i!==h&&!hot.includes(i));add([h,rest.length?pick(rest):pick(unknown.filter(i=>i!==h))])}
-  for(let k=0;out.length<3&&k<200;k++){const a=pick(unknown);add([a,pick(unknown.filter(i=>i!==a))])}
-  return S.shuffle(out,rng).slice(0,3);
+ const unknown=id=>S.ITEMS.map((_,i)=>i).filter(i=>s.known[id].items[i]===undefined);
+ function chooseLine(line){
+  const id=s.chair,stage=stageOf(id,line);s.question={line,stage,target:null};
+  const options=line==='clothes'&&stage<3?unknown(id):stage!==2?[]:line==='treat'?s.what.slice():s.where.slice();
+  if(!options.length||line!=='clothes'&&stage!==2)return put(null);
+  if(options.length===1)return put(options[0]);
+  openBallot('target',[{key:'target',options}],T.target,['target-'+line],{except:id});
  }
- function answer(item){
-  const id=s.chair,other=s.question.find(i=>i!==item),worn=P(id).outfit.includes(item);
-  s.known[id][item]=worn;if(typeof s.known[id][other]!=='boolean')s.known[id][other]='skipped';
-  s.reply={item,worn,skipped:other};
-  const hot=s.evidence.includes(item),dodge=s.evidence.includes(other);
-  if(id===s.thief&&dodge&&!hot)s.log.push({icon:S.ITEMS[other].icon,hour:clockHour(),text:'Kept quiet about the '+S.ITEMS[other].name});
-  phase('answered',T.answered,[hot?(worn?'answer-match':'answer-clear'):dodge?'answer-dodge':'answer-plain']);
+ // The question is asked. An awkward clothing question adds a second item, and it favours something the thief wore.
+ function put(target){
+  const q=s.question,id=s.chair;
+  if(q.line==='clothes'&&q.stage<3){q.target=[target];if(q.stage===2){const rest=unknown(id).filter(i=>i!==target),hot=rest.filter(i=>s.evidence.includes(i));if(rest.length)q.target.push(pick(hot.length?hot:rest))}}
+  else q.target=target;
+  phase('answer',T.answer,['ask-'+q.line+'-'+q.stage]);
  }
+ function hint(guilty){let x=rng();const odds=guilty?HINT.guilty:HINT.innocent;for(let i=0;i<4;i++){x-=odds[i];if(x<0)return i}return guilty?2:3}
+ function answer(){
+  const id=s.chair,p=P(id),k=s.known[id],{line,stage,target}=s.question,before=cleared(id);let value;
+  if(line==='treat'){if(stage===1)value=k.type=treatOf(p.fav).type;else if(stage===2)value=k.ate[target]=hint(p.fav===target);else{value=k.fav=p.fav;k.type=treatOf(p.fav).type}}
+  else if(line==='room'){if(stage===1)value=k.floor=roomOf(p.room).floor;else if(stage===2)value=k.been[target]=hint(p.room===target);else{value=k.room=p.room;k.floor=roomOf(p.room).floor}}
+  else{value=stage===3?p.outfit.slice():target.filter(i=>p.outfit.includes(i));for(const i of stage===3?S.ITEMS.map((_,i)=>i):target)k.items[i]=p.outfit.includes(i)}
+  k.asked[line]++;
+  const clear=cleared(id),match=!clear&&matches(line,stage,target,value);
+  s.reply={line,stage,target,answer:value,clear,match};
+  if(id===s.thief&&stage>1)s.log.push({icon:'🪑',hour:clockHour(),text:'Squirmed when you asked about the '+{treat:'treat',room:'room',clothes:'clothes'}[line]});
+  phase('answered',T.answered,[clear&&!before?'answer-clear':match?(stage===2&&line!=='clothes'?'answer-shifty':'answer-match'):stage===3?'answer-truth':'answer-plain']);
+ }
+ // Does this answer fit what the evidence says about the thief?
+ function matches(line,stage,target,value){
+  if(line==='clothes')return s.evidence.some(i=>value.includes(i));
+  if(stage===2)return value<2;
+  const list=line==='treat'?s.what:s.where;
+  return stage===1?(line==='treat'?treatType():floorKnown())===value:list.length<=3&&list.includes(value)}
+ // In the clear: something they said cannot be true of the thief.
+ function cleared(id){const k=s.known[id];
+  return s.evidence.some(i=>k.items[i]===false)||(k.fav?!s.what.includes(k.fav):!!k.type&&!s.what.some(t=>treatOf(t).type===k.type))||(k.room?!s.where.includes(k.room):k.floor!==null&&!s.where.some(r=>roomOf(r).floor===k.floor))||s.what.every(t=>k.ate[t]===3)||s.where.every(r=>k.been[r]===3)}
  function afterHour(){
-  s.hour++;s.chair=null;s.question=null;s.reply=null;s.outcome=null;s.room=null;
-  if(s.hour===Math.floor(s.total/2)&&!s.hunt){beginHunt();return}
+  s.hour++;
+  Object.assign(s,{chair:null,question:null,reply:null,outcome:null,room:null,clue:null});
+  if(s.hour===Math.floor(s.total/2)&&!s.hunt&&s.what.length>1){beginHunt();return}
   if(s.hour>=s.total)phase('midnight',T.midnight,['midnight']);else beginHour();
+ }
+
+ // ---- the thief's tricks: one every second search, and one of their own in the picture hunt ----
+ const trickReady=()=>!s.trick&&(s.phase==='hunt'?!s.huntTrick:s.hour-s.trickHour>=2);
+ const trickKinds=()=>S.tricksFor(s.phase==='hunt'?'hunt':roomOf(s.room).puzzle);
+ function playTrick(kind){
+  if(s.phase==='hunt')s.huntTrick=true;else s.trickHour=s.hour;
+  s.trick={id:++s.trickSeq,kind,until:now()+T.trick};s.log.push({icon:S.TRICKS[kind].icon,hour:clockHour(),text:S.TRICKS[kind].log});
+  for(const b of s.bots)if(['solve','find'].includes(b.kind))b.at+=3000+rng()*9000;
+  say('trick');onChange();
  }
 
  // ---- the picture hunt ----
@@ -193,7 +264,7 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   phase('verdict',T.verdict,['right-'+n]);
  }
  // A thief who left no trail still gets a story: how helpful they pretended to be.
- function cover(){const st=s.stats[s.thief],extra=[];if(st.treatsFound)extra.push({icon:'🔍',hour:startHour()+Math.floor(s.total/2),text:'Helped you find '+st.treatsFound+(st.treatsFound>1?' treats':' treat')+', very innocently'});if(st.puzzles)extra.push({icon:'🧩',hour:11,text:'Solved '+st.puzzles+(st.puzzles>1?' puzzles':' puzzle')+' and looked helpful'});if(!Object.keys(s.known[s.thief]).length)extra.push({icon:'🪑',hour:11,text:'Never once sat in the chair'});for(const e of extra)if(s.log.length<4)s.log.push(e);s.log.sort((a,b)=>a.hour-b.hour)}
+ function cover(){const st=s.stats[s.thief],extra=[];if(st.treatsFound)extra.push({icon:'🔍',hour:startHour()+Math.floor(s.total/2),text:'Helped you find '+st.treatsFound+(st.treatsFound>1?' treats':' treat')+', very innocently'});if(st.puzzles)extra.push({icon:'🧩',hour:11,text:'Solved '+st.puzzles+(st.puzzles>1?' puzzles':' puzzle')+' and looked helpful'});if(!s.sat.includes(s.thief))extra.push({icon:'🪑',hour:11,text:'Never once sat in the chair'});for(const e of extra)if(s.log.length<4)s.log.push(e);s.log.sort((a,b)=>a.hour-b.hour)}
  function reveal(caught){cover();s.caught=caught;s.completed=true;if(!caught)s.log.push({icon:'🌙',hour:12,text:'Slipped away with the '+treatOf(s.treat).name.toLowerCase()});phase('reveal',T.reveal,[caught?'caught':'escaped','treat-'+s.treat])}
  function finish(){phase('done',0,[s.endedEarly?'closing-early':s.caught?'closing-caught':'closing-escaped']);record()}
  function record(){if(s.recorded)return;s.recorded=true;const r=result();try{onResult({...r,players:r.players.map(({bloobie,...p})=>p)})}catch(e){console.error(TITLE+' result failed',e.message)}}
@@ -204,11 +275,11 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
    case 'howto':return secrets();
    case 'guide':return s.guidePage<S.guide.length-1?guidePage(s.guidePage+1):secrets();
    case 'secrets':return beginHour();
-   case 'room':case 'chair':case 'question':case 'accuse':return closeBallot();
+   case 'clue':case 'room':case 'chair':case 'question':case 'target':case 'accuse':return closeBallot();
    case 'roomResult':return beginPuzzle();
    case 'puzzle':return endPuzzle();
    case 'outcome':return beginChair();
-   case 'answer':return answer(pick(s.question));
+   case 'answer':return answer();
    case 'answered':return afterHour();
    case 'hunt':return endHunt();
    case 'huntResult':return beginHour();
@@ -220,26 +291,34 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
  function guidePage(n){s.guidePage=n;phase('guide',T.guide,['guide-'+(n+1)])}
 
  // ---- computer guests ----
- const cleared=id=>s.evidence.some(i=>s.known[id][i]===false);
- const suspicion=id=>(cleared(id)?-50:0)+s.evidence.filter(i=>s.known[id][i]===true).length*2+s.evidence.filter(i=>s.known[id][i]==='skipped').length*1.5+s.stats[id].misses;
- const mostSuspicious=(ids)=>ids.map(id=>[id,suspicion(id)+rng()]).sort((a,b)=>b[1]-a[1])[0][0];
+ // How likely each guest looks, using only what is on the board.
+ function suspicion(id){
+  if(cleared(id))return 0;const k=s.known[id];let x=1+s.stats[id].misses*.25;
+  for(const i of s.evidence)if(k.items[i])x*=1.75;
+  if(k.type&&treatType()===k.type)x*=2;if(k.floor!==null&&floorKnown()===k.floor)x*=2;
+  const heat=[3,1.5,.5,.1];for(const [t,a] of Object.entries(k.ate))if(s.what.includes(t))x*=1+(heat[a]-1)/s.what.length;for(const [r,a] of Object.entries(k.been))if(s.where.includes(r))x*=1+(heat[a]-1)/s.where.length;
+  if(k.fav)x*=1+5/s.what.length;if(k.room)x*=1+11/s.where.length;
+  return x}
+ const mostSuspicious=ids=>ids.map(id=>[id,suspicion(id)*(1+rng()*.2)]).sort((a,b)=>b[1]-a[1])[0][0];
  function planBots(){
-  const span=s.deadline?s.deadline-now():0,at=(from,to)=>now()+Math.max(300,Math.min(span*.8,from+rng()*(to-from)));
+  const span=s.deadline?s.deadline-now():0,at=(from,to)=>now()+Math.max(300,Math.min(span?span*.8:Infinity,from+rng()*(to-from)));
   for(const p of s.players.filter(p=>p.bot)){
    const add=(kind,t)=>s.bots.push({id:p.id,kind,at:t});
    if(s.phase==='secrets')add('ready',at(1500,5000));
-   else if(['room','chair','question','accuse'].includes(s.phase)&&s.ballot&&p.id!==s.ballot.except)add('vote',at(5000,16000));
-   else if(s.phase==='puzzle'){const spoil=p.id===s.thief&&(s.contents[s.room]==='here'?rng()<.6:s.contents[s.room]==='who'?rng()<.3:false);add(spoil?'fumble':'solve',at(9000,30000))}
-   else if(s.phase==='answer'&&p.id===s.chair)add('answer',at(3500,8000));
+   else if(VOTES.includes(s.phase)&&s.ballot&&p.id!==s.ballot.except)add('vote',at(5000,16000));
+   else if(s.phase==='puzzle'){const spoil=p.id===s.thief&&rng()<(s.room===s.hideout?.6:.2);add(spoil?'fumble':'solve',at(9000,30000));if(p.id===s.thief&&trickReady()&&rng()<.6)add('trick',at(4000,12000))}
    else if(s.phase==='hunt')add('find',at(4000,12000));
   }
  }
  function botVote(p){
   const mine=p.id===s.thief;
   for(const c of s.ballot.cats){let o=c.options;
-   if(c.key==='room'){const good=mine?o.filter(r=>s.contents[r]==='where'):o.filter(r=>s.where.includes(r));o=pick(good.length&&rng()<.6?good:o)}
-   else if(c.key==='chair'||c.key==='who'){const others=o.filter(id=>id!==p.id);if(!others.length)continue;o=mostSuspicious(others)}
-   else if(c.key==='question'){const hot=o.filter(i=>s.questions[i].some(x=>s.evidence.includes(x)));o=pick(hot.length&&!mine?hot:o)}
+   if(c.key==='room'){const good=mine?o.filter(r=>r!==s.hideout):o.filter(r=>s.where.includes(r));o=pick(good.length?good:o)}
+   else if(c.key==='chair'){const others=o.filter(id=>id!==p.id&&(mine||!cleared(id)));o=others.length?(mine?pick(others):mostSuspicious(others)):pick(o.filter(id=>id!==p.id))}
+   else if(c.key==='who'){const others=o.filter(id=>id!==p.id);if(!others.length)continue;o=mostSuspicious(others)}
+   else if(c.key==='question'){const k=s.known[s.chair],worth={treat:k.asked.treat<1?(treatType()?3:1):4/s.what.length,room:k.asked.room<1?(floorKnown()!==null?3:1):4/s.where.length,clothes:unknown(s.chair).some(i=>s.evidence.includes(i))?2.5+k.asked.clothes:.5};o=mine?pick(o):o.map(l=>[l,worth[l]+rng()*.1]).sort((a,b)=>b[1]-a[1])[0][0]}
+   else if(c.key==='target'){const hot=s.question.line==='clothes'?o.filter(i=>s.evidence.includes(i)):o;o=pick(hot.length&&!mine?hot:o)}
+   else if(c.key==='clue')o=pick(o);
    else{const wrong=mine?o.filter(x=>x!==s.treat&&x!==s.hideout):o;o=pick(wrong.length?wrong:o)}
    castVote(p.id,c.key,o);if(!s.ballot)return}
  }
@@ -248,11 +327,9 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   if(b.kind==='ready')markReady(p);
   else if(b.kind==='vote'&&s.ballot)botVote(p);
   else if(b.kind==='solve')solve(p);
+  else if(b.kind==='trick'){if(trickReady())playTrick(pick(trickKinds()))}
   else if(b.kind==='fumble')s.fumbled.push(p.id);
-  else if(b.kind==='answer'){
-   const [a,c]=s.question,safe=s.question.filter(i=>!s.evidence.includes(i)),clears=s.question.filter(i=>s.evidence.includes(i)&&!p.outfit.includes(i));
-   answer(clears.length?clears[0]:p.id===s.thief&&safe.length?pick(safe):pick([a,c]));
-  }else if(b.kind==='find'){
+  else if(b.kind==='find'){
    const left=picture().filter(o=>o.kind==='treat'&&!s.hunt.found.some(f=>f.treat===o.id));if(left.length)find(p,pick(left).id);
    if(s.phase==='hunt'&&rng()<.7)s.bots.push({id:p.id,kind:'find',at:now()+5000+rng()*7000});
   }
@@ -263,13 +340,15 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
  function tick(){
   if(!s||s.paused||s.phase==='done'&&!s.queue.length)return;
   if(s.queue.length&&now()>=s.cueUntil){nextCue();onChange()}
+  allIn(); // somebody who had not voted may have dropped off
   for(let k=0;k<60;k++){const due=s.bots.filter(b=>now()>=b.at).sort((a,b)=>a.at-b.at)[0];if(!due)break;s.bots.splice(s.bots.indexOf(due),1);const serial=s.serial;runBot(due);if(s.serial!==serial)break}
+  if(s.trick&&now()>=s.trick.until){s.trick=null;onChange()}
   if(s.deadline&&now()>=s.deadline)advance();
  }
  function pause(value){
   if(!!value===s.paused)return;
   if(value){s.remaining=s.deadline?Math.max(0,s.deadline-now()):0;s.pausedAt=now()}
-  else{const gap=now()-s.pausedAt;if(s.deadline)s.deadline+=gap;s.phaseAt+=gap;s.cueUntil+=gap;for(const b of s.bots)b.at+=gap}
+  else{const gap=now()-s.pausedAt;if(s.deadline)s.deadline+=gap;s.phaseAt+=gap;s.cueUntil+=gap;if(s.trick)s.trick.until+=gap;for(const b of s.bots)b.at+=gap}
   s.paused=!!value;s.serial++;onChange();
  }
 
@@ -282,7 +361,7 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   if(s.paused)fail('The game is paused.');
   if(c.phase!==s.phase||c.serial!==s.serial){
    // A tap that lands just as the clock runs out is not an error; anything else out of date is refused.
-   if(['manorVote','manorSolve','manorTap','manorReady','manorAnswer'].includes(c.type))return;
+   if(['manorVote','manorSolve','manorTap','manorTrick','manorReady'].includes(c.type))return;
    fail('That moment has passed.',409);
   }
   if(c.type==='manorHowTo'&&s.phase==='howto'){if(!host)fail('Host only.',403);if(typeof c.value!=='boolean')fail('Choose Yes or No.',400);if(c.value)guidePage(0);else secrets();return}
@@ -300,7 +379,9 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
    solve(me);return;
   }
   if(c.type==='manorFumble'&&s.phase==='puzzle'){if(me.id!==s.thief)fail('Keep trying.',403);if(s.solved[me.id]===undefined&&!s.fumbled.includes(me.id)){s.fumbled.push(me.id);onChange()}return}
-  if(c.type==='manorAnswer'&&s.phase==='answer'){if(me.id!==s.chair)fail('Only the person in the chair can answer.',403);if(!s.question.includes(c.value))fail('Choose one of the two answers.',400);answer(c.value);return}
+  if(c.type==='manorTrick'&&['puzzle','hunt'].includes(s.phase)){
+   if(me.id!==s.thief)fail('Keep trying.',403);if(!trickKinds().includes(c.value))fail('Choose one of the tricks shown.',400);if(!trickReady())fail('Your next trick is not ready yet.');playTrick(c.value);return;
+  }
   if(c.type==='manorTap'&&s.phase==='hunt'){
    const {x,y}=c.value||{};if(!Number.isFinite(x)||!Number.isFinite(y))fail('Tap the picture.',400);
    if(now()<(s.hunt.tapAt[me.id]||0))return;s.hunt.tapAt[me.id]=now()+T.tapGap;
@@ -321,7 +402,7 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
  }
  function result(){
   const done=s.completed&&!s.endedEarly,list=done?awards():[],guests=s.players.filter(p=>p.id!==s.thief).map(p=>p.id),winners=!done?[]:s.caught?guests:[s.thief];
-  const rows=s.players.map(({outfit,level,...p})=>{const st=s.stats[p.id],thief=p.id===s.thief,award=list.filter(a=>a.recipientIds.includes(p.id)).length*CASH.award;
+  const rows=s.players.map(({outfit,level,fav,room,...p})=>{const st=s.stats[p.id],thief=p.id===s.thief,award=list.filter(a=>a.recipientIds.includes(p.id)).length*CASH.award;
    return {...p,side:thief?'thief':'guests',stats:{...st,thief:thief?1:0,caught:done&&thief&&s.caught?1:0,escaped:done&&thief&&!s.caught?1:0,solvedCase:done&&!thief&&s.caught?1:0,awardBonusPence:award,
     gameCashPence:done?st.puzzles*CASH.puzzle+st.treatsFound*CASH.treat+(thief?0:st.rightGuesses*CASH.right)+(winners.includes(p.id)?(thief?CASH.thief:CASH.guests):0):0}}});
   floorPayouts(rows,done?(s.caught?'guests':'thief'):null,!done);
@@ -334,28 +415,30 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   if(!s)return null;
   const tv=m.role==='tv',me=tv?null:P(m.id),over=['reveal','replay','done'].includes(s.phase),b=s.ballot,thief=me?.id===s.thief;
   const solvedByMe=me&&s.solved[me.id]!==undefined,res=s.phase==='done'?result():null;
-  const mustAct=me&&!me.bot&&!s.paused&&(s.phase==='secrets'&&!s.ready.includes(me.id)||b&&me.id!==b.except&&!complete(me.id)||s.phase==='puzzle'&&!solvedByMe&&!s.fumbled.includes(me.id)||s.phase==='answer'&&me.id===s.chair||s.phase==='hunt');
+  const mustAct=me&&!me.bot&&!s.paused&&(s.phase==='secrets'&&!s.ready.includes(me.id)||b&&me.id!==b.except&&!complete(me.id)||s.phase==='puzzle'&&!solvedByMe&&!s.fumbled.includes(me.id)||s.phase==='hunt');
   return {id:s.id,gameId:'manor',phase:s.phase,serial:s.serial,round:s.hour,done:s.phase==='done',paused:s.paused,mainScreen:tv,playerIndex:s.players.findIndex(p=>p.id===m.id),
    deadline:s.paused?0:s.deadline,remaining:s.paused?s.remaining:0,settings:{...s.settings},actionWindow:mustAct?s.id+':'+s.phase+':'+s.hour+':'+s.verdicts.length+(b?.tie?':tie':''):null,cues:tv?s.cues:[],cueSeq:s.cueSeq,
    manor:{host:m.role==='host',canNext:m.role==='host'&&!s.paused&&NEXT.includes(s.phase),self:me?.id||null,hour:s.hour,total:s.total,clock:Math.min(12,s.phase==='accuse'||over||['midnight','verdict'].includes(s.phase)?12:clockHour()),hourName:hourName(Math.min(12,clockHour())),guidePage:s.guidePage,
-    players:s.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,bot:p.bot,known:{...s.known[p.id]},clear:cleared(p.id),ready:s.ready.includes(p.id),away:!present(p),
-     ...(s.phase==='puzzle'?{solved:s.solved[p.id]!==undefined}:{}),...(b?{voted:p.id===b.except?null:complete(p.id)}:{}),...(over?{thief:p.id===s.thief,outfit:p.outfit}:{})})),
-    rooms:Object.fromEntries(Object.entries(s.rooms).map(([id,r])=>[id,{status:r.status,by:r.by,finding:r.finding,possible:s.where.includes(id)}])),
-    evidence:s.evidence.slice(),where:s.where.slice(),what:s.what.slice(),
-    // Room and chair votes are open, as they would be round a table. Question and midnight votes show totals only.
-    ballot:b?{kind:b.kind,tie:b.tie,cats:b.cats,except:b.except,fixed:b.fixed,mine:me?b.votes[me.id]||{}:{},open:['room','chair'].includes(b.kind)?b.votes:null,
+    players:s.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,bot:p.bot,known:structuredClone(s.known[p.id]),sat:s.sat.includes(p.id),clear:cleared(p.id),ready:s.ready.includes(p.id),away:!present(p),
+     ...(s.phase==='puzzle'?{solved:s.solved[p.id]!==undefined}:{}),...(b?{voted:p.id===b.except?null:complete(p.id)}:{}),...(over?{thief:p.id===s.thief,outfit:p.outfit,fav:p.fav,room:p.room}:{})})),
+    rooms:Object.fromEntries(Object.entries(s.rooms).map(([id,r])=>[id,{status:r.status,by:r.by,finding:r.finding,clue:s.contents[id],possible:s.where.includes(id)}])),
+    evidence:s.evidence.slice(),where:s.where.slice(),what:s.what.slice(),treatType:treatType(),floor:floorKnown(),clue:s.clue,clues:s.phase==='clue'?Object.fromEntries(KINDS.map(k=>[k,{settled:settled(k),rooms:roomsFor(k)}])):null,lucky:s.lucky,
+    // Search and chair votes are open, as they would be round a table. Question and midnight votes show totals only.
+    ballot:b?{kind:b.kind,tie:b.tie,cats:b.cats,except:b.except,fixed:b.fixed,mine:me?b.votes[me.id]||{}:{},open:['clue','room','chair'].includes(b.kind)?b.votes:null,
      totals:Object.fromEntries(b.cats.map(c=>[c.key,Object.fromEntries(c.options.map(o=>[o,Object.values(b.votes).filter(v=>v[c.key]===o).length]))]))}:null,
     room:s.room,roomVotes:s.phase==='roomResult'?s.lastVotes:null,
     puzzle:s.phase==='puzzle'?{type:roomOf(s.room).puzzle,solved:Object.keys(s.solved).length,of:s.players.filter(present).length,...(me?{data:s.puzzles[me.level],mine:solvedByMe,fumbled:s.fumbled.includes(me.id)}:{})}:null,
-    outcome:s.phase==='outcome'?s.outcome:null,chair:s.chair,questions:s.phase==='question'?s.questions:[],question:s.question,reply:s.reply,
-    choices:s.phase==='answer'&&me?.id===s.chair?s.question.map(item=>({item,worn:me.outfit.includes(item)})):null,
+    trick:s.trick,
+    // Only the thief is told about their tricks.
+    ...(thief&&['puzzle','hunt'].includes(s.phase)?{tricks:{ready:trickReady(),kinds:trickKinds(),next:s.phase==='hunt'?null:s.trickHour+3}}:{}),
+    outcome:s.phase==='outcome'?s.outcome:null,chair:s.chair,question:s.question,reply:s.reply,
     hunt:s.hunt&&s.phase==='hunt'?{picture:picture(),found:s.hunt.found}:null,
     verdicts:s.verdicts,
-    // The only private part of a view: your own outfit, and for the thief alone the treat and what every room holds.
-    secret:me?{thief,outfit:me.outfit,...(thief?{treat:s.treat,room:s.hideout,contents:s.contents}:{})}:null,
+    // The only private part of a view: your own outfit, favourite treat and room. For the thief, those are the treat and the hiding place.
+    secret:me?{thief,outfit:me.outfit,fav:me.fav,room:me.room}:null,
     solution:over?{who:s.thief,what:s.treat,where:s.hideout,caught:s.caught??null,log:s.log.slice(0,1).concat(s.log.slice(1).slice(-4))}:null},
    ...(res?{ceremonyReady:true,ceremonyResult:res}:{})};
  }
  return {active,start,tick,command,view,stop:()=>{s=null;pictures.clear()},testState:()=>s};
 }
-module.exports={createManorLan,MIN_PLAYERS,MAX_PLAYERS,T,DEBATE,CASH,NEXT};
+module.exports={createManorLan,MIN_PLAYERS,MAX_PLAYERS,T,DEBATE,CASH,NEXT,ROUNDS};
