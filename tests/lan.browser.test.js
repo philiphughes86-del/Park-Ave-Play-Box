@@ -1882,13 +1882,22 @@ test('Park Golf prototype: Arcade tile, setup start, TV hole with live aim, phon
  const aim=view(tv).golf.players.find(x=>x.name===shooterName).aim;assert.ok(aim&&aim.power>.2&&Math.abs(Math.atan2(Math.sin(aim.angle),Math.cos(aim.angle)))<.4,'pulling left aims right: '+JSON.stringify(aim));
  for(const size of [{width:1280,height:720},{width:1920,height:1080}]){await screen.setViewportSize(size);await screen.waitForTimeout(200);const fit=await screen.evaluate(()=>{const c=document.querySelector('.pg-canvas').getBoundingClientRect();return {w:c.width,h:c.height,l:c.left,t:c.top}});assert.ok(Math.abs(fit.w-size.width)<2&&Math.abs(fit.h-size.height)<2&&Math.abs(fit.l)<2&&Math.abs(fit.t)<2,JSON.stringify(fit));}
  // Rotate the real shooter, keeping the entire touchpad and shot controls visible.
- for(const size of [{width:844,height:390},{width:640,height:360}]){
+ // Tablets in landscape (taller than 600px) share the side-by-side layout too.
+ for(const size of [{width:844,height:390},{width:640,height:360},{width:1024,height:768}]){
   await shooter.setViewportSize(size);await shooter.waitForTimeout(150);
   const fit=await shooter.evaluate(()=>{const pad=document.querySelector('.pg-pad canvas'),lock=document.querySelector('[data-pg-lock]'),body=document.querySelector('.pg-pbody'),shell=document.querySelector('.pg-live-phone'),match=document.querySelector('.pav-match-body');const r=e=>e.getBoundingClientRect().toJSON();return {pad:r(pad),lock:r(lock),buttons:[...document.querySelectorAll('[data-pg-nudge]')].map(r),bodyScroll:body.scrollHeight-body.clientHeight,shellScroll:shell.scrollHeight-shell.clientHeight,matchScroll:match.scrollHeight-match.clientHeight,wide:document.documentElement.scrollWidth-innerWidth};});
   for(const b of [fit.pad,fit.lock,...fit.buttons])assert.ok(b.left>=-1&&b.top>=-1&&b.right<=size.width+1&&b.bottom<=size.height+1&&b.height>=34,JSON.stringify(fit));
   assert.ok(fit.pad.right<=fit.lock.left+1&&Math.abs(fit.pad.width/fit.pad.height-680/560)<.04,JSON.stringify(fit));
   assert.ok(fit.bodyScroll<=2&&fit.shellScroll<=2&&fit.matchScroll<=2&&fit.wide<=2,JSON.stringify(fit));
  }
+ // The waiting player's screen fits every orientation with nothing off screen or scrolling.
+ for(const size of [{width:844,height:390},{width:667,height:375},{width:1024,height:768},{width:390,height:844}]){
+  await waiter.setViewportSize(size);await waiter.waitForTimeout(150);
+  const w=await waiter.evaluate(()=>{const out=[...document.querySelectorAll('.pg-live-phone button,.pg-live-phone h2')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect()).filter(b=>b.left<-1||b.top<-1||b.right>innerWidth+1||b.bottom>innerHeight+1).length;const sc=e=>e?e.scrollHeight-e.clientHeight:0;return {out,shell:sc(document.querySelector('.pg-live-phone')),match:sc(document.querySelector('.pav-match-body')),wide:document.documentElement.scrollWidth-innerWidth};});
+  assert.ok(w.out===0&&w.shell<=2&&w.match<=2&&w.wide<=2,'waiter fits '+size.width+'x'+size.height+': '+JSON.stringify(w));
+ }
+ await waiter.setViewportSize({width:390,height:844});
+ await shooter.setViewportSize({width:844,height:390});await shooter.waitForTimeout(150);
  const landscapePad=await shooter.locator('.pg-pad canvas').boundingBox(),lx=landscapePad.x+landscapePad.width/2,ly=landscapePad.y+landscapePad.height/2;
  await shooter.mouse.move(lx,ly);await shooter.mouse.down();await shooter.mouse.move(lx-landscapePad.width*.25,ly,{steps:6});await shooter.mouse.up();
  await shooter.waitForTimeout(200);assert.ok(view(tv).golf.players.find(x=>x.name===shooterName).aim.power>.2,'landscape drag updates real aim');
