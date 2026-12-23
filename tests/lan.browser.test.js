@@ -2076,7 +2076,7 @@ test('Midnight at Park Manor: setup, secrets, all four puzzles by touch, the pic
  await screen.waitForFunction(()=>/park manor/i.test(document.querySelector('.party-stage')?.textContent||''));
  const portrait=screen.locator('.papb-local-presenter img');await portrait.waitFor();await portrait.evaluate(img=>img.decode());
  // The family logo is private: without it, the drawn title stands in.
- if(!require('node:fs').existsSync(require('node:path').join(__dirname,'..','data','games','manor','logo.png')))await screen.locator('svg.pm-lobby-logo').first().waitFor();
+ if(!['data/games/manor/logo.png','assets/manor/logo.png'].some(f=>require('node:fs').existsSync(require('node:path').join(__dirname,'..',f))))await screen.locator('svg.pm-lobby-logo').first().waitFor();
  await host.getByRole('button',{name:'Setup Game →',exact:true}).click();await screen.locator('.pav-setup-screen').waitFor();
  await player.getByRole('button',{name:'✓ I’m ready',exact:true}).click();for(const x of others.slice(1))room.action(x.token,{type:'ready',value:true});
  await host.getByRole('button',{name:'Start game',exact:true}).click();

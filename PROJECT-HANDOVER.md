@@ -1858,5 +1858,5 @@ Phil signed off Cards of Stupidity 2.8.4, Don't Be A Sheep 1.4.2, Wizarding Worl
 ### Midnight at Park Manor 0.3.0 — role reveal, Glory stats and finished art (23 December 2026)
 - Phil asked for a proper "You are…" moment. The secrets screen now fills the phone while the button is held: "You are the thief" with the treat and room, or "You are an investigator". Both roles share the same colours, so a glance across the sofa gives nothing away.
 - Glory has Park Manor stats and news (cases solved, got away with it, times the thief, times caught and so on). Results still carry `gloryEligible:false` while the game is Under Development, so nothing counts yet.
-- Phil's Inspector Éclair artwork is in `assets/manor`. **The logo shows the family's own house, so it stays out of Git:** it loads from ignored `data/games/manor/logo.png`, and a drawn title stands in when it is missing.
-- LAN server 1.0.195, lobby 0.28.1. Voice clips are still to be made in Voice Studio; there is no music track and no mid-game save yet.
+- Phil's Inspector Éclair artwork is in `assets/manor`. **The logo shows the family's own house, so it stays out of Git:** it loads from `assets/manor/logo.png` (ignored by Git, like the other games' local logos) or `data/games/manor/logo.png`, and a drawn title stands in when it is missing.
+- LAN server 1.0.196, lobby 0.28.1. Voice clips are still to be made in Voice Studio; there is no music track and no mid-game save yet.
