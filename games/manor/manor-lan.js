@@ -49,13 +49,13 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   if(!Array.isArray(players)||players.length<MIN_PLAYERS||players.length>MAX_PLAYERS||new Set(players.map(p=>p.id)).size!==players.length)fail(TITLE+' needs 4–8 contestants. Add computer guests to reach four.',400);
   if(players.every(p=>p.bot)&&config.simulation!==true)fail(TITLE+' needs at least one human contestant.',400);
   const difficulty=['easy','normal','hard'].includes(config.difficulty)?config.difficulty:'normal',debate=Object.hasOwn(DEBATE,config.debate)?config.debate:'normal';
-  const never=Array.isArray(config.neverThief)?config.neverThief:[],suspects=players.filter(p=>!never.includes(p.id)),total=players.length>=7?5:4;
+  const total=players.length>=7?5:4;
   const sets=S.shuffle(outfits(),rng),roster=S.shuffle(players,rng);
   s={id:randomBytes(12).toString('hex'),phase:'',serial:0,deadline:0,phaseAt:0,paused:false,remaining:0,hour:0,total,round:0,
    settings:{difficulty,debate,showHowTo:config.showHowTo!==false,voice:config.voice!==false,music:config.music!==false,sound:config.sound!==false,simulation:config.simulation===true},
    players:players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,profileId:p.profileId,bot:!!p.bot,level:childProfile(p.profileId)?'child':difficulty,outfit:sets[roster.indexOf(p)]})),
    stats:Object.fromEntries(players.map(p=>[p.id,{puzzles:0,fastestMs:null,treatsFound:0,rightGuesses:0,misses:0}])),
-   thief:pick(suspects.length?suspects:players).id,treat:pick(S.TREATS).id,hideout:null,contents:{},
+   thief:pick(players).id,treat:pick(S.TREATS).id,hideout:null,contents:{},
    rooms:Object.fromEntries(S.ROOMS.map(r=>[r.id,{status:'open',by:[],finding:null}])),
    evidence:[],where:S.ROOMS.map(r=>r.id),what:S.TREATS.map(t=>t.id),known:Object.fromEntries(players.map(p=>[p.id,{}])),
    ready:[],ballot:null,room:null,lastVotes:null,puzzles:null,solved:{},fumbled:[],outcome:null,chair:null,lastChair:null,questions:[],question:null,reply:null,
