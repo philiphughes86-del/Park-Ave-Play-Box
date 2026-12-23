@@ -2000,8 +2000,8 @@ test('Glory Me and Records show Lost in Translation, Vault Heist, Wizarding and 
  t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close();});
  const h=room.join({role:'host',name:'Ada'}),page=await browser.newPage({viewport:{width:390,height:844}});await page.addInitScript(token=>sessionStorage.setItem('pav-lan-session',token),h.token);await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('.pav-phone-shell').waitFor();
  const two=(gameId,a,b,extra={})=>({gameId,contentMode:'full',gloryEligible:true,winnerIds:['a'],...extra,players:[{id:'a',name:'Ada',stats:{winningsPence:1000,...a}},{id:'b',name:'Bo',stats:{winningsPence:500,...b}}]});
- const data=G.buildGlory([two('lost',{matchPoints:400,decoded:5},{matchPoints:200,decoded:2}),two('vault',{steps:3,fastestMs:2500},{steps:1,fastestMs:4000},{opened:true,difficulty:'hard',strikes:0,timeLeft:.4}),two('wizardingworld',{ingredients:4,spells:2},{ingredients:1}),two('fortunewheel',{solved:2},{solved:1})]);
- for(const [scope,title,tile] of [['lost','LOST IN TRANSLATION','Team Up cards decoded'],['vault','VAULT HEIST','Locks worked'],['wizardingworld','WIZARDING WORLD','Ingredients collected'],['fortunewheel','FORTUNE WHEEL','Puzzles solved']]){
+ const data=G.buildGlory([two('lost',{matchPoints:400,decoded:5},{matchPoints:200,decoded:2}),two('vault',{steps:3,fastestMs:2500},{steps:1,fastestMs:4000},{opened:true,difficulty:'hard',strikes:0,timeLeft:.4}),two('wizardingworld',{ingredients:4,spells:2},{ingredients:1}),two('fortunewheel',{solved:2},{solved:1}),two('manor',{solvedCase:1,puzzles:4,fastestMs:9000},{thief:1,caught:1,puzzles:2},{caught:true})]);
+ for(const [scope,title,tile] of [['manor','MIDNIGHT AT PARK MANOR','Cases solved'],['lost','LOST IN TRANSLATION','Team Up cards decoded'],['vault','VAULT HEIST','Locks worked'],['wizardingworld','WIZARDING WORLD','Ingredients collected'],['fortunewheel','FORTUNE WHEEL','Puzzles solved']]){
   const r=await page.evaluate(([d,s])=>{const m=document.createElement('div');m.innerHTML=gloryView(d,s,'cash','mine','Ada',null,'');const out={heads:[...m.querySelectorAll('.pav-gl-h')].map(x=>x.textContent),tiles:[...m.querySelectorAll('.pav-gl-tile small')].map(x=>x.textContent),flags:m.querySelectorAll('.pav-gl-tile em').length};m.innerHTML=gloryView(d,s,'cash','records','Ada',null,'');out.records=[...m.querySelectorAll('[data-record] small')].map(x=>x.textContent);return out;},[data,scope]);
   assert.ok(r.heads.includes(title),scope+' Me section');assert.ok(r.tiles.includes(tile),scope+' Me tile');assert.ok(!r.tiles.includes('Correct answers'),scope+' has no Survey-only tile');assert.ok(r.flags>0,scope+' marks family records');assert.ok(r.records.some(x=>x.startsWith(tile)),scope+' Records tile');
  }
@@ -2074,6 +2074,9 @@ test('Midnight at Park Manor: setup, secrets, all four puzzles by touch, the pic
  room.action(h.token,{type:'game',value:'manor'});
  const screen=await open(tv.token,{width:1280,height:720},true),host=await open(h.token,{width:390,height:844}),player=await open(p.token,{width:360,height:640});
  await screen.waitForFunction(()=>/park manor/i.test(document.querySelector('.party-stage')?.textContent||''));
+ const portrait=screen.locator('.papb-local-presenter img');await portrait.waitFor();await portrait.evaluate(img=>img.decode());
+ // The family logo is private: without it, the drawn title stands in.
+ if(!require('node:fs').existsSync(require('node:path').join(__dirname,'..','data','games','manor','logo.png')))await screen.locator('svg.pm-lobby-logo').first().waitFor();
  await host.getByRole('button',{name:'Setup Game →',exact:true}).click();await screen.locator('.pav-setup-screen').waitFor();
  await player.getByRole('button',{name:'✓ I’m ready',exact:true}).click();for(const x of others.slice(1))room.action(x.token,{type:'ready',value:true});
  await host.getByRole('button',{name:'Start game',exact:true}).click();
@@ -2084,7 +2087,11 @@ test('Midnight at Park Manor: setup, secrets, all four puzzles by touch, the pic
  const fits=async label=>{for(const [name,page,root] of [['tv',screen,'.pm-canvas'],['host',host,'.pm-phone'],['phone',player,'.pm-phone']]){const bad=await page.evaluate(root=>{const c=document.querySelector(root);if(!c)return ['missing '+root];const b=c.getBoundingClientRect(),out=[];for(const e of c.querySelectorAll('*')){if(e.closest('svg')&&e.tagName!=='svg'||e.closest('.pm-sheet,.pm-frontwrap,.papb-blob,.pm-pic,.pm-pop'))continue;const r=e.getBoundingClientRect();if(!r.width||!r.height)continue;if(r.right>b.right+2||r.bottom>b.bottom+2||r.left<b.left-2||r.top<b.top-2)out.push(e.className+' '+e.textContent.slice(0,20))}return out.slice(0,5)},root);assert.deepEqual(bad,[],label+' on the '+name)}};
  await at('intro');assert.match(await screen.locator('.pm-canvas').textContent(),/Inspector Éclair/i);
  cmd(h,'manorNext');await at('howto');await host.getByRole('button',{name:/^Yes/}).click();await at('guide');await screen.waitForTimeout(700);await fits('guide');for(let i=0;i<5;i++)cmd(h,'manorGuide','next');
- await at('secrets');assert.ok(!/is the thief/i.test(await screen.locator('.pm-canvas').textContent()));for(const x of all)cmd(x,'manorReady');pass(9000,'room');await at('room');await screen.waitForTimeout(700);
+ await at('secrets');assert.ok(!/is the thief/i.test(await screen.locator('.pm-canvas').textContent()));
+ // Everybody starts with a full-screen reveal, only while they hold the button.
+ for(const [x,page] of [[h,host],[p,player]]){const button=await page.locator('[data-pm-peek]').boundingBox(),role=page.locator('.pm-role h1');assert.equal(await role.isVisible(),false,'hidden until held');await page.mouse.move(button.x+40,button.y+20);await page.mouse.down();await page.waitForTimeout(500);assert.equal(await role.isVisible(),true);assert.equal(await role.textContent(),view(x).manor.secret.thief?'The thief':'An investigator');
+  assert.equal(await page.evaluate(()=>{const c=document.querySelector('.pm-secret'),b=document.querySelector('[data-pm-peek]').getBoundingClientRect(),r=c.getBoundingClientRect();return c.scrollHeight<=c.clientHeight+1&&r.bottom<=b.top+1}),true,'the reveal fits above the button');await page.mouse.up();assert.equal(await role.isVisible(),false)}
+ for(const x of all)cmd(x,'manorReady');pass(9000,'room');await at('room');await screen.waitForTimeout(700);
  const thief=all.find(x=>view(x).manor.secret.thief),s=view(thief).manor.secret,played=new Set();
  assert.ok(!JSON.stringify(view(tv)).includes('"contents"'),'the TV never holds the thief’s map');
  await fits('room');

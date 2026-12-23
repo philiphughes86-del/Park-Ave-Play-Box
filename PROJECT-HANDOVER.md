@@ -1854,3 +1854,9 @@ Phil signed off Cards of Stupidity 2.8.4, Don't Be A Sheep 1.4.2, Wizarding Worl
 ### Midnight at Park Manor 0.2.0 — Free the car replaces the pipes (23 December 2026)
 - Phil found the pipes too easy and too close to the Wizarding serpent trial, and chose sliding blocks. The Garage, Bathroom and Conservatory now ask players to free the car, the rubber duck or the watering can by sliding boxes, towels or plant troughs along their own lines.
 - `slide` puzzles are generated and searched in full, so each one can be solved. The shortest way out takes 2 slides for a child profile, 3–4 on Easy, 5–6 on Normal and 7–9 on Hard. The server replays every slide before accepting an answer. The hint lights up the next piece and shows which way it goes, but doesn't move it.
+
+### Midnight at Park Manor 0.3.0 — role reveal, Glory stats and finished art (23 December 2026)
+- Phil asked for a proper "You are…" moment. The secrets screen now fills the phone while the button is held: "You are the thief" with the treat and room, or "You are an investigator". Both roles share the same colours, so a glance across the sofa gives nothing away.
+- Glory has Park Manor stats and news (cases solved, got away with it, times the thief, times caught and so on). Results still carry `gloryEligible:false` while the game is Under Development, so nothing counts yet.
+- Phil's Inspector Éclair artwork is in `assets/manor`. **The logo shows the family's own house, so it stays out of Git:** it loads from ignored `data/games/manor/logo.png`, and a drawn title stands in when it is missing.
+- LAN server 1.0.195, lobby 0.28.1. Voice clips are still to be made in Voice Studio; there is no music track and no mid-game save yet.

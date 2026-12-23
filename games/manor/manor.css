@@ -2,7 +2,7 @@
 .pm-f{font-family:'PAPB Fredoka',system-ui,sans-serif;font-weight:700}
 .pm-gold{color:#ffcf6b}.pm-won{color:#6fe0a8}.pm-lost{color:#ff9c86}
 .pm-av{display:inline-block;flex:none}.pm-av>*{width:100%!important;height:100%!important;display:block}.pm-av svg,.pm-av .papb-blob{width:100%!important;height:100%!important}
-.pm-eclair{display:block;width:100%;height:100%}
+.pm-eclair{display:block;width:100%;height:100%;object-fit:contain}.pm-face{background:#5a4391}.pm-lobby-logo[hidden]{display:none!important}img.pm-lobby-logo{object-fit:contain}
 /* ---------- TV ---------- */
 .pm-tv{position:fixed;inset:0;z-index:5;display:grid;place-items:center;overflow:hidden;--u:min(calc(100vw / 1920),calc(100vh / 1080));color:#fff3dc;background:radial-gradient(ellipse at 50% 35%,#3a2a63,#1c1440 55%,#0d0922)}
 .pm-tv *,.pm-tv *::before,.pm-tv *::after,.pm-phone *{box-sizing:border-box}
@@ -103,3 +103,11 @@
 .pm-p-room .pm-secret{top:2px;bottom:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:62px;padding:6px 12px}.pm-p-room .pm-secret p,.pm-p-room .pm-worn small{display:none}.pm-p-room .pm-secret>b{font-size:16px;line-height:1.15}.pm-p-room .pm-worn{font-size:0;gap:5px}.pm-p-room .pm-worn i{font-size:24px}
 /* ---------- lobby ---------- */
 .pm-lobby-logo{display:block;width:100%;max-width:min(100%,46vw);height:auto;max-height:27vh}.pav-game-logo .pm-lobby-logo{max-width:100%;max-height:100%;height:100%}
+
+/* The opening reveal fills the phone. Both roles look the same from across the sofa: only the words differ. */
+.pm-p-secrets .pm-secret{top:4px;bottom:auto;height:calc(100% - 136px);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2.2dvh,20px);text-align:center;padding:14px;border:3px solid #ffcf6b;border-radius:24px;background:radial-gradient(circle at 50% 30%,#4a3580,#1c1440 75%)}
+.pm-role .pm-emoji{display:block;font-size:clamp(54px,11dvh,92px);line-height:1.1}.pm-worn u{text-decoration:none}.pm-p-secrets .pm-worn u{flex:1 0 100%}.pm-titleart{width:min(78vw,340px)}.pm-titleart .pm-lobby-logo{max-width:100%;max-height:40dvh}.pav-setup-screen .pav-setup-brand:has(img.pm-lobby-logo:not([hidden])){height:205px}.pm-role small{margin-top:12px;display:block;font-size:17px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#d9ccf5}.pm-role h1{margin:0;font-size:clamp(34px,10.5vw,46px);line-height:1.05;color:#ffcf6b}
+.pm-p-secrets .pm-secret p{margin:0;font-size:17px;color:#fff3dc}.pm-p-secrets .pm-worn{flex-wrap:wrap;justify-content:center;font-size:15px;gap:10px 16px}.pm-p-secrets .pm-worn i{font-size:34px}.pm-p-secrets .pm-worn small{font-size:13px}
+.pm-p-secrets .pm-peek{min-height:58px;font-size:17px;border-color:#ffcf6b}.pm-p-secrets.pm-peeking .pm-secret{animation:pmReveal .4s ease-out}
+@keyframes pmReveal{from{transform:perspective(700px) rotateY(85deg)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.pm-p-secrets.pm-peeking .pm-secret{animation:none}}
