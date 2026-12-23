@@ -4,7 +4,7 @@
 // Each hour: vote for what to learn about (treat, room or clothing) → vote for a room that can tell you → everybody solves
 // the same puzzle → if every single person is right the room is dusted, otherwise the TV names whoever missed and the room
 // is locked for good → vote somebody into the chair → vote for a line of questioning. The same line put to the same person
-// again goes up a stage: easy, awkward, then the whole truth. The server gives every answer, and nobody can refuse.
+// again goes up a stage: easy, awkward, then a straight yes or no. The server gives every answer, and nobody can refuse.
 // Halfway through, one picture hunt narrows down the treat. At midnight the group has two guesses at who, what and where.
 // The server owns every secret: phones only receive their own outfit, and only the thief's phone sees what rooms hold.
 const {randomBytes}=require('node:crypto');
@@ -64,7 +64,7 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
    thief:pick(players).id,treat:pick(S.TREATS).id,hideout:null,contents:{},
    rooms:Object.fromEntries(S.ROOMS.map(r=>[r.id,{status:'open',by:[],finding:null}])),
    evidence:[],where:S.ROOMS.map(r=>r.id),what:S.TREATS.map(t=>t.id),
-   known:Object.fromEntries(players.map(p=>[p.id,{items:{},type:null,fav:null,floor:null,room:null,ate:{},been:{},asked:{treat:0,room:0,clothes:0}}])),
+   known:Object.fromEntries(players.map(p=>[p.id,{items:{},type:null,fav:null,floor:null,room:null,ate:{},been:{},notFav:[],notIn:[],asked:{treat:0,room:0,clothes:0}}])),
    ready:[],ballot:null,clue:null,room:null,lastVotes:null,lucky:false,puzzles:null,solved:{},fumbled:[],trick:null,trickHour:-9,trickSeq:0,huntTrick:false,outcome:null,chair:null,lastChair:null,sat:[],question:null,reply:null,
    hunt:null,verdicts:[],log:[],bots:[],cues:[],queue:[],cueSeq:0,cueUntil:0,guidePage:0,endedEarly:false,completed:false,recorded:false};
   s.hideout=pick(S.ROOMS).id;
@@ -184,29 +184,34 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
  const stageOf=(id,line)=>Math.min(3,s.known[id].asked[line]+1);
  function seat(id){
   s.chair=id;s.lastChair=id;if(!s.sat.includes(id))s.sat.push(id);s.reply=null;s.question=null;
-  openBallot('question',[{key:'question',options:KINDS.filter(k=>s.known[id].asked[k]<3)}],T.question,[s.lucky&&'lucky',s.known[id].asked.treat+s.known[id].asked.room+s.known[id].asked.clothes?'question-again':'question'],{except:id});
+  openBallot('question',[{key:'question',options:KINDS.filter(k=>stageOf(id,k)===1||targets(id,k).length)}],T.question,[s.lucky&&'lucky',s.known[id].asked.treat+s.known[id].asked.room+s.known[id].asked.clothes?'question-again':'question'],{except:id});
  }
+ // What this person could still say yes to, as far as the board knows.
+ const mayLove=(k,t)=>k.fav?k.fav===t:k.ate[t]!==3&&!k.notFav.includes(t)&&(!k.type||treatOf(t).type===k.type);
+ const mayBeIn=(k,r)=>k.room?k.room===r:k.been[r]!==3&&!k.notIn.includes(r)&&(k.floor===null||roomOf(r).floor===k.floor);
+ // From stage two the group names a treat, a room or an item. Stage three can be asked again about another one.
+ function targets(id,line){const k=s.known[id];return line==='clothes'?unknown(id):line==='treat'?(k.fav?[]:s.what.filter(t=>mayLove(k,t))):k.room?[]:s.where.filter(r=>mayBeIn(k,r))}
  const unknown=id=>S.ITEMS.map((_,i)=>i).filter(i=>s.known[id].items[i]===undefined);
  function chooseLine(line){
   const id=s.chair,stage=stageOf(id,line);s.question={line,stage,target:null};
-  const options=line==='clothes'&&stage<3?unknown(id):stage!==2?[]:line==='treat'?s.what.slice():s.where.slice();
-  if(!options.length||line!=='clothes'&&stage!==2)return put(null);
+  if(stage===1&&line!=='clothes')return put(null);
+  const options=targets(id,line);
   if(options.length===1)return put(options[0]);
   openBallot('target',[{key:'target',options}],T.target,['target-'+line],{except:id});
  }
- // The question is asked. An awkward clothing question adds a second item, and it favours something the thief wore.
+ // The question is asked. A clothing question covers one item more at each stage. The extra ones favour what the thief wore.
  function put(target){
   const q=s.question,id=s.chair;
-  if(q.line==='clothes'&&q.stage<3){q.target=[target];if(q.stage===2){const rest=unknown(id).filter(i=>i!==target),hot=rest.filter(i=>s.evidence.includes(i));if(rest.length)q.target.push(pick(hot.length?hot:rest))}}
+  if(q.line==='clothes'){const rest=S.shuffle(unknown(id).filter(i=>i!==target),rng).sort((a,b)=>s.evidence.includes(b)-s.evidence.includes(a));q.target=[target,...rest.slice(0,q.stage-1)]}
   else q.target=target;
   phase('answer',T.answer,['ask-'+q.line+'-'+q.stage]);
  }
  function hint(guilty){let x=rng();const odds=guilty?HINT.guilty:HINT.innocent;for(let i=0;i<4;i++){x-=odds[i];if(x<0)return i}return guilty?2:3}
  function answer(){
   const id=s.chair,p=P(id),k=s.known[id],{line,stage,target}=s.question,before=cleared(id);let value;
-  if(line==='treat'){if(stage===1)value=k.type=treatOf(p.fav).type;else if(stage===2)value=k.ate[target]=hint(p.fav===target);else{value=k.fav=p.fav;k.type=treatOf(p.fav).type}}
-  else if(line==='room'){if(stage===1)value=k.floor=roomOf(p.room).floor;else if(stage===2)value=k.been[target]=hint(p.room===target);else{value=k.room=p.room;k.floor=roomOf(p.room).floor}}
-  else{value=stage===3?p.outfit.slice():target.filter(i=>p.outfit.includes(i));for(const i of stage===3?S.ITEMS.map((_,i)=>i):target)k.items[i]=p.outfit.includes(i)}
+  if(line==='treat'){if(stage===1)value=k.type=treatOf(p.fav).type;else if(stage===2)value=k.ate[target]=hint(p.fav===target);else{value=p.fav===target;if(value){k.fav=target;k.type=treatOf(target).type}else k.notFav.push(target)}}
+  else if(line==='room'){if(stage===1)value=k.floor=roomOf(p.room).floor;else if(stage===2)value=k.been[target]=hint(p.room===target);else{value=p.room===target;if(value){k.room=target;k.floor=roomOf(target).floor}else k.notIn.push(target)}}
+  else{value=target.filter(i=>p.outfit.includes(i));for(const i of target)k.items[i]=p.outfit.includes(i)}
   k.asked[line]++;
   const clear=cleared(id),match=!clear&&matches(line,stage,target,value);
   s.reply={line,stage,target,answer:value,clear,match};
@@ -218,10 +223,10 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   if(line==='clothes')return s.evidence.some(i=>value.includes(i));
   if(stage===2)return value<2;
   const list=line==='treat'?s.what:s.where;
-  return stage===1?(line==='treat'?treatType():floorKnown())===value:list.length<=3&&list.includes(value)}
+  return stage===1?(line==='treat'?treatType():floorKnown())===value:value&&list.length<=3&&list.includes(target)}
  // In the clear: something they said cannot be true of the thief.
  function cleared(id){const k=s.known[id];
-  return s.evidence.some(i=>k.items[i]===false)||(k.fav?!s.what.includes(k.fav):!!k.type&&!s.what.some(t=>treatOf(t).type===k.type))||(k.room?!s.where.includes(k.room):k.floor!==null&&!s.where.some(r=>roomOf(r).floor===k.floor))||s.what.every(t=>k.ate[t]===3)||s.where.every(r=>k.been[r]===3)}
+  return s.evidence.some(i=>k.items[i]===false)||!s.what.some(t=>mayLove(k,t))||!s.where.some(r=>mayBeIn(k,r))}
  function afterHour(){
   s.hour++;
   Object.assign(s,{chair:null,question:null,reply:null,outcome:null,room:null,clue:null});

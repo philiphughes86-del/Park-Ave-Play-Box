@@ -119,13 +119,19 @@ test('three stages: a line of questioning only goes up when the same person is a
  g.to('chair');assert.ok(!s.ballot.cats[0].options.includes('p2'),'nobody sits twice running');
  a=sit(g,'p1','treat');assert.equal(a.stage,2);assert.ok(a.answer>=0&&a.answer<4);assert.ok(s.what.includes(a.target));
  a=sit(g,'p2','room');assert.deepEqual([a.stage,a.answer],[1,S.ROOMS.find(r=>r.id===P('p2').room).floor],'another subject starts again');
- a=sit(g,'p1','treat');assert.deepEqual([a.stage,a.answer],[3,P('p1').fav]);assert.equal(s.known.p1.fav,P('p1').fav);
- g.to('chair');vote(g,g.ids,'chair','p3');g.to('question');assert.throws(()=>g.cmd('p3','manorVote',{key:'question',option:'treat'}),/not open/,'the person in the chair has no say');
+});
+test('stage three is a true yes or no about something the group names, and a no can be followed by another guess',()=>{
+ const g=setup(5,{seed:3}),s=g.s(),P=id=>s.players.find(p=>p.id===id),type=id=>S.TREATS.find(t=>t.id===id).type;let a;s.known.p1.asked.treat=2;
+ const k1=s.known.p1,fav=P('p1').fav;Object.assign(s,{what:S.TREATS.map(t=>t.id)});k1.ate={};const wrong=S.TREATS.find(t=>t.type===type(fav)&&t.id!==fav).id;
+ a=sit(g,'p1','treat',wrong);assert.deepEqual([a.stage,a.target,a.answer],[3,wrong,false]);assert.equal(k1.fav,null,'a no never gives the favourite away');sit(g,'p3','room');
+ g.to('chair');vote(g,g.ids,'chair','p1');g.to('question');vote(g,['p0','p2','p3','p4'],'question','treat');g.wait(3500);assert.equal(s.phase,'target');assert.ok(!s.ballot.cats[0].options.includes(wrong),'the same treat is not offered twice');
+ vote(g,['p0','p2','p3','p4'],'target',fav);g.to('answered');assert.deepEqual([s.reply.stage,s.reply.answer],[3,true]);assert.equal(k1.fav,fav);
+ assert.equal(sit(g,'p3','room').stage,2);g.to('chair');vote(g,g.ids,'chair','p1');g.to('question');assert.ok(!s.ballot.cats[0].options.includes('treat'),'nothing left to ask about the treat');
+ assert.throws(()=>g.cmd('p1','manorVote',{key:'question',option:'room'}),/not open/,'the person in the chair has no say');
  const h=setup(5,{seed:8}),k=h.s(),Q=id=>k.players.find(p=>p.id===id);
  let c=sit(h,'p1','clothes',2);assert.deepEqual(c.target,[2]);assert.equal(k.known.p1.items[2],Q('p1').outfit.includes(2));sit(h,'p2','room');
  c=sit(h,'p1','clothes');assert.equal(c.target.length,2);for(const i of c.target)assert.equal(k.known.p1.items[i],Q('p1').outfit.includes(i));sit(h,'p2','room');
- c=sit(h,'p1','clothes');assert.deepEqual(c.answer,Q('p1').outfit);assert.equal(Object.keys(k.known.p1.items).length,7);
- c=sit(h,'p2','room');assert.deepEqual([c.stage,c.answer],[3,Q('p2').room]);
+ c=sit(h,'p1','clothes');assert.equal(c.target.length,3);assert.deepEqual(c.answer,c.target.filter(i=>Q('p1').outfit.includes(i)));assert.equal(Object.keys(k.known.p1.items).length,6);
 });
 test('tricks: only the thief can play one, every phone gets it, it wears off, and the next is two searches away',()=>{
  const g=setup(4),s=g.s();toRoom(g,'clothes');const guest=g.ids.find(id=>id!==s.thief),kinds=g.view(s.thief).manor.tricks.kinds;
@@ -140,9 +146,9 @@ test('tricks: only the thief can play one, every phone gets it, it wears off, an
 });
 test('awkward answers: the thief never denies the real treat or room outright, others often look guilty, and nobody true is ever cleared',()=>{
  const heat=[0,0,0,0],mild=[0,0,0,0];
- for(let seed=0;seed<90;seed++){const g=setup(4,{seed}),s=g.s(),guilty=s.thief,other=g.ids.find(id=>id!==guilty&&s.players.find(p=>p.id===id).fav!==s.treat);
+ for(let seed=0;seed<90;seed++){const g=setup(4,{seed}),s=g.s(),guilty=s.thief,other=g.ids.find(id=>id!==guilty&&s.players.find(p=>p.id===id).fav!==s.treat&&S.TREATS.find(t=>t.id===s.players.find(p=>p.id===id).fav).type===S.TREATS.find(t=>t.id===s.treat).type);
   if(!other)continue;const third=g.ids.find(id=>id!==guilty&&id!==other);sit(g,guilty,'treat');sit(g,other,'treat');
-  g.to('chair');if(!s.what.includes(s.treat))assert.fail();heat[sit(g,guilty,'treat',s.treat).answer]++;mild[sit(g,other,'treat',s.what.includes(s.treat)?s.treat:undefined).answer]++;
+  g.to('chair');if(!s.what.includes(s.treat))assert.fail();heat[sit(g,guilty,'treat',s.treat).answer]++;mild[sit(g,other,'treat',s.treat).answer]++;
   g.to('chair');assert.equal(g.view('tv').manor.players.find(p=>p.id===guilty).clear,false)}
  assert.equal(heat[3],0);assert.ok(heat[0]>heat[1]&&heat[1]>heat[2]&&heat[2]>0,heat.join());assert.ok(mild[0]+mild[1]>12&&mild[3]>mild[0],mild.join());
 });

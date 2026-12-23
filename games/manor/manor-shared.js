@@ -15,7 +15,7 @@
  // The three things a room can tell you about, and the three lines of questioning. Each line has three stages.
  const LINES=Object.freeze([
   {id:'treat',icon:'🍪',name:'The treat',short:'Treat',learn:'What was stolen'},{id:'room',icon:'🏠',name:'The room',short:'Room',learn:'Where it was hidden'},{id:'clothes',icon:'🧥',name:'The clothing',short:'Clothing',learn:'What the thief wore'}]);
- const STAGES=Object.freeze(['','Easy question','Awkward question','The whole truth']);
+ const STAGES=Object.freeze(['','Easy question','Awkward question','Straight answer']);
  // Stage two answers, most suspicious first. The thief never gives the last one about the real treat or room.
  const ATE=Object.freeze(['Very recently','A day or so ago','Last week','Not for me']),BEEN=Object.freeze(['Just now','Earlier this evening','This morning','Not today']);
  const ROOMS=Object.freeze([
@@ -41,7 +41,7 @@
   {title:'Somebody took a treat',body:'One of you is secretly the thief. Hold the button on your phone to see your secret, the four things you wore, your favourite treat and the room you were in. The thief took their own favourite treat, and hid it in the room they were in.',visual:'🕵️ Who · 🍪 What · 🏠 Where'},
   {title:'Search a room',body:'Each hour, first vote for what you want to know about: the treat, the room or the clothing. Then choose one of the rooms that can tell you. Everybody solves the same puzzle. If anybody gets it wrong, that room is locked for good. Beware: every second search, the thief can play a trick on every phone.',visual:'🗳️ → 🧩 → 🔎'},
   {title:'Read the evidence',body:'Treat rooms narrow down what was stolen. Room clues narrow down where it is hidden. Clothing rooms show something the thief wore. One of the twelve rooms is the hiding place itself, and only the thief knows which.',visual:'🍪 4 rooms · 🏠 4 rooms · 🧥 4 rooms'},
-  {title:'The chair',body:'After each search, vote somebody into the chair and choose what to ask about. A first question is easy. Ask the same person about the same thing again and it gets awkward. The third time, they must tell the whole truth. Nobody can refuse, and the answers on the TV are never lies.',visual:'🙂 → 😅 → 😱'},
+  {title:'The chair',body:'After each search, vote somebody into the chair and choose what to ask about. A first question is easy. Ask the same person about the same thing again and it gets awkward. The third time, you name a treat, a room or some clothing, and they must give a straight yes or no. Nobody can refuse, and a yes or no is always true.',visual:'🙂 → 😅 → 😱'},
   {title:'The picture hunt and midnight',body:'Halfway through, you have thirty seconds to find treats in one busy picture. Any treat you find was not stolen. At midnight you get two guesses at who, what and where. Get all three right and the thief is caught.',visual:'🔍 → 🕛 → ⚖️'}]);
 
  // ---- numbers ----
@@ -130,16 +130,15 @@
  const treat=id=>TREATS.find(t=>t.id===id);
  // The question as it is put to the person in the chair. target is a treat, a room or one or two items.
  function ask(line,stage,target){
-  if(line==='treat')return stage===1?'Do you like sweet treats, or savoury ones?':stage===2?'When did you last eat '+(target?treat(target).one:'…')+'?':'What is your favourite treat of all?';
-  if(line==='room')return stage===1?'Were you upstairs, or downstairs?':stage===2?'When were you last in '+(target?place(target):'…')+'?':'Exactly which room were you in?';
-  return stage===3?'What did you wear tonight? All of it.':'Were you wearing '+(target?.length?target.map(i=>ITEMS[i].one).join(', or '):'…')+'?'}
+  if(line==='treat')return stage===1?'Do you like sweet treats, or savoury ones?':stage===2?'When did you last eat '+(target?treat(target).one:'…')+'?':'Is '+(target?treat(target).one:'…')+' your favourite treat?';
+  if(line==='room')return stage===1?'Were you upstairs, or downstairs?':stage===2?'When were you last in '+(target?place(target):'…')+'?':'Were you in '+(target?place(target):'…')+' when it happened?';
+  return 'Were you wearing '+(target?.length?target.map(i=>ITEMS[i].one).join(', or '):'…')+'?'}
  // The reply to put on the TV: an icon and the words. Every reply is worked out by the server.
  function say(r){
-  if(r.line==='treat')return r.stage===1?{icon:TYPES[r.answer].icon,text:TYPES[r.answer].name+', please'}:r.stage===2?{icon:treat(r.target).icon,text:ATE[r.answer]}:{icon:treat(r.answer).icon,text:treat(r.answer).name+'. Always.'};
-  if(r.line==='room')return r.stage===1?{icon:r.answer?'⬆️':'⬇️',text:r.answer?'I was upstairs':'I was downstairs'}:r.stage===2?{icon:'🏠',text:BEEN[r.answer]}:{icon:'🏠',text:'I was in '+place(r.answer)};
-  if(r.stage===3)return {icon:r.answer.map(i=>ITEMS[i].icon).join(' '),text:'That is everything I wore'};
+  if(r.line==='treat')return r.stage===1?{icon:TYPES[r.answer].icon,text:TYPES[r.answer].name+', please'}:r.stage===2?{icon:treat(r.target).icon,text:ATE[r.answer]}:{icon:treat(r.target).icon,text:r.answer?'Yes, that is my favourite':'No, not my favourite'};
+  if(r.line==='room')return r.stage===1?{icon:r.answer?'⬆️':'⬇️',text:r.answer?'I was upstairs':'I was downstairs'}:r.stage===2?{icon:'🏠',text:BEEN[r.answer]}:{icon:'🏠',text:r.answer?'Yes, I was in there':'No, I was somewhere else'};
   const yes=r.target.filter(i=>r.answer.includes(i)),no=r.target.filter(i=>!r.answer.includes(i)),names=(l,w)=>l.map(i=>ITEMS[i].one).join(w);
-  return {icon:r.target.map(i=>ITEMS[i].icon).join(' '),text:yes.length&&no.length?'I wore '+names(yes,' and ')+', but not '+names(no,' or '):yes.length?'Yes, '+(yes.length>1?'both':'I wore '+names(yes,'')):'No, '+(no.length>1?'neither':'not '+names(no,''))}}
+  return {icon:r.target.map(i=>ITEMS[i].icon).join(' '),text:yes.length&&no.length?'I wore '+names(yes,' and ')+', but not '+names(no,' or '):yes.length?'Yes, '+(yes.length>2?'all of them':yes.length>1?'both':'I wore '+names(yes,'')):'No, '+(no.length>2?'none of them':no.length>1?'neither':'not '+names(no,''))}}
 
  const api={TRICKS,tricksFor,TYPES,LINES,STAGES,ATE,BEEN,ask,say,place,ITEMS,WORN,TREATS,ROOMS,LEVELS,HOWTO,guide,SCENE,JUNK,TAP,mulberry,int,shuffle,slideStart,slideRange,slideOut,slideWay,makePuzzle,solved,solution,scene,hit};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.PAPBManorShared=api;

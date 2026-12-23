@@ -1906,3 +1906,8 @@ Phil signed off Cards of Stupidity 2.8.4, Don't Be A Sheep 1.4.2, Wizarding Worl
 - About 400 Inspector lines (was about 130). Existing wording was kept where possible so prepared clips still match; the rest need generating in Voice Studio.
 - Computer-guest games catch the thief roughly 70 to 75% of the time. They read the board perfectly, so a real family should land lower. ROUNDS in manor-lan.js is the main balance control.
 - Thief tricks (Phil's idea): the thief still gets the same puzzle, and the button that says "Hold for a hint" on other phones opens a small tricks panel on theirs, with the old "get it wrong" inside. One trick every second search, plus one in the picture hunt. Tricks last 12 seconds and hit every phone, the thief's included, so nobody can tell who did it: jam splats (tap to wipe), upside down, shake, and one or two made for each puzzle (lights too fast or slow, everything put back, socks muddled, keypad swapped, lights out in the hunt). The TV says a trick is being played, never by whom.
+
+### Midnight at Park Manor 1.1.1 — Stage 3 is yes or no (23 December 2026)
+- Phil: Stage 3 must not simply reveal the answer. The group now names a treat, a room or an item, and the person gives a true yes or no ("Is chocolate your favourite treat?", "Were you in the Kitchen when it happened?"). Clothing covers three items: the one the group picks and two the Inspector adds.
+- A no can be followed by another Stage 3 guess the next time that person sits. Treats and rooms already ruled out for them are not offered again.
+- Fixed: the opening "who are you" reveal could spill over the button on small phones and on phones held sideways, because it now also holds the favourite treat and the room.

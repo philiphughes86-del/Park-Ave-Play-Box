@@ -2150,9 +2150,9 @@ test('Midnight at Park Manor: setup, secrets, all four puzzles by touch, the pic
   await at('chair');
   // The same two guests take turns, so their questions climb through all three stages.
   const seat=id(others[sits%2]);for(const x of all)if(id(x)!==seat)cmd(x,'manorVote',{key:'chair',option:seat});cmd(others[sits%2],'manorVote',{key:'chair',option:id(h)});pass(5000,'question');
-  await at('question');await screen.waitForTimeout(700);await fits('question '+hour);await choose('question',sits>5?'room':['clothes','treat'][sits%2]);
+  await at('question');await screen.waitForTimeout(700);await fits('question '+hour);const lines=view(tv).manor.ballot.cats[0].options,ask=[sits>5?'room':['clothes','treat'][sits%2],...lines].find(l=>lines.includes(l)),stage=Math.min(3,view(tv).manor.players.find(q=>q.id===seat).known.asked[ask]+1);await choose('question',ask);
   if(phase()==='target'){await at('target');await screen.waitForTimeout(700);await fits('target '+hour);cmd(h,'manorNext');if(phase()==='target')cmd(h,'manorNext')}
-  assert.equal(view(tv).manor.question.stage,sits>5?1:Math.floor(sits/2)+1);await at('answer');pass(6000,'answered');await at('answered');await screen.waitForTimeout(700);await fits('answered '+hour);sits++;cmd(h,'manorNext');
+  assert.equal(view(tv).manor.question.stage,stage);await at('answer');pass(6000,'answered');await at('answered');await screen.waitForTimeout(700);await fits('answered '+hour);sits++;cmd(h,'manorNext');
   if(phase()==='hunt'){await at('hunt');await player.locator('[data-pm-canvas]').waitFor();await player.waitForTimeout(300);await fits('hunt');
    // Zoom right out, then tap a treat that is on screen.
    for(let i=0;i<4;i++)await player.locator('[data-pm-zoom="0.667"]').click();

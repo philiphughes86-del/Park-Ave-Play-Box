@@ -38,7 +38,8 @@ add('intro','secrets',
 add('guide','guide-1',"One of you is the thief. They took their own favourite treat, and hid it in the room they were in. Your phone knows, and it will tell only you.");
 add('guide','guide-2',"First, vote for what you want to know. The treat, the room, or the clothing. Then pick a room, and everyone solves the same puzzle. One mistake, and the room is locked. And watch your phones. Our thief likes to play tricks.");
 add('guide','guide-3',"Four rooms tell us about the treat. Four tell us where it is hidden. Four tell us what the thief wore. And one of the twelve is the hiding place itself.");
-add('guide','guide-4',"Then somebody sits in my chair. The first question is easy. Ask them the same thing again, and it becomes awkward. The third time, they must tell the whole truth. Nobody may refuse.");
+add('guide','guide-4',
+ "Then somebody sits in my chair. The first question is easy. Ask them the same thing again, and it becomes awkward. The third time, you name it, and they must say yes or no. Nobody may refuse.");
 add('guide','guide-5',"Halfway through, you have thirty seconds to search one very busy picture. Whatever you find was not stolen. At midnight, you have two guesses. Who, what, and where. All three, or the thief walks free.");
 
 add('room','clue-first',
@@ -306,9 +307,10 @@ add('chair','ask-treat-2',
  "You have a crumb, just there. When did you last eat one?",
  "A simple question with a very awkward answer. When did you last have one?");
 add('chair','ask-treat-3',
- "No more games. Your favourite treat, please. The real one.",
- "Of every treat on the table, which do you love the most? The whole truth.",
- "This is the question I have been saving. What is your favourite?");
+ "No more games. Is that your favourite? Yes, or no.",
+ "A straight question now. Is that the one you love the most?",
+ "Look at me. Is that your favourite treat? One word will do.",
+ "This is the question I have been saving. Is that your favourite?");
 add('chair','ask-room-1',
  "When it happened, were you upstairs, or downstairs?",
  "Up the stairs, or down? You must remember that much.",
@@ -318,9 +320,10 @@ add('chair','ask-room-2',
  "Somebody saw a shadow in there. When were you last inside?",
  "Did you pass through there tonight? When, exactly?");
 add('chair','ask-room-3',
- "Enough. When the treat vanished, exactly which room were you in?",
- "One room. One answer. Where were you?",
- "Look at me, not at them. Which room were you standing in?");
+ "Enough. When the treat vanished, were you in that room? Yes, or no.",
+ "A straight answer, please. Were you in there?",
+ "Look at me, not at them. Is that where you were?",
+ "Think very carefully. Were you standing in that room?");
 add('chair','ask-clothes-1',
  "Were you wearing that tonight? Yes, or no?",
  "A quick one. Did you have that on?",
@@ -330,9 +333,9 @@ add('chair','ask-clothes-2',
  "I will add one of my own. Were you wearing these?",
  "Twice the question, and nowhere to hide. Well?");
 add('chair','ask-clothes-3',
- "Turn out the wardrobe. Everything you wore, please.",
- "From your head to your toes. What were you wearing? All of it.",
- "No more bits and pieces. Show us the whole outfit.");
+ "Three items now. Yes or no to each, please.",
+ "I will add two more. Were you wearing any of these?",
+ "No more bits and pieces. Which of these three did you wear?");
 add('chair','answer-match',
  "How interesting. So was the thief.",
  "That matches our thief. Of course, it may match your grandmother too.",
@@ -370,9 +373,11 @@ add('chair','answer-shifty',
  "It could be innocent. So could the cat. It was never the cat.",
  "That answer came with a lot of blinking.");
 add('chair','answer-truth',
- "The whole truth, at last. Keep it on the board. It will matter.",
- "So that is the truth. We cannot use it yet. But we will.",
- "Honest, complete, and a little bit boring. Thank you.");
+ "A straight answer, at last. Keep it on the board. It will matter.",
+ "Noted, and it is the truth. Remember it.",
+ "Honest, and very short. Thank you.",
+ "That narrows things down. A little.",
+ "Then we must ask about something else next time.");
 add('hunt','hunt',
  "Now, the garden party. Ten treats should be in this picture. Find them, and tell me which one is not there.",
  "Look closely at this picture. One treat is missing, and that is the one we are looking for.",
