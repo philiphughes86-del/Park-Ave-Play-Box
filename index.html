@@ -1706,9 +1706,9 @@ body[data-survey-phone=yes] .pav-match-body>.ss-phone .bigbuzz{width:min(46dvh,2
 .pav-phone-shell .pav-lb-game-ic :is(.fw-wordmark,.lit-lobby-wordmark){font-size:8px;line-height:1}
 </style>
 <style id="fw-setup-and-lost-sky">
-.party-stage:has(.lit-lobby-logo){--game-col:#68bdf0!important;background:radial-gradient(ellipse at 20% 8%,#d3f2ff 0%,#83cff5 37%,#459bd1 75%,#2777b6 100%)!important}
-.party-stage:has(.lit-lobby-logo) .stage-art{opacity:.4}
-.party-stage:has(.lit-lobby-logo) .stage-title .eyebrow,.party-stage:has(.lit-lobby-logo) .stage-title>p,.party-stage:has(.lit-lobby-logo) .pav-setup-status,.party-stage:has(.lit-lobby-logo) .pav-setup-hint{color:#102e50!important;text-shadow:none}
+.party-stage:not(:has(.pav-game-library)):has(.lit-lobby-logo){--game-col:#68bdf0!important;background:radial-gradient(ellipse at 20% 8%,#d3f2ff 0%,#83cff5 37%,#459bd1 75%,#2777b6 100%)!important}
+.party-stage:not(:has(.pav-game-library)):has(.lit-lobby-logo) .stage-art{opacity:.4}
+.party-stage:not(:has(.pav-game-library)):has(.lit-lobby-logo) .stage-title .eyebrow,.party-stage:not(:has(.pav-game-library)):has(.lit-lobby-logo) .stage-title>p,.party-stage:not(:has(.pav-game-library)):has(.lit-lobby-logo) .pav-setup-status,.party-stage:not(:has(.pav-game-library)):has(.lit-lobby-logo) .pav-setup-hint{color:#102e50!important;text-shadow:none}
 .pav-setup-screen:has(.lit-lobby-logo){background:radial-gradient(ellipse at 25% 0%,#d3f2ff,#83cff5 35%,#459bd1 72%,#2777b6)!important;color:#123251}
 .pav-setup-screen:has(.lit-lobby-logo) .pav-setup-option{color:white;background:#173b5bdc}.pav-setup-screen:has(.lit-lobby-logo) .pav-setup-option small{color:#d6efff}
 .pav-setup-screen .pav-setup-brand:has(.fw-logo-wrap){height:clamp(64px,11dvh,112px)}.pav-setup-screen .fw-logo-wrap{height:100%;max-width:300px}.pav-setup-screen .fw-logo{max-height:100%!important;max-width:100%!important}

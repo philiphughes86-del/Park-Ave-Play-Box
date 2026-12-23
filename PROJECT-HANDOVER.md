@@ -1887,3 +1887,6 @@ Phil signed off Cards of Stupidity 2.8.4, Don't Be A Sheep 1.4.2, Wizarding Worl
 - The Inspector's lines say "Eclair" so the voice reads it; the TV caption puts the accent back.
 - Player-name lines follow the same rule: Survey's team captain and Bonus Wheel wins, and Fortune Wheel's player welcome. Card text in Cards of Stupidity and the Lost in Translation phrases are game content and are untouched.
 - Phil regenerates in Voice Studio: open each game, generate the missing clips, listen, then Save to game. Saved games from the previous build still resume. LAN server 1.0.197, lobby 0.28.4, Voice Studio 1.0.26, saves 1.0.45.
+
+### Game menu back on the main theme (23 December 2026)
+- Phil spotted the TV's Choose a game screen in Lost in Translation's sky blue. The sky style matched any stage containing the Lost logo, and the menu shows every logo. It now skips stages with the game library; the Lost lobby itself is unchanged. Lobby 0.28.6, guarded in the "Every live TV lobby" browser test.

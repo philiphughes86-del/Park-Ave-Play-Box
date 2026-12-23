@@ -1120,6 +1120,12 @@ test('Every live TV lobby fills the browser viewport with five Bloobies, without
  const room=createRoom(Date.now,{fast:true}),server=createServer(room);await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));});
  const host=room.join({role:'host',name:'Phil'}),display=room.join({role:'tv',name:'Living room TV'});room.action(host.token,{type:'bots',value:4});
  const tv=await browser.newPage({viewport:{width:1648,height:817},reducedMotion:'reduce'});await tv.addInitScript(token=>sessionStorage.setItem('pav-lan-tv-session',token),display.token);await tv.goto('http://127.0.0.1:'+server.address().port+'/tv');
+ // The menu shows every game's logo, so a game's own lobby colours must not leak onto it.
+ const background=game=>tv.locator('#main>.party-stage[data-pav-lobby-game="'+game+'"]').evaluate(e=>getComputedStyle(e).backgroundImage);
+ await tv.locator('#main>.party-stage.neutral .pav-game-library .lit-lobby-logo').first().waitFor({state:'attached'});
+ assert.equal(await background('neutral'),'linear-gradient(125deg, rgb(21, 25, 47), rgb(48, 38, 79))');
+ room.action(host.token,{type:'game',value:'lost'});await tv.locator('#main>.party-stage[data-pav-lobby-game="lost"]').waitFor();
+ assert.match(await background('lost'),/rgb\(211, 242, 255\)/);
  for(const game of ['fortunes','sheep','wizardingworld','fortunewheel','avalie','stupidity']){
   room.action(host.token,{type:'game',value:game});const stage=tv.locator('#main>.party-stage[data-pav-lobby-game="'+game+'"]');await stage.waitFor();
   for(const [width,height] of [[1648,817],[1280,650],[1920,1080]]){
