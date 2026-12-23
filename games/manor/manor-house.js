@@ -38,26 +38,27 @@
  const roomShape=(room,fill,extra='')=>room.p?'<path d="'+room.p+'" fill="'+fill+'" '+extra+'/>':r(...room.b,fill,2,extra);
 
  // ---- the front of the house, for the opening and closing screens ----
- function front(){
+ // `own` is the drawing from a private home plan; it stands under the same night sky.
+ function front(own){
   const win=(x,y,w,h,on)=>r(x-6,y-6,w+12,h+12,'#2a2036',4)+r(x,y,w,h,on?'#ffd27a':'#2c3a66',2)+r(x+w/2-2,y,4,h,'#2a2036')+r(x,y+h*.45,w,4,'#2a2036');
   const stars=Array.from({length:70},(_,i)=>c((i*i*37+i*379)%1920,(i*i*53+i*97)%540,1.5+i%3,'#fff','opacity="'+(.35+(i%5)/9)+'"')).join('');
   const tree=(x,k)=>'<g transform="translate('+x+' 900) scale('+k+')">'+r(-12,-150,24,160,'#1a1230')+c(0,-190,80,'#1f1a3c')+c(-55,-150,55,'#1b1636')+c(55,-150,58,'#1b1636')+'</g>';
   return '<svg class="pm-front" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="pmSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#120b2e"/><stop offset=".7" stop-color="#3a2a63"/><stop offset="1" stop-color="#5a3f78"/></linearGradient><radialGradient id="pmMoon"><stop offset="0" stop-color="#ffe9b0" stop-opacity=".5"/><stop offset="1" stop-color="#ffe9b0" stop-opacity="0"/></radialGradient></defs>'
    +r(0,0,1920,1080,'url(#pmSky)')+stars+c(1600,210,240,'url(#pmMoon)')+c(1600,210,78,'#ffefc4')+c(1574,192,13,'#ecd7a0')+c(1622,236,18,'#ecd7a0')
-   +o(960,960,1300,150,'#1b1538')+tree(150,1.5)+tree(390,1)+tree(1800,1.55)+tree(1560,.95)
+   +(own||o(960,960,1300,150,'#1b1538')+tree(150,1.5)+tree(390,1)+tree(1800,1.55)+tree(1560,.95)
    +'<path d="M560 560L700 430H1220L1360 560z" fill="#2f2446"/><path d="M810 470L960 330L1110 470z" fill="#3b2d55"/>'+r(640,360,58,120,'#4a3448')+r(1222,360,58,120,'#4a3448')
    +r(590,560,740,350,'#6a4050')+r(830,470,260,440,'#7a4a56')+Array.from({length:21},(_,i)=>r(590,576+i*16,740,1.5,'#5a3444')).join('')
    +win(640,610,90,100,1)+win(640,770,90,100,1)+win(745,610,60,100,0)+win(745,770,60,100,1)+win(1190,610,90,100,0)+win(1190,770,90,100,1)+win(1115,610,60,100,1)+win(1115,770,60,100,0)+win(870,560,70,100,1)+win(980,560,70,100,1)
    +c(960,440,40,'#2a2036')+c(960,440,32,'#fff6e0')+'<path d="M960 440V414M960 440L953 420" stroke="#a5342c" stroke-width="5" stroke-linecap="round"/>'
    +r(896,730,128,180,'#2a2036',10)+r(906,742,108,168,'#a5342c',6)+r(918,756,84,60,'#ffd27a',6)+c(994,846,7,'#ffcf6b')+r(866,900,188,18,'#8c7a92')+r(842,916,236,18,'#a08ea6')
-   +'<path d="M842 934H1078L1300 1080H620z" fill="#4a3f63"/>'+r(0,1010,1920,70,'#140e2c')+'</svg>'}
+   +'<path d="M842 934H1078L1300 1080H620z" fill="#4a3f63"/>'+r(0,1010,1920,70,'#140e2c'))+'</svg>'}
 
  // ---- Inspector Éclair: an original vector portrait until finished art exists ----
  function inspector(){return '<svg viewBox="0 0 200 200" class="pm-eclair" role="img" aria-label="Inspector Éclair"><rect width="200" height="200" fill="#3a2a63"/><path d="M22 200c4-46 36-62 78-62s74 16 78 62z" fill="#b08a55"/><path d="M100 140l-30 10 22 50h16l22-50z" fill="#fff3dc"/><path d="M78 146l22 16 22-16-8 32H86z" fill="#a5342c"/><g fill="#fff3dc"><circle cx="92" cy="160" r="2.6"/><circle cx="106" cy="164" r="2.6"/><circle cx="99" cy="172" r="2.6"/></g><path d="M70 146l-26 12 20 42h14zM130 146l26 12-20 42h-14z" fill="#967344"/><ellipse cx="54" cy="98" rx="10" ry="14" fill="#e3a882"/><ellipse cx="146" cy="98" rx="10" ry="14" fill="#e3a882"/><path d="M56 72c0-10 88-10 88 0v30c0 30-22 46-44 46s-44-16-44-46z" fill="#f0bd97"/><path d="M52 76c-4 14-2 26 4 34l6-34zM148 76c4 14 2 26-4 34l-6-34z" fill="#c9c6d2"/><ellipse cx="100" cy="66" rx="78" ry="13" fill="#1d2440"/><path d="M52 64c0-34 18-48 48-42 30-6 48 8 48 42-20 8-76 8-96 0z" fill="#2b3560"/><path d="M51 58c24 9 74 9 98 0l1 9c-26 9-74 9-100 0z" fill="#ffcf6b"/><path d="M66 86q12-9 24-2M110 82q14-7 24 5" stroke="#c9c6d2" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="80" cy="97" r="4.5" fill="#2a1730"/><circle cx="120" cy="97" r="4.5" fill="#2a1730"/><path d="M100 98q12 16 0 20-10 0-9-6" fill="#e3a882"/><path d="M100 120c-8-8-22-8-30 2-6 7-16 7-20-2 0 16 16 22 28 16 8-4 16-6 22-10 6 4 14 6 22 10 12 6 28 0 28-16-4 9-14 9-20 2-8-10-22-10-30-2z" fill="#dcd9e4"/><path d="M90 138q10 6 20 0" stroke="#8a3f3a" stroke-width="4" fill="none" stroke-linecap="round"/></svg>'}
  const logo=()=>'<svg class="pm-lobby-logo papb-title-art" viewBox="0 0 420 150" role="img" aria-label="Midnight at Park Manor"><g font-family="\'PAPB Fredoka\',system-ui,sans-serif" font-weight="700" text-anchor="middle" paint-order="stroke fill" stroke-linejoin="round"><text x="210" y="82" font-size="86" fill="#ffcf6b" stroke="#4a2410" stroke-width="12">Midnight</text><text x="210" y="132" font-size="42" fill="#fff3dc" stroke="#1c1440" stroke-width="10">at Park Manor</text></g></svg>';
  // A home plan comes from the family's own computer, but it is still only allowed to be a drawing.
  const drawing=t=>typeof t==='string'&&!/<\s*(script|foreignObject|iframe|image|use|a)\b|\son\w+\s*=|javascript:|href/i.test(t);
- function usable(h){const ids=grid.flat(2);return Array.isArray(h?.floors)&&h.floors.length===2&&h.floors.every(f=>Array.isArray(f.box)&&f.box.length===4&&f.box.every(Number.isFinite)&&drawing(f.under)&&drawing(f.over)&&f.rooms&&Object.values(f.rooms).every(x=>Array.isArray(x.b)&&x.b.length===4&&x.b.every(Number.isFinite)&&drawing(x.s)&&(!x.p||/^[MLHVZz\d\s.,-]+$/.test(x.p))))&&ids.every(id=>h.floors.some(f=>f.rooms[id]))}
+ function usable(h){const ids=grid.flat(2);return (h?.front===undefined||drawing(h.front))&&Array.isArray(h?.floors)&&h.floors.length===2&&h.floors.every(f=>Array.isArray(f.box)&&f.box.length===4&&f.box.every(Number.isFinite)&&drawing(f.under)&&drawing(f.over)&&f.rooms&&Object.values(f.rooms).every(x=>Array.isArray(x.b)&&x.b.length===4&&x.b.every(Number.isFinite)&&drawing(x.s)&&(!x.p||/^[MLHVZz\d\s.,-]+$/.test(x.p))))&&ids.every(id=>h.floors.some(f=>f.rooms[id]))}
  const api={house,front,inspector,logo,roomShape,usable};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.PAPBManorHouse=api;
 })(typeof globalThis==='object'?globalThis:this);

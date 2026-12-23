@@ -15,7 +15,7 @@ const definitions=[
  ['lost','Lost in Translation','0.3.5',['games/lost-in-translation/lost-lan.js','games/lost-in-translation/lost-content.js','games/lost-in-translation/lost-ui.js','games/lost-in-translation/lost.css','dialogue/lost.js','assets/lost-in-translation']],
  ['vault','Vault Heist','0.4.5',['games/vault/vault-lan.js','games/vault/vault-engine.js','games/vault/vault-elements.js','games/vault/vault-ui.js','games/vault/vault.css','dialogue/vault.js']],
  ['golf','Park Golf','0.8.6',['games/golf/golf-lan.js','games/golf/golf-physics.js','games/golf/golf-courses.js','games/golf/golf-ai.js','games/golf/golf-locker.js','games/golf/golf-render.js','games/golf/golf-ui.js','games/golf/golf.css','dialogue/golf.js','assets/golf/course-football.webp','assets/golf/course-racing.webp','assets/golf/course-christmas.webp']],
- ['manor','Midnight at Park Manor','0.1.0',['games/manor/manor-lan.js','games/manor/manor-shared.js','games/manor/manor-house.js','games/manor/manor-ui.js','games/manor/manor.css','dialogue/manor.js']],
+ ['manor','Midnight at Park Manor','0.1.1',['games/manor/manor-lan.js','games/manor/manor-shared.js','games/manor/manor-house.js','games/manor/manor-ui.js','games/manor/manor.css','dialogue/manor.js']],
  ['avalie',"Avalie's Adventure",'6.6.66',['games/adventure/adventure-preview.html','games/adventure/adventure-engine.js','games/adventure/adventure-lan.js','games/adventure/adventure-guide.js','lan-client.js','index.html','dialogue/avalie.js','assets/adventure','assets/adventure-guide.css']]
 ];
 const required={

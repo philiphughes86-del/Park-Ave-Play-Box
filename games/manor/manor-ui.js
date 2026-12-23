@@ -93,7 +93,7 @@
   return top+spot+guesses+right+verdict}
  const votedLine=g=>p=>[p.voted===null?'In the chair':p.away?'Phone away':p.voted?'Voted':'Thinking…',p.voted?'pm-done':p.clear?'pm-dim':''];
  function tv(m,g,art){
-  const cap=caption(m),front=cls=>'<div class="pm-a pm-frontwrap '+(cls||'')+'">'+A.front()+'</div>';
+  const cap=caption(m),front=cls=>'<div class="pm-a pm-frontwrap '+(cls||'')+'">'+A.front(plan?.front)+'</div>';
   if(m.phase==='intro')return front()+'<div class="pm-a pm-f pm-big" style="left:0;right:0;top:84u">Midnight<span>at Park Manor</span></div><div class="pm-a pm-lineup" style="left:160u;right:160u;top:770u">'+g.players.map(p=>'<div><span class="pm-av">'+art(p)+'</span><b class="pm-f">'+esc(p.name)+'</b></div>').join('')+'</div>'+cap;
   if(m.phase==='howto')return front('pm-soft')+'<div class="pm-a pm-panel pm-centre"><h1 class="pm-f">Quick How to Play?</h1><p>Host, choose Yes or No on your phone.</p><div class="pm-f pm-time" data-pm-clock></div></div>'+cap;
   if(m.phase==='guide'){const p=S.guide[g.guidePage];return front('pm-soft')+logo+'<div class="pm-a pm-panel pm-centre pm-guide"><small class="pm-kick">How to play · '+(g.guidePage+1)+' of '+S.guide.length+'</small><h1 class="pm-f">'+p.title+'</h1><div class="pm-visual pm-f">'+p.visual+'</div><p>'+p.body+'</p></div>'+cap}

@@ -1846,3 +1846,7 @@ Phil signed off Cards of Stupidity 2.8.4, Don't Be A Sheep 1.4.2, Wizarding Worl
 - Not done yet: no mid-game save (save 0), voice clips have to be made in Voice Studio (subtitles show until then), and Phil's real TV and phone playtest. In 2,000 computer-only games the guests won about 35% with four players, rising to 65% with seven or eight; real play will decide the balance.
 - `index.html` changed for the shared results page, so the Survey Says fingerprint is mapped as presentation-only in `game-save.js`; its saves still resume. Launcher tracking: Park Manor 0.1.0, LAN server 1.0.194, lobby 0.28.0, Voice Studio 1.0.25, Session & game saves 1.0.44.
 - First CI (90bd360, run 51300707370): preflight, performance, both Wizarding shards and other-games passed. The launcher self-test and two lobby browser tests still expected nine games; those counts now say ten. No game code changed.
+
+### Midnight at Park Manor 0.1.1 — own house on the opening screen (23 December 2026)
+- Phil noticed the opening screen showed the invented manor. The private `data/games/manor/house.json` may now also hold a `front` drawing, shown under the same night sky on the opening and how-to screens. It passes the same drawing-only check as the floor plan; without it the invented manor still shows. Phil's drawing is private and not in Git. No rules changed.
+- Phil is having a logo and an Inspector Éclair portrait made from an art brief. The vector versions stay as fallbacks until those arrive.

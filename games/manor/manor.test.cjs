@@ -130,5 +130,6 @@ test('computer guests finish hundreds of games of every size, and both sides win
 test('a home floor plan may only be a drawing',()=>{
  assert.ok(H.usable(H.house));const copy=()=>structuredClone(H.house);
  for(const bad of ['<script>x</script>','<rect onload="x"/>','<image href="http://x"/>','<foreignObject/>']){const h=copy();h.floors[0].rooms.kitchen.s=bad;assert.equal(H.usable(h),false,bad)}
+ const own=copy();own.front='<rect width="9" height="9"/>';assert.ok(H.usable(own));assert.ok(H.front(own.front).includes(own.front));own.front='<script>x</script>';assert.equal(H.usable(own),false);
  const missing=copy();delete missing.floors[1].rooms.nursery;assert.equal(H.usable(missing),false);assert.equal(H.usable(null),false);
 });
