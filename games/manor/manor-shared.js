@@ -20,22 +20,23 @@
  const ATE=Object.freeze(['Very recently','A day or so ago','Last week','Not for me']),BEEN=Object.freeze(['Just now','Earlier this evening','This morning','Not today']);
  const ROOMS=Object.freeze([
   {id:'conservatory',floor:0,name:'Conservatory',puzzle:'slide',title:'Free the watering can',look:'pots',key:'watering can'},
-  {id:'kitchen',floor:0,name:'Kitchen',puzzle:'order',title:'Set the table',pad:'🍽️'},
+  {id:'kitchen',floor:0,name:'Kitchen',puzzle:'dot',title:'Move the burnt biscuit',dot:'burnt biscuit',tile:'#e3a857'},
   {id:'office',floor:0,name:'Office',puzzle:'sums',title:'Open the safe',icons:['🔑','📎','💡']},
   {id:'utility',floor:0,name:'Utility',puzzle:'pairs',title:'Sort the socks'},
   {id:'lounge',floor:0,name:'Lounge',puzzle:'order',title:'Light the candles',pad:'🕯️'},
   {id:'garage',floor:0,name:'Garage',puzzle:'slide',title:'Free the car',look:'boxes',key:'car'},
   {id:'bed1',floor:1,name:'Bedroom 1',puzzle:'pairs',title:'Find the matching socks'},
   {id:'bathroom',floor:1,name:'Bathroom',puzzle:'slide',title:'Free the rubber duck',look:'towels',key:'duck'},
-  {id:'bed3',floor:1,name:'Bedroom 3',puzzle:'sums',title:'Open the toy box',icons:['🚗','🧸','⭐']},
+  {id:'bed3',floor:1,name:'Bedroom 3',puzzle:'dot',title:'Move the black marble',dot:'black marble',tile:'#4fae7b'},
   {id:'bed2',floor:1,name:'Bedroom 2',puzzle:'sums',title:'Open the jewellery box',icons:['💍','💎','👑']},
   {id:'nursery',floor:1,name:'Nursery',puzzle:'order',title:'Play the lullaby',pad:'🔔'},
-  {id:'bed4',floor:1,name:'Bedroom 4',puzzle:'pairs',title:'Pair up the socks'}]);
+  {id:'bed4',floor:1,name:'Bedroom 4',puzzle:'dot',title:'Move the black button',dot:'black button',tile:'#d8405f'}]);
  // "in the Kitchen", but "in Bedroom 1".
  const place=id=>{const name=ROOMS.find(r=>r.id===id).name;return name.startsWith('Bedroom')?name:'the '+name};
  const LEVELS=Object.freeze(['child','easy','normal','hard']);
  const HOWTO=Object.freeze({
   order:'Watch the lights, then tap them in the same order.',slide:'Slide things out of the way and get the KEY out on the right.',
+  dot:'Tap a piece next to the gap to slide it. Get the KEY to the spot shown.',
   pairs:'Tap the two socks that are exactly the same.',sums:'Work out each number, then type the three-digit code.'});
  const guide=Object.freeze([
   {title:'Somebody took a treat',body:'One of you is secretly the thief. Hold the button on your phone to see your secret, the four things you wore, your favourite treat and the room you were in. The thief took their own favourite treat, and hid it in the room they were in.',visual:'🕵️ Who · 🍪 What · 🏠 Where'},
@@ -72,7 +73,22 @@
  function slideDone(p,moves){if(!Array.isArray(moves)||!moves.length||moves.length>400)return false;const pos=slideStart(p);
   for(const m of moves){if(!Array.isArray(m)||m.length!==2||!m.every(Number.isInteger)||!p.pieces[m[0]]||!m[1])return false;const [lo,hi]=slideRange(p,pos,m[0]),to=pos[m[0]]+m[1];if(to<lo||to>hi)return false;pos[m[0]]=to}
   return slideOut(p,pos)}
+ // Move the black dot (Phil, 23 December 2026): one gap, one black dot, and every other piece is the same.
+ // Only the dot and the gap matter, so a position is [dot, gap] and a whole board can be searched at once.
+ const dotNext=(n,gap)=>[gap%n?gap-1:-1,gap%n<n-1?gap+1:-1,gap-n,gap+n].filter(c=>c>=0&&c<n*n);
+ const dotSlide=([dot,gap],cell)=>[cell===dot?gap:dot,cell];
+ // How many slides every position is from the goal.
+ function dotMap(n,goal){const far=new Map(),queue=[],id=([d,g])=>d*100+g;for(let g=0;g<n*n;g++)if(g!==goal){far.set(id([goal,g]),0);queue.push([goal,g])}
+  for(let k=0;k<queue.length;k++)for(const c of dotNext(n,queue[k][1])){const to=dotSlide(queue[k],c);if(!far.has(id(to))){far.set(id(to),far.get(id(queue[k]))+1);queue.push(to)}}
+  return {far:pos=>far.get(id(pos)),all:queue}}
+ // The shortest way from here, as the cells to tap.
+ function dotWay(p,from){const m=dotMap(p.n,p.goal),out=[];let pos=from;while(m.far(pos)>0){const c=dotNext(p.n,pos[1]).find(c=>m.far(dotSlide(pos,c))===m.far(pos)-1);out.push(c);pos=dotSlide(pos,c)}return out}
+ function dotDone(p,taps){if(!Array.isArray(taps)||!taps.length||taps.length>1500)return false;let pos=[p.dot,p.gap];for(const c of taps){if(!dotNext(p.n,pos[1]).includes(c))return false;pos=dotSlide(pos,c)}return pos[0]===p.goal}
+ // The thief can move the goal: somewhere new, about as far from the start as before.
+ function dotMoveGoal(p,rng){const now=p.sol.length,options=Array.from({length:p.n*p.n},(_,i)=>i).filter(g=>g!==p.goal&&g!==p.dot).map(goal=>{const q={...p,goal};return {...q,sol:dotWay(q,[p.dot,p.gap])}}),near=options.filter(q=>Math.abs(q.sol.length-now)<=4);return (near.length?near:options)[int(rng,(near.length||options.length))]}
  const makers={
+  dot(level,rng){const [n,low,high]={child:[3,3,5],easy:[4,8,12],normal:[4,13,21],hard:[5,20,29]}[level];
+   for(;;){const goal=int(rng,n*n),m=dotMap(n,goal),from=m.all.filter(x=>m.far(x)>=low&&m.far(x)<=high);if(!from.length)continue;const [dot,gap]=from[int(rng,from.length)],p={n,dot,gap,goal};return {...p,sol:dotWay(p,[dot,gap])}}},
   order(level,rng){const length={child:3,easy:5,normal:6,hard:8}[level],pads=6,seq=[];while(seq.length<length){const v=int(rng,pads);if(seq.at(-1)!==v)seq.push(v)}return {pads,seq}},
   slide(level,rng){const [n,count,low,high]={child:[5,5,2,2],easy:[6,9,5,6],normal:[6,10,7,9],hard:[6,11,10,13]}[level],exit=2;let best=null;
    for(let tries=0;tries<200;tries++){
@@ -96,18 +112,19 @@
  function solved(p,a){
   if(p.type==='order')return list(a,p.seq.length)&&p.seq.every((v,i)=>v===a[i]);
   if(p.type==='slide')return slideDone(p,a);
+  if(p.type==='dot')return dotDone(p,a);
   if(p.type==='pairs')return Array.isArray(a)&&a.length===p.sets.length&&p.sets.every((s,i)=>list(a[i],2)&&a[i].slice().sort((x,y)=>x-y).join()===s.pair.join());
   if(p.type==='sums')return list(a,3)&&p.vals.every((v,i)=>v===a[i]);
   return false}
- const solution=p=>p.type==='order'?p.seq:p.type==='slide'?p.sol:p.type==='pairs'?p.sets.map(s=>s.pair):p.vals;
+ const solution=p=>p.type==='order'?p.seq:['slide','dot'].includes(p.type)?p.sol:p.type==='pairs'?p.sets.map(s=>s.pair):p.vals;
 
  // ---- the thief's tricks ----
  // A trick lands on every phone at once, the thief's own included, so nobody can tell whose phone it came from.
  const TRICKS=Object.freeze({
   splat:{icon:'🍓',name:'Jam everywhere',log:'Threw jam all over your screens'},flip:{icon:'🙃',name:'Upside down',log:'Turned your screens upside down'},shake:{icon:'📳',name:'Shake',log:'Shook your screens'},
   fast:{icon:'⏩',name:'Lights too fast',log:'Sped up the lights'},slow:{icon:'🐌',name:'Lights too slow',log:'Slowed the lights right down'},reset:{icon:'↩️',name:'Put it all back',log:'Put everything back where it started'},
-  muddle:{icon:'🌀',name:'Muddle the socks',log:'Muddled up the socks'},keys:{icon:'🔀',name:'Swap the keys',log:'Swapped the numbers around'},dark:{icon:'🔦',name:'Lights out',log:'Turned out the lights at the garden party'}});
- const tricksFor=type=>type==='hunt'?['splat','shake','dark']:['splat','flip','shake',...{order:['fast','slow'],slide:['reset'],pairs:['muddle'],sums:['keys']}[type]];
+  goal:{icon:'🎯',name:'Move the goal',log:'Moved the goal when you were nearly there'},muddle:{icon:'🌀',name:'Muddle the socks',log:'Muddled up the socks'},keys:{icon:'🔀',name:'Swap the keys',log:'Swapped the numbers around'},dark:{icon:'🔦',name:'Lights out',log:'Turned out the lights at the garden party'}});
+ const tricksFor=type=>type==='hunt'?['splat','shake','dark']:['splat','flip','shake',...{order:['fast','slow'],slide:['reset'],dot:['reset','goal'],pairs:['muddle'],sums:['keys']}[type]];
 
  // ---- the picture hunt ----
  const SCENE=Object.freeze({w:1400,h:800,top:178,left:168,right:1296,bottom:770});
@@ -140,6 +157,6 @@
   const yes=r.target.filter(i=>r.answer.includes(i)),no=r.target.filter(i=>!r.answer.includes(i)),names=(l,w)=>l.map(i=>ITEMS[i].one).join(w);
   return {icon:r.target.map(i=>ITEMS[i].icon).join(' '),text:yes.length&&no.length?'I wore '+names(yes,' and ')+', but not '+names(no,' or '):yes.length?'Yes, '+(yes.length>2?'all of them':yes.length>1?'both':'I wore '+names(yes,'')):'No, '+(no.length>2?'none of them':no.length>1?'neither':'not '+names(no,''))}}
 
- const api={TRICKS,tricksFor,TYPES,LINES,STAGES,ATE,BEEN,ask,say,place,ITEMS,WORN,TREATS,ROOMS,LEVELS,HOWTO,guide,SCENE,JUNK,TAP,mulberry,int,shuffle,slideStart,slideRange,slideOut,slideWay,makePuzzle,solved,solution,scene,hit};
+ const api={dotNext,dotSlide,dotWay,dotMoveGoal,TRICKS,tricksFor,TYPES,LINES,STAGES,ATE,BEEN,ask,say,place,ITEMS,WORN,TREATS,ROOMS,LEVELS,HOWTO,guide,SCENE,JUNK,TAP,mulberry,int,shuffle,slideStart,slideRange,slideOut,slideWay,makePuzzle,solved,solution,scene,hit};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.PAPBManorShared=api;
 })(typeof globalThis==='object'?globalThis:this);

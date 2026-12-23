@@ -123,7 +123,7 @@
   if(['reveal','replay','done'].includes(m.phase))return logo+(g.solution?revealStage(m,g,art):'')+strip(m,g,art,p=>g.verdicts.length?[p.thief?(g.solution.caught?'Caught!':'The thief'):g.verdicts.some(v=>v.who===p.id)?'Wrongly accused':'Innocent',p.thief?'pm-hot':'']:[p.thief?'The thief':'Innocent',p.thief?'pm-hot':''])+cap;
   const right=heading(m,g)+board(g,art);
   let left,note;
-  if(m.phase==='puzzle'){const r=room(g.room);left=stage('<div class="pm-card pm-solve"><div class="pm-pic">'+roomPicture(g.room,'tv',2.4)+'</div><h1 class="pm-f">'+r.title+'</h1><p>'+S.HOWTO[r.puzzle].replace('KEY',r.key||'')+' Try as often as you like.</p>'+bar(g.puzzle.solved,g.puzzle.of)+'<h2 class="pm-f">'+(g.trick?'<span class="pm-lost">'+S.TRICKS[g.trick.kind].icon+' The thief is playing tricks!</span>':g.puzzle.solved+' of '+g.puzzle.of+' solved')+'</h2></div>');note=p=>[p.away?'Phone away':p.solved?'Solved it ✓':'Working…',p.solved?'pm-done':'']}
+  if(m.phase==='puzzle'){const r=room(g.room);left=stage('<div class="pm-card pm-solve"><div class="pm-pic">'+roomPicture(g.room,'tv',2.4)+'</div><h1 class="pm-f">'+r.title+'</h1><p>'+S.HOWTO[r.puzzle].replace('KEY',r.key||r.dot||'')+' Try as often as you like.</p>'+bar(g.puzzle.solved,g.puzzle.of)+'<h2 class="pm-f">'+(g.trick?'<span class="pm-lost">'+S.TRICKS[g.trick.kind].icon+' The thief is playing tricks!</span>':g.puzzle.solved+' of '+g.puzzle.of+' solved')+'</h2></div>');note=p=>[p.away?'Phone away':p.solved?'Solved it ✓':'Working…',p.solved?'pm-done':'']}
   else if(m.phase==='clue'){left=clueStage(g,art);const open=g.ballot.open;note=p=>[open[p.id]?.clue?S.LINES.find(l=>l.id===open[p.id].clue).name:p.away?'Phone away':'Thinking…',open[p.id]?.clue?'pm-done':'']}
   else if(m.phase==='outcome'){left=outcomeStage(g,art);note=p=>g.outcome.missed.includes(p.id)?['Got it wrong','pm-hot']:['Got it right','pm-done']}
   else if(m.phase==='chair'){const open=g.ballot.open,tally=id=>Object.entries(open).filter(([,v])=>v.chair===id).map(([k])=>k),opts=g.ballot.cats[0].options;
@@ -214,7 +214,7 @@
  const phoneTop=(m,g,title)=>'<div class="pm-ptop"><small>'+(['intro','howto','guide','secrets'].includes(m.phase)?'Park Manor':g.clock>=12?'Midnight':g.hourName+' · search '+Math.min(g.total,g.hour+1)+' of '+g.total)+'</small>'+(timed(m.phase)&&(m.deadline||m.remaining)?time:'')+'</div>'+(title?'<h2 class="pm-f pm-ptitle">'+title+'</h2>':'');
 
  // ----- puzzles: answers are checked on the phone for speed and again on the server -----
- const fresh=p=>p.type==='order'?{taps:[],lit:-1}:p.type==='slide'?{pos:S.slideStart(p),moves:[],tip:null}:p.type==='pairs'?{set:0,done:[],pick:[],wrong:false}:{digits:[]};
+ const fresh=p=>p.type==='order'?{taps:[],lit:-1}:p.type==='slide'?{pos:S.slideStart(p),moves:[],tip:null}:p.type==='dot'?{at:[p.dot,p.gap],taps:[],tip:-1,moved:null}:p.type==='pairs'?{set:0,done:[],pick:[],wrong:false}:{digits:[]};
  function sock(v){const c=['#e86a71','#6199e5','#73c99a','#e9cf57'][v[0]],t=['#fff6e0','#a78aef','#2a2036'][v[2]],id='s'+v.join('');
   const mark=[Array.from({length:6},(_,i)=>'<rect x="0" y="'+(4+i*13)+'" width="80" height="6" fill="'+t+'"/>').join(''),Array.from({length:18},(_,i)=>'<circle cx="'+(14+(i%4)*13+(i%8>3?6:0))+'" cy="'+(12+Math.floor(i/4)*14)+'" r="3.6" fill="'+t+'"/>').join(''),Array.from({length:5},(_,i)=>'<path d="M10 '+(12+i*14)+'l10 8 10-8 10 8 10-8 10 8 10-8" stroke="'+t+'" stroke-width="5" fill="none"/>').join(''),'<path d="M22 0V80M36 0V80M50 0V80M0 60H80" stroke="'+t+'" stroke-width="5"/>'][v[1]];
   const shape='M22 6H48V44L70 58Q76 72 62 76H44Q22 74 22 54z';return '<svg viewBox="8 0 76 82" aria-hidden="true"><clipPath id="'+id+'"><path d="'+shape+'"/></clipPath><path d="'+shape+'" fill="'+c+'"/><g clip-path="url(#'+id+')">'+mark+'</g><path d="'+shape+'" fill="none" stroke="#1c1033" stroke-width="3"/><rect x="19" y="3" width="32" height="10" rx="4" fill="'+t+'" stroke="#1c1033" stroke-width="2.5"/></svg>'}
@@ -234,6 +234,8 @@
   if(p.type==='slide'){const pct=100/p.n,name={boxes:'Box',pots:'Plants',towels:'Towel'}[r.look];
    return '<div class="pm-slide pm-look-'+r.look+'" style="--n:'+p.n+'"><div data-pm-tray>'+Array.from({length:p.n*p.n},()=>'<i></i>').join('')+p.pieces.map((q,i)=>{const x=q.v?q.x:st.pos[i],y=q.v?st.pos[i]:q.y,tip=st.tip?.[0]===i?(q.v?(st.tip[1]>0?'↓':'↑'):st.tip[1]>0?'→':'←'):'';
     return '<button type="button" data-pm-piece="'+i+'" class="'+(i?'':'pm-key')+(tip?' pm-lit':'')+'" style="left:'+x*pct+'%;top:'+y*pct+'%;width:'+(q.v?1:q.len)*pct+'%;height:'+(q.v?q.len:1)*pct+'%" aria-label="'+(i?name+' '+i:'The '+r.key)+'">'+(i?blocker(r.look,q.len,q.v,i):'<svg viewBox="0 0 200 100" aria-hidden="true">'+FREE[r.look]+'</svg>')+(tip?'<b class="pm-f">'+tip+'</b>':'')+'</button>'}).join('')+'<b class="pm-exit" style="top:'+(p.pieces[0].y*pct)+'%;height:'+pct+'%">➜</b></div></div>'}
+  if(p.type==='dot'){const n=p.n,[dot,gap]=st.at,near=S.dotNext(n,gap),cells=[...Array(n*n).keys()];
+   return '<div class="pm-goal"><b class="pm-f">Goal</b><div style="--n:'+n+'">'+cells.map(c=>'<i>'+(c===p.goal?'<u></u>':'')+'</i>').join('')+'</div></div><div class="pm-dotboard" style="--n:'+n+';--tile:'+r.tile+'">'+cells.map(c=>c===gap?'<i></i>':'<button type="button" data-pm-dot="'+c+'" class="'+(c===dot?'pm-black':'')+(near.includes(c)?' pm-near':'')+(st.tip===c?' pm-lit':'')+'" aria-label="'+(c===dot?'The '+r.dot:'Piece')+', row '+(Math.floor(c/n)+1)+', column '+(c%n+1)+'"><span'+(st.moved?.to===c?' class="pm-slid" style="--dx:'+st.moved.dx+';--dy:'+st.moved.dy+'"':'')+'></span></button>').join('')+'</div>'}
   if(p.type==='pairs'){const set=p.sets[Math.min(st.set,p.sets.length-1)];return '<div class="pm-dots">'+p.sets.map((_,i)=>'<i class="'+(i<st.set?'on':'')+'"></i>').join('')+'</div><div class="pm-socks pm-s'+(set.socks.length>9?4:3)+(set.socks.length>16?' pm-s20':set.socks.length>12?' pm-s16':'')+(st.wrong?' pm-shake':'')+'">'+(st.order||set.socks.map((_,i)=>i)).map(i=>[set.socks[i],i]).map(([v,i])=>'<button type="button" data-pm-sock="'+i+'" class="'+(st.pick.includes(i)?'pm-on':'')+(st.glow===i?' pm-lit':'')+'" aria-label="Sock '+(i+1)+'">'+sock(v)+'</button>').join('')+'</div>'}
   const ic=r.icons;
   return '<div class="pm-sums">'+(p.count?'<div class="pm-count">'+p.vals.map((v,i)=>'<span>'+ic[i].repeat(v)+'</span>').join('')+'</div><p>How many of each?</p>':p.lines.map(l=>'<div>'+l.of.map(i=>ic[i]).join(' + ')+' = <b>'+l.sum+'</b></div>').join(''))+'<div class="pm-code'+(st.wrong?' pm-shake':'')+'">'+ic.map((e,i)=>'<span><small>'+e+'</small><b class="pm-f">'+(st.digits[i]??'')+'</b></span>').join('')+'</div></div><div class="pm-keys">'+(trick?.kind==='keys'?S.shuffle([1,2,3,4,5,6,7,8,9],S.mulberry(trick.id*17)):[1,2,3,4,5,6,7,8,9]).map(n=>'<button type="button" data-pm-key="'+n+'">'+n+'</button>').join('')+'<button type="button" data-pm-key="del" aria-label="Delete">⌫</button></div>'}
@@ -246,7 +248,7 @@
  function bindSplats(root,t){root.querySelectorAll('[data-pm-splat]').forEach(b=>b.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(local.wiped?.id!==t.id)local.wiped={id:t.id,list:[]};local.wiped.list.push(Number(b.dataset.pmSplat));b.remove()}))}
  // The thief holds the same button everybody else has. Only then do the tricks appear.
  function tricksPanel(g,fumble){const t=g.tricks;if(!t||!local.tricks)return '';
-  return '<div class="pm-tricks"><b>'+(t.ready?'Play a trick on every phone. Yours too, so nobody knows.':t.next&&t.next<=g.total?'Your next trick is ready at search '+t.next+'.':'No more tricks here.')+'</b><div>'+(t.ready?t.kinds.map(k=>'<button type="button" data-pm-trick="'+k+'"><span>'+S.TRICKS[k].icon+'</span>'+S.TRICKS[k].name+'</button>').join(''):'')+(fumble?'<button type="button" data-pm-trick="fumble"><span>🔒</span>Get this wrong</button>':'')+'<button type="button" data-pm-trick=""><span>✕</span>Close</button></div></div>'}
+  return '<div class="pm-tricks"><b>'+(t.ready?'Play a trick on every phone. Yours too, so nobody knows.':t.next&&t.next<=g.total?'Your next trick is ready at search '+t.next+'.':'No more tricks here.')+'</b><div>'+(t.ready?t.kinds.map(k=>'<button type="button" data-pm-trick="'+k+'"><span>'+S.TRICKS[k].icon+'</span>'+S.TRICKS[k].name+'</button>').join('')+t.later.map(k=>'<button type="button" disabled><span>'+S.TRICKS[k].icon+'</span>'+S.TRICKS[k].name+' (from half time)</button>').join(''):'')+(fumble?'<button type="button" data-pm-trick="fumble"><span>🔒</span>Get this wrong</button>':'')+'<button type="button" data-pm-trick=""><span>✕</span>Close</button></div></div>'}
  function bindTricks(sec,opts,redraw){sec.querySelectorAll('[data-pm-trick]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.pmTrick;local.tricks=false;redraw();if(k)Promise.resolve(k==='fumble'?opts.command('manorFumble'):opts.command('manorTrick',k)).catch(()=>{})}))}
  function puzzlePhone(sec,m,g,opts){
   const key=m.id+':puzzle:'+m.round,p=g.puzzle,r=room(g.room);
@@ -260,9 +262,9 @@
    if(['fast','slow'].includes(trick.kind)&&!L.showing)setTimeout(()=>{if(local.puzzle===L)showOrder(sec,p.data,key)},60)}}
   const draw=()=>{
    const thief=g.secret?.thief,done=p.mine||L.sent;
-   sec.innerHTML='<section class="pm-phone pm-puzzle'+(trick&&!done?' pm-trick-'+trick.kind:'')+'">'+phoneTop(m,g,r.title)+'<p class="pm-how">'+S.HOWTO[r.puzzle].replace('KEY',r.key||'')+'</p><div class="pm-play">'+(done?wait('✅','Solved!',p.solved+' of '+p.of+' have finished. Don’t tell them the answer. Or do.'):puzzleBoard(p.data,st,r,trick)+trickLayer(trick))+'</div>'+(done?'':p.fumbled?'<p class="pm-tip">You’ll get this wrong when time runs out. Keep tapping and look busy.</p>':'')+(done?'':'<button type="button" class="pm-hold" data-pm-hold><i></i><b class="pm-f">'+(thief?'Hold for tricks':'Hold for a hint')+'</b></button>')+(done?'':tricksPanel(g,!p.fumbled))+paused(m)+'</section>';
+   sec.innerHTML='<section class="pm-phone pm-puzzle'+(trick&&!done?' pm-trick-'+trick.kind:'')+'">'+phoneTop(m,g,r.title)+'<p class="pm-how">'+S.HOWTO[r.puzzle].replace('KEY',r.key||r.dot||'')+'</p><div class="pm-play">'+(done?wait('✅','Solved!',p.solved+' of '+p.of+' have finished. Don’t tell them the answer. Or do.'):puzzleBoard(p.data,st,r,trick)+trickLayer(trick))+'</div>'+(done?'':p.fumbled?'<p class="pm-tip">You’ll get this wrong when time runs out. Keep tapping and look busy.</p>':'')+(done?'':'<button type="button" class="pm-hold" data-pm-hold><i></i><b class="pm-f">'+(thief?'Hold for tricks':'Hold for a hint')+'</b></button>')+(done?'':tricksPanel(g,!p.fumbled))+paused(m)+'</section>';
    bindPuzzle();opts.tick?.()};
-  const submit=a=>{if(p.fumbled){Object.assign(st,fresh(p.data),p.data.type==='order'?{ready:true}:p.data.type==='slide'?{}:{wrong:true});draw();return}L.sent=true;draw();Promise.resolve(opts.command('manorSolve',a)).then(ok=>{if(ok===false){L.sent=false;draw()}})};
+  const submit=a=>{if(p.fumbled){Object.assign(st,fresh(p.data),p.data.type==='order'?{ready:true}:['slide','dot'].includes(p.data.type)?{}:{wrong:true});draw();return}L.sent=true;draw();Promise.resolve(opts.command('manorSolve',a)).then(ok=>{if(ok===false){L.sent=false;draw()}})};
   const flash=()=>{st.wrong=true;draw();setTimeout(()=>{if(local.puzzle===L){st.wrong=false;L.draw()}},450)};
   function bindPuzzle(){
    if(m.paused)return;// Act the moment a finger lands: quick, and a redraw can never swallow the tap. Keyboards still send a plain click.
@@ -272,13 +274,17 @@
    if(p.data.type==='slide')dragPieces(sec,p.data,st,trick?.kind==='flip'?-1:1,(i,by)=>{
     const last=st.moves.at(-1);if(last?.[0]===i){last[1]+=by;if(!last[1])st.moves.pop()}else st.moves.push([i,by]);st.pos[i]+=by;st.tip=null;
     if(S.slideOut(p.data,st.pos))submit(st.moves.length>300?S.solution(p.data):st.moves.map(x=>x.slice()));else draw()});
+   on('[data-pm-dot]',b=>{const c=Number(b.dataset.pmDot),gap=st.at[1],n=p.data.n;if(!S.dotNext(n,gap).includes(c))return;
+    st.at=S.dotSlide(st.at,c);st.taps.push(c);st.tip=-1;st.moved={to:gap,dx:c%n-gap%n,dy:Math.floor(c/n)-Math.floor(gap/n)};
+    if(st.at[0]===p.data.goal)submit(st.taps.length>1400?S.solution(p.data):st.taps.slice());else{draw();st.moved=null}});
    on('[data-pm-sock]',b=>{const i=Number(b.dataset.pmSock);st.glow=null;if(st.pick.includes(i)){st.pick=[];draw();return}st.pick.push(i);if(st.pick.length<2){draw();return}const pair=st.pick.slice().sort((a,b)=>a-b);st.pick=[];if(pair.join()!==p.data.sets[st.set].pair.join()){flash();return}st.done.push(pair);st.set++;if(st.set===p.data.sets.length)submit(st.done);else draw()});
    on('[data-pm-key]',b=>{const v=b.dataset.pmKey;if(v==='del'){st.digits.pop();draw();return}if(st.digits.length>=3)return;st.digits.push(Number(v));if(st.digits.length<3){draw();return}const d=st.digits.slice();if(S.solved(p.data,d))submit(d);else{st.digits=[];flash()}});
    const hold=sec.querySelector('[data-pm-hold]');bindTricks(sec,opts,()=>L.draw());if(trick)bindSplats(sec,trick);
    if(hold)holdButton(hold,()=>{if(g.secret.thief){local.tricks=true;L.draw()}else{hint(p.data,st);if(p.data.type==='order')showOrder(sec,p.data,key,true);else draw()}});
   }
   L.draw=draw;L.drawLit=i=>{st.lit=i;draw()};
-  if(same(sec,[key,m.paused,p.fumbled,p.mine,p.mine||L.sent?p.solved:'',trick?.id,g.tricks?.ready].join()))return;
+  if(same(sec,[key,m.paused,p.fumbled,p.mine,p.mine||L.sent?p.solved:'',trick?.id,g.tricks?.ready,g.tricks?.kinds.length].join()))return;
+  if(trick?.kind==='goal'&&!L.sent&&!p.mine&&!p.fumbled&&st.at?.[0]===p.data.goal&&st.taps.length){submit(st.taps.slice());return}
   if(L.showing)return; // the lights are playing; they redraw themselves
   draw();
  }
@@ -293,7 +299,8 @@
    b.addEventListener('pointercancel',()=>{from=null;b.classList.remove('pm-drag');b.style.transform=''});
    b.addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-1,ArrowDown:1}[e.key];if(!d||q.v!==/Up|Down/.test(e.key))return;e.preventDefault();const r=S.slideRange(p,st.pos,i),to=st.pos[i]+d;if(to>=r[0]&&to<=r[1]){move(i,d);sec.querySelector('[data-pm-piece="'+i+'"]')?.focus()}})})}
  function hint(p,st){
-  if(p.type==='slide')st.tip=S.slideWay(p,st.pos)?.[0]||null;
+  if(p.type==='dot')st.tip=S.dotWay(p,st.at)[0]??-1;
+  else if(p.type==='slide')st.tip=S.slideWay(p,st.pos)?.[0]||null;
   else if(p.type==='pairs')st.glow=p.sets[st.set].pair[0];
   else if(p.type==='sums'){st.hints=(st.hints||0)+1;st.digits=p.vals.slice(0,Math.min(2,st.hints))}}
  function showOrder(sec,p,key,slow){const L=local.puzzle;if(!L||L.key!==key||L.sent||L.showing)return;L.showing=true;L.st.ready=false;L.st.taps=[];let k=0;const beat=()=>L.trick?.kind==='fast'?260:L.trick?.kind==='slow'?1500:slow?900:620;

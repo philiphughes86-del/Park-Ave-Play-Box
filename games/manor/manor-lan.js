@@ -65,7 +65,7 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
    rooms:Object.fromEntries(S.ROOMS.map(r=>[r.id,{status:'open',by:[],finding:null}])),
    evidence:[],where:S.ROOMS.map(r=>r.id),what:S.TREATS.map(t=>t.id),
    known:Object.fromEntries(players.map(p=>[p.id,{items:{},type:null,fav:null,floor:null,room:null,ate:{},been:{},notFav:[],notIn:[],asked:{treat:0,room:0,clothes:0}}])),
-   ready:[],ballot:null,clue:null,room:null,lastVotes:null,lucky:false,puzzles:null,solved:{},fumbled:[],trick:null,trickHour:-9,trickSeq:0,huntTrick:false,outcome:null,chair:null,lastChair:null,sat:[],question:null,reply:null,
+   ready:[],ballot:null,clue:null,room:null,lastVotes:null,lucky:false,puzzles:null,solved:{},fumbled:[],half:false,trick:null,trickHour:-9,trickSeq:0,huntTrick:false,outcome:null,chair:null,lastChair:null,sat:[],question:null,reply:null,
    hunt:null,verdicts:[],log:[],bots:[],cues:[],queue:[],cueSeq:0,cueUntil:0,guidePage:0,endedEarly:false,completed:false,recorded:false};
   s.hideout=pick(S.ROOMS).id;
   const mix=S.shuffle(S.ROOMS.map((_,i)=>KINDS[i%3]),rng);S.ROOMS.forEach((r,i)=>s.contents[r.id]=mix[i]);
@@ -139,7 +139,7 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   phase('roomResult',T.roomResult,[s.lucky&&'lucky','go-'+id]);
  }
  function beginPuzzle(){
-  const r=roomOf(s.room),seed=int(2**31);s.puzzles={};s.solved={};s.fumbled=[];
+  const r=roomOf(s.room),seed=int(2**31);s.puzzles={};s.solved={};s.fumbled=[];s.half=false;
   for(const level of new Set(s.players.map(p=>p.level)))s.puzzles[level]=S.makePuzzle(r.puzzle,level,S.mulberry(seed));
   phase('puzzle',T.puzzle,['puzzle']);
  }
@@ -236,10 +236,12 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
 
  // ---- the thief's tricks: one every second search, and one of their own in the picture hunt ----
  const trickReady=()=>!s.trick&&(s.phase==='hunt'?!s.huntTrick:s.hour-s.trickHour>=2);
- const trickKinds=()=>S.tricksFor(s.phase==='hunt'?'hunt':roomOf(s.room).puzzle);
+ // The goal can only be moved once half the time has gone.
+ const trickKinds=()=>S.tricksFor(s.phase==='hunt'?'hunt':roomOf(s.room).puzzle).filter(k=>k!=='goal'||s.half);
  function playTrick(kind){
   if(s.phase==='hunt')s.huntTrick=true;else s.trickHour=s.hour;
   s.trick={id:++s.trickSeq,kind,until:now()+T.trick};s.log.push({icon:S.TRICKS[kind].icon,hour:clockHour(),text:S.TRICKS[kind].log});
+  if(kind==='goal'){const seed=int(2**31);for(const level of Object.keys(s.puzzles))s.puzzles[level]=S.dotMoveGoal(s.puzzles[level],S.mulberry(seed))}
   for(const b of s.bots)if(['solve','find'].includes(b.kind))b.at+=3000+rng()*9000;
   say('trick');onChange();
  }
@@ -347,6 +349,7 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   if(s.queue.length&&now()>=s.cueUntil){nextCue();onChange()}
   allIn(); // somebody who had not voted may have dropped off
   for(let k=0;k<60;k++){const due=s.bots.filter(b=>now()>=b.at).sort((a,b)=>a.at-b.at)[0];if(!due)break;s.bots.splice(s.bots.indexOf(due),1);const serial=s.serial;runBot(due);if(s.serial!==serial)break}
+  if(s.phase==='puzzle'&&!s.half&&now()-s.phaseAt>=T.puzzle/2){s.half=true;onChange()}
   if(s.trick&&now()>=s.trick.until){s.trick=null;onChange()}
   if(s.deadline&&now()>=s.deadline)advance();
  }
@@ -435,7 +438,7 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
     puzzle:s.phase==='puzzle'?{type:roomOf(s.room).puzzle,solved:Object.keys(s.solved).length,of:s.players.filter(present).length,...(me?{data:s.puzzles[me.level],mine:solvedByMe,fumbled:s.fumbled.includes(me.id)}:{})}:null,
     trick:s.trick,
     // Only the thief is told about their tricks.
-    ...(thief&&['puzzle','hunt'].includes(s.phase)?{tricks:{ready:trickReady(),kinds:trickKinds(),next:s.phase==='hunt'?null:s.trickHour+3}}:{}),
+    ...(thief&&['puzzle','hunt'].includes(s.phase)?{tricks:{ready:trickReady(),kinds:trickKinds(),later:s.phase==='puzzle'&&!s.half&&S.tricksFor(roomOf(s.room).puzzle).includes('goal')?['goal']:[],next:s.phase==='hunt'?null:s.trickHour+3}}:{}),
     outcome:s.phase==='outcome'?s.outcome:null,chair:s.chair,question:s.question,reply:s.reply,
     hunt:s.hunt&&s.phase==='hunt'?{picture:picture(),found:s.hunt.found}:null,
     verdicts:s.verdicts,

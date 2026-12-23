@@ -1911,3 +1911,8 @@ Phil signed off Cards of Stupidity 2.8.4, Don't Be A Sheep 1.4.2, Wizarding Worl
 - Phil: Stage 3 must not simply reveal the answer. The group now names a treat, a room or an item, and the person gives a true yes or no ("Is chocolate your favourite treat?", "Were you in the Kitchen when it happened?"). Clothing covers three items: the one the group picks and two the Inspector adds.
 - A no can be followed by another Stage 3 guess the next time that person sits. Treats and rooms already ruled out for them are not offered again.
 - Fixed: the opening "who are you" reveal could spill over the button on small phones and on phones held sideways, because it now also holds the favourite treat and the room.
+
+### Midnight at Park Manor 1.2.0 — the black dot puzzle (23 December 2026)
+- Phil's find: a sliding puzzle with one gap and one black dot among identical pieces. Slide one piece at a time until the black one sits on the goal shown. It is used in the Kitchen, Bedroom 3 and Bedroom 4, which previously repeated order, sums and pairs.
+- Shortest answers: child 3 to 5 slides on 3x3, easy 8 to 12 and normal 13 to 21 on 4x4, hard 20 to 29 on 5x5. Every board is made fresh and can always be solved.
+- Tricks: jam, upside down, shake, put it all back, and Move the goal. The goal can only be moved once half the puzzle time has gone. Anybody already finished stays finished.
