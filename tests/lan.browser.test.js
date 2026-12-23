@@ -2092,7 +2092,46 @@ test('Lobby held sideways: a player sees tonight’s game, links, reactions and 
   const hits=await page.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),parts=['.pav-lb-top','.pav-lb-hero','.pav-lb-links','.pav-lb .emotegrid','.pav-lb-tonight','.pav-phone-nav'],out=[];parts.forEach((a,i)=>{if(r(a).bottom>innerHeight+1)out.push(a+' off screen');parts.slice(i+1).forEach(b=>{const x=r(a),y=r(b);if(Math.min(x.right,y.right)-Math.max(x.left,y.left)>2&&Math.min(x.bottom,y.bottom)-Math.max(x.top,y.top)>2)out.push(a+' over '+b)})});return out});assert.deepEqual(hits,[],JSON.stringify(size))}
 });
 
-test('Midnight at Park Manor: setup, secrets, all seven puzzles by touch, the picture hunt, the guess and the final results',async t=>{
+// Solve one Midnight at Park Manor puzzle on a phone the way a person would, with taps and drags.
+const manorByTouch=async(page,S,d,flipped=false)=>{const a=S.solution(d);
+ if(d.type==='sums')for(const n of a)await page.locator('[data-pm-key="'+n+'"]').click();
+ else if(d.type==='pairs')for(const pair of a)for(const i of pair)await page.locator('[data-pm-sock="'+i+'"]').click();
+ // The knife is dragged to the right place each time. One pixel can be a gram or two, so a near miss simply tries the next shape.
+ else if(d.type==='cut'){const done=page.getByText('Solved!',{exact:true});for(let turn=0;turn<12&&!await done.isVisible();turn++){const box=await page.locator('[data-pm-cutboard]').boundingBox(),x=box.x+(40+S.cutSpot(d,turn))/1080*box.width;await page.mouse.move(box.x+20,box.y+40);await page.mouse.down();await page.mouse.move(x,box.y+40,{steps:3});await page.mouse.up();await page.locator('[data-pm-chop]').click();await page.waitForFunction(()=>!document.querySelector('[data-pm-chop]:disabled'))}}
+ // The page itself watches the clock, because a test driver is slower than a finger.
+ else if(d.type==='clock')await page.evaluate(times=>new Promise(done=>{const tap=()=>document.querySelector('[data-pm-buzz]').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));let tries=0;
+  const next=()=>{const i=document.querySelectorAll('.pm-clocks .pm-hit').length;if(!document.querySelector('[data-pm-buzz]')||tries++>12)return done();tap();const from=performance.now(),watch=()=>{if(performance.now()-from<times[i])return requestAnimationFrame(watch);tap();setTimeout(next,60)};watch()};next()}),a);
+ else if(d.type==='pour')for(const m of a)for(const i of m)await page.locator('[data-pm-bottle="'+i+'"]').click();
+ else if(d.type==='join'){const box=await page.locator('[data-pm-join]').boundingBox(),at=c=>[c%d.n,Math.floor(c/d.n)].map((v,i)=>{const k=(v+.5)/d.n;return (i?box.y:box.x)+(flipped?1-k:k)*box.width});
+  for(const line of a){await page.mouse.move(...at(line[0]));await page.mouse.down();for(const c of line.slice(1))await page.mouse.move(...at(c));await page.mouse.up()}}
+ else if(d.type==='dot')for(const c of a)await page.locator('[data-pm-dot="'+c+'"]').click();
+ else if(d.type==='order'){await page.getByRole('button',{name:'Watch again',exact:true}).waitFor();for(const i of a)await page.locator('[data-pm-pad="'+i+'"]').click()}
+ else for(const [i,by] of a){const piece=page.locator('[data-pm-piece="'+i+'"]');await piece.waitFor();const r=await piece.boundingBox(),cell=(await page.locator('[data-pm-tray]').boundingBox()).width/d.n,x0=r.x+r.width/2,y0=r.y+r.height/2;await page.mouse.move(x0,y0);await page.mouse.down();await page.mouse.move(x0+(d.pieces[i].v?0:by*cell),y0+(d.pieces[i].v?by*cell:0),{steps:3});await page.mouse.up()}
+ await page.getByText('Solved!',{exact:true}).waitFor()};
+// Any seven of the nine puzzles come up in one game, so every kind also gets a turn here, upright and sideways.
+test('Midnight at Park Manor: all nine puzzles, the pouring undo, blocked lines and hints work by touch',async t=>{
+ const fs=require('node:fs'),path=require('node:path'),S=require('../games/manor/manor-shared'),{createManorLan}=require('../games/manor/manor-lan'),dir=path.join(__dirname,'..','games','manor'),browser=await chromium.launch({headless:true});t.after(()=>browser.close());
+ await Promise.all([{width:390,height:664},{width:740,height:320}].map(async(viewport,turn)=>{
+  let now=1e6;const engine=createManorLan({now:()=>now,rng:S.mulberry(5+turn),fast:true});engine.start([0,1,2,3].map(i=>({id:'p'+i,name:'P'+i})),{showHowTo:false});const s=engine.testState(),me=['p0','p1'].find(id=>id!==s.thief),errors=[];
+  const command=(id,type,value)=>{const m={id,role:'player'},v=engine.view(m);engine.command(m,{type,value,matchId:v.id,phase:v.phase,serial:v.serial})};
+  const page=await browser.newPage({viewport,hasTouch:true});page.on('pageerror',e=>errors.push(e.stack));
+  await page.setContent('<style>*{box-sizing:border-box}body{margin:0;background:#241a4a}#s{height:100vh}button{color:inherit}'+fs.readFileSync(path.join(dir,'manor.css'),'utf8')+'</style><div id=s></div>');for(const f of ['manor-shared','manor-house','manor-ui'])await page.addScriptTag({path:path.join(dir,f+'.js')});
+  await page.exposeFunction('send',(type,value)=>{try{command(me,type,value);return true}catch{return false}});
+  const draw=()=>page.evaluate(([v,now])=>PAPBManorUI.render(document.getElementById('s'),v,{serverNow:()=>now,avatarMarkup:()=>'',command:(type,value)=>send(type,value)}),[engine.view({id:me,role:'player'}),now]);
+  for(const type of S.PUZZLES){
+   const start=()=>{s.kind=type;s.room=S.ROOMS.find(r=>S.fitsRoom(r.id,type)).id;s.phase='puzzle';s.puzzles={normal:S.makePuzzle(type,'normal',S.mulberry(9+turn))};s.solved={};s.fumbled=[];s.trick=null;s.trickHour=-9;s.deadline=now+1e5;s.phaseAt=now;s.hour++;s.serial++;return s.puzzles.normal};
+   let d=start();await draw();const over=await page.evaluate(()=>[...document.querySelectorAll('.pm-play button,.pm-hold,[data-pm-join]')].filter(b=>{const r=b.getBoundingClientRect();return r.bottom>innerHeight+1||r.right>innerWidth+1||r.top<0||r.left<0}).length);assert.equal(over,0,type+' fits '+viewport.width);
+   if(type==='pour'){const [a,b]=d.sol[0];await page.locator('[data-pm-bottle="'+a+'"]').click();await page.locator('[data-pm-bottle="'+b+'"]').click();await page.locator('[data-pm-undo]').click();assert.ok(await page.locator('[data-pm-undo]').isDisabled(),'back where it started')}
+   if(type==='join'){
+    // Dragging straight through another colour's dot stops the line before it.
+    const box=await page.locator('[data-pm-join]').boundingBox(),cell=box.width/d.n,at=c=>[box.x+(c%d.n+.5)*cell,box.y+(Math.floor(c/d.n)+.5)*cell],mine=d.ends[0][0],wall=d.ends[1][0];await page.mouse.move(...at(mine));await page.mouse.down();await page.mouse.move(...at(wall),{steps:12});await page.mouse.up();
+    assert.equal(s.solved[me],undefined);await page.locator('[data-pm-wipe]').click();assert.match(await page.locator('[data-pm-filled]').textContent(),/Filled 0 of 36/);
+    const hold=await page.locator('[data-pm-hold]').boundingBox();await page.mouse.move(hold.x+20,hold.y+10);await page.mouse.down();await page.waitForFunction(()=>!/Filled 0/.test(document.querySelector('[data-pm-filled]').textContent));await page.mouse.up()}
+   await manorByTouch(page,S,d);assert.notEqual(s.solved[me],undefined,type+' solved');
+   if(type==='join'){d=start();command(s.thief,'manorTrick','flip');await draw();await manorByTouch(page,S,d,true);assert.notEqual(s.solved[me],undefined,'solved upside down')}}
+  assert.deepEqual(errors,[])}));
+});
+test('Midnight at Park Manor: setup, secrets, seven puzzles by touch, the picture hunt, the guess and the final results',async t=>{
  // Four phones at once would be slow here, so two real phones play and the other two guests act through the room.
  let now=Date.now();const S=require('../games/manor/manor-shared'),room=createRoom(()=>now,{fast:true}),server=createServer(room);await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});
  t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close();});
@@ -2124,18 +2163,7 @@ test('Midnight at Park Manor: setup, secrets, all seven puzzles by touch, the pi
  const thief=all.find(x=>view(x).manor.secret.thief),s=view(thief).manor.secret,played=new Set();
  assert.ok(!JSON.stringify(view(tv)).includes('"contents"'),'the TV never holds the thief’s map');
  // Play a puzzle on a real phone exactly as a person would.
- const solve=async page=>{const x=page===host?h:p,d=view(x).manor.puzzle.data,a=S.solution(d);played.add(d.type);
-  if(d.type==='sums')for(const n of a)await page.locator('[data-pm-key="'+n+'"]').click();
-  else if(d.type==='pairs')for(const pair of a)for(const i of pair)await page.locator('[data-pm-sock="'+i+'"]').click();
-  // The knife is dragged to the right place each time. One pixel can be a gram or two, so a near miss simply tries the next shape.
-  else if(d.type==='cut'){const done=page.getByText('Solved!',{exact:true});for(let turn=0;turn<12&&!await done.isVisible();turn++){const box=await page.locator('[data-pm-cutboard]').boundingBox(),x=box.x+(40+S.cutSpot(d,turn))/1080*box.width;await page.mouse.move(box.x+20,box.y+40);await page.mouse.down();await page.mouse.move(x,box.y+40,{steps:3});await page.mouse.up();await page.locator('[data-pm-chop]').click();await page.waitForFunction(()=>!document.querySelector('[data-pm-chop]:disabled'))}}
-  // The page itself watches the clock, because a test driver is slower than a finger.
-  else if(d.type==='clock')await page.evaluate(times=>new Promise(done=>{const tap=()=>document.querySelector('[data-pm-buzz]').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));let tries=0;
-   const next=()=>{const i=document.querySelectorAll('.pm-clocks .pm-hit').length;if(!document.querySelector('[data-pm-buzz]')||tries++>12)return done();tap();const from=performance.now(),watch=()=>{if(performance.now()-from<times[i])return requestAnimationFrame(watch);tap();setTimeout(next,60)};watch()};next()}),a);
-  else if(d.type==='dot')for(const c of a)await page.locator('[data-pm-dot="'+c+'"]').click();
-  else if(d.type==='order'){await page.getByRole('button',{name:'Watch again',exact:true}).waitFor();for(const i of a)await page.locator('[data-pm-pad="'+i+'"]').click()}
-  else for(const [i,by] of a){const piece=page.locator('[data-pm-piece="'+i+'"]');await piece.waitFor();const r=await piece.boundingBox(),cell=(await page.locator('[data-pm-tray]').boundingBox()).width/d.n,x0=r.x+r.width/2,y0=r.y+r.height/2;await page.mouse.move(x0,y0);await page.mouse.down();await page.mouse.move(x0+(d.pieces[i].v?0:by*cell),y0+(d.pieces[i].v?by*cell:0),{steps:3});await page.mouse.up()}
-  await page.getByText('Solved!',{exact:true}).waitFor()};
+ const solve=page=>{const d=view(page===host?h:p).manor.puzzle.data;played.add(d.type);return manorByTouch(page,S,d)};
  // Two real phones tap the same button; the other two follow.
  const choose=async(key,want)=>{const sel='[data-pm-act=manorVote][data-pm-value*="\\"'+want+'\\""]',ph=phase(),serial=view(tv).serial;for(const [x,page] of [[p,player],[h,host]])if(view(x).manor.ballot.except!==id(x))await page.locator(sel).click();
   for(let i=0;i<100&&[h,p].some(x=>view(x).phase===ph&&view(x).manor.ballot.except!==id(x)&&view(x).manor.ballot.mine[key]!==want);i++)await screen.waitForTimeout(50);
@@ -2169,7 +2197,7 @@ test('Midnight at Park Manor: setup, secrets, all seven puzzles by touch, the pi
    assert.ok(point,'a treat is on screen');await player.mouse.click(...point);await player.waitForTimeout(300);assert.equal(view(tv).manor.hunt.found.length,1,'a tap on the phone circles the treat');
    cmd(h,'manorNext');await at('huntResult');cmd(h,'manorNext')}
  }
- assert.equal(played.size,7,'every kind of puzzle was solved by touch');
+ assert.equal(played.size,7,'seven different puzzles in one game');
  await at('midnight');cmd(h,'manorNext');await at('accuse');await fits('accuse');const truth={who:id(thief),what:s.fav,where:s.room};
  // A wrong first guess stays on every screen while the last one is made.
  const wrong=all.map(id).find(q=>q!==truth.who);for(const x of all)for(const c of view(x).manor.ballot.cats)cmd(x,'manorVote',{key:c.key,option:c.key==='who'?(wrong===id(x)?c.options.find(q=>q!==wrong&&q!==truth.who):wrong):truth[c.key]});

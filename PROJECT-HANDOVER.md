@@ -1922,3 +1922,11 @@ Phil signed off Cards of Stupidity 2.8.4, Don't Be A Sheep 1.4.2, Wizarding Worl
 - Puzzles no longer belong to rooms. The seven kinds are shuffled each game, every kind comes up once before any repeats, and a room avoids the kind it had last time. `DRESS` in manor-shared.js gives every room its own title and pictures for every kind. To add a puzzle: PUZZLES, DRESS, HOWTO, a maker, solved/solution, tricksFor, and the phone board.
 - The clock is timed on the phone, so a slow network never costs anybody a stop.
 - Fixed: when only one subject was left to ask somebody about, the phones briefly showed an empty vote. The question is now asked straight away.
+
+### Midnight at Park Manor 1.4.0 — join the dots, pouring, balance and public records (23 December 2026)
+- Phil's ideas: Join the dots (one line a colour, every square used, no crossing) and the pouring puzzle (sauces, cleaning products, shampoo). Pouring only appears in the kitchen, utility and bathroom: a room offers a kind when `DRESS` has an entry for it. New trick for both: no more colours.
+- Nine kinds, seven searches, so nothing repeats in a game. A special-room kind has a 40% chance when one of its rooms is searched.
+- Balance, by estimate and not yet by family play: longer light sequences (4/6/8/10), shorter slides (2/4-5/6-7/9-11), tighter clocks (0.35/0.16/0.08/0.05 of a second).
+- Everybody's passes and misses are public: times and misses after each search, a running row of ticks and crosses under each name on the TV, and "2 of 5 wrong" when voting for the chair. A dropped phone is a dash, not a miss. A deliberate failure still only comes out at the end.
+- Computer guests now slip up 5% of the time, and a computer thief who has failed once is half as likely to do it again.
+- `manorByTouch` in tests/lan.browser.test.js solves any kind of puzzle on a real page; a separate test plays all nine.

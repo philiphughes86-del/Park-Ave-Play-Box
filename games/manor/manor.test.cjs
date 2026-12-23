@@ -23,7 +23,8 @@ test('content: twelve rooms on two floors, ten treats, seven items and a line fo
  const ids=new Set(D.lines.map(l=>l.id));assert.equal(ids.size,D.lines.length);
  for(const id of [...S.ROOMS.map(r=>'go-'+r.id),...S.TREATS.map(t=>'treat-'+t.id),...S.ITEMS.map(i=>'item-'+i.id),...S.guide.map((_,i)=>'guide-'+(i+1))])assert.ok(ids.has(id),id);
  for(const l of D.lines.filter(l=>/^welcome/.test(l.id))){assert.ok(l.text.includes(D.presenter.replace('É','E')));assert.ok(l.text.includes(D.title))}
- for(const r of S.ROOMS)for(const type of S.PUZZLES){const d=S.dress(r.id,type);assert.ok(d.title,r.id+' '+type);if(type==='sums')assert.equal(new Set(d.icons).size,3);if(type==='cut')assert.ok(S.CUTS[d.thing]&&!S.TREATS.some(t=>t.id===d.thing));if(type==='slide')assert.ok(d.look&&d.key)}
+ for(const r of S.ROOMS)for(const type of S.PUZZLES){if(!S.fitsRoom(r.id,type)){assert.equal(type,'pour');continue}const d=S.dress(r.id,type);assert.ok(d.title,r.id+' '+type);if(type==='sums')assert.equal(new Set(d.icons).size,3);if(type==='cut')assert.ok(S.CUTS[d.thing]&&!S.TREATS.some(t=>t.id===d.thing));if(type==='slide')assert.ok(d.look&&d.key)}
+ assert.deepEqual(S.ROOMS.filter(r=>S.fitsRoom(r.id,'pour')).map(r=>r.id).sort(),['bathroom','kitchen','utility']);
 });
 test('every line the engine can ask for exists',()=>{
  const ids=new Set(D.lines.map(l=>l.id));
@@ -31,14 +32,17 @@ test('every line the engine can ask for exists',()=>{
  // The lines heard every single hour have the most variety.
  for(const id of ['clue','room','puzzle','chair','question','dusted','answer-match','answer-plain'])assert.ok(D.lines.filter(l=>l.id===id||l.id.startsWith(id+'-v')).length>=6,id);
 });
-test('all seven puzzles can be solved at every level, never start solved, and reject wrong or malformed answers',()=>{
+test('all nine puzzles can be solved at every level, never start solved, and reject wrong or malformed answers',()=>{
  const rng=S.mulberry(3);
  for(const type of S.PUZZLES)for(const level of S.LEVELS)for(let i=0;i<(type==='slide'?25:150);i++){
   const p=S.makePuzzle(type,level,rng);assert.ok(S.solved(p,S.solution(p)),type+level);
   for(const bad of [null,undefined,{},[],'1',[99,99,99],[[0,0]]])assert.equal(S.solved(p,bad),false);
-  if(type==='slide'){const start=S.slideStart(p),[low,high]={child:[2,2],easy:[5,6],normal:[7,9],hard:[10,13]}[level];assert.equal(S.slideOut(p,start),false);assert.ok(p.sol.length>=low&&p.sol.length<=high,level+' takes '+p.sol.length);
+  if(type==='slide'){const start=S.slideStart(p),[low,high]={child:[2,2],easy:[4,5],normal:[6,7],hard:[9,11]}[level];assert.equal(S.slideOut(p,start),false);assert.ok(p.sol.length>=low&&p.sol.length<=high,level+' takes '+p.sol.length);
    assert.equal(S.solved(p,p.sol.slice(0,-1)),false);assert.equal(S.solved(p,[[0,p.n]]),false,'nothing can jump over a piece');assert.equal(S.solved(p,[[99,1]]),false)}
   if(type==='cut')for(const [turn,x] of S.solution(p)){assert.ok(x>50&&x<950);assert.equal(S.cutRight(p,turn,0),false);assert.equal(S.cutRight(p,turn,1000),false);assert.equal(S.cutGrams(p,turn,1000),p.turns[turn].whole);assert.ok(S.cutGrams(p,turn,300)<S.cutGrams(p,turn,600))}
+  if(type==='join'){assert.equal(p.sol.flat().length,p.n*p.n);assert.ok(S.solved(p,p.sol.map(l=>l.slice().reverse())),'either way round');assert.equal(S.solved(p,p.sol.slice(1)),false);assert.equal(S.solved(p,p.sol.map((l,k)=>k?l:[l[0],l.at(-1)])),false,'a line cannot jump');assert.equal(S.solved(p,p.sol.map((l,k)=>k===1?p.sol[0]:l)),false,'no square twice');
+   for(const e of p.ends)assert.ok(!S.joinNext(p.n,e[0]).includes(e[1]),'dots of a colour never start side by side')}
+  if(type==='pour'){assert.equal(S.solved(p,p.sol.slice(0,-1)),false);assert.equal(S.solved(p,[[0,0]]),false);assert.equal(S.solved(p,[[p.bottles.length-1,0]]),false,'nothing to pour from an empty bottle');assert.ok(p.bottles.every(b=>!S.pourFull(b,p.cap)));assert.equal(p.bottles.filter(b=>!b.length).length,2)}
   if(type==='clock'){assert.equal(new Set(p.times).size,3);assert.ok(S.solved(p,p.times.map(t=>t+p.near)));assert.equal(S.solved(p,[p.times[0],p.times[1],p.times[2]+p.near+1]),false)}
   if(type==='dot'){const [low,high]={child:[3,5],easy:[8,12],normal:[13,21],hard:[20,29]}[level];assert.notEqual(p.dot,p.goal);assert.ok(p.sol.length>=low&&p.sol.length<=high,level+' takes '+p.sol.length);assert.equal(S.solved(p,p.sol.slice(0,-1)),false);assert.equal(S.solved(p,[p.gap]),false,'only a piece beside the gap can move');
    const q=S.dotMoveGoal(p,rng);assert.notEqual(q.goal,p.goal);assert.ok(S.solved(q,q.sol));assert.equal(S.solved(q,p.sol),false)}
@@ -90,6 +94,12 @@ test('one person wrong: the TV names them and the room is locked for good, but t
  solveAll(g,g.ids.filter(x=>x!==s.thief));assert.equal(s.phase,'puzzle','the group still has to wait and wonder');assert.ok(s.deadline-1e6>0);
  g.to('outcome');assert.deepEqual(g.view('tv').manor.outcome,{room:id,missed:[s.thief],finding:null});assert.equal(s.rooms[id].status,'locked');assert.ok(!JSON.stringify(g.view('tv').manor.puzzle).includes('fumbled'));
  g.to('clue');vote(g,g.ids,'clue','clothes');g.to('room');assert.ok(!s.ballot.cats[0].options.includes(id));assert.ok(s.where.includes(id),'a locked room can still be the hiding place');
+});
+test('everybody can see who passed and who failed, search by search',()=>{
+ const online={p3:true},g=setup(4,{online:id=>online[id]??true}),s=g.s(),tries=()=>Object.fromEntries(g.view('tv').manor.players.map(p=>[p.id,p.tries]));
+ toRoom(g,'clothes');g.wait(4000);solveAll(g,['p0','p1','p3']);assert.deepEqual(tries().p0,[],'nothing is given away early');g.to('outcome');
+ assert.equal(tries().p2.at(-1),false);assert.ok(tries().p0.at(-1)>=4000);assert.deepEqual(g.view('p1').manor.players.find(p=>p.id==='p2').tries,[false],'phones see it too');
+ g.to('clue');toRoom(g,'room');online.p3=false;solveAll(g,['p0','p1','p2']);g.to('outcome');assert.equal(tries().p3.at(-1),null,'a phone that dropped off is not a failure');assert.equal(tries().p2.length,2);assert.equal(s.stats.p2.misses,1);
 });
 test('a wrong puzzle answer can be tried again, and a dropped phone never locks a room',()=>{
  let g=setup(4);toRoom(g,'clothes');assert.throws(()=>g.cmd('p1','manorSolve',[9]),/Try again/);solveAll(g);assert.equal(Object.keys(g.s().solved).length,4);
@@ -148,10 +158,11 @@ test('tricks: only the thief can play one, every phone gets it, it wears off, an
  g.to('hunt');assert.equal(g.view(s.thief).manor.tricks.ready,true,'the picture hunt has one of its own');g.cmd(s.thief,'manorTrick','dark');assert.equal(g.view(guest).manor.trick.kind,'dark');g.wait(T.trick+500);assert.equal(g.view(s.thief).manor.tricks.ready,false);
  for(const type of [...S.PUZZLES,'hunt'])for(const k of S.tricksFor(type))assert.ok(S.TRICKS[k].log);
 });
-test('no puzzle repeats until every kind has been played, and a room avoids the one it had last time',()=>{
- for(let seed=0;seed<10;seed++){const g=setup(4,{seed}),last={};for(let game=0;game<3;game++){const s=g.s(),seen=[];let left=[...s.kinds];assert.deepEqual([...left].sort(),[...S.PUZZLES].sort());
-   while(s.phase!=='midnight'){const want=['puzzle','midnight'].find(x=>x===s.phase);if(want==='puzzle'){if(left.length>1)assert.notEqual(s.kind,last[s.room],'a room gets something new');left=[...s.kinds];last[s.room]=s.kind;seen.push(s.kind);solveAll(g);for(let i=0;i<20&&s.phase==='puzzle';i++)g.wait(500)}else if(!s.deadline)g.cmd('p0','manorNext');else g.wait(500)}
-   assert.equal(new Set(seen).size,seen.length,'every kind once');g.engine.stop();g.engine.start(g.players,{showHowTo:false})}}
+test('no puzzle repeats in a game, a room avoids the one it had last time, and pouring stays in its three rooms',()=>{
+ let poured=0;for(let seed=0;seed<14;seed++){const g=setup(4,{seed}),last={};for(let game=0;game<3;game++){const s=g.s(),seen=[];let left=[...s.kinds];assert.deepEqual([...left].sort(),[...S.PUZZLES].sort());
+   while(s.phase!=='midnight'){const want=['puzzle','midnight'].find(x=>x===s.phase);if(want==='puzzle'){assert.notEqual(s.kind,last[s.room],'a room gets something new');assert.ok(left.includes(s.kind)&&S.fitsRoom(s.room,s.kind));left=[...s.kinds];if(s.kind==='pour')poured++;last[s.room]=s.kind;seen.push(s.kind);solveAll(g);for(let i=0;i<20&&s.phase==='puzzle';i++)g.wait(500)}else if(!s.deadline)g.cmd('p0','manorNext');else g.wait(500)}
+   assert.equal(new Set(seen).size,seen.length,'nothing twice');g.engine.stop();g.engine.start(g.players,{showHowTo:false})}}
+ assert.ok(poured>=8&&poured<=36,'pouring turns up often enough: '+poured+' of 42 games');
 });
 test('the black dot: from half time the thief can move the goal, and only for those still working',()=>{
  let g,s;for(let seed=0;;seed++){g=setup(4,{seed});g.to('clue');s=g.s();if(s.thief!=='p1')continue;s.kinds=['dot'];const id='kitchen';vote(g,g.ids,'clue',s.contents[id]);g.to('room');vote(g,g.ids,'room',id);g.to('puzzle');break}

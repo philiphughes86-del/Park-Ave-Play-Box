@@ -71,7 +71,11 @@
    '<div class="pm-line"><div class="pm-f pm-gold pm-t2">What?</div>'+(g.what.length>4?'<b class="pm-wide">'+g.what.map(t=>treat(t).icon).join(' ')+'</b>':g.what.map(t=>'<span class="pm-pick">'+treat(t).icon+(g.what.length<3?'<b>'+treat(t).name+'</b>':'')+'</span>').join(''))+'</div>'+
    '<div class="pm-line"><div class="pm-f pm-gold pm-t2">Where?</div><b class="pm-wide">'+esc(shown)+'</b></div>'+
    (compact?'':'<div class="pm-note">'+(clear.length?esc(names(clear))+(clear.length>1?' don’t':' doesn’t')+' match the thief, so '+(clear.length>1?'they are':'that’s one')+' in the clear. ':'')+(g.players.some(p=>Object.keys(p.known.ate).length||Object.keys(p.known.been).length)?'Red means very recent. Green means it wasn’t them.':'')+'</div>')+'</div>'}
- function strip(m,g,art,line){return '<div class="pm-a pm-guests" style="top:838u">'+g.players.map(p=>{const [t,cls='']=line(p);return '<div class="pm-g '+cls+'"><span class="pm-av">'+art(p)+'</span><div><b class="pm-f">'+esc(p.name)+'</b><small>'+esc(t)+'</small></div></div>'}).join('')+'</div>'}
+ // Who passed and who failed, all night long.
+ const wrongs=p=>p.tries.filter(t=>t===false).length,took=p=>p.tries.filter(t=>t!==null).length;
+ const marks=p=>p.tries.length?'<div class="pm-marks" aria-label="'+wrongs(p)+' of '+took(p)+' puzzles wrong">'+p.tries.map(t=>'<i class="'+(t===false?'pm-x':t===null?'':'pm-v')+'">'+(t===false?'✗':t===null?'–':'✓')+'</i>').join('')+'</div>':'';
+ const tryList=g=>'<div class="pm-tries">'+g.players.map(p=>{const t=p.tries.at(-1);return '<span class="'+(t===false?'pm-x':t===null?'pm-off':'pm-v')+'"><i>'+(t===false?'✗':t===null?'–':'✓')+'</i> '+esc(p.name)+(t===false?'':t===null?' <small>phone away</small>':' <small>'+Math.max(1,Math.round(t/1000))+'s</small>')+'</span>'}).join('')+'</div>';
+ function strip(m,g,art,line){return '<div class="pm-a pm-guests" style="top:838u">'+g.players.map(p=>{const [t,cls='']=line(p);return '<div class="pm-g '+cls+'"><span class="pm-av">'+art(p)+'</span><div><b class="pm-f">'+esc(p.name)+'</b><small>'+esc(t)+'</small>'+marks(p)+'</div></div>'}).join('')+'</div>'}
  function caption(m){const cue=m.cues?.at?.(-1);
   return '<div class="pm-a pm-cap" role="status"><div class="pm-face">'+A.inspector(true)+'</div><div><small>'+(m.paused?'PAUSED':'INSPECTOR ÉCLAIR')+'</small><b'+((cue?.text||'').length>150?' class="pm-longcap"':'')+'>'+esc(m.paused?'The host has paused the game.':(cue?.text||'').replace(/\bEclair\b/g,'Éclair'))+'</b></div></div>'}
  const stage=(inner,cls='')=>'<div class="pm-a pm-stage '+cls+'" style="left:48u;top:118u;width:1238u;height:702u">'+inner+'</div>';
@@ -90,9 +94,9 @@
  const verdictLine=(g,p,you)=>{const n=you?'You':esc(p.name),q=g.reply;return p.clear?n+(you?' are':' is')+' in the clear':q.match?(q.stage===2&&q.line!=='clothes'?'Suspicious, but not proof':'That fits the thief'):q.stage===2&&q.line!=='clothes'?'Not very suspicious':q.stage===3&&q.line!=='clothes'?(q.answer?'That one is still on the board':'Not that one, then'):'We don’t know yet if that fits the thief'};
  function outcomeStage(g,art){
   const out=g.outcome,r=room(out.room),f=out.finding;
-  if(!f){const who=out.missed.map(id=>g.players.find(p=>p.id===id));return stage('<div class="pm-card pm-bad"><h1 class="pm-f">🔒 '+capital(S.place(r.id))+' is locked</h1><div class="pm-faces">'+who.map(p=>'<div><span class="pm-av" style="width:'+(who.length>4?110:170)+'u;height:'+(who.length>4?110:170)+'u">'+art(p)+'</span><b class="pm-f">'+esc(p.name)+'</b></div>').join('')+'</div><h2 class="pm-f">'+esc(names(who.map(p=>p.name)))+' got it wrong</h2><p>No dusting, and nobody can search here again. The treat might still be in there.</p></div>')}
+  if(!f){const who=out.missed.map(id=>g.players.find(p=>p.id===id));return stage('<div class="pm-card pm-bad"><h1 class="pm-f">🔒 '+capital(S.place(r.id))+' is locked</h1><div class="pm-faces">'+who.map(p=>'<div><span class="pm-av" style="width:'+(who.length>4?110:170)+'u;height:'+(who.length>4?110:170)+'u">'+art(p)+'</span><b class="pm-f">'+esc(p.name)+'</b><small>Wrong '+wrongs(p)+' of '+took(p)+'</small></div>').join('')+'</div><h2 class="pm-f">'+esc(names(who.map(p=>p.name)))+' got it wrong</h2><p>No dusting, and nobody can search here again. The treat might still be in there.</p>'+tryList(g)+'</div>')}
   const view=clue(f,r.id);
-  return stage('<div class="pm-card pm-good"><small class="pm-kick">Everyone got it right · '+r.name+'</small><div class="pm-find">'+view[0]+'</div><h1 class="pm-f">'+esc(view[1])+'</h1><p>'+esc(view[2])+'</p></div>')}
+  return stage('<div class="pm-card pm-good"><small class="pm-kick">Everyone got it right · '+r.name+'</small><div class="pm-find">'+view[0]+'</div><h1 class="pm-f">'+esc(view[1])+'</h1><p>'+esc(view[2])+'</p>'+tryList(g)+'</div>')}
  // The first vote: what do you want to know about?
  function clueStage(g,art){const b=g.ballot;
   return stage('<div class="pm-cols pm-clues">'+S.LINES.map(l=>{const c=g.clues[l.id],on=b.cats[0].options.includes(l.id),v=Object.entries(b.open).filter(([,x])=>x.clue===l.id).map(([k])=>k);
@@ -125,7 +129,7 @@
   let left,note;
   if(m.phase==='puzzle'){const r=S.dress(g.room,g.puzzle.type);left=stage('<div class="pm-card pm-solve"><div class="pm-pic">'+roomPicture(g.room,'tv',2.4)+'</div><h1 class="pm-f">'+r.title+'</h1><p>'+S.HOWTO[g.puzzle.type].replace('KEY',r.key||'')+' Try as often as you like.</p>'+bar(g.puzzle.solved,g.puzzle.of)+'<h2 class="pm-f">'+(g.trick?'<span class="pm-lost">'+S.TRICKS[g.trick.kind].icon+' The thief is playing tricks!</span>':g.puzzle.solved+' of '+g.puzzle.of+' solved')+'</h2></div>');note=p=>[p.away?'Phone away':p.solved?'Solved it ✓':'Working…',p.solved?'pm-done':'']}
   else if(m.phase==='clue'){left=clueStage(g,art);const open=g.ballot.open;note=p=>[open[p.id]?.clue?S.LINES.find(l=>l.id===open[p.id].clue).name:p.away?'Phone away':'Thinking…',open[p.id]?.clue?'pm-done':'']}
-  else if(m.phase==='outcome'){left=outcomeStage(g,art);note=p=>g.outcome.missed.includes(p.id)?['Got it wrong','pm-hot']:['Got it right','pm-done']}
+  else if(m.phase==='outcome'){left=outcomeStage(g,art);note=p=>g.outcome.missed.includes(p.id)?['Got it wrong','pm-hot']:p.tries.at(-1)===null?['Phone away','pm-dim']:['Got it right','pm-done']}
   else if(m.phase==='chair'){const open=g.ballot.open,tally=id=>Object.entries(open).filter(([,v])=>v.chair===id).map(([k])=>k),opts=g.ballot.cats[0].options;
    left=stage('<div class="pm-seats pm-n'+opts.length+'">'+opts.map(id=>{const p=g.players.find(x=>x.id===id),v=tally(id);return '<div class="pm-panel"><span class="pm-av pm-lg">'+art(p)+'</span><b class="pm-f">'+esc(p.name)+'</b><div class="pm-votes">'+v.map(k=>'<span class="pm-av">'+art(g.players.find(x=>x.id===k))+'</span>').join('')+'</div></div>'}).join('')+'</div>');note=p=>{const v=open[p.id]?.chair,t=v&&g.players.find(x=>x.id===v);return [t?'Wants '+t.name:p.away?'Phone away':'Thinking…',v?'pm-done':'']}}
   else if(['question','target','answer','answered'].includes(m.phase)){left=chairStage(m,g,art);note=['question','target'].includes(m.phase)?votedLine(g):p=>[p.id===g.chair?'In the chair':p.clear?'In the clear':'Listening',p.id===g.chair?'pm-hot':p.clear?'pm-dim':'']}
@@ -194,8 +198,8 @@
    case 'clue':title=b.tie?'A tie! Vote again':'What do you want to know about?';body='<div class="pm-choices pm-c1">'+S.LINES.map(l=>{const c=g.clues[l.id],on=b.cats[0].options.includes(l.id);return on?pickRow(m,g,'clue',l.id,'<span class="pm-em">'+l.icon+'</span><b>'+l.name+'</b><small>'+c.rooms.map(r=>room(r).name).join(', ')+'</small>',b.mine.clue===l.id,'pm-long'):'<div class="pm-opt pm-long pm-closed"><span class="pm-em">'+l.icon+'</span><b>'+l.name+'</b><small>'+(c.settled?'You already know this':c.rooms.length?'Not in this vote':'No rooms left')+'</small></div>'}).join('')+'</div>';foot=next('Close the vote',true);break;
    case 'room':title=b.tie?'A tie! Vote again':b.mine.room?'You chose '+S.place(b.mine.room):'Find '+line(g.clue).icon+' '+line(g.clue).short.toLowerCase()+' clues in…';body=map(m,g);foot=next('Close the vote',true);break;
    case 'roomResult':body=wait('🚪','To '+S.place(g.room)+'!','Get ready. Everybody solves the same puzzle.');foot=next('Go');break;
-   case 'outcome':{const o=g.outcome,f=o.finding;body=!f?wait('🔒',capital(S.place(o.room))+' is locked',o.missed.includes(g.self)?'You got it wrong, and everybody knows.':esc(names(o.missed.map(id=>g.players.find(p=>p.id===id).name)))+' got it wrong. Was it on purpose?'):wait(...outcomeWords(g,o,f,me));foot=next('Next');break}
-   case 'chair':title=b.tie?'A tie! Vote again':'Who sits in the chair?';body='<div class="pm-choices pm-c2">'+b.cats[0].options.filter(id=>id!==g.self).map(id=>{const p=g.players.find(x=>x.id===id);return pickRow(m,g,'chair',id,'<span class="pm-av">'+art(p)+'</span><b>'+esc(p.name)+'</b><small>'+(p.clear?'In the clear':p.sat?'Sat before':'')+'</small>',b.mine.chair===id)}).join('')+'</div>';foot=next('Close the vote',true);break;
+   case 'outcome':{const o=g.outcome,f=o.finding;body=!f?wait('🔒',capital(S.place(o.room))+' is locked',o.missed.includes(g.self)?'You got it wrong, and everybody knows.':esc(names(o.missed.map(id=>g.players.find(p=>p.id===id).name)))+' got it wrong. Was it on purpose?'):wait(...outcomeWords(g,o,f,me));body+=tryList(g);foot=next('Next');break}
+   case 'chair':title=b.tie?'A tie! Vote again':'Who sits in the chair?';body='<div class="pm-choices pm-c2">'+b.cats[0].options.filter(id=>id!==g.self).map(id=>{const p=g.players.find(x=>x.id===id);return pickRow(m,g,'chair',id,'<span class="pm-av">'+art(p)+'</span><b>'+esc(p.name)+'</b><small>'+(p.clear?'In the clear':took(p)?(wrongs(p)?'<span class="pm-wrong">'+wrongs(p)+' of '+took(p)+' wrong</span>':(took(p)>1?'All '+took(p)+' right':'Got it right'))+(p.sat?' · sat':''):p.sat?'Sat before':'')+'</small>',b.mine.chair===id)}).join('')+'</div>';foot=next('Close the vote',true);break;
    case 'question':case 'target':{const p=g.players.find(x=>x.id===g.chair),q=g.question;
     if(b.except===g.self)body=wait('🪑','You’re in the chair',m.phase==='question'?'They’re choosing what to ask. Look innocent.':'“'+S.ask(q.line,q.stage)+'” They’re choosing which.');
     else if(m.phase==='question'){title=b.tie?'A tie! Vote again':'Ask '+esc(p.name)+' about…';body='<div class="pm-choices pm-c1">'+b.cats[0].options.map(id=>pickRow(m,g,'question',id,'<span class="pm-em">'+line(id).icon+'</span><b>'+S.ask(id,stageOf(p,id))+'</b><small>'+S.STAGES[stageOf(p,id)]+' '+dots(stageOf(p,id))+'</small>',b.mine.question===id,'pm-long')).join('')+'</div>'}
@@ -214,7 +218,7 @@
  const phoneTop=(m,g,title)=>'<div class="pm-ptop"><small>'+(['intro','howto','guide','secrets'].includes(m.phase)?'Park Manor':g.clock>=12?'Midnight':g.hourName+' · search '+Math.min(g.total,g.hour+1)+' of '+g.total)+'</small>'+(timed(m.phase)&&(m.deadline||m.remaining)?time:'')+'</div>'+(title?'<h2 class="pm-f pm-ptitle">'+title+'</h2>':'');
 
  // ----- puzzles: answers are checked on the phone for speed and again on the server -----
- const fresh=p=>p.type==='order'?{taps:[],lit:-1}:p.type==='slide'?{pos:S.slideStart(p),moves:[],tip:null}:p.type==='dot'?{at:[p.dot,p.gap],taps:[],tip:-1,moved:null}:p.type==='cut'?{turn:0,x:500,cuts:[],said:null,guide:false}:p.type==='clock'?{got:[],from:0,miss:'',bar:false}:p.type==='pairs'?{set:0,done:[],pick:[],wrong:false}:{digits:[]};
+ const fresh=p=>p.type==='order'?{taps:[],lit:-1}:p.type==='slide'?{pos:S.slideStart(p),moves:[],tip:null}:p.type==='dot'?{at:[p.dot,p.gap],taps:[],tip:-1,moved:null}:p.type==='join'?{lines:p.ends.map(()=>[]),on:-1,hints:0}:p.type==='pour'?{bottles:p.bottles,moves:[],pick:-1,tip:null}:p.type==='cut'?{turn:0,x:500,cuts:[],said:null,guide:false}:p.type==='clock'?{got:[],from:0,miss:'',bar:false}:p.type==='pairs'?{set:0,done:[],pick:[],wrong:false}:{digits:[]};
  function sock(v){const c=['#e86a71','#6199e5','#73c99a','#e9cf57'][v[0]],t=['#fff6e0','#a78aef','#2a2036'][v[2]],id='s'+v.join('');
   const mark=[Array.from({length:6},(_,i)=>'<rect x="0" y="'+(4+i*13)+'" width="80" height="6" fill="'+t+'"/>').join(''),Array.from({length:18},(_,i)=>'<circle cx="'+(14+(i%4)*13+(i%8>3?6:0))+'" cy="'+(12+Math.floor(i/4)*14)+'" r="3.6" fill="'+t+'"/>').join(''),Array.from({length:5},(_,i)=>'<path d="M10 '+(12+i*14)+'l10 8 10-8 10 8 10-8 10 8 10-8" stroke="'+t+'" stroke-width="5" fill="none"/>').join(''),'<path d="M22 0V80M36 0V80M50 0V80M0 60H80" stroke="'+t+'" stroke-width="5"/>'][v[1]];
   const shape='M22 6H48V44L70 58Q76 72 62 76H44Q22 74 22 54z';return '<svg viewBox="8 0 76 82" aria-hidden="true"><clipPath id="'+id+'"><path d="'+shape+'"/></clipPath><path d="'+shape+'" fill="'+c+'"/><g clip-path="url(#'+id+')">'+mark+'</g><path d="'+shape+'" fill="none" stroke="#1c1033" stroke-width="3"/><rect x="19" y="3" width="32" height="10" rx="4" fill="'+t+'" stroke="#1c1033" stroke-width="2.5"/></svg>'}
@@ -237,7 +241,23 @@
   const body='<path d="'+shape+'" fill="'+fill+'" stroke="'+edge+'" stroke-width="16" stroke-linejoin="round"/>'+Array.from({length:26},()=>{const i=2+Math.floor(rnd()*(n-3)),y=330+(rnd()*2-1)*t.half[i]*190;return '<circle cx="'+(40+i/n*1000)+'" cy="'+y+'" r="'+(9+rnd()*13)+'" fill="'+speck+'" opacity=".8"/>'}).join('');
   const part=(id,x,w,cls)=>'<clipPath id="'+id+'"><rect x="'+x+'" y="0" width="'+w+'" height="660"/></clipPath><g class="'+cls+'"><g clip-path="url(#'+id+')">'+body+'</g></g>';
   return '<div class="pm-cut"><div class="pm-cuthead pm-f"><span>Cut off <b>'+t.want+'g</b></span><small>The whole thing weighs '+t.whole+'g. Within '+t.near+'g is fine.</small></div><div class="pm-cutboard" data-pm-cutboard><svg viewBox="0 0 1080 660" aria-hidden="true">'+(said?part('pmCutA',0,at,'pm-pieceA')+part('pmCutB',at,1080-at,'pm-pieceB'):body)+(st.guide&&!said?'<rect x="'+(40+S.cutSpot(p,st.turn)-95+rnd()*60)+'" y="20" width="130" height="620" fill="#6fe0a8" opacity=".4"/>':'')+'</svg><i class="pm-weigh">⚖️</i>'+(said?'':'<i class="pm-knife" data-pm-knife style="left:'+(at/10.8)+'%"><b>🔪</b></i>')+'</div></div><div class="pm-cutside"><div class="pm-dots">'+Array.from({length:p.need},(_,i)=>'<i class="'+(i<st.cuts.length?'on':'')+'"></i>').join('')+'</div><div class="pm-scales'+(said?said.ok?' pm-hit':' pm-off2':'')+'"><b class="pm-f">'+(said?said.grams+'g':'0g')+'</b><small>'+(said?said.ok?'Lovely cut!':Math.abs(said.grams-t.want)+'g too '+(said.grams>t.want?'heavy':'light'):'Scales')+'</small></div><button type="button" class="pm-btn" data-pm-chop'+(said?' disabled':'')+'>Cut</button></div>'}
+ // Eight colours, each with its own shape for anybody who finds colours hard to tell apart.
+ const HUES=[['#e5484d','●'],['#3d8bfd','▲'],['#ffd23f','■'],['#2fae66','◆'],['#ff8a2b','★'],['#a45ee5','✚'],['#ff9ecb','♥'],['#35d0c8','✖']];
+ const shape=(i,x,y,z)=>'<text class="pm-shape" x="'+x+'" y="'+y+'" font-size="'+z+'" text-anchor="middle" dominant-baseline="central" fill="#1c1033" opacity=".6">'+HUES[i][1]+'\uFE0E</text>';
+ function joinArt(p,st){const n=p.n,at=c=>[(c%n)*100+50,Math.floor(c/n)*100+50],box=n*100;
+  return '<svg viewBox="-6 -6 '+(box+12)+' '+(box+12)+'" aria-hidden="true">'+st.lines.map((l,i)=>l.map(c=>'<rect x="'+(c%n)*100+'" y="'+Math.floor(c/n)*100+'" width="100" height="100" fill="'+HUES[i][0]+'" opacity=".22"/>').join('')).join('')+
+   Array.from({length:n+1},(_,i)=>'<path d="M'+i*100+' 0V'+box+'M0 '+i*100+'H'+box+'" stroke="#8d78c9" stroke-width="4"/>').join('')+
+   st.lines.map((l,i)=>l.length>1?'<path d="M'+l.map(c=>at(c).join(' ')).join('L')+'" fill="none" stroke="'+HUES[i][0]+'" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>':'').join('')+
+   p.ends.map((e,i)=>e.map(c=>{const [x,y]=at(c);return '<circle cx="'+x+'" cy="'+y+'" r="36" fill="'+HUES[i][0]+'" stroke="'+(st.on===i?'#fff':'#1c1033')+'" stroke-width="5"/>'+shape(i,x,y,40)}).join('')).join('')+'</svg>'}
+ const joined=(p,st)=>st.lines.filter((l,i)=>l.length>1&&p.ends[i].includes(l.at(-1))&&p.ends[i].includes(l[0])).length;
+ const joinNote=(p,st)=>{const used=st.lines.reduce((t,l)=>t+l.length,0),all=p.n*p.n;return joined(p,st)===p.ends.length&&used<all?'All joined, but '+(all-used)+' '+(all-used===1?'square is':'squares are')+' still empty':'Filled '+used+' of '+all};
+ // A bottle fills from the bottom. A finished one gets its top on, to suit the room.
+ const TOPS={sauce:'<path d="M50 34L57 6h6l7 28z" fill="#e5484d" stroke="#1c1033" stroke-width="4" stroke-linejoin="round"/>',spray:'<path d="M50 36V22H34V8h44l8 12H72v16z" fill="#eceaf6" stroke="#1c1033" stroke-width="4" stroke-linejoin="round"/>',pump:'<path d="M44 36V26h12V14H34V6h36v20h6v10z" fill="#eceaf6" stroke="#1c1033" stroke-width="4" stroke-linejoin="round"/>'};
+ const BOTTLE='M42 36H78V54C98 60 106 70 106 88V262Q106 280 88 280H32Q14 280 14 262V88C14 70 22 60 42 54z';
+ function bottle(b,cap,look,id){const h=212/cap;return '<svg viewBox="0 0 120 286" aria-hidden="true"><clipPath id="'+id+'"><path d="'+BOTTLE+'"/></clipPath><path d="'+BOTTLE+'" fill="#fff" fill-opacity=".1"/><g clip-path="url(#'+id+')">'+b.map((c,i)=>'<rect x="10" y="'+(280-(i+1)*h)+'" width="100" height="'+(h+1)+'" fill="'+HUES[c][0]+'"/>'+shape(c,60,280-(i+.5)*h,34)).join('')+'</g><path d="'+BOTTLE+'" fill="none" stroke="#f0e9ff" stroke-width="6"/>'+(S.pourFull(b,cap)?TOPS[look]:'')+'</svg>'}
  function puzzleBoard(p,st,r,trick){
+  if(p.type==='join')return '<div class="pm-join" data-pm-join role="img" aria-label="Grid of coloured dots">'+joinArt(p,st)+'</div><div class="pm-joinside"><p data-pm-filled aria-live="polite">'+joinNote(p,st)+'</p><button type="button" class="pm-btn pm-ghost pm-small" data-pm-wipe>Clear it all</button></div>';
+  if(p.type==='pour'){const n=st.bottles.length;return '<div class="pm-bottles" style="--c:'+(n>5?Math.ceil(n/2):n)+';--rows:'+(n>5?2:1)+';--all:'+n+'">'+st.bottles.map((b,i)=>'<button type="button" data-pm-bottle="'+i+'" class="'+(st.pick===i?'pm-up':'')+(st.tip?.includes?.(i)?' pm-lit':'')+'" aria-label="Bottle '+(i+1)+', '+(b.length?b.length+' of '+p.cap+' full':'empty')+'">'+bottle(b,p.cap,r.look,'pmB'+i)+(st.tip?.[0]===i?'<b class="pm-f">1</b>':st.tip?.[1]===i?'<b class="pm-f">2</b>':'')+'</button>').join('')+'</div><div class="pm-pourside">'+(st.tip==='stuck'?'<p>You can’t finish from here. Go back a step or two.</p>':'')+'<button type="button" class="pm-btn pm-ghost pm-small" data-pm-undo'+(st.moves.length?'':' disabled')+'>Undo</button><button type="button" class="pm-btn pm-ghost pm-small" data-pm-again'+(st.moves.length?'':' disabled')+'>Start again</button></div>'}
   if(p.type==='order')return '<div class="pm-pads">'+Array.from({length:p.pads},(_,i)=>{const n=st.taps.lastIndexOf(i);return '<button type="button" data-pm-pad="'+i+'" class="'+(st.lit===i?'pm-lit':'')+(n>=0?' pm-tapped':'')+'" aria-label="Place '+(i+1)+'">'+(r.pad||'🔔')+'</button>'}).join('')+'</div><div class="pm-dots">'+p.seq.map((_,i)=>'<i class="'+(i<st.taps.length?'on':'')+'"></i>').join('')+'</div><button type="button" class="pm-btn pm-ghost pm-small" data-pm-watch'+(st.ready?'>Watch again':' disabled>Watch carefully…')+'</button>';
   if(p.type==='slide'){const pct=100/p.n,name={boxes:'Box',pots:'Plants',towels:'Towel'}[r.look];
    return '<div class="pm-slide pm-look-'+r.look+'" style="--n:'+p.n+'"><div data-pm-tray>'+Array.from({length:p.n*p.n},()=>'<i></i>').join('')+p.pieces.map((q,i)=>{const x=q.v?q.x:st.pos[i],y=q.v?st.pos[i]:q.y,tip=st.tip?.[0]===i?(q.v?(st.tip[1]>0?'↓':'↑'):st.tip[1]>0?'→':'←'):'';
@@ -258,7 +278,7 @@
  function bindSplats(root,t){root.querySelectorAll('[data-pm-splat]').forEach(b=>b.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(local.wiped?.id!==t.id)local.wiped={id:t.id,list:[]};local.wiped.list.push(Number(b.dataset.pmSplat));b.remove()}))}
  // The thief holds the same button everybody else has. Only then do the tricks appear.
  function tricksPanel(g,fumble){const t=g.tricks;if(!t||!local.tricks)return '';
-  return '<div class="pm-tricks"><b>'+(t.ready?'Play a trick on every phone. Yours too, so nobody knows.':t.next&&t.next<=g.total?'Your next trick is ready at search '+t.next+'.':'No more tricks here.')+'</b><div>'+(t.ready?t.kinds.map(k=>'<button type="button" data-pm-trick="'+k+'"><span>'+S.TRICKS[k].icon+'</span>'+S.TRICKS[k].name+'</button>').join('')+t.later.map(k=>'<button type="button" disabled><span>'+S.TRICKS[k].icon+'</span>'+S.TRICKS[k].name+' (from half time)</button>').join(''):'')+(fumble?'<button type="button" data-pm-trick="fumble"><span>🔒</span>Get this wrong</button>':'')+'<button type="button" data-pm-trick=""><span>✕</span>Close</button></div></div>'}
+  return '<div class="pm-tricks"><b>'+(t.ready?'Play a trick on every phone. Yours too, so nobody knows.':t.next&&t.next<=g.total?'Your next trick is ready at search '+t.next+'.':'No more tricks here.')+(fumble&&wrongs(g.players.find(p=>p.id===g.self))?' Careful: everybody can see you’ve got '+wrongs(g.players.find(p=>p.id===g.self))+' wrong.':'')+'</b><div>'+(t.ready?t.kinds.map(k=>'<button type="button" data-pm-trick="'+k+'"><span>'+S.TRICKS[k].icon+'</span>'+S.TRICKS[k].name+'</button>').join('')+t.later.map(k=>'<button type="button" disabled><span>'+S.TRICKS[k].icon+'</span>'+S.TRICKS[k].name+' (from half time)</button>').join(''):'')+(fumble?'<button type="button" data-pm-trick="fumble"><span>🔒</span>Get this wrong</button>':'')+'<button type="button" data-pm-trick=""><span>✕</span>Close</button></div></div>'}
  function bindTricks(sec,opts,redraw){sec.querySelectorAll('[data-pm-trick]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.pmTrick;local.tricks=false;redraw();if(k)Promise.resolve(k==='fumble'?opts.command('manorFumble'):opts.command('manorTrick',k)).catch(()=>{})}))}
  function puzzlePhone(sec,m,g,opts){
   const key=m.id+':puzzle:'+m.round,p=g.puzzle,r=S.dress(g.room,p.type);
@@ -287,6 +307,16 @@
    on('[data-pm-dot]',b=>{const c=Number(b.dataset.pmDot),gap=st.at[1],n=p.data.n;if(!S.dotNext(n,gap).includes(c))return;
     st.at=S.dotSlide(st.at,c);st.taps.push(c);st.tip=-1;st.moved={to:gap,dx:c%n-gap%n,dy:Math.floor(c/n)-Math.floor(gap/n)};
     if(st.at[0]===p.data.goal)submit(st.taps.length>1400?S.solution(p.data):st.taps.slice());else{draw();st.moved=null}});
+   if(p.data.type==='join'){bindJoin(sec,p.data,st,trick?.kind==='flip',submit);on('[data-pm-wipe]',()=>{Object.assign(st,{lines:p.data.ends.map(()=>[]),on:-1});draw()})}
+   if(p.data.type==='pour'){
+    const replay=moves=>{st.moves=moves;st.bottles=moves.reduce((b,[x,y])=>S.pour(b,p.data.cap,x,y),p.data.bottles);Object.assign(st,{pick:-1,tip:null});draw()};
+    on('[data-pm-undo]',()=>replay(st.moves.slice(0,-1)));on('[data-pm-again]',()=>replay([]));
+    on('[data-pm-bottle]',b=>{const i=Number(b.dataset.pmBottle);st.tip=null;
+     if(st.pick<0){if(st.bottles[i].length&&!S.pourFull(st.bottles[i],p.data.cap))st.pick=i;draw();return}
+     const next=st.pick===i?null:S.pour(st.bottles,p.data.cap,st.pick,i);
+     // A tap that cannot pour picks that bottle up instead.
+     if(!next){st.pick=st.pick===i||!st.bottles[i].length||S.pourFull(st.bottles[i],p.data.cap)?-1:i;draw();return}
+     st.moves.push([st.pick,i]);st.bottles=next;st.pick=-1;if(S.solved(p.data,st.moves))submit(st.moves.map(x=>x.slice()));else draw()})}
    if(p.data.type==='cut')bindCut(sec,p.data,L,()=>L.trick,submit);
    if(p.data.type==='clock')on('[data-pm-buzz]',()=>{const t=performance.now(),i=st.got.length;
     if(!st.from){st.from=t;st.miss='';draw();return}
@@ -305,6 +335,20 @@
   if(L.showing)return; // the lights are playing; they redraw themselves
   draw();
  }
+ // A line follows the finger from square to square. It stops at other lines, and going back over itself rubs it out.
+ function bindJoin(sec,p,st,flipped,submit){const box=sec.querySelector('[data-pm-join]'),n=p.n;if(!box)return;let held=false;
+  const cell=e=>{const b=box.getBoundingClientRect(),f=(v,from,size)=>{const k=(v-from)/size;return Math.max(0,Math.min(n-1,Math.floor((flipped?1-k:k)*n)))};return f(e.clientY,b.top,b.height)*n+f(e.clientX,b.left,b.width)};
+  const paint=()=>{box.innerHTML=joinArt(p,st);sec.querySelector('[data-pm-filled]').textContent=joinNote(p,st)};
+  const step=to=>{const line=st.lines[st.on],back=line.indexOf(to);if(back>=0){line.length=back+1;return true}
+   if(line.length>1&&p.ends[st.on].includes(line.at(-1)))return false;
+   if(!S.joinNext(n,line.at(-1)).includes(to)||st.lines.some(l=>l.includes(to))||p.ends.some((e,i)=>i!==st.on&&e.includes(to)))return false;line.push(to);return true};
+  box.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();const c=cell(e),dot=p.ends.findIndex(x=>x.includes(c)),on=dot>=0?dot:st.lines.findIndex(l=>l.includes(c));st.on=on;if(on<0){paint();return}
+   held=true;box.setPointerCapture?.(e.pointerId);if(dot>=0)st.lines[on]=[c];else st.lines[on].length=st.lines[on].indexOf(c)+1;paint()});
+  box.addEventListener('pointermove',e=>{if(!held)return;const to=cell(e);let moved=false;
+   // A quick finger skips squares, so walk there one at a time.
+   for(let k=0;k<n*2&&st.lines[st.on].at(-1)!==to;k++){const at=st.lines[st.on].at(-1),dx=to%n-at%n,dy=Math.floor(to/n)-Math.floor(at/n),ways=[dx?at+Math.sign(dx):-1,dy?at+Math.sign(dy)*n:-1];if(Math.abs(dy)>Math.abs(dx))ways.reverse();if(!ways.some(w=>w>=0&&step(w)))break;moved=true}
+   if(moved){paint();if(S.solved(p,st.lines)){held=false;submit(st.lines.map(l=>l.slice()))}}});
+  for(const x of ['pointerup','pointercancel'])box.addEventListener(x,()=>{held=false;if(st.on>=0){st.on=-1;if(box.isConnected)paint()}})}
  // The knife follows the finger. A slippery one slides about by itself, so the cut has to be timed.
  const slipped=(st,trick)=>Math.max(0,Math.min(1000,Math.round(st.x+(trick?.kind==='slip'?150*Math.sin(performance.now()/330):0))));
  function bindCut(sec,p,L,trick,submit){const st=L.st,board=sec.querySelector('[data-pm-cutboard]'),chop=sec.querySelector('[data-pm-chop]');if(!board||st.said)return;let held=false;
@@ -331,7 +375,11 @@
    b.addEventListener('pointercancel',()=>{from=null;b.classList.remove('pm-drag');b.style.transform=''});
    b.addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-1,ArrowDown:1}[e.key];if(!d||q.v!==/Up|Down/.test(e.key))return;e.preventDefault();const r=S.slideRange(p,st.pos,i),to=st.pos[i]+d;if(to>=r[0]&&to<=r[1]){move(i,d);sec.querySelector('[data-pm-piece="'+i+'"]')?.focus()}})})}
  function hint(p,st){
-  if(p.type==='cut')st.guide=true;
+  if(p.type==='join'){const right=i=>[st.lines[i].join(),st.lines[i].slice().reverse().join()].includes(p.sol[i].join()),i=p.sol.findIndex((_,k)=>!right(k));
+   // Up to two lines are drawn in for you, and anything in their way is rubbed out.
+   if(i>=0&&st.hints<2){st.hints++;const line=p.sol[i];st.lines=st.lines.map((l,k)=>k===i?line.slice():l.some(c=>line.includes(c))?[]:l)}}
+  else if(p.type==='pour'){st.pick=-1;st.tip=S.pourWay(p.cap,st.bottles)?.[0]||'stuck'}
+  else if(p.type==='cut')st.guide=true;
   else if(p.type==='clock')st.bar=true;
   else if(p.type==='dot')st.tip=S.dotWay(p,st.at)[0]??-1;
   else if(p.type==='slide')st.tip=S.slideWay(p,st.pos)?.[0]||null;

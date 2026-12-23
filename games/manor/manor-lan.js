@@ -61,7 +61,7 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   s={id:randomBytes(12).toString('hex'),phase:'',serial:0,deadline:0,phaseAt:0,paused:false,remaining:0,hour:0,total,round:0,
    settings:{difficulty,debate,showHowTo:config.showHowTo!==false,voice:config.voice!==false,music:config.music!==false,sound:config.sound!==false,simulation:config.simulation===true},
    players:players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,profileId:p.profileId,bot:!!p.bot,level:childProfile(p.profileId)?'child':difficulty,outfit:sets[roster.indexOf(p)]})),
-   stats:Object.fromEntries(players.map(p=>[p.id,{puzzles:0,fastestMs:null,treatsFound:0,rightGuesses:0,misses:0}])),
+   stats:Object.fromEntries(players.map(p=>[p.id,{puzzles:0,fastestMs:null,treatsFound:0,rightGuesses:0,misses:0}])),tries:Object.fromEntries(players.map(p=>[p.id,[]])),
    thief:pick(players).id,treat:pick(S.TREATS).id,hideout:null,contents:{},
    rooms:Object.fromEntries(S.ROOMS.map(r=>[r.id,{status:'open',by:[],finding:null}])),
    evidence:[],where:S.ROOMS.map(r=>r.id),what:S.TREATS.map(t=>t.id),
@@ -140,9 +140,12 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   phase('roomResult',T.roomResult,[s.lucky&&'lucky','go-'+id]);
  }
  function beginPuzzle(){
-  // Every kind of puzzle comes up once before any repeats, and a room avoids the one it had last time.
-  if(!s.kinds.length)s.kinds=S.shuffle(S.PUZZLES,rng);
-  const at=Math.max(0,s.kinds.findIndex(k=>k!==lastTime[s.room]));s.kind=lastTime[s.room]=s.kinds.splice(at,1)[0];
+  // No kind of puzzle repeats until the room has nothing new to offer, and a room avoids the one it had last time.
+  let fits=s.kinds.filter(k=>S.fitsRoom(s.room,k));if(!fits.length){s.kinds=S.shuffle(S.PUZZLES,rng);fits=s.kinds.filter(k=>S.fitsRoom(s.room,k))}
+  const fresh=fits.filter(k=>k!==lastTime[s.room]),from=fresh.length?fresh:fits;
+  // A puzzle that only suits a few rooms gets a better chance when one of them is searched.
+  const special=from.find(k=>!S.ROOMS.every(r=>S.fitsRoom(r.id,k)));
+  s.kind=lastTime[s.room]=special&&rng()<.4?special:from[0];s.kinds=s.kinds.filter(k=>k!==s.kind);
   const seed=int(2**31);s.puzzles={};s.solved={};s.fumbled=[];s.half=false;
   for(const level of new Set(s.players.map(p=>p.level)))s.puzzles[level]=S.makePuzzle(s.kind,level,S.mulberry(seed));
   phase('puzzle',T.puzzle,['puzzle']);
@@ -158,6 +161,8 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   // Somebody whose phone has dropped off cannot lock a room for everybody else.
   const missed=s.players.filter(p=>present(p)&&s.solved[p.id]===undefined).map(p=>p.id),room=s.rooms[s.room];
   for(const id of missed)s.stats[id].misses++;
+  // Everybody's record is public: how long they took, false for a miss, null for a phone that dropped off.
+  for(const p of s.players)s.tries[p.id].push(s.solved[p.id]??(missed.includes(p.id)?false:null));
   if(missed.length){
    Object.assign(room,{status:'locked',by:missed});s.outcome={room:s.room,missed,finding:null};
    if(s.fumbled.includes(s.thief)&&missed.includes(s.thief))s.log.push({icon:'🔒',hour:clockHour(),text:'Got '+S.place(s.room)+' locked on purpose'});
@@ -319,7 +324,8 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
    const add=(kind,t)=>s.bots.push({id:p.id,kind,at:t});
    if(s.phase==='secrets')add('ready',at(1500,5000));
    else if(VOTES.includes(s.phase)&&s.ballot&&p.id!==s.ballot.except)add('vote',at(5000,16000));
-   else if(s.phase==='puzzle'){const spoil=p.id===s.thief&&rng()<(s.room===s.hideout?.6:.2);add(spoil?'fumble':'solve',at(9000,30000));if(p.id===s.thief&&trickReady()&&rng()<.6)add('trick',at(4000,12000))}
+   else if(s.phase==='puzzle'){// Honest guests slip up now and then, and a thief who has already failed once is more careful.
+    const spoil=rng()<(p.id===s.thief?(s.room===s.hideout?.6:.2)*(s.stats[p.id].misses?.5:1):.05);add(spoil?'fumble':'solve',at(9000,30000));if(p.id===s.thief&&trickReady()&&rng()<.6)add('trick',at(4000,12000))}
    else if(s.phase==='hunt')add('find',at(4000,12000));
   }
  }
@@ -433,7 +439,7 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   return {id:s.id,gameId:'manor',phase:s.phase,serial:s.serial,round:s.hour,done:s.phase==='done',paused:s.paused,mainScreen:tv,playerIndex:s.players.findIndex(p=>p.id===m.id),
    deadline:s.paused?0:s.deadline,remaining:s.paused?s.remaining:0,settings:{...s.settings},actionWindow:mustAct?s.id+':'+s.phase+':'+s.hour+':'+s.verdicts.length+(b?.tie?':tie':''):null,cues:tv?s.cues:[],cueSeq:s.cueSeq,
    manor:{host:m.role==='host',canNext:m.role==='host'&&!s.paused&&NEXT.includes(s.phase),self:me?.id||null,hour:s.hour,total:s.total,clock:Math.min(12,s.phase==='accuse'||over||['midnight','verdict'].includes(s.phase)?12:clockHour()),hourName:hourName(Math.min(12,clockHour())),guidePage:s.guidePage,
-    players:s.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,bot:p.bot,known:structuredClone(s.known[p.id]),sat:s.sat.includes(p.id),clear:cleared(p.id),ready:s.ready.includes(p.id),away:!present(p),
+    players:s.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,bot:p.bot,known:structuredClone(s.known[p.id]),sat:s.sat.includes(p.id),clear:cleared(p.id),tries:s.tries[p.id].slice(),ready:s.ready.includes(p.id),away:!present(p),
      ...(s.phase==='puzzle'?{solved:s.solved[p.id]!==undefined}:{}),...(b?{voted:p.id===b.except?null:complete(p.id)}:{}),...(over?{thief:p.id===s.thief,outfit:p.outfit,fav:p.fav,room:p.room}:{})})),
     rooms:Object.fromEntries(Object.entries(s.rooms).map(([id,r])=>[id,{status:r.status,by:r.by,finding:r.finding,clue:s.contents[id],possible:s.where.includes(id)}])),
     evidence:s.evidence.slice(),where:s.where.slice(),what:s.what.slice(),treatType:treatType(),floor:floorKnown(),clue:s.clue,clues:s.phase==='clue'?Object.fromEntries(KINDS.map(k=>[k,{settled:settled(k),rooms:roomsFor(k)}])):null,lucky:s.lucky,
