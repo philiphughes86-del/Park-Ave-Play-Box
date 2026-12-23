@@ -1,6 +1,6 @@
 'use strict';
 // Midnight at Park Manor: content and pure rules shared by the server, the TV and the phones.
-// Everything here is generic: a real floor plan or room detail never belongs in this repository (see manor-house.js).
+// Rooms are generic here. The drawing of the house is in house.json; photos and personal room details stay out of this repository.
 // The server draws up the picture hunt and sends the same list of things to every screen.
 (function(root){
  const ITEMS=Object.freeze([

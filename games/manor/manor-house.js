@@ -1,6 +1,6 @@
 'use strict';
-// Midnight at Park Manor 0.1: drawings. The house here is an invented one. A family can keep its own floor plan on the
-// host computer in data/games/manor/house.json (ignored by Git); manor-ui.js swaps it in when the server offers one.
+// Midnight at Park Manor 0.1: drawings. The house drawn here is an invented one, used until house.json arrives.
+// house.json holds the family house, shared with their agreement. A copy in data/games/manor on the host computer wins over it.
 // Both use the same shape: {floors:[{box:[x,y,w,h],under,over,rooms:{id:{b:[x,y,w,h],p?,s}}}]} with SVG strings.
 (function(root){
  const r=(x,y,w,h,c,q=0,e='')=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'" rx="'+q+'" '+e+'/>';
@@ -55,7 +55,7 @@
 
  // ---- Inspector Éclair, from Phil's artwork: the whole portrait, or only his face for the captions ----
  const inspector=face=>'<img class="pm-eclair" src="/assets/manor/inspector'+(face?'-face':'')+'.webp" alt="Inspector Éclair" decoding="sync">';
- // The finished logo shows the family's own house, so it lives with the private home plan. Without it, the title is drawn.
+ // The finished logo. Without it, the title is drawn.
  const logo=()=>'<img class="pm-lobby-logo papb-title-art" src="/games/manor/logo.png" alt="Midnight at Park Manor" onerror="this.hidden=true;this.nextElementSibling.removeAttribute(\'hidden\')"><svg hidden class="pm-lobby-logo papb-title-art" viewBox="0 0 420 150" role="img" aria-label="Midnight at Park Manor"><g font-family="\'PAPB Fredoka\',system-ui,sans-serif" font-weight="700" text-anchor="middle" paint-order="stroke fill" stroke-linejoin="round"><text x="210" y="82" font-size="86" fill="#ffcf6b" stroke="#4a2410" stroke-width="12">Midnight</text><text x="210" y="132" font-size="42" fill="#fff3dc" stroke="#1c1440" stroke-width="10">at Park Manor</text></g></svg>';
  // A home plan comes from the family's own computer, but it is still only allowed to be a drawing.
  const drawing=t=>typeof t==='string'&&!/<\s*(script|foreignObject|iframe|image|use|a)\b|\son\w+\s*=|javascript:|href/i.test(t);

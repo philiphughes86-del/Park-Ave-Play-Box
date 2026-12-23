@@ -223,3 +223,8 @@ test('a home floor plan may only be a drawing',()=>{
  const own=copy();own.front='<rect width="9" height="9"/>';assert.ok(H.usable(own));assert.ok(H.front(own.front).includes(own.front));own.front='<script>x</script>';assert.equal(H.usable(own),false);
  const missing=copy();delete missing.floors[1].rooms.nursery;assert.equal(H.usable(missing),false);assert.equal(H.usable(null),false);
 });
+test('the family house is a safe drawing with all twelve rooms, and the server offers it with the logo',async()=>{
+ const plan=require('./house.json');assert.ok(H.usable(plan));assert.ok(plan.front);assert.deepEqual(plan.floors.flatMap(f=>Object.keys(f.rooms)).sort(),S.ROOMS.map(r=>r.id).sort());assert.ok(!/<text|https?:|<image/i.test(JSON.stringify(plan)),'no words, links or photos');
+ const {createRoom,createServer}=require('../../server'),server=createServer(createRoom());await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ try{for(const [file,type] of [['house.json','application/json'],['logo.png','image/png']]){const res=await fetch('http://127.0.0.1:'+server.address().port+'/games/manor/'+file);assert.equal(res.status,200);assert.ok(res.headers.get('content-type').startsWith(type));await res.arrayBuffer()}}finally{server.closeAllConnections();server.close()}
+});
