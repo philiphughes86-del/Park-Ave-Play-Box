@@ -1934,3 +1934,6 @@ Phil signed off Cards of Stupidity 2.8.4, Don't Be A Sheep 1.4.2, Wizarding Worl
 ### Midnight at Park Manor 1.4.1 — the real house ships with the game (23 December 2026)
 - Phil said he is happy for the house drawing, floor plan and logo to be on GitHub, so `games/manor/house.json` and `assets/manor/logo.png` are now tracked and arrive with every update. This replaces the earlier rule for these files only. **Photos, the original floor plan image and personal room details still stay out.**
 - A copy in `data/games/manor/` on the home PC still wins over either file. No rules changed.
+
+### Midnight at Park Manor 1.4.2 — prize check (23 December 2026)
+- Fixed: the thief could win Super Sleuth, and add to "Right answers at midnight" in Glory, although they always know the answer. Their midnight votes no longer count for either. Cash amounts are unchanged; Glory totals were checked against 150 simulated games.

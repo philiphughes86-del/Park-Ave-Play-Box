@@ -276,7 +276,8 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   s.verdicts.push({who:w.who,what:w.what,where:w.where,right:n});
   if(n===3||last){
    // Your own votes count, whatever the group chose. A part the evidence had already settled counts for everybody who voted.
-   for(const p of s.players){const mine=s.lastVotes[p.id];s.stats[p.id].rightGuesses=mine?['who','what','where'].filter(k=>(mine[k]??(s[k]?.length===1?s[k][0]:null))===truth[k]).length:0}
+   // The thief knew the answers all along, so theirs earn no award and no Glory.
+   for(const p of s.players){const mine=s.lastVotes[p.id];s.stats[p.id].rightGuesses=mine&&p.id!==s.thief?['who','what','where'].filter(k=>(mine[k]??(s[k]?.length===1?s[k][0]:null))===truth[k]).length:0}
    reveal(n===3);return;
   }
   phase('verdict',T.verdict,['right-'+n]);

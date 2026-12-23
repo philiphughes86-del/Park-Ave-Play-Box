@@ -194,6 +194,7 @@ const midnight=(g,pick)=>{g.to('accuse');const s=g.s(),want=pick(s);for(const id
 test('midnight: right first time ends it; a wrong first guess says only how many are right and gives one last guess',()=>{
  let g=setup(5);midnight(g,s=>({who:s.thief,what:s.treat,where:s.hideout}));assert.equal(g.s().phase,'reveal');g.to('done');let r=g.result();
  assert.equal(r.caught,true);assert.ok(!r.winnerIds.includes(g.s().thief));assert.equal(r.winnerIds.length,4);
+ for(const p of r.players)assert.equal(p.stats.rightGuesses,p.id===r.thiefId?0:3,'the thief gets nothing for knowing the answer');assert.ok(!r.awards.find(a=>a.title==='Super Sleuth').recipientIds.includes(r.thiefId));
  g=setup(5);const wrong=s=>({who:s.players.find(p=>p.id!==s.thief).id,what:s.what[0],where:s.where[0]});midnight(g,wrong);assert.equal(g.s().phase,'verdict');
  const v=g.view('p1').manor;assert.equal(v.verdicts.length,1);assert.deepEqual(Object.keys(v.verdicts[0]).sort(),['right','what','where','who']);assert.equal(v.solution,null);
  g.to('accuse');assert.equal(g.view('p1').manor.verdicts.length,1,'the first guess stays on screen for the last one');midnight(g,wrong);assert.equal(g.s().phase,'reveal');g.to('done');r=g.result();assert.equal(r.caught,false);assert.deepEqual(r.winnerIds,[g.s().thief]);assert.equal(r.thiefName,g.s().players.find(p=>p.id===g.s().thief).name);
