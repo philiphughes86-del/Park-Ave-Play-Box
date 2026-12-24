@@ -216,9 +216,9 @@ const puzzles={
   "At last, some reading. Search the letters, and leave no word behind.",
   "The words are in there somewhere. I found one straight away. I will not say which."],
  shelf:["These shelves are a disgrace. Three the same on one shelf, and away they go.",
-  "Tidy up, please. Match them in threes. There is more hiding at the back.",
+  "Tidy up, please. Match them in threes, three to a shelf.",
   "Who keeps a cupboard like this? Never mind. Sort it out, quickly.",
-  "Three of a kind, side by side. Clear every shelf, and we may go in."]};
+  "Three of a kind, side by side. Sort every shelf, and we may go in."]};
 for(const [id,texts] of Object.entries(puzzles))add('puzzle','puzzle-'+id,...texts);
 add('puzzle','last-one',
  "We are waiting for one person. I say nothing. I only look.",

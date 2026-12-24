@@ -275,7 +275,7 @@
  const wordList=(p,st)=>p.words.map((w,i)=>'<span class="'+(st.found[i]?'pm-gone':'')+'">'+w+'</span>').join('');
  const wordBoard=(p,st)=>'<div class="pm-square pm-words" data-pm-words role="img" aria-label="Grid of letters">'+wordArt(p,st)+'</div><div class="pm-wordlist" data-pm-wordlist>'+wordList(p,st)+'</div>';
  function shelfBoard(p,st,r){const tip=Array.isArray(st.tip)?st.tip:null;
-  return '<div class="pm-shelves" style="--k:'+(p.shelves.length===4?4:3)+'" data-pm-shelves>'+st.shelves.map((s,i)=>'<div data-pm-shelf="'+i+'" class="'+(tip?.[2]===i?'pm-lit':'')+(s.length===1&&s[0].every(v=>v<0)?' pm-bare':'')+'"><div class="pm-behind">'+(s[1]||[]).map(v=>'<i>'+(v<0?'':r.goods[v])+'</i>').join('')+(s.length>2?'<em>+'+(s.length-2)+'</em>':'')+'</div><div class="pm-front">'+s[0].map((v,k)=>v<0?'<i></i>':'<button type="button" data-pm-good="'+k+'" class="'+(st.pick?.[0]===i&&st.pick[1]===k?'pm-up':'')+(tip?.[0]===i&&tip[1]===k?' pm-lit':'')+'" aria-label="Shelf '+(i+1)+', thing '+(k+1)+'">'+r.goods[v]+'</button>').join('')+'</div></div>').join('')+'</div><div class="pm-pourside">'+(st.tip==='stuck'?'<p>That’s a tricky spot. Go back a step or two.</p>':'')+'<button type="button" class="pm-btn pm-ghost pm-small" data-pm-undo'+(st.moves.length?'':' disabled')+'>Undo</button><button type="button" class="pm-btn pm-ghost pm-small" data-pm-again'+(st.moves.length?'':' disabled')+'>Start again</button></div>'}
+  return '<div class="pm-shelves" style="--r:'+Math.ceil(p.shelves.length/2)+';--l:'+Math.ceil(p.shelves.length/4)+'" data-pm-shelves>'+st.shelves.map((s,i)=>{const shut=S.shelfSame(s);return '<div data-pm-shelf="'+i+'" class="'+(tip?.[2]===i?'pm-lit':'')+(shut?' pm-shut':'')+'">'+s.map((v,k)=>v<0?'<i></i>':shut?'<i>'+r.goods[v]+'</i>':'<button type="button" data-pm-good="'+k+'" class="'+(st.pick?.[0]===i&&st.pick[1]===k?'pm-up':'')+(tip?.[0]===i&&tip[1]===k?' pm-lit':'')+'" aria-label="Shelf '+(i+1)+', thing '+(k+1)+'">'+r.goods[v]+'</button>').join('')+(shut?'<em>✓</em>':'')+'</div>'}).join('')+'</div><div class="pm-pourside">'+(st.tip==='stuck'?'<p>That’s a tricky spot. Go back a step or two.</p>':'')+'<button type="button" class="pm-btn pm-ghost pm-small" data-pm-undo'+(st.moves.length?'':' disabled')+'>Undo</button><button type="button" class="pm-btn pm-ghost pm-small" data-pm-again'+(st.moves.length?'':' disabled')+'>Start again</button></div>'}
  function bindArrows(sec,p,L,submit){const st=L.st,box=sec.querySelector('[data-pm-arrows]');if(!box)return;const say=()=>{sec.querySelector('[data-pm-hearts]').textContent=hearts(st);sec.querySelector('[data-pm-left]').textContent=arrowNote(p,st)};
   box.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-pm-arrow]');if(!g||e.button||st.hold)return;e.preventDefault();const i=Number(g.dataset.pmArrow),[dx,dy]=S.AWAY[p.arrows[i].dir];if(st.out.includes(i))return;
    if(S.arrowFree(p,st.out,i)){st.note='';st.out.push(i);g.style.pointerEvents='none';g.style.transform='translate('+dx*p.n*105+'px,'+dy*p.n*105+'px)';g.classList.add('pm-away');say();if(st.out.length===p.arrows.length){st.hold=true;setTimeout(()=>{if(local.puzzle===L&&!L.sent)submit(st.out.slice())},300)}return}
@@ -291,14 +291,17 @@
    if(i>=0&&!st.found[i]){st.found[i]=S.wordLine(n,...line).map(c=>p.letters[c]).join('')===p.words[i]?line:line.reverse();st.lit=[];if(st.found.every(Boolean)){submit(st.found.map(x=>x.slice()));return}sec.querySelector('[data-pm-wordlist]').innerHTML=wordList(p,st)}
    if(box.isConnected)paint()});
   box.addEventListener('pointercancel',()=>{held=false;st.drag=null;if(box.isConnected)paint()})}
- // Tap a thing and then a shelf, or drag it there.
- function bindShelf(sec,p,L,submit){const st=L.st,box=sec.querySelector('[data-pm-shelves]');if(!box)return;
+ // A thing follows the finger to another shelf. Tapping it and then a shelf works too.
+ function bindShelf(sec,p,L,flipped,submit){const st=L.st,box=sec.querySelector('[data-pm-shelves]');if(!box)return;
   const go=to=>{const next=S.shelfMove(st.shelves,...st.pick,to);if(!next)return false;st.moves.push([...st.pick,to]);st.shelves=next;st.pick=null;st.tip=null;if(S.solved(p,st.moves))submit(st.moves.map(x=>x.slice()));else L.draw();return true};
-  const press=(shelf,good)=>{const i=Number(shelf.dataset.pmShelf);if(st.pick&&st.pick[0]!==i&&go(i))return;
-   const k=good?Number(good.dataset.pmGood):-1;st.pick=k<0||st.pick?.[0]===i&&st.pick[1]===k?null:[i,k];L.draw()};
-  box.addEventListener('pointerdown',e=>{const shelf=e.target.closest('[data-pm-shelf]');if(!shelf||e.button)return;e.preventDefault();const x=e.clientX,y=e.clientY;press(shelf,e.target.closest('[data-pm-good]'));if(!st.pick)return;const from=st.pick;
-   window.addEventListener('pointerup',u=>{if(local.puzzle!==L||L.sent||st.pick!==from||Math.hypot(u.clientX-x,u.clientY-y)<16)return;const over=document.elementFromPoint(u.clientX,u.clientY)?.closest('[data-pm-shelf]');if(over&&Number(over.dataset.pmShelf)!==from[0])go(Number(over.dataset.pmShelf))},{once:true})});
-  box.addEventListener('click',e=>{const good=e.target.closest('[data-pm-good]');if(!e.detail&&good)press(good.closest('[data-pm-shelf]'),good)})}
+  const press=(i,k)=>{if(st.pick&&st.pick[0]!==i&&go(i))return;st.pick=k<0||st.pick?.[0]===i&&st.pick[1]===k?null:[i,k];L.draw()};
+  box.addEventListener('pointerdown',e=>{const shelf=e.target.closest('[data-pm-shelf]'),good=e.target.closest('[data-pm-good]');if(!shelf||e.button)return;e.preventDefault();const i=Number(shelf.dataset.pmShelf);if(!good){press(i,-1);return}
+   const k=Number(good.dataset.pmGood),x=e.clientX,y=e.clientY;let far=false,over=null;good.setPointerCapture?.(e.pointerId);
+   const under=u=>{const el=document.elementFromPoint(u.clientX,u.clientY)?.closest('[data-pm-shelf]');return el&&el!==shelf&&box.contains(el)?el:null};
+   good.addEventListener('pointermove',u=>{const dx=u.clientX-x,dy=u.clientY-y;if(!far&&Math.hypot(dx,dy)<8)return;far=true;good.classList.add('pm-carry');const way=flipped()?-1:1;good.style.transform='translate('+way*dx+'px,'+way*dy+'px) scale(1.2)';const now=under(u);if(now!==over){over?.classList.remove('pm-over');over=now;over?.classList.add('pm-over')}});
+   good.addEventListener('pointerup',u=>{if(L.sent||!good.isConnected)return;if(!far){press(i,k);return}const to=under(u);st.pick=[i,k];if(to&&go(Number(to.dataset.pmShelf)))return;st.pick=null;L.draw()});
+   good.addEventListener('pointercancel',()=>{if(good.isConnected)L.draw()})});
+  box.addEventListener('click',e=>{const good=e.target.closest('[data-pm-good]');if(!e.detail&&good)press(Number(good.closest('[data-pm-shelf]').dataset.pmShelf),Number(good.dataset.pmGood))})}
  // What to do next, for the puzzles whose hint walks you through a few moves.
  const nextTip=(p,st)=>p.type==='pour'?S.pourWay(p.cap,st.bottles)?.[0]||'stuck':p.type==='dot'?S.dotWay(p,st.at)[0]??-1:p.type==='slide'?S.slideWay(p,st.pos)?.[0]||null:S.shelfWay(st.shelves)?.[0]||'stuck';
  function puzzleBoard(p,st,r,trick){
@@ -365,7 +368,7 @@
    if(p.data.type==='arrows')bindArrows(sec,p.data,L,submit);
    if(p.data.type==='words')bindWords(sec,p.data,L,()=>L.trick?.kind==='flip',submit);
    if(p.data.type==='shelf'){const replay=moves=>{st.moves=moves;st.shelves=moves.reduce((s,m)=>S.shelfMove(s,...m),p.data.shelves);Object.assign(st,{pick:null,tip:null});draw()};
-    on('[data-pm-undo]',()=>replay(st.moves.slice(0,-1)));on('[data-pm-again]',()=>replay([]));bindShelf(sec,p.data,L,submit)}
+    on('[data-pm-undo]',()=>replay(st.moves.slice(0,-1)));on('[data-pm-again]',()=>replay([]));bindShelf(sec,p.data,L,()=>L.trick?.kind==='flip',submit)}
    if(p.data.type==='pour'){
     const replay=moves=>{st.moves=moves;st.bottles=moves.reduce((b,[x,y])=>S.pour(b,p.data.cap,x,y),p.data.bottles);Object.assign(st,{pick:-1,tip:null});draw()};
     on('[data-pm-undo]',()=>replay(st.moves.slice(0,-1)));on('[data-pm-again]',()=>replay([]));

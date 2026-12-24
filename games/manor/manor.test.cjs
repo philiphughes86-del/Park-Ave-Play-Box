@@ -50,7 +50,7 @@ test('all thirteen puzzles can be solved at every level, never start solved, and
   if(type==='mix'){assert.equal(S.solved(p,p.target.map(()=>0)),false);assert.ok(p.paints.every((_,k)=>!S.solved(p,p.paints.map((_,j)=>j===k?1:0))),'never just one paint');assert.equal(S.solved(p,p.target.map(c=>c*9)),false,'no more than the bowl holds')}
   if(type==='arrows'){const cells=p.arrows.flatMap(a=>a.cells),held=p.arrows.findIndex((_,k)=>!S.arrowFree(p,[],k));assert.equal(new Set(cells).size,cells.length);assert.ok(p.arrows.length>=4&&held>=0);assert.equal(S.solved(p,[held,...p.sol.filter(k=>k!==held)]),false,'a blocked arrow cannot go first');assert.equal(S.solved(p,p.sol.slice(1)),false);assert.equal(S.solved(p,p.sol.map(()=>p.sol[0])),false)}
   if(type==='words'){assert.equal(p.letters.length,p.n*p.n);assert.equal(new Set(p.words).size,p.words.length);assert.ok(S.solved(p,p.sol.map(l=>l.slice().reverse())),'either way round');assert.equal(S.solved(p,p.sol.slice(1)),false);assert.equal(S.solved(p,p.sol.map(()=>p.sol[0])),false)}
-  if(type==='shelf'){assert.equal(S.solved(p,p.sol.slice(0,-1)),false);assert.equal(S.solved(p,[[0,0,0]]),false);const all=p.shelves.flat(2).filter(v=>v>=0);assert.ok(all.length===p.kinds*3&&p.kinds<=10)}
+  if(type==='shelf'){assert.equal(S.solved(p,p.sol.slice(0,-1)),false);assert.equal(S.solved(p,[[0,0,0]]),false);const all=p.shelves.flat().filter(v=>v>=0);assert.ok(all.length===p.kinds*3&&p.kinds<=10&&p.shelves.length===p.kinds+1);assert.ok(!p.shelves.some(S.shelfSame));assert.equal(S.shelfMove([[1,1,1],[-1,-1,-1]],0,0,1),null,'a finished shelf stays shut')}
   if(type==='pairs')assert.equal(p.sets[0].socks.length,{child:6,easy:16,normal:25,hard:30}[level]);
   if(type==='pairs')for(const set of p.sets)assert.equal(set.socks.length-new Set(set.socks.map(String)).size,1,'exactly one matching pair');
  }
@@ -189,7 +189,7 @@ test('no puzzle shows anything that could be mistaken for evidence, and every ro
  const near=S.colourGap;assert.ok(near([0,0,0],[255,255,255])>99);const [red,green,blue]=S.mixColour(['yellow','blue'],[1,1]);assert.ok(green>red&&green>blue,'yellow and blue make green');
 });
 test('each puzzle has its own time limit, and a mixed table gets the longer one',()=>{
- assert.deepEqual(Object.keys(S.SECONDS).sort(),[...S.PUZZLES].sort());for(const k of S.PUZZLES){assert.ok(S.SECONDS[k]>=30&&S.SECONDS[k]<=75);assert.equal(S.timeFor(k,['normal','easy']),S.SECONDS[k]*1000);assert.equal(S.timeFor(k,['normal','child']),S.SECONDS[k]*1000+15000)}
+ assert.deepEqual(Object.keys(S.SECONDS).sort(),[...S.PUZZLES].sort());for(const k of S.PUZZLES){assert.ok(S.SECONDS[k]>=30&&S.SECONDS[k]<=90);assert.equal(S.timeFor(k,['normal','easy']),S.SECONDS[k]*1000);assert.equal(S.timeFor(k,['normal','child']),S.SECONDS[k]*1000+15000)}
  const g=setup(4),s=g.s();g.to('puzzle');assert.equal(s.deadline-s.phaseAt,S.timeFor(s.kind,['normal']));
 });
 test('two hints each for the whole game, named once the puzzle is over, and never a fastest time',()=>{

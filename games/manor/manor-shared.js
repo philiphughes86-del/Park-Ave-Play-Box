@@ -54,9 +54,9 @@
   cut:'Drag the knife, then cut. Only the bright side goes on the scales. One good cut does it.',clock:'Stop all three clocks at the times shown.',
   join:'Drag to join each pair of dots. Fill every square, and never cross a line.',pour:'Tap a bottle, then tap where to pour it. Get each colour into its own bottle.',
   mix:'Add scoops until your mix matches the colour on the left.',arrows:'Tap an arrow to send it off. It needs a clear way out. Three crashes and they all come back.',
-  words:'Drag across the letters to find every word. They can run any way, even backwards.',shelf:'Put three the same on one shelf to pack them away. Clear every shelf.'});
+  words:'Drag across the letters to find every word. They can run any way, even backwards.',shelf:'Drag things from shelf to shelf, or tap them across, until everything is sorted into threes.'});
  // How long each puzzle lasts, in seconds (Phil, 24 December 2026). Everybody shares one clock, so if anybody plays the smallest or the hardest boards it runs a little longer.
- const SECONDS=Object.freeze({order:60,slide:60,pairs:40,sums:45,dot:50,cut:30,clock:50,join:50,pour:75,mix:50,arrows:50,words:60,shelf:75});
+ const SECONDS=Object.freeze({order:60,slide:60,pairs:40,sums:45,dot:50,cut:30,clock:50,join:50,pour:75,mix:50,arrows:50,words:90,shelf:60});
  const timeFor=(type,levels)=>1000*(SECONDS[type]+(levels.some(l=>l==='child'||l==='hard')?15:0));
  const HINTS=2; // for each player, for the whole game
  const guide=Object.freeze([
@@ -194,21 +194,21 @@
  const RUDE='shpx fuvg phag nefr gvg cvff cbb jnax fyhg fyht qnza pbpx qvpx gjng ohz frk ovgpu juber penc snet ncr'.split(' ').map(w=>w.replace(/[a-z]/g,c=>String.fromCharCode((c.charCodeAt(0)-84)%26+65)));
  const wordRude=(n,letters)=>{const lines=[];for(let i=0;i<n*n;i++)for(const [dx,dy] of [[1,0],[0,1],[1,1],[-1,1]]){const x=i%n,y=Math.floor(i/n);if(n<=x-dx||x-dx>=0&&y-dy>=0&&x-dx<n)continue;let s='';for(let a=x,b=y;a>=0&&a<n&&b<n;a+=dx,b+=dy)s+=letters[b*n+a];lines.push(s,[...s].reverse().join(''))}return lines.some(s=>RUDE.some(w=>s.includes(w)))};
 
- // Sort the shelves: three the same on a shelf are packed away. A shelf is a list of rows, the front one first, and -1 is a gap.
+ // Sort the shelves: everything is in plain sight, and a shelf with three the same is finished and stays shut.
+ // A shelf is three places, and -1 is a gap. There is one shelf more than there are kinds of thing.
  const shelfSame=r=>r[0]>=0&&r[0]===r[1]&&r[1]===r[2];
- function shelfSettle(rows){const out=rows.slice();while(out.length&&(shelfSame(out[0])||out.length>1&&out[0].every(v=>v<0)))out.shift();return out.length?out:[[-1,-1,-1]]}
- function shelfMove(shelves,from,slot,to){const a=shelves[from],b=shelves[to];if(!a||!b||from===to||!(a[0][slot]>=0))return null;const gap=b[0].indexOf(-1);if(gap<0)return null;
-  const front=a[0].slice(),into=b[0].slice();into[gap]=front[slot];front[slot]=-1;return shelves.map((s,i)=>i===from?shelfSettle([front,...s.slice(1)]):i===to?shelfSettle([into,...s.slice(1)]):s)}
- const shelfEmpty=shelves=>shelves.every(s=>s.length===1&&s[0].every(v=>v<0));
+ function shelfMove(shelves,from,slot,to){const a=shelves[from],b=shelves[to];if(!a||!b||from===to||shelfSame(a)||!(a[slot]>=0))return null;const gap=b.indexOf(-1);if(gap<0)return null;
+  const front=a.slice(),into=b.slice();into[gap]=front[slot];front[slot]=-1;return shelves.map((s,i)=>i===from?front:i===to?into:s)}
+ const shelfSorted=shelves=>shelves.every(s=>shelfSame(s)||s.every(v=>v<0));
  // A way to finish from here, or null when none turns up. The most promising position is always tried next.
  function shelfWay(start,limit=1500){
-  const rate=st=>{let left=0,deep=0;const best={};for(const s of st){deep+=s.length-1;s.forEach(r=>{left+=r.filter(v=>v>=0).length});for(const v of s[0])if(v>=0)best[v]=Math.max(best[v]||0,s[0].filter(x=>x===v).length)}return left*2+deep-Object.values(best).reduce((t,k)=>t+(k-1)*2,0)};
-  const key=st=>st.map(s=>s.map((r,i)=>i?r.join():r.slice().sort().join()).join('/')).sort().join('|'),seen=new Set([key(start)]),queue=[{st:start,f:0,k:0,up:null,move:null}];
+  const rate=st=>{const best={};for(const s of st)for(const v of s)if(v>=0)best[v]=Math.max(best[v]||0,s.filter(x=>x===v).length);return -2*Object.values(best).reduce((t,k)=>t+(k-1)*(k-1),0)};
+  const key=st=>st.map(s=>s.slice().sort((a,b)=>a-b).join()).sort().join('|'),seen=new Set([key(start)]),queue=[{st:start,f:0,k:0,up:null,move:null}];
   for(let n=0;queue.length&&n<limit;n++){let b=0;for(let i=1;i<queue.length;i++)if(queue[i].f<queue[b].f)b=i;const at=queue[b];queue[b]=queue.at(-1);queue.pop();
-   if(shelfEmpty(at.st)){const out=[];for(let x=at;x.move;x=x.up)out.unshift(x.move);return out}
-   at.st.forEach((s,i)=>s[0].forEach((v,j)=>{if(v<0||s[0].indexOf(v)!==j)return;at.st.forEach((_,to)=>{const next=shelfMove(at.st,i,j,to);if(!next)return;const id=key(next);if(seen.has(id))return;seen.add(id);queue.push({st:next,k:at.k+1,f:rate(next)+(at.k+1)*.4,up:at,move:[i,j,to]})})}))}
+   if(shelfSorted(at.st)){const out=[];for(let x=at;x.move;x=x.up)out.unshift(x.move);return out}
+   at.st.forEach((s,i)=>s.forEach((v,j)=>{if(v<0||s.indexOf(v)!==j)return;at.st.forEach((_,to)=>{const next=shelfMove(at.st,i,j,to);if(!next)return;const id=key(next);if(seen.has(id))return;seen.add(id);queue.push({st:next,k:at.k+1,f:rate(next)+(at.k+1)*.9,up:at,move:[i,j,to]})})}))}
   return null}
- function shelfDone(p,moves){if(!Array.isArray(moves)||!moves.length||moves.length>1000)return false;let st=p.shelves;for(const m of moves){if(!list(m,3))return false;st=shelfMove(st,...m);if(!st)return false}return shelfEmpty(st)}
+ function shelfDone(p,moves){if(!Array.isArray(moves)||!moves.length||moves.length>1000)return false;let st=p.shelves;for(const m of moves){if(!list(m,3))return false;st=shelfMove(st,...m);if(!st)return false}return shelfSorted(st)}
  const makers={
   mix(level,rng){const [paints,used,low,high,near]={child:[['red','yellow','blue'],2,2,3,86],easy:[['red','yellow','blue','white'],2,3,4,90],normal:[['red','yellow','blue','white'],3,5,6,93],hard:[['red','yellow','blue','white','black'],3,7,9,95]}[level];
    for(;;){const all=low+int(rng,high-low+1),pick=shuffle(paints.map((_,i)=>i),rng).slice(0,used);if([0,1,2].every(i=>pick.includes(i)))continue; // red, yellow and blue together only make mud
@@ -224,10 +224,10 @@
     if(sol.length<count)continue;
     // The spare squares use letters from the words themselves, so no letter gives a word away.
     const pool=words.join('');for(let t=0;t<20;t++){const letters=grid.map(c=>c||pool[int(rng,pool.length)]).join('');if(!wordRude(n,letters))return {n,letters,words,sol}}}},
-  shelf(level,rng){const [count,kinds,gaps]={child:[4,3,3],easy:[4,5,3],normal:[6,8,4],hard:[6,10,3]}[level];
-   for(;;){const goods=shuffle(Array.from({length:kinds*3},(_,i)=>i%kinds),rng),front=count*3-gaps,holes=shuffle(Array.from({length:count*3},(_,i)=>i),rng).slice(0,gaps),shelves=Array.from({length:count},(_,i)=>[[0,1,2].map(k=>holes.includes(i*3+k)?-1:goods.pop())]);
-    const behind=shuffle(shelves.map((_,i)=>i),rng);for(let k=0;goods.length;k++){const row=goods.splice(0,3);while(row.length<3)row.push(-1);shelves[behind[k%count]].push(shuffle(row,rng))}
-    if(shelves.some(s=>s.some(shelfSame)||s[0].every(v=>v<0)))continue;const sol=shelfWay(shelves,400);if(sol)return {kinds,shelves,sol}}},
+  shelf(level,rng){const kinds={child:3,easy:5,normal:9,hard:10}[level];
+   for(;;){const goods=shuffle([...Array.from({length:kinds*3},(_,i)=>i%kinds),-1,-1,-1],rng),shelves=Array.from({length:kinds+1},(_,i)=>goods.slice(i*3,i*3+3));
+    // Nothing starts finished, and few pairs start together.
+    if(shelves.some(s=>shelfSame(s)||s.every(v=>v<0))||level!=='child'&&shelves.filter(s=>new Set(s.filter(v=>v>=0)).size<s.filter(v=>v>=0).length).length>1)continue;const sol=shelfWay(shelves,600);if(sol)return {kinds,shelves,sol}}},
   join(level,rng){const [n,colours]={child:[4,3],easy:[5,4],normal:[7,6],hard:[8,7]}[level];let best=null;
    for(let tries=0;!best||tries<150;tries++){const w=joinWander(n,rng);for(let k=0;k<12;k++){
     const cuts=shuffle(Array.from({length:n*n-1},(_,i)=>i+1),rng).slice(0,colours-1).sort((a,b)=>a-b),lines=[0,...cuts].map((c,i)=>w.slice(c,cuts[i]));if(lines.some(l=>l.length<3))continue;
@@ -321,6 +321,6 @@
   const yes=r.target.filter(i=>r.answer.includes(i)),no=r.target.filter(i=>!r.answer.includes(i)),names=(l,w)=>l.map(i=>ITEMS[i].one).join(w);
   return {icon:r.target.map(i=>ITEMS[i].icon).join(' '),text:yes.length&&no.length?'I wore '+names(yes,' and ')+', but not '+names(no,' or '):yes.length?'Yes, '+(yes.length>2?'all of them':yes.length>1?'both':'I wore '+names(yes,'')):'No, '+(no.length>2?'none of them':no.length>1?'neither':'not '+names(no,''))}}
 
- const api={colourGap,PAINTS,mixColour,mixMatch,AWAY,arrowFree,wordLine,wordAt,shelfMove,shelfWay,SECONDS,timeFor,HINTS,PUZZLES,fitsRoom,joinNext,pour,pourFull,pourWay,CUTS,dress,cutGrams,cutRight,cutSpot,dotNext,dotSlide,dotWay,dotMoveGoal,TRICKS,tricksFor,TYPES,LINES,STAGES,ATE,BEEN,ask,say,place,ITEMS,WORN,TREATS,ROOMS,LEVELS,HOWTO,guide,SCENE,JUNK,TAP,mulberry,int,shuffle,slideStart,slideRange,slideOut,slideWay,makePuzzle,solved,solution,scene,hit};
+ const api={colourGap,PAINTS,mixColour,mixMatch,AWAY,arrowFree,wordLine,wordAt,shelfMove,shelfSame,shelfWay,SECONDS,timeFor,HINTS,PUZZLES,fitsRoom,joinNext,pour,pourFull,pourWay,CUTS,dress,cutGrams,cutRight,cutSpot,dotNext,dotSlide,dotWay,dotMoveGoal,TRICKS,tricksFor,TYPES,LINES,STAGES,ATE,BEEN,ask,say,place,ITEMS,WORN,TREATS,ROOMS,LEVELS,HOWTO,guide,SCENE,JUNK,TAP,mulberry,int,shuffle,slideStart,slideRange,slideOut,slideWay,makePuzzle,solved,solution,scene,hit};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.PAPBManorShared=api;
 })(typeof globalThis==='object'?globalThis:this);

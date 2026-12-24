@@ -2002,3 +2002,7 @@ Phil's ideas. There are now thirteen kinds, and every room has its own title, pi
 ### Midnight at Park Manor 1.6.1 — lines for each puzzle (24 December 2026)
 - 52 new Inspector lines, four for each kind of puzzle (`puzzle-order`, `puzzle-slide` and so on in dialogue/manor.js). They stay clear of what is on the phone, because that changes with the room.
 - Until the new clips are generated, a table with a published voice hears the general `puzzle` lines instead (`makeCue` takes a stand-in). All lines keep to the recorded-line rules: no accents, possessive apostrophes, money signs, brackets or long dashes.
+
+### Midnight at Park Manor 1.6.2 — plainer shelves, longer word search (24 December 2026)
+- Phil found the row waiting behind the shelves confusing. It is gone: everything is in plain sight, three the same finish a shelf (it turns green and stays shut), and there is one shelf more than there are kinds of thing. Things follow the finger. Two shelf lines were reworded to match (`puzzle-shelf-v2`, `puzzle-shelf-v4`).
+- Word search has 90 seconds (was 60). Shelves have 60 (was 75).
