@@ -1594,6 +1594,15 @@ Phil's family game feedback, Vault part:
 ## 20 December (late) — Vault Heist 0.4.1: a failed vault pays less (server 1.0.182 / interface 0.26.83, rules 5)
 Phil: "a fail should pay less." A lockdown (time, strikes or host finish) now keeps half the bag, rounded to whole pounds, so a fail pays at most £150. `payout()` adds `lockdownPence` (the half lost), shown as "Lockdown: half the bag lost" in the TV/phone breakdown; `winner-results.js` subtracts it from the Vault bag column; the shared results note says so. Nova's recorded lockdown lines ("You keep what's in the bag") were left unchanged so Phil's generated clips still match; reword and regenerate if wanted.
 
+## Wizarding 0.7.11 (24 Dec bean and Magic Card sense check) — rules 64 / save 53 unchanged
+
+Every Mystery Bean and Magic Card was run through the engine and matched its text. Only wording changed, so `game-save.js` maps the 0.7.11 fingerprint to 0.7.10's and saves still resume.
+- A shield bean that blocks now says "Your bean shield blocked the nasty bean" instead of crediting Protego; voice lines no longer say Protego for it.
+- Nasty beans are named everywhere (sluggish, freezing, topsy-turvy). Protego learned text says it blocks sluggish beans; mastered blocks all.
+- Topsy-turvy and disco beans say they are just for fun and leave movement unchanged. Freeze says you always move at least 1.
+- Spellweaver says the +1 needs a known spell; its wrong voice line ("two extra with three") is fixed. Hearthkeeper says "recharges twice as fast".
+- Guide text in lan-client.js explains nasty beans and shields. Dialogue manifest 5.1.
+
 ## Wizarding 0.7.5 (20 Dec playtest feedback) — rules 62 / save 52
 - Simultaneous softlock guard: `releaseIdleResult()` in wizarding-lan.js continues the resolve-stage trial owner's finished result screen (trial result, bean or card outcome; never a pending choice) after 25 s untouched, so one phone that stops showing Continue can't hold the round or the final potion. The engine itself never reached a stuck state in fuzzed 2–4 player simultaneous games (shift/voice variants); the stall was the phone render. Phones now redraw when the shared serial has moved on for 2.5 s and nobody is mid-gesture or typing (`drawSerial`/`staleTimer` in wizarding-lan-ui.js); the phone key also includes the trial signature and complete/planned/queued.
 - The end screen now says "Unfinished match · no permanent cash" when the host ends a game without a winner (was "Practice / unfinished", which read as a practice game). Saving cannot happen after a win (checkpoint is null once won), so a restored save is always pre-win.
