@@ -2,7 +2,7 @@
 (function(root){const manifest={
   "id": "avalie",
   "title": "Avalie's Adventure",
-  "version": "4.18",
+  "version": "4.19",
   "lines": [
 {"id":"v73-howto-special-classic","slot":1,"scene":"howto-special-classic","kind":"fixed","text":"Here's a secret! If the crystal ball shows a six, you win a jackpot bonus too. Lucky you!"},
 {"id":"v73-howto-special-demon","slot":1,"scene":"howto-special-demon","kind":"fixed","text":"Only in Demon Hunters! If your first three reels all show the same number, that's a jackpot! Ka-ching!"},
@@ -203,7 +203,7 @@
       "slot": 1,
       "scene": "reveal-prankLock-demon",
       "kind": "fixed",
-      "text": "Sealed Magic! Choose a player who cannot receive an Invitation or a Soul next turn."
+      "text": "Sealed Magic! Choose a player whose next move cannot win an Invitation or a Soul. Landing on a magic space still can."
     },
     {
       "id": "v35-demon-prankLow",
@@ -217,7 +217,7 @@
       "slot": 1,
       "scene": "reveal-prankStrip-demon",
       "kind": "fixed",
-      "text": "Soul Thief! Choose a player to lose one helpful movement effect."
+      "text": "Soul Thief! Choose a player to lose one of their helpful effects."
     },
     {
       "id": "v35-demon-prankBack",
@@ -266,7 +266,7 @@
       "slot": 1,
       "scene": "reveal-prankStrip-classic",
       "kind": "fixed",
-      "text": "Apple Thief! Choose a player to lose one helpful movement effect."
+      "text": "Apple Thief! Choose a player to lose one of their helpful effects."
     },
     {
       "id": "v35-classic-escape",
@@ -294,7 +294,7 @@
       "slot": 1,
       "scene": "reveal-prankStrip-capybara",
       "kind": "fixed",
-      "text": "Mango Thief! Choose a player to lose one helpful movement effect."
+      "text": "Mango Thief! Choose a player to lose one of their helpful effects."
     },
     {
       "id": "v35-capybara-escape",
@@ -322,7 +322,7 @@
       "slot": 1,
       "scene": "reveal-prankStrip-duck",
       "kind": "fixed",
-      "text": "Soap Thief! Choose a player to lose one helpful movement effect."
+      "text": "Soap Thief! Choose a player to lose one of their helpful effects."
     },
     {
       "id": "v35-duck-escape",
@@ -350,14 +350,14 @@
       "slot": 1,
       "scene": "reveal-prankStrip-unicorn",
       "kind": "fixed",
-      "text": "Chum Thief! Choose a player to lose one helpful movement effect."
+      "text": "Chum Thief! Choose a player to lose one of their helpful effects."
     },
     {
       "id": "v35-unicorn-escape",
       "slot": 1,
       "scene": "reveal-escape-unicorn",
       "kind": "fixed",
-      "text": "Bubble Shield! You are safe from your next board setback."
+      "text": "Bubble Float! You are safe from your next board setback."
     },
     {
       "id": "v35-unicorn-prankClothes",
@@ -1260,7 +1260,7 @@
       "slot": 1,
       "scene": "reveal-prankStrip-world",
       "kind": "fixed",
-      "text": "Choose someone to lose one helpful movement effect."
+      "text": "Choose someone to lose one of their helpful effects."
     },
     {
       "id": "v61-reveal-doubleDice-world",
@@ -1806,7 +1806,7 @@
       "slot": 1,
       "scene": "reveal-follow",
       "kind": "fixed",
-      "text": "Move up to five spaces behind the leader"
+      "text": "Jump to five spaces behind the leader"
     },
     {
       "id": "reveal-again",
@@ -2821,7 +2821,7 @@
       "slot": 1,
       "scene": "reveal-prankLock-classic",
       "kind": "fixed",
-      "text": "Magic Eclipse! Choose a player who cannot receive a Rainbow Card or prank next turn."
+      "text": "Magic Eclipse! Choose a player whose next move cannot win a Rainbow Card or prank. Landing on a magic space still can."
     },
     {
       "id": "v36-reveal-prankSkip-classic",
@@ -2870,7 +2870,7 @@
       "slot": 1,
       "scene": "reveal-prankFlip-classic",
       "kind": "fixed",
-      "text": "Upside-down Magic! Turn a player and their screen upside down for the rest of the game."
+      "text": "Upside-down Magic! Turn a player and their screen upside down until they find a Right Way Up card."
     },
     {
       "id": "v36-reveal-prankTreat-classic",
@@ -2947,7 +2947,7 @@
       "slot": 1,
       "scene": "reveal-prankFlip-demon",
       "kind": "fixed",
-      "text": "Reality Flip! Turn a player and their screen upside down for the rest of the game."
+      "text": "Reality Flip! Turn a player and their screen upside down until they find a Right Way Up card."
     },
     {
       "id": "v36-bootsBlock-demon",
@@ -2996,7 +2996,7 @@
       "slot": 1,
       "scene": "reveal-prankLock-capybara",
       "kind": "fixed",
-      "text": "Mango Muddle! Choose a player who cannot receive a Sunshine Card or prank next turn."
+      "text": "Mango Muddle! Choose a player whose next spin cannot win a Sunshine Card or prank. Landing on a magic space or filling the Sunshine Meter still can."
     },
     {
       "id": "v36-reveal-prankSkip-capybara",
@@ -3045,7 +3045,7 @@
       "slot": 1,
       "scene": "reveal-prankFlip-capybara",
       "kind": "fixed",
-      "text": "Topsy Turvy! Turn a player and their screen upside down for the rest of the game."
+      "text": "Topsy Turvy! Turn a player and their screen upside down until they find a Right Way Up card."
     },
     {
       "id": "v36-reveal-prankTreat-capybara",
@@ -3101,7 +3101,7 @@
       "slot": 1,
       "scene": "reveal-prankLock-duck",
       "kind": "fixed",
-      "text": "Bubble Block! Choose a player who cannot receive a Bubble Card or prank next turn."
+      "text": "Bubble Block! Choose a player whose next move cannot win a Bubble Card or prank. Landing on a magic space still can."
     },
     {
       "id": "v36-reveal-prankSkip-duck",
@@ -3150,7 +3150,7 @@
       "slot": 1,
       "scene": "reveal-prankFlip-duck",
       "kind": "fixed",
-      "text": "Upside-down Duck! Turn a player and their screen upside down for the rest of the game."
+      "text": "Upside-down Duck! Turn a player and their screen upside down until they find a Right Way Up card."
     },
     {
       "id": "v36-reveal-prankTreat-duck",
@@ -3206,7 +3206,7 @@
       "slot": 1,
       "scene": "reveal-prankLock-unicorn",
       "kind": "fixed",
-      "text": "Treasure Lock! Choose a player who cannot receive a Patty Card or prank next turn."
+      "text": "Treasure Lock! Choose a player whose next move cannot win a Patty Card or prank. Landing on a magic space still can."
     },
     {
       "id": "v36-reveal-prankSkip-unicorn",
@@ -3255,7 +3255,7 @@
       "slot": 1,
       "scene": "reveal-prankFlip-unicorn",
       "kind": "fixed",
-      "text": "Topsy Turvy Tide! Turn a player and their screen upside down for the rest of the game."
+      "text": "Topsy Turvy Tide! Turn a player and their screen upside down until they find a Right Way Up card."
     },
     {
       "id": "v36-reveal-prankTreat-unicorn",
@@ -3269,7 +3269,7 @@
       "slot": 1,
       "scene": "bootsBlock-unicorn",
       "kind": "fixed",
-      "text": "Bubble Shield saved you from that setback!"
+      "text": "Bubble Float saved you from that setback!"
     },
     {
       "id": "v36-shieldBlock-unicorn",

@@ -16,7 +16,7 @@ const definitions=[
  ['vault','Vault Heist','0.4.6',['games/vault/vault-lan.js','games/vault/vault-engine.js','games/vault/vault-elements.js','games/vault/vault-ui.js','games/vault/vault.css','dialogue/vault.js']],
  ['golf','Park Golf','0.8.8',['games/golf/golf-lan.js','games/golf/golf-physics.js','games/golf/golf-courses.js','games/golf/golf-ai.js','games/golf/golf-locker.js','games/golf/golf-render.js','games/golf/golf-ui.js','games/golf/golf.css','dialogue/golf.js','assets/golf/course-football.webp','assets/golf/course-racing.webp','assets/golf/course-christmas.webp']],
  ['manor','Midnight at Park Manor','1.4.3',['assets/manor','games/manor/house.json','games/manor/manor-lan.js','games/manor/manor-shared.js','games/manor/manor-house.js','games/manor/manor-ui.js','games/manor/manor.css','dialogue/manor.js']],
- ['avalie',"Avalie's Adventure",'6.6.66',['games/adventure/adventure-preview.html','games/adventure/adventure-engine.js','games/adventure/adventure-lan.js','games/adventure/adventure-guide.js','lan-client.js','index.html','dialogue/avalie.js','assets/adventure','assets/adventure-guide.css']]
+ ['avalie',"Avalie's Adventure",'6.6.67',['games/adventure/adventure-preview.html','games/adventure/adventure-engine.js','games/adventure/adventure-lan.js','games/adventure/adventure-guide.js','lan-client.js','index.html','dialogue/avalie.js','assets/adventure','assets/adventure-guide.css']]
 ];
 const required={
  launcher:['Play Box Launcher.ps1','launcher.xaml','Update Play Box.ps1','launcher-inventory.js'],
