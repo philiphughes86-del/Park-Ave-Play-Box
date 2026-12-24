@@ -49,7 +49,7 @@ test('A lost TV picture shows a notice over every game and the host can resume f
   const h=room.join({role:'host',name:'Host'}),token=h.token,p=room.join({role:'player',name:'Player'}),display=room.join({role:'tv',name:'TV'});
   const [host,player,tv]=await Promise.all([open(h,'pav-lan-session',{width:390,height:844},'/join'),open(p,'pav-lan-session',{width:844,height:390},'/join'),open(display,'pav-lan-tv-session',{width:1920,height:1080},'/tv')]);
   for(const [game,value] of [['wizardingworld',{simultaneous:false,voice:false}],['golf',{voice:false,showHowTo:false}]]){
-    room.action(token,{type:'game',value:game});room.action(token,{type:'matchStart',value});
+    room.action(token,{type:'game',value:game});room.action(token,{type:'matchStart',value});room.action(token,{type:'partyControl',value:{matchId:room.state(token).match.id,action:'autoPause',on:true}});
     await tv.waitForTimeout(1500);room.displaySignal({event:'lost',how:'disconnected'});
     for(const page of [host,player,tv]){await page.locator('.pav-tv-notice').getByText('The TV lost its HDMI connection',{exact:true}).waitFor();assert.ok(await page.locator('.pav-tv-notice').evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;}));}
     assert.equal(await player.locator('.pav-tv-notice button').count(),0);assert.equal(await tv.locator('.pav-tv-notice button').count(),0);

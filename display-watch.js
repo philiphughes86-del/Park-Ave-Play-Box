@@ -15,9 +15,9 @@ function parseLine(line){
  if(x.event==='graphics'||x.event==='graphics-history'){row.provider=/^[A-Za-z0-9]{1,24}$/.test(x.provider)?x.provider:null;row.id=whole(x.id,65535);row.time=/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(x.time)?x.time:null;}
  return row;
 }
-function watchDisplays(onEvent,{platform=process.platform,spawn=require('node:child_process').spawn,restartMs=5000,maxStarts=4}={}){
+function watchDisplays(onEvent,{platform=process.platform,spawn=require('node:child_process').spawn,restartMs=5000,maxStarts=4,enabled=true}={}){
  if(platform!=='win32')return {close(){},setEnabled(){}};
- let run=null,enabled=true,closed=false,starts=0,timer=null;
+ let run=null,closed=false,starts=0,timer=null;
  const halt=()=>{clearTimeout(timer);const old=run;run=null;try{old?.child.kill();}catch{}};
  const stop=()=>{closed=true;process.removeListener('exit',stop);halt();};
  function start(){

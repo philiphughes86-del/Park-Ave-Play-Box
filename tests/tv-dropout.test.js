@@ -4,7 +4,7 @@ const {createRoom,createServer}=require('../server'),{watchDisplays,parseLine}=r
 function party(clock,opts={}){
  const signals=[],room=createRoom(()=>clock.t,{fast:true,diagnostics:{displaySignal:(st,x)=>signals.push(x.event),device(){},state(){},cardActivity(){}},...opts});
  const h=room.join({role:'host',name:'Host'}),p=room.join({role:'player',name:'Player'}),tv=room.join({role:'tv',name:'TV'});
- const start=(game='fortunes',value={voice:false,pacing:false,length:'quick'})=>{room.action(h.token,{type:'game',value:game});return room.action(h.token,{type:'matchStart',value}).match;};
+ const start=(game='fortunes',value={voice:false,pacing:false,length:'quick'})=>{room.action(h.token,{type:'game',value:game});const m=room.action(h.token,{type:'matchStart',value}).match;assert.equal(room.state(h.token).autoPause,false,'off until the host turns it on');return room.action(h.token,{type:'partyControl',value:{matchId:m.id,action:'autoPause',on:true}}).match;};
  const control=(dev,value)=>room.action(dev.token,{type:'partyControl',value:{matchId:room.state(h.token).match.id,...value}});
  // Phones and TV poll all the time; step in small amounts so silence is real silence.
  const run=(ms,tvOn=true)=>{for(let i=0;i<ms;i+=500){clock.t+=500;room.state(p.token);if(tvOn)room.state(tv.token);}return room.state(h.token);};
@@ -75,6 +75,11 @@ test('Switching automatic pausing off ends the watcher process and on starts a n
  const w=watchDisplays(x=>rows.push(x),{platform:'win32',spawn,restartMs:0});w.setEnabled(false);assert.equal(made[0].killed,true);
  made[0].stdout.emit('data','{"event":"lost"}\n');assert.deepEqual(rows,[],'a stopped watcher is ignored');assert.equal(made.length,1);
  w.setEnabled(true);w.setEnabled(true);assert.equal(made.length,2);w.close();assert.equal(made[1].killed,true);w.setEnabled(false);w.setEnabled(true);assert.equal(made.length,2);
+});
+
+test('The watcher process does not start with the server',()=>{
+ const w=watchDisplays(()=>{},{platform:'win32',enabled:false,spawn:()=>assert.fail('must not start')});w.close();
+ assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname,'../server.js'),'utf8'),/watchDisplays\(x=>room\.displaySignal\(x\),\{enabled:false\}\)/);
 });
 
 test('The Windows watcher looks at the display only when told of a change',()=>{
