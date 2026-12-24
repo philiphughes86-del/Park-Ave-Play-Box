@@ -16,19 +16,23 @@ function parseLine(line){
  return row;
 }
 function watchDisplays(onEvent,{platform=process.platform,spawn=require('node:child_process').spawn,restartMs=5000,maxStarts=4}={}){
- if(platform!=='win32')return {close(){}};
- let child=null,closed=false,starts=0,timer=null;
- const stop=()=>{closed=true;clearTimeout(timer);process.removeListener('exit',stop);try{child?.kill();}catch{}};
+ if(platform!=='win32')return {close(){},setEnabled(){}};
+ let run=null,enabled=true,closed=false,starts=0,timer=null;
+ const halt=()=>{clearTimeout(timer);const old=run;run=null;try{old?.child.kill();}catch{}};
+ const stop=()=>{closed=true;process.removeListener('exit',stop);halt();};
  function start(){
-  if(closed)return;
+  if(closed||!enabled||run)return;
   if(++starts>maxStarts){onEvent({event:'watch-stopped'});return;}
-  let over=false,text='';const again=()=>{if(over||closed)return;over=true;child=null;timer=setTimeout(start,restartMs);timer.unref?.();};
-  try{child=spawn('powershell.exe',['-NoProfile','-NonInteractive','-STA','-ExecutionPolicy','Bypass','-File',path.join(__dirname,'display-watch.ps1'),'-ParentPid',String(process.pid)],{windowsHide:true,stdio:['ignore','pipe','ignore']});}catch{again();return;}
-  child.once('error',again);child.once('exit',again);
-  child.stdout.setEncoding('utf8');
-  child.stdout.on('data',chunk=>{text=(text+chunk).slice(-65536);const lines=text.split(/\r?\n/);text=lines.pop();for(const line of lines){const row=parseLine(line);if(row)try{onEvent(row);}catch(e){console.error('Display watch event failed:',e.message);}}});
+  const mine=run={child:null};let text='';
+  const again=()=>{if(run!==mine)return;run=null;timer=setTimeout(start,restartMs);timer.unref?.();};
+  try{mine.child=spawn('powershell.exe',['-NoProfile','-NonInteractive','-STA','-ExecutionPolicy','Bypass','-File',path.join(__dirname,'display-watch.ps1'),'-ParentPid',String(process.pid)],{windowsHide:true,stdio:['ignore','pipe','ignore']});}catch{again();return;}
+  mine.child.once('error',again);mine.child.once('exit',again);
+  mine.child.stdout.setEncoding('utf8');
+  mine.child.stdout.on('data',chunk=>{if(run!==mine)return;text=(text+chunk).slice(-65536);const lines=text.split(/\r?\n/);text=lines.pop();for(const line of lines){const row=parseLine(line);if(row)try{onEvent(row);}catch(e){console.error('Display watch event failed:',e.message);}}});
  }
+ // Off means the Windows process is gone, not merely ignored.
+ function setEnabled(on){if(closed||on===enabled)return;enabled=on;halt();if(on){starts=0;start();}}
  process.once('exit',stop);start();
- return {close:stop};
+ return {close:stop,setEnabled};
 }
 module.exports={watchDisplays,parseLine};

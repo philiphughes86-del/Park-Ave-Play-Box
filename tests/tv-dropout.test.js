@@ -25,7 +25,9 @@ test('A TV screen that goes silent pauses the match once, and only the host resu
 test('A sleeping PC, a TV that leaves on purpose and a switched off setting never pause the match',()=>{const clock={t:1e6},x=party(clock);try{
  begin(x);x.run(1000);clock.t+=12000;let st=x.run(3000);assert.equal(st.match.paused,false);
  assert.throws(()=>x.control(x.p,{action:'autoPause',on:false}),/Host only/);assert.equal(x.control(x.h,{action:'autoPause',on:false}).autoPause,false);
- st=x.run(12000,false);assert.equal(st.match.paused,false);x.run(1000);x.control(x.h,{action:'autoPause',on:true});
+ st=x.run(12000,false);assert.equal(st.match.paused,false);x.run(1000);
+ assert.equal(x.control(x.p,{action:'tvBlack'}).match.paused,true,'the button works with the switch off');x.control(x.h,{action:'pause',on:false});
+ const told=[];x.room.setAutoPauseListener(on=>told.push(on));x.control(x.h,{action:'autoPause',on:true});assert.deepEqual(told,[true]);
  x.room.action(x.tv.token,{type:'leave'});for(let i=0;i<30;i++){clock.t+=500;x.room.state(x.p.token);}assert.equal(x.room.state(x.h.token).match.paused,false);
 }finally{x.room.close();}});
 
@@ -66,4 +68,16 @@ test('Display watch accepts only known messages, runs only on Windows and stops 
  watchDisplays(()=>assert.fail(),{platform:'linux',spawn:()=>assert.fail()}).close();
  const child=Object.assign(new EventEmitter(),{stdout:Object.assign(new EventEmitter(),{setEncoding(){}}),killed:false,kill(){this.killed=true;}}),rows=[];
  const w=watchDisplays(x=>rows.push(x),{platform:'win32',spawn:()=>child});child.stdout.emit('data','{"event":"lost","how":"disc');child.stdout.emit('data','onnected","count":0}\r\n{"bad"\r\n');assert.deepEqual(rows,[{event:'lost',count:0,how:'disconnected'}]);w.close();assert.equal(child.killed,true);
+});
+
+test('Switching automatic pausing off ends the watcher process and on starts a new one',()=>{
+ const made=[],spawn=()=>{const c=Object.assign(new EventEmitter(),{stdout:Object.assign(new EventEmitter(),{setEncoding(){}}),killed:false,kill(){this.killed=true;this.emit('exit');}});made.push(c);return c;},rows=[];
+ const w=watchDisplays(x=>rows.push(x),{platform:'win32',spawn,restartMs:0});w.setEnabled(false);assert.equal(made[0].killed,true);
+ made[0].stdout.emit('data','{"event":"lost"}\n');assert.deepEqual(rows,[],'a stopped watcher is ignored');assert.equal(made.length,1);
+ w.setEnabled(true);w.setEnabled(true);assert.equal(made.length,2);w.close();assert.equal(made[1].killed,true);w.setEnabled(false);w.setEnabled(true);assert.equal(made.length,2);
+});
+
+test('The Windows watcher looks at the display only when told of a change',()=>{
+ const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'../display-watch.ps1'),'utf8'),tick=src.match(/void Tick\(\)\{[\s\S]*?\n  \}/)[0];
+ assert.doesNotMatch(tick,/Check|Sample|Later|Enum/);
 });
