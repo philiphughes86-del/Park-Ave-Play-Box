@@ -443,3 +443,23 @@ test('Park Golf ghost ball passes through bumpers, balls and dropped walls but n
  assert.ok(back(tiny)<back({})-20,'a tiny ball bounces harder off walls');
  assert.ok(tiny.captureMul<1,'a tiny ball is harder to sink');
 });
+
+test('Park Golf Turns: the last hole winner tees off first; ties keep the previous order',()=>{
+ const {createGolfLan}=require('./golf-lan');
+ const ps=['a','b','c'].map((id,i)=>({id,name:id,role:i?'player':'host',avatar:'colour:blue'}));
+ let t=1000;const g=createGolfLan({now:()=>t,rng:G.rng(6)});
+ g.start(ps,{length:'theme6',theme:'football',mode:'turns',showHowTo:false,voice:false,pranks:false,seed:3});
+ const s=g.testState();for(let i=0;i<3;i++){t=s.deadline+1;g.tick()}
+ assert.equal(s.phase,'aim');assert.equal(s.turnOrder.length,3);
+ const finishHole=strokes=>{s.players.forEach(p=>{p.holed=true;p.strokes=strokes[p.id]});s.phase='holeIntro';s.deadline=t;
+  for(let i=0;i<20&&s.phase!=='holeDone';i++){t+=1000;g.tick()}assert.equal(s.phase,'holeDone');
+  s.players.forEach(p=>g.command(ps.find(x=>x.id===p.id),{type:'golfReady',value:true}));for(let i=0;i<20&&s.phase!=='aim';i++){t=s.deadline+1;g.tick()}assert.equal(s.phase,'aim')};
+ const last=id=>{const sc=s.players.find(p=>p.id===id).scores;return sc[sc.length-1]},total=id=>s.players.find(p=>p.id===id).scores.reduce((a,b)=>a+b,0);
+ const honours=(prev,label)=>{for(let i=1;i<s.turnOrder.length;i++){const x=s.turnOrder[i-1],y=s.turnOrder[i];
+   assert.ok(last(x)<last(y)||last(x)===last(y)&&prev.indexOf(x)<prev.indexOf(y),label+': '+JSON.stringify({order:s.turnOrder,prev,scores:s.players.map(p=>[p.id,p.scores])}))}};
+ let prev=s.turnOrder.slice();finishHole({a:1,b:3,c:4});honours(prev,'hole 1');
+ // a leads overall, but c wins hole 2: c goes first on hole 3
+ prev=s.turnOrder.slice();finishHole({a:4,b:3,c:1});honours(prev,'hole 2');
+ assert.equal(s.turnOrder[0],'c');assert.equal(s.turn,'c','the hole winner tees off, not the overall leader');
+ prev=s.turnOrder.slice();finishHole({a:2,b:2,c:2});honours(prev,'tied hole');assert.deepEqual(s.turnOrder,prev,'a tied hole keeps the order from the hole before');assert.deepEqual(s.players.map(p=>p.scores),[[1,4,2],[3,3,2],[4,1,2]]);
+});

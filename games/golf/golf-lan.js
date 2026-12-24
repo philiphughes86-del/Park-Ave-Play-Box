@@ -3,8 +3,8 @@
 // Phases: intro → locker → howto → guide → holeIntro → (cards) → aim ⇄ roll → (cards) → holeDone (everyone readies up) → … → final → done.
 // The server owns the only physics run: when an aim window closes it simulates the whole volley and the TV
 // replays the keyframes. Phones only send an aim (angle + power) and lock in.
-// Phil, 20 December: both modes in settings (Together = everyone at once, Turns = lowest total first, random
-// when tied); pranks can be switched off; power-ups that help the player too; 20 s to aim; ready up between holes.
+// Phil, 20 December: both modes in settings (Together = everyone at once, Turns = one at a time; since 24 December
+// the last hole winner goes first, ties keep the previous order); pranks can be switched off; power-ups that help the player too; 20 s to aim; ready up between holes.
 const {randomBytes}=require('node:crypto');
 const G=require('./golf-physics');
 const C=require('./golf-courses');
@@ -30,7 +30,7 @@ const RIVAL=['cube','bigBall','tinyBall','iceBall','glueBall','wonky','shrinkCup
 const GUIDE=Object.freeze([
  {title:'Your phone is your putter',body:'Every hole fits on the TV. Your phone shows the hole and a big pad with your ball in the middle.'},
  {title:'Pull back like a slingshot',body:'Drag away from where you want the ball to go. The further you pull, the harder you hit. Fine-tune with the nudge buttons, then lock in.'},
- {title:'Together or Turns',body:'Together: everyone aims at the same time, then all the balls go at once and roll straight through each other. Turns: one player at a time, lowest score first.'},
+ {title:'Together or Turns',body:'Together: everyone aims at the same time, then all the balls go at once and roll straight through each other. Turns: one player at a time, and whoever won the last hole goes first.'},
  {title:'Mystery boxes',body:'Roll through a ? box to win a card. You can hold one card at a time, and boxes ignore you while you hold one. Cards can only be played at card time between shots. Keep a card to use at a later card time. Power-ups help you. Some pranks hit one rival you pick, others hit every rival at once.'},
  {title:'Scoring',body:'Water costs a stroke. Each ball-to-ball bonk earns £1 per ball involved. Pick up at the hole limit or after 8 attempts. Lowest total wins the match. Ready up between holes.'}
 ]);
@@ -102,8 +102,10 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   // the tee, from its centre, so nobody's first shot is blocked by a row of waiting balls.
   const turns=s.settings.mode==='turns',tees=turns?s.players.map(()=>({x:hole.tee.x,y:hole.tee.y})):G.teeSlots(hole,s.players.length);
   s.players.forEach((p,i)=>{Object.assign(p,{x:tees[i].x,y:tees[i].y,teed:!turns,holed:false,picked:false,strokes:0,attempts:0,spin:0,aim:null,locked:false,ready:false});if(p.card)p.cardNew=true});
-  // Turns: lowest total first, random when tied (Phil, 20 December).
-  const order=s.players.map(p=>({p,k:total(p),r:rng()})).sort((a,b)=>a.k-b.k||a.r-b.r).map(x=>x.p.id);
+  // Turns: the winner of the last hole tees off first (Phil, 24 December), like real golf's honour. Ties keep
+  // the order they had on the hole before; the first hole is a random draw.
+  const before=s.turnOrder.slice(),last=p=>p.scores.length?p.scores[p.scores.length-1]:0,seat=p=>{const i=before.indexOf(p.id);return i<0?before.length:i};
+  const order=s.players.map(p=>({p,k:last(p),o:seat(p),r:rng()})).sort((a,b)=>a.k-b.k||a.o-b.o||a.r-b.r).map(x=>x.p.id);
   s.turnOrder=order;s.turn=null;
   cue(variants('course-'+hole.id).length?'course-'+hole.id:s.holeIndex===s.holes.length-1?'hole-last':'hole-'+hole.theme,4);phase('holeIntro',T.holeIntro);
  }

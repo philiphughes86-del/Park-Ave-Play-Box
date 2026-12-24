@@ -1895,7 +1895,7 @@ test('Park Golf prototype: Arcade tile, setup start, TV hole with live aim, phon
  assert.ok(await screen.locator('.pg-hazards li').count()>0);
  if(process.env.GOLF_SHOTS){await screen.waitForTimeout(600);await screen.screenshot({path:process.env.GOLF_SHOTS+'/lan-tv-holeintro.png'});}
  await host.getByRole('button',{name:'Start aiming now',exact:true}).click();
- // Turns is the default (Phil, 21 December): lowest total first, random when tied.
+ // Turns is the default (Phil, 21 December): random order on the first hole, then the last hole winner goes first.
  await screen.locator('.pg-timer:not([hidden])').waitFor();
  const themeKey=view(tv).golf.holeId.split('-')[0];await screen.locator('.pg-field canvas[data-pg-backdrop="'+themeKey+'"]').waitFor();
  const turnId=view(tv).golf.turn,shooter=turnId===view(p).golf.me?player:host,shooterName=turnId===view(p).golf.me?'Ava':'Phil',waiter=shooter===player?host:player;

@@ -8,7 +8,7 @@ module.exports={id:'golf',title:'Park Golf',presenter:'Clive',version:'0.4',line
  {id:'howto-offer',slot:1,scene:'intro',kind:'fixed',text:"Before we begin, would anyone like a quick lesson? Host, it's your call."},
  {id:'guide-1',slot:1,scene:'guide',kind:'fixed',text:"Every hole fits on the screen. Your phone is your putter."},
  {id:'guide-2',slot:1,scene:'guide',kind:'fixed',text:"Drag back on your phone like a slingshot. The further you pull, the harder you hit. Then lock in your shot."},
- {id:'guide-3',slot:1,scene:'guide',kind:'fixed',text:"In Together mode, everyone shoots at once, and the balls roll straight through each other. In Turns mode, the player with the lowest score goes first."},
+ {id:'guide-3',slot:1,scene:'guide',kind:'fixed',text:"In Together mode, everyone shoots at once, and the balls roll straight through each other. In Turns mode, whoever won the last hole goes first."},
  {id:'guide-4',slot:1,scene:'guide',kind:'fixed',text:"Roll through a mystery box for a card. Some help you, some are for causing trouble."},
  {id:'guide-5',slot:1,scene:'guide',kind:'fixed',text:"Water costs a stroke. Every bonk earns each ball a pound. Eight attempts at most on each hole. The lowest total wins the match."},
  {id:'hole',slot:1,scene:'hole',kind:'fixed',text:"Here's the next hole. Take a good look at it."},

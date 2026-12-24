@@ -2012,3 +2012,9 @@ Phil's ideas. There are now thirteen kinds, and every room has its own title, pi
 - It now looks once at start-up and otherwise only after Windows announces a display change. Never add a repeating display query here.
 - The host's "Pause if the TV drops out" switch now ends the watcher process when off and starts it again when on. "TV went black" works either way. The switch is still on again after a server restart.
 - Server 1.0.203: Phil suspects the watcher and asked to potentially remove it, so automatic pausing is now **off by default**. The watcher process never starts unless the host turns on "Pause if the TV drops out" during a match, and it is off again after every server restart. "TV went black" always works. Remove the watcher completely if Phil confirms it caused the flicker.
+
+### Park Golf 0.9.0 — last hole winner goes first in Turns (24 December 2026)
+- Phil: the player who won the last hole should go first on the next hole, not the overall leader.
+- `golf-lan.js` `nextHole`: the order is sorted by the last hole score. Ties keep the order from the hole before, as in real golf. The first hole is a random draw.
+- Wording: Clive `guide-3`, lobby narration `lobby-guide-2`, the guide page in `golf-lan.js` and `lan-client.js`, the setup option, and the TV intro chip. `guide-3` and `lobby-guide-2` need fresh Voice Studio clips. Lobby 0.28.12.
+- Rules 15 to 16. 0.8.4 to 0.8.9 saves still resume, and the new order applies from the next hole. New test in `golf.test.cjs`. No physical sign-off claimed.
