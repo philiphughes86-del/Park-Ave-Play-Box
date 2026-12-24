@@ -40,7 +40,8 @@
   const PRANKS={
     cube:     {target:'rival', volleys:2, mods:{shape:'cube',frictionMul:2.1,restitutionMul:.6,captureMul:.75}},
     bigBall:  {target:'rival', volleys:2, mods:{radiusMul:1.9,massMul:3.4,captureMul:.55}},
-    tinyBall: {target:'rival', volleys:2, mods:{radiusMul:.6,massMul:.25,captureMul:1}},
+    // Tiny ball also bounces harder and is harder to sink, so it matters in Together mode too, where balls pass through each other.
+    tinyBall: {target:'rival', volleys:2, mods:{radiusMul:.6,massMul:.25,restitutionMul:1.25,captureMul:.75}},
     // 'all' hits every rival still playing the hole (Phil, 21 December); 'rival' hits one chosen player
     iceBall:  {target:'all',   volleys:1, mods:{frictionMul:.3}},
     glueBall: {target:'rival', volleys:1, mods:{frictionMul:2.6}},
@@ -54,6 +55,7 @@
     freeShot: {target:'self',  volleys:1, mods:{}, rule:'freeShot'},
     noPenalty:{target:'self',  volleys:3, mods:{}, rule:'noPenalty'},
     bigCup:   {target:'self',  volleys:2, mods:{cupMul:1.6,captureMul:1.25}},
+    // Ghost passes through balls, bumpers, moving obstacles and dropped walls, but not the edges of the course.
     ghost:    {target:'self',  volleys:1, mods:{ghost:true}},
     magnet:   {target:'self',  volleys:1, mods:{magnet:1}},
     bouncy:   {target:'self',  volleys:1, mods:{restitutionMul:1.32}},
@@ -199,8 +201,8 @@
           // collisions
           for(const sg of course.segments){if(sg.low&&b.z>4)continue;const imp=collideSeg(b,sg);if(imp)hitEv('wall',b,imp)}
           for(const sg of itemSegs){if(b.p.ghost)continue;const imp=collideSeg(b,sg);if(imp)hitEv('barrier',b,imp)}
-          if(b.z<14)for(const c of course.bumpers){const imp=collideCircle(b,c);if(imp)hitEv('bumper',b,imp,{kind:c.kind})}
-          for(const mv of movers){if(b.z>10)continue;for(const sg of mv.segs){const imp=collideSeg(b,sg,mv.vel);if(imp){hitEv('mover',b,imp);b.rest=false}}}
+          if(b.z<14&&!b.p.ghost)for(const c of course.bumpers){const imp=collideCircle(b,c);if(imp)hitEv('bumper',b,imp,{kind:c.kind})}
+          for(const mv of movers){if(b.z>10||b.p.ghost)continue;for(const sg of mv.segs){const imp=collideSeg(b,sg,mv.vel);if(imp){hitEv('mover',b,imp);b.rest=false}}}
           if(b.tpCool>0)b.tpCool-=h;
         }
         // opts.ballsCollide:false lets balls pass through each other (everyone-at-once mode)
