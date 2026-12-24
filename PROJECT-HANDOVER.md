@@ -1948,6 +1948,12 @@ Phil signed off Cards of Stupidity 2.8.4, Don't Be A Sheep 1.4.2, Wizarding Worl
 - Rules 13 to 14. Exact 0.8.5 to 0.8.7 saves (fingerprint 01b4e30f…) and 0.8.4 saves still resume; the change applies from the next shot.
 - New test in `golf.test.cjs`: head-on Together shots never collide, Turns still does. No physical sign-off claimed.
 
+### Park Golf 0.8.9 — every mystery box card checked; clearer ghost ball (24 December 2026)
+- Phil: a player with the ghost ball still hit a snowman; check that every mystery box works.
+- Checked all 20 cards with the real physics and LAN rules (power, ice, glue, wonky, cube, big and shrunk cup, magnet, bouncy, big and tiny ball, ghost, barrier, puddle, reverse, fog, free shot, no penalty, shield, shockwave). Each one applies to its target and changes the shot as described. Ghost was working as coded at the time: it only passed through other balls and dropped walls, not bumpers such as snowmen.
+- Ghost now also passes through bumpers and moving obstacles. The course edges still stop it. The card text, TV banner and Clive line `card-ghost` say so.
+- Tiny ball had no effect in Together mode once balls stopped colliding (0.8.8). It now also bounces harder (restitution x1.25) and is harder to sink (capture x0.75). The card text, TV banner and Clive line `card-tinyBall` were updated.
+- `card-ghost` and `card-tinyBall` need fresh Voice Studio clips. Rules 14 to 15; 0.8.4 to 0.8.8 saves still resume. No physical sign-off claimed.
 ## 24 December — Avalie's Adventure 6.6.67: card sense check (text only)
 
 Every Rainbow/Patty/Bubble card and prank was checked against `resolve()`, `wheelFor()` and `magicSpin()`, and full bot games were simulated in all five worlds. Wording fixed where the text promised more than the rules do:
