@@ -1594,6 +1594,15 @@ Phil's family game feedback, Vault part:
 ## 20 December (late) — Vault Heist 0.4.1: a failed vault pays less (server 1.0.182 / interface 0.26.83, rules 5)
 Phil: "a fail should pay less." A lockdown (time, strikes or host finish) now keeps half the bag, rounded to whole pounds, so a fail pays at most £150. `payout()` adds `lockdownPence` (the half lost), shown as "Lockdown: half the bag lost" in the TV/phone breakdown; `winner-results.js` subtracts it from the Vault bag column; the shared results note says so. Nova's recorded lockdown lines ("You keep what's in the bag") were left unchanged so Phil's generated clips still match; reword and regenerate if wanted.
 
+## Wizarding 0.7.11 (24 Dec bean and Magic Card sense check) — rules 64 / save 53 unchanged
+
+Every Mystery Bean and Magic Card was run through the engine and matched its text. Only wording changed, so `game-save.js` maps the 0.7.11 fingerprint to 0.7.10's and saves still resume.
+- A shield bean that blocks now says "Your bean shield blocked the nasty bean" instead of crediting Protego; voice lines no longer say Protego for it.
+- Nasty beans are named everywhere (sluggish, freezing, topsy-turvy). Protego learned text says it blocks sluggish beans; mastered blocks all.
+- Topsy-turvy and disco beans say they are just for fun and leave movement unchanged. Freeze says you always move at least 1.
+- Spellweaver says the +1 needs a known spell; its wrong voice line ("two extra with three") is fixed. Hearthkeeper says "recharges twice as fast".
+- Guide text in lan-client.js explains nasty beans and shields. Dialogue manifest 5.1.
+
 ## Wizarding 0.7.5 (20 Dec playtest feedback) — rules 62 / save 52
 - Simultaneous softlock guard: `releaseIdleResult()` in wizarding-lan.js continues the resolve-stage trial owner's finished result screen (trial result, bean or card outcome; never a pending choice) after 25 s untouched, so one phone that stops showing Continue can't hold the round or the final potion. The engine itself never reached a stuck state in fuzzed 2–4 player simultaneous games (shift/voice variants); the stall was the phone render. Phones now redraw when the shared serial has moved on for 2.5 s and nobody is mid-gesture or typing (`drawSerial`/`staleTimer` in wizarding-lan-ui.js); the phone key also includes the trial signature and complete/planned/queued.
 - The end screen now says "Unfinished match · no permanent cash" when the host ends a game without a winner (was "Practice / unfinished", which read as a practice game). Saving cannot happen after a win (checkpoint is null once won), so a restored save is always pre-win.
@@ -1956,3 +1965,19 @@ Phil signed off Cards of Stupidity 2.8.4, Don't Be A Sheep 1.4.2, Wizarding Worl
 - Wording updated: Clive guide line `guide-3` and the lobby narration `lobby-guide-2` in `dialogue/lobby.js` (both need fresh Voice Studio clips), the Together or Turns guide page in `golf-lan.js` and `lan-client.js`, and the setup option "Together · everyone shoots at once, balls pass through". Lobby 0.28.10.
 - Rules 13 to 14. Exact 0.8.5 to 0.8.7 saves (fingerprint 01b4e30f…) and 0.8.4 saves still resume; the change applies from the next shot.
 - New test in `golf.test.cjs`: head-on Together shots never collide, Turns still does. No physical sign-off claimed.
+
+### Park Golf 0.8.9 — every mystery box card checked; clearer ghost ball (24 December 2026)
+- Phil: a player with the ghost ball still hit a snowman; check that every mystery box works.
+- Checked all 20 cards with the real physics and LAN rules (power, ice, glue, wonky, cube, big and shrunk cup, magnet, bouncy, big and tiny ball, ghost, barrier, puddle, reverse, fog, free shot, no penalty, shield, shockwave). Each one applies to its target and changes the shot as described. Ghost was working as coded at the time: it only passed through other balls and dropped walls, not bumpers such as snowmen.
+- Ghost now also passes through bumpers and moving obstacles. The course edges still stop it. The card text, TV banner and Clive line `card-ghost` say so.
+- Tiny ball had no effect in Together mode once balls stopped colliding (0.8.8). It now also bounces harder (restitution x1.25) and is harder to sink (capture x0.75). The card text, TV banner and Clive line `card-tinyBall` were updated.
+- `card-ghost` and `card-tinyBall` need fresh Voice Studio clips. Rules 14 to 15; 0.8.4 to 0.8.8 saves still resume. No physical sign-off claimed.
+## 24 December — Avalie's Adventure 6.6.67: card sense check (text only)
+
+Every Rainbow/Patty/Bubble card and prank was checked against `resolve()`, `wheelFor()` and `magicSpin()`, and full bot games were simulated in all five worlds. Wording fixed where the text promised more than the rules do:
+- Magic Muddle (all world names): the lock only removes magic from the next spin. Landing on a magic space (and, in Capybara, filling the Sunshine Meter) still gives a card, so the text now says so.
+- Topsy Turvy: no longer says "for the rest of the game", because a Right Way Up card can undo it. The effect label changed too.
+- Follow the Leader: "Jump to five spaces behind the leader" (it always goes to exactly five behind).
+- Orange Thief: "lose one of their helpful effects" (it can take Welly Boots or Copycat too, not only movement).
+- Pineapple escape card is now "Bubble Float", so it is not confused with Invisible Shield.
+No rule changed: `game-save.js` aliases the new fingerprint to 6.6.66, so saves still resume. Dialogue 4.19 has the matching lines, which need new voice clips.

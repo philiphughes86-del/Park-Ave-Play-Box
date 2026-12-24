@@ -2,7 +2,7 @@
 module.exports={
   "id": "wizardingworld",
   "title": "Wizarding World",
-  "version": "5.0",
+  "version": "5.1",
   "lines": [
     {
       "id": "opening-feature-rewards",
@@ -1703,7 +1703,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "A protective bean! A shield against your next nasty bean."
+      "text": "A protective bean! It will block your next nasty bean."
     },
     {
       "id": "bean-outcome-nothing",
@@ -1717,7 +1717,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Protego blocked that nasty bean!"
+      "text": "Your protection blocked that nasty bean!"
     },
     {
       "id": "bean-outcome-boost-fallback",
@@ -2536,14 +2536,14 @@ module.exports={
       "slot": 1,
       "scene": "reveal",
       "kind": "fixed",
-      "text": "Your next wand turn will be upside down!"
+      "text": "Your next wand turn will be upside down! Just for fun."
     },
     {
       "id": "bean-outcome-disco",
       "slot": 1,
       "scene": "reveal",
       "kind": "fixed",
-      "text": "A rainbow party on your next wand turn!"
+      "text": "A rainbow party on your next wand turn! Just for fun."
     },
     {
       "id": "bean-outcome-minimum",
@@ -2599,7 +2599,7 @@ module.exports={
       "slot": 1,
       "scene": "reveal",
       "kind": "fixed",
-      "text": "Hearthkeeper! Emberway recovers an extra turn every personal turn."
+      "text": "Hearthkeeper! Your Emberway recharges twice as fast."
     },
     {
       "id": "card-keykeeper",
@@ -3390,7 +3390,7 @@ module.exports={
       "slot": 1,
       "scene": "milestone",
       "kind": "fixed",
-      "text": "Your Protego protection has stopped that nasty bean."
+      "text": "Your shield has stopped that nasty bean."
     },
     {
       "id": "bean-outcome-prank-v1",
@@ -3467,7 +3467,7 @@ module.exports={
       "slot": 1,
       "scene": "reveal",
       "kind": "fixed",
-      "text": "Spellweaver! One extra movement with one or two learned spells, two extra with three."
+      "text": "Spellweaver! Once you know a spell, one extra movement on every roll, and one more try if a mastery lesson goes wrong."
     },
     {
       "id": "card-hearthkeeper-v1",
