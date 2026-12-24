@@ -1981,3 +1981,10 @@ Every Rainbow/Patty/Bubble card and prank was checked against `resolve()`, `whee
 - Orange Thief: "lose one of their helpful effects" (it can take Welly Boots or Copycat too, not only movement).
 - Pineapple escape card is now "Bubble Float", so it is not confused with Invisible Shield.
 No rule changed: `game-save.js` aliases the new fingerprint to 6.6.66, so saves still resume. Dialogue 4.19 has the matching lines, which need new voice clips.
+
+### Midnight at Park Manor 1.5.0 — tougher puzzles, shorter clocks, two hints (24 December 2026)
+From Phil's own go at every puzzle on Normal.
+- Each puzzle has its own time limit (`SECONDS` in manor-shared.js: 40 to 75 seconds, was 100 for all). A table with a Child or Hard player gets 15 seconds more. The last person working has 20 seconds.
+- Normal: 25 socks (was 16), join the dots on 7x7 with lines that go the long way round (was 6x6), slide the dot on 5x5 with four bolted squares and 24 to 32 slides (was 4x4, 13 to 21). Easy and Hard moved up too.
+- Cutting: the side that is weighed is bright and labelled, and the other side is dark.
+- Hints: two for each player for the whole game, counted by the server (`manorHint`). The outcome names who used one. A puzzle solved with a hint still pays but cannot be a fastest time. The thief finds theirs among the tricks.

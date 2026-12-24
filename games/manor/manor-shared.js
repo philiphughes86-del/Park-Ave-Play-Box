@@ -50,8 +50,12 @@
   order:'Watch the lights, then tap them in the same order.',slide:'Slide things out of the way and get the KEY out on the right.',
   dot:'Tap a piece next to the gap to slide it. Get the KEY to the spot shown.',
   pairs:'Tap the two socks that are exactly the same.',sums:'Work out each number, then type the three-digit code.',
-  cut:'Drag the knife, then cut. The piece on the ⚖️ side must match the weight.',clock:'Stop all three clocks at the times shown.',
+  cut:'Drag the knife, then cut. Only the bright side goes on the scales.',clock:'Stop all three clocks at the times shown.',
   join:'Drag to join each pair of dots. Fill every square, and never cross a line.',pour:'Tap a bottle, then tap where to pour it. Get each colour into its own bottle.'});
+ // How long each puzzle lasts, in seconds (Phil, 24 December 2026). Everybody shares one clock, so if anybody plays the smallest or the hardest boards it runs a little longer.
+ const SECONDS=Object.freeze({order:60,slide:60,pairs:40,sums:45,dot:50,cut:40,clock:50,join:50,pour:75});
+ const timeFor=(type,levels)=>1000*(SECONDS[type]+(levels.some(l=>l==='child'||l==='hard')?15:0));
+ const HINTS=2; // for each player, for the whole game
  const guide=Object.freeze([
   {title:'Somebody took a treat',body:'One of you is secretly the thief. Hold the button on your phone to see your secret, the four things you wore, your favourite treat and the room you were in. The thief took their own favourite treat, and hid it in the room they were in.',visual:'🕵️ Who · 🍪 What · 🏠 Where'},
   {title:'Search a room',body:'Each hour, first vote for what you want to know about: the treat, the room or the clothing. Then choose one of the rooms that can tell you. Everybody solves the same puzzle. If anybody gets it wrong, that room is locked for good. Beware: every second search, the thief can play a trick on every phone.',visual:'🗳️ → 🧩 → 🔎'},
@@ -88,18 +92,19 @@
   for(const m of moves){if(!Array.isArray(m)||m.length!==2||!m.every(Number.isInteger)||!p.pieces[m[0]]||!m[1])return false;const [lo,hi]=slideRange(p,pos,m[0]),to=pos[m[0]]+m[1];if(to<lo||to>hi)return false;pos[m[0]]=to}
   return slideOut(p,pos)}
  // Move the black dot (Phil, 23 December 2026): one gap, one black dot, and every other piece is the same.
+ // Bolted squares are in the way of both, and never move.
  // Only the dot and the gap matter, so a position is [dot, gap] and a whole board can be searched at once.
- const dotNext=(n,gap)=>[gap%n?gap-1:-1,gap%n<n-1?gap+1:-1,gap-n,gap+n].filter(c=>c>=0&&c<n*n);
+ const dotNext=(n,gap,stuck=[])=>[gap%n?gap-1:-1,gap%n<n-1?gap+1:-1,gap-n,gap+n].filter(c=>c>=0&&c<n*n&&!stuck.includes(c));
  const dotSlide=([dot,gap],cell)=>[cell===dot?gap:dot,cell];
  // How many slides every position is from the goal.
- function dotMap(n,goal){const far=new Map(),queue=[],id=([d,g])=>d*100+g;for(let g=0;g<n*n;g++)if(g!==goal){far.set(id([goal,g]),0);queue.push([goal,g])}
-  for(let k=0;k<queue.length;k++)for(const c of dotNext(n,queue[k][1])){const to=dotSlide(queue[k],c);if(!far.has(id(to))){far.set(id(to),far.get(id(queue[k]))+1);queue.push(to)}}
+ function dotMap(n,goal,stuck=[]){const far=new Map(),queue=[],id=([d,g])=>d*100+g;for(let g=0;g<n*n;g++)if(g!==goal&&!stuck.includes(g)){far.set(id([goal,g]),0);queue.push([goal,g])}
+  for(let k=0;k<queue.length;k++)for(const c of dotNext(n,queue[k][1],stuck)){const to=dotSlide(queue[k],c);if(!far.has(id(to))){far.set(id(to),far.get(id(queue[k]))+1);queue.push(to)}}
   return {far:pos=>far.get(id(pos)),all:queue}}
  // The shortest way from here, as the cells to tap.
- function dotWay(p,from){const m=dotMap(p.n,p.goal),out=[];let pos=from;while(m.far(pos)>0){const c=dotNext(p.n,pos[1]).find(c=>m.far(dotSlide(pos,c))===m.far(pos)-1);out.push(c);pos=dotSlide(pos,c)}return out}
- function dotDone(p,taps){if(!Array.isArray(taps)||!taps.length||taps.length>1500)return false;let pos=[p.dot,p.gap];for(const c of taps){if(!dotNext(p.n,pos[1]).includes(c))return false;pos=dotSlide(pos,c)}return pos[0]===p.goal}
+ function dotWay(p,from){const m=dotMap(p.n,p.goal,p.stuck),out=[];let pos=from;while(m.far(pos)>0){const c=dotNext(p.n,pos[1],p.stuck).find(c=>m.far(dotSlide(pos,c))===m.far(pos)-1);out.push(c);pos=dotSlide(pos,c)}return out}
+ function dotDone(p,taps){if(!Array.isArray(taps)||!taps.length||taps.length>1500)return false;let pos=[p.dot,p.gap];for(const c of taps){if(!dotNext(p.n,pos[1],p.stuck).includes(c))return false;pos=dotSlide(pos,c)}return pos[0]===p.goal}
  // The thief can move the goal: somewhere new, about as far from the start as before.
- function dotMoveGoal(p,rng){const now=p.sol.length,options=Array.from({length:p.n*p.n},(_,i)=>i).filter(g=>g!==p.goal&&g!==p.dot).map(goal=>{const q={...p,goal};return {...q,sol:dotWay(q,[p.dot,p.gap])}}),near=options.filter(q=>Math.abs(q.sol.length-now)<=4);return (near.length?near:options)[int(rng,(near.length||options.length))]}
+ function dotMoveGoal(p,rng){const now=p.sol.length,options=Array.from({length:p.n*p.n},(_,i)=>i).filter(g=>g!==p.goal&&g!==p.dot&&!(p.stuck||[]).includes(g)).map(goal=>{const q={...p,goal};return {...q,sol:dotWay(q,[p.dot,p.gap])}}).filter(q=>q.sol.length),near=options.filter(q=>Math.abs(q.sol.length-now)<=4);return (near.length?near:options)[int(rng,(near.length||options.length))]}
  // Match the weight (Phil, 23 December 2026): cut a lumpy shape so the left piece weighs what the scales ask for.
  // Every miss brings a fresh shape with a new weight, so it has to be judged by eye. half[] is the height at each step across.
  const STEPS=24;
@@ -132,10 +137,12 @@
   return go(start)?out:null}
  function pourDone(p,moves){if(!Array.isArray(moves)||!moves.length||moves.length>1000)return false;let b=p.bottles;for(const m of moves){if(!Array.isArray(m)||m.length!==2||!m.every(Number.isInteger))return false;b=pour(b,p.cap,m[0],m[1]);if(!b)return false}return pourOver(b,p.cap)}
  const makers={
-  join(level,rng){const [n,colours]={child:[4,3],easy:[5,5],normal:[6,6],hard:[7,7]}[level];let best=null;
-   for(let tries=0;!best||best.mess&&tries<60;tries++){const w=joinWander(n,rng);for(let k=0;k<12;k++){
+  join(level,rng){const [n,colours]={child:[4,3],easy:[5,4],normal:[7,6],hard:[8,7]}[level];let best=null;
+   for(let tries=0;!best||tries<150;tries++){const w=joinWander(n,rng);for(let k=0;k<12;k++){
     const cuts=shuffle(Array.from({length:n*n-1},(_,i)=>i+1),rng).slice(0,colours-1).sort((a,b)=>a-b),lines=[0,...cuts].map((c,i)=>w.slice(c,cuts[i]));if(lines.some(l=>l.length<3))continue;
-    const mess=lines.reduce((t,l)=>t+joinMess(n,l),0);if(!best||mess<best.mess)best={mess,lines}}}
+    const mess=lines.reduce((t,l)=>t+joinMess(n,l),0);
+    // Of the tidy boards, the one whose lines go furthest out of their way is the hardest to see.
+    const round=lines.reduce((t,l)=>{const a=l[0],b=l.at(-1);return t+l.length-1-Math.abs(a%n-b%n)-Math.abs(Math.floor(a/n)-Math.floor(b/n))},0),score=round-mess*4;if(!best||score>best.score)best={score,lines}}}
    const sol=best.lines;return {n,ends:sol.map(l=>[l[0],l.at(-1)]),sol}},
   pour(level,rng){const [colours,cap]={child:[3,3],easy:[4,4],normal:[5,4],hard:[7,4]}[level];
    for(;;){const mix=shuffle(Array.from({length:colours*cap},(_,i)=>i%colours),rng),bottles=[...Array.from({length:colours},(_,i)=>mix.slice(i*cap,i*cap+cap)),[],[]];
@@ -145,8 +152,8 @@
   // Stop the clock (Phil): times in thousandths of a second, stopped one after another.
   clock(level,rng){const [near,top]={child:[350,4],easy:[160,5],normal:[80,6],hard:[50,7]}[level],times=[];
    while(times.length<3){const t=level==='child'?1000*(2+int(rng,3)):1500+250*int(rng,(top-1.5)*4+1);if(!times.includes(t))times.push(t)}return {times,near}},
-  dot(level,rng){const [n,low,high]={child:[3,3,5],easy:[4,8,12],normal:[4,13,21],hard:[5,20,29]}[level];
-   for(;;){const goal=int(rng,n*n),m=dotMap(n,goal),from=m.all.filter(x=>m.far(x)>=low&&m.far(x)<=high);if(!from.length)continue;const [dot,gap]=from[int(rng,from.length)],p={n,dot,gap,goal};return {...p,sol:dotWay(p,[dot,gap])}}},
+  dot(level,rng){const [n,low,high,bolts]={child:[3,3,5,0],easy:[4,10,15,1],normal:[5,24,32,4],hard:[5,34,44,5]}[level];
+   for(;;){const goal=int(rng,n*n),stuck=shuffle([...Array(n*n).keys()].filter(c=>c!==goal),rng).slice(0,bolts),m=dotMap(n,goal,stuck),from=m.all.filter(x=>m.far(x)>=low&&m.far(x)<=high);if(!from.length)continue;const [dot,gap]=from[int(rng,from.length)],p={n,dot,gap,goal,stuck};return {...p,sol:dotWay(p,[dot,gap])}}},
   order(level,rng){const length={child:4,easy:6,normal:8,hard:10}[level],pads=6,seq=[];while(seq.length<length){const v=int(rng,pads);if(seq.at(-1)!==v)seq.push(v)}return {pads,seq}},
   slide(level,rng){const [n,count,low,high]={child:[5,5,2,2],easy:[6,9,4,5],normal:[6,10,6,7],hard:[6,11,9,11]}[level],exit=2;let best=null;
    for(let tries=0;tries<200;tries++){
@@ -155,7 +162,7 @@
     const m=slideMap(p,slideStart(p));if(!m)continue;const top=Math.min(high,Math.max(...m.far));if(top<1||best&&top<=best.top)continue;const from=m.far.flatMap((d,k)=>d===top?[k]:[]),pos=m.all[from[int(rng,from.length)]];
     best={top,p:{n,pieces:p.pieces.map((q,i)=>q.v?{...q,y:pos[i]}:{...q,x:pos[i]})}};if(top>=low)break}
    const p=best.p;p.sol=slideWay(p,slideStart(p));return p},
-  pairs(level,rng){const size={child:6,easy:12,normal:16,hard:20}[level],rounds={child:2,easy:2,normal:3,hard:3}[level];
+  pairs(level,rng){const size={child:6,easy:16,normal:25,hard:30}[level],rounds={child:2,easy:2,normal:3,hard:3}[level];
    return {sets:Array.from({length:rounds},()=>{
     // Neighbouring designs share a colour or a pattern, so near misses are always in the drawer.
     const seen=new Set(),socks=[];while(socks.length<size-1){const v=[int(rng,4),int(rng,4),int(rng,3)],k=v.join();if(!seen.has(k)){seen.add(k);socks.push(v)}}
@@ -219,6 +226,6 @@
   const yes=r.target.filter(i=>r.answer.includes(i)),no=r.target.filter(i=>!r.answer.includes(i)),names=(l,w)=>l.map(i=>ITEMS[i].one).join(w);
   return {icon:r.target.map(i=>ITEMS[i].icon).join(' '),text:yes.length&&no.length?'I wore '+names(yes,' and ')+', but not '+names(no,' or '):yes.length?'Yes, '+(yes.length>2?'all of them':yes.length>1?'both':'I wore '+names(yes,'')):'No, '+(no.length>2?'none of them':no.length>1?'neither':'not '+names(no,''))}}
 
- const api={PUZZLES,fitsRoom,joinNext,pour,pourFull,pourWay,CUTS,dress,cutGrams,cutRight,cutSpot,dotNext,dotSlide,dotWay,dotMoveGoal,TRICKS,tricksFor,TYPES,LINES,STAGES,ATE,BEEN,ask,say,place,ITEMS,WORN,TREATS,ROOMS,LEVELS,HOWTO,guide,SCENE,JUNK,TAP,mulberry,int,shuffle,slideStart,slideRange,slideOut,slideWay,makePuzzle,solved,solution,scene,hit};
+ const api={SECONDS,timeFor,HINTS,PUZZLES,fitsRoom,joinNext,pour,pourFull,pourWay,CUTS,dress,cutGrams,cutRight,cutSpot,dotNext,dotSlide,dotWay,dotMoveGoal,TRICKS,tricksFor,TYPES,LINES,STAGES,ATE,BEEN,ask,say,place,ITEMS,WORN,TREATS,ROOMS,LEVELS,HOWTO,guide,SCENE,JUNK,TAP,mulberry,int,shuffle,slideStart,slideRange,slideOut,slideWay,makePuzzle,solved,solution,scene,hit};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.PAPBManorShared=api;
 })(typeof globalThis==='object'?globalThis:this);

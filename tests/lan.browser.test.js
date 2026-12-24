@@ -2142,7 +2142,7 @@ test('Midnight at Park Manor: all nine puzzles, the pouring undo, blocked lines 
    if(type==='join'){
     // Dragging straight through another colour's dot stops the line before it.
     const box=await page.locator('[data-pm-join]').boundingBox(),cell=box.width/d.n,at=c=>[box.x+(c%d.n+.5)*cell,box.y+(Math.floor(c/d.n)+.5)*cell],mine=d.ends[0][0],wall=d.ends[1][0];await page.mouse.move(...at(mine));await page.mouse.down();await page.mouse.move(...at(wall),{steps:12});await page.mouse.up();
-    assert.equal(s.solved[me],undefined);await page.locator('[data-pm-wipe]').click();assert.match(await page.locator('[data-pm-filled]').textContent(),/Filled 0 of 36/);
+    assert.equal(s.solved[me],undefined);await page.locator('[data-pm-wipe]').click();assert.match(await page.locator('[data-pm-filled]').textContent(),/Filled 0 of 49/);
     const hold=await page.locator('[data-pm-hold]').boundingBox();await page.mouse.move(hold.x+20,hold.y+10);await page.mouse.down();await page.waitForFunction(()=>!/Filled 0/.test(document.querySelector('[data-pm-filled]').textContent));await page.mouse.up()}
    await manorByTouch(page,S,d);assert.notEqual(s.solved[me],undefined,type+' solved');
    if(type==='join'){d=start();command(s.thief,'manorTrick','flip');await draw();await manorByTouch(page,S,d,true);assert.notEqual(s.solved[me],undefined,'solved upside down')}}

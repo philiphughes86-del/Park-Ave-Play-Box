@@ -44,9 +44,9 @@ test('all nine puzzles can be solved at every level, never start solved, and rej
    for(const e of p.ends)assert.ok(!S.joinNext(p.n,e[0]).includes(e[1]),'dots of a colour never start side by side')}
   if(type==='pour'){assert.equal(S.solved(p,p.sol.slice(0,-1)),false);assert.equal(S.solved(p,[[0,0]]),false);assert.equal(S.solved(p,[[p.bottles.length-1,0]]),false,'nothing to pour from an empty bottle');assert.ok(p.bottles.every(b=>!S.pourFull(b,p.cap)));assert.equal(p.bottles.filter(b=>!b.length).length,2)}
   if(type==='clock'){assert.equal(new Set(p.times).size,3);assert.ok(S.solved(p,p.times.map(t=>t+p.near)));assert.equal(S.solved(p,[p.times[0],p.times[1],p.times[2]+p.near+1]),false)}
-  if(type==='dot'){const [low,high]={child:[3,5],easy:[8,12],normal:[13,21],hard:[20,29]}[level];assert.notEqual(p.dot,p.goal);assert.ok(p.sol.length>=low&&p.sol.length<=high,level+' takes '+p.sol.length);assert.equal(S.solved(p,p.sol.slice(0,-1)),false);assert.equal(S.solved(p,[p.gap]),false,'only a piece beside the gap can move');
+  if(type==='dot'){const [low,high]={child:[3,5],easy:[10,15],normal:[24,32],hard:[34,44]}[level];assert.notEqual(p.dot,p.goal);assert.ok(![p.dot,p.gap,p.goal].some(c=>p.stuck.includes(c)));assert.ok(p.sol.length>=low&&p.sol.length<=high,level+' takes '+p.sol.length);assert.equal(S.solved(p,p.sol.slice(0,-1)),false);assert.equal(S.solved(p,[p.gap]),false,'only a piece beside the gap can move');
    const q=S.dotMoveGoal(p,rng);assert.notEqual(q.goal,p.goal);assert.ok(S.solved(q,q.sol));assert.equal(S.solved(q,p.sol),false)}
-  if(type==='pairs')assert.equal(p.sets[0].socks.length,{child:6,easy:12,normal:16,hard:20}[level]);
+  if(type==='pairs')assert.equal(p.sets[0].socks.length,{child:6,easy:16,normal:25,hard:30}[level]);
   if(type==='pairs')for(const set of p.sets)assert.equal(set.socks.length-new Set(set.socks.map(String)).size,1,'exactly one matching pair');
  }
 });
@@ -92,7 +92,7 @@ test('one person wrong: the TV names them and the room is locked for good, but t
  const p=g.view(s.thief).manor.puzzle;assert.equal(p.fumbled,true);g.cmd(s.thief,'manorSolve',S.solution(p.data));assert.equal(s.solved[s.thief],undefined,'a fumble sticks');
  assert.throws(()=>g.cmd(g.ids.find(x=>x!==s.thief),'manorFumble'),/Keep trying/);
  solveAll(g,g.ids.filter(x=>x!==s.thief));assert.equal(s.phase,'puzzle','the group still has to wait and wonder');assert.ok(s.deadline-1e6>0);
- g.to('outcome');assert.deepEqual(g.view('tv').manor.outcome,{room:id,missed:[s.thief],finding:null});assert.equal(s.rooms[id].status,'locked');assert.ok(!JSON.stringify(g.view('tv').manor.puzzle).includes('fumbled'));
+ g.to('outcome');assert.deepEqual(g.view('tv').manor.outcome,{room:id,missed:[s.thief],hinted:[],finding:null});assert.equal(s.rooms[id].status,'locked');assert.ok(!JSON.stringify(g.view('tv').manor.puzzle).includes('fumbled'));
  g.to('clue');vote(g,g.ids,'clue','clothes');g.to('room');assert.ok(!s.ballot.cats[0].options.includes(id));assert.ok(s.where.includes(id),'a locked room can still be the hiding place');
 });
 test('everybody can see who passed and who failed, search by search',()=>{
@@ -167,9 +167,21 @@ test('no puzzle repeats in a game, a room avoids the one it had last time, and p
 test('the black dot: from half time the thief can move the goal, and only for those still working',()=>{
  let g,s;for(let seed=0;;seed++){g=setup(4,{seed});g.to('clue');s=g.s();if(s.thief!=='p1')continue;s.kinds=['dot'];const id='kitchen';vote(g,g.ids,'clue',s.contents[id]);g.to('room');vote(g,g.ids,'room',id);g.to('puzzle');break}
  const tricks=()=>g.view('p1').manor.tricks,data=()=>g.view('p2').manor.puzzle.data;assert.ok(tricks().kinds.includes('reset')&&!tricks().kinds.includes('goal'));assert.deepEqual(tricks().later,['goal']);assert.throws(()=>g.cmd('p1','manorTrick','goal'),/tricks shown/);
- g.cmd('p0','manorSolve',S.solution(data()));g.wait(T.puzzle/2);const before=data();g.cmd('p1','manorTrick','goal');const after=data();
+ g.cmd('p0','manorSolve',S.solution(data()));g.wait(s.puzzleMs/2);const before=data();g.cmd('p1','manorTrick','goal');const after=data();
  assert.notEqual(after.goal,before.goal);assert.deepEqual([after.dot,after.gap],[before.dot,before.gap]);assert.ok(s.solved.p0!==undefined,'finished stays finished');
  assert.throws(()=>g.cmd('p2','manorSolve',S.solution(before)),/Try again/);solveAll(g,['p1','p2','p3']);g.to('outcome');assert.deepEqual(s.outcome.missed,[]);
+});
+test('each puzzle has its own time limit, and a mixed table gets the longer one',()=>{
+ assert.deepEqual(Object.keys(S.SECONDS).sort(),[...S.PUZZLES].sort());for(const k of S.PUZZLES){assert.ok(S.SECONDS[k]>=40&&S.SECONDS[k]<=75);assert.equal(S.timeFor(k,['normal','easy']),S.SECONDS[k]*1000);assert.equal(S.timeFor(k,['normal','child']),S.SECONDS[k]*1000+15000)}
+ const g=setup(4),s=g.s();g.to('puzzle');assert.equal(s.deadline-s.phaseAt,S.timeFor(s.kind,['normal']));
+});
+test('two hints each for the whole game, named once the puzzle is over, and never a fastest time',()=>{
+ const g=setup(4),s=g.s(),hints=id=>g.view(id).manor.puzzle.hints;g.to('puzzle');assert.equal(hints('p1'),2);
+ g.cmd('p1','manorHint');assert.equal(hints('p1'),1);assert.equal(hints('p2'),2);assert.ok(!JSON.stringify(g.view('p2')).includes('hinted')&&!JSON.stringify(g.view('tv')).includes('hinted'),'nobody is told yet');
+ g.wait(1000);solveAll(g);assert.equal(s.stats.p1.fastestMs,null);assert.equal(s.stats.p1.puzzles,1);assert.ok(s.stats.p2.fastestMs>=1000);
+ g.to('outcome');assert.deepEqual(g.view('tv').manor.outcome.hinted,['p1']);
+ g.to('puzzle');assert.equal(hints('p1'),1,'no fresh hints');g.cmd('p1','manorHint');assert.throws(()=>g.cmd('p1','manorHint'),/both of your hints/);solveAll(g);g.cmd('p2','manorHint');assert.equal(s.hints.p2,2,'finished players keep theirs');
+ g.to('outcome');assert.deepEqual(s.outcome.hinted,['p1']);g.to('puzzle');solveAll(g);g.to('outcome');assert.deepEqual(s.outcome.hinted,[]);
 });
 test('awkward answers: the thief never denies the real treat or room outright, others often look guilty, and nobody true is ever cleared',()=>{
  const heat=[0,0,0,0],mild=[0,0,0,0];

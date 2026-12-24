@@ -19,7 +19,7 @@ const KINDS=S.LINES.map(l=>l.id);
 const HINT=Object.freeze({guilty:[.5,.35,.15,0],innocent:[.12,.23,.32,.33]});
 const DEBATE=Object.freeze({short:45000,normal:75000,long:120000});
 // A clock of 0 means no time limit: the vote ends when everybody has locked in.
-const T=Object.freeze({intro:9000,howto:20000,guide:60000,secrets:60000,tie:20000,room:45000,roomResult:6000,puzzle:100000,lastOne:35000,outcome:11000,chair:0,question:0,target:0,answer:4500,answered:15000,hunt:30000,huntResult:9000,midnight:8000,accuse:90000,verdict:9000,accuse2:75000,reveal:13000,replay:16000,grace:3000,tapGap:400,trick:12000});
+const T=Object.freeze({intro:9000,howto:20000,guide:60000,secrets:60000,tie:20000,room:45000,roomResult:6000,lastOne:20000,outcome:11000,chair:0,question:0,target:0,answer:4500,answered:15000,hunt:30000,huntResult:9000,midnight:8000,accuse:90000,verdict:9000,accuse2:75000,reveal:13000,replay:16000,grace:3000,tapGap:400,trick:12000});
 const VOTES=Object.freeze(['clue','room','chair','question','target','accuse']);
 // The host can move these on early; ballots and puzzles also finish by themselves once everybody has acted.
 const NEXT=Object.freeze(['intro','secrets',...VOTES,'roomResult','outcome','answered','hunt','huntResult','midnight','verdict','reveal','replay']);
@@ -61,7 +61,7 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   s={id:randomBytes(12).toString('hex'),phase:'',serial:0,deadline:0,phaseAt:0,paused:false,remaining:0,hour:0,total,round:0,
    settings:{difficulty,debate,showHowTo:config.showHowTo!==false,voice:config.voice!==false,music:config.music!==false,sound:config.sound!==false,simulation:config.simulation===true},
    players:players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bloobie:p.bloobie,profileId:p.profileId,bot:!!p.bot,level:childProfile(p.profileId)?'child':difficulty,outfit:sets[roster.indexOf(p)]})),
-   stats:Object.fromEntries(players.map(p=>[p.id,{puzzles:0,fastestMs:null,treatsFound:0,rightGuesses:0,misses:0}])),tries:Object.fromEntries(players.map(p=>[p.id,[]])),
+   stats:Object.fromEntries(players.map(p=>[p.id,{puzzles:0,fastestMs:null,treatsFound:0,rightGuesses:0,misses:0}])),tries:Object.fromEntries(players.map(p=>[p.id,[]])),hints:Object.fromEntries(players.map(p=>[p.id,S.HINTS])),hinted:[],puzzleMs:0,
    thief:pick(players).id,treat:pick(S.TREATS).id,hideout:null,contents:{},
    rooms:Object.fromEntries(S.ROOMS.map(r=>[r.id,{status:'open',by:[],finding:null}])),
    evidence:[],where:S.ROOMS.map(r=>r.id),what:S.TREATS.map(t=>t.id),
@@ -146,13 +146,15 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   // A puzzle that only suits a few rooms gets a better chance when one of them is searched.
   const special=from.find(k=>!S.ROOMS.every(r=>S.fitsRoom(r.id,k)));
   s.kind=lastTime[s.room]=special&&rng()<.4?special:from[0];s.kinds=s.kinds.filter(k=>k!==s.kind);
-  const seed=int(2**31);s.puzzles={};s.solved={};s.fumbled=[];s.half=false;
+  const seed=int(2**31);s.puzzles={};s.solved={};s.fumbled=[];s.hinted=[];s.half=false;
   for(const level of new Set(s.players.map(p=>p.level)))s.puzzles[level]=S.makePuzzle(s.kind,level,S.mulberry(seed));
-  phase('puzzle',T.puzzle,['puzzle']);
+  s.puzzleMs=S.timeFor(s.kind,s.players.map(p=>p.level));phase('puzzle',s.puzzleMs,['puzzle']);
  }
  function solve(p){
   if(s.solved[p.id]!==undefined)return;
-  const ms=Math.max(0,now()-s.phaseAt),st=s.stats[p.id];s.solved[p.id]=ms;st.puzzles++;st.fastestMs=st.fastestMs===null?ms:Math.min(st.fastestMs,ms);
+  const ms=Math.max(0,now()-s.phaseAt),st=s.stats[p.id];s.solved[p.id]=ms;st.puzzles++;
+  // A puzzle solved with a hint still pays, but is nobody's fastest.
+  if(!s.hinted.includes(p.id))st.fastestMs=st.fastestMs===null?ms:Math.min(st.fastestMs,ms);
   const left=s.players.filter(q=>present(q)&&s.solved[q.id]===undefined);
   if(!left.length)hurry(900);else if(left.length===1&&s.deadline-now()>T.lastOne){hurry(T.lastOne);say('last-one')}
   onChange();
@@ -164,11 +166,11 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   // Everybody's record is public: how long they took, false for a miss, null for a phone that dropped off.
   for(const p of s.players)s.tries[p.id].push(s.solved[p.id]??(missed.includes(p.id)?false:null));
   if(missed.length){
-   Object.assign(room,{status:'locked',by:missed});s.outcome={room:s.room,missed,finding:null};
+   Object.assign(room,{status:'locked',by:missed});s.outcome={room:s.room,missed,hinted:s.hinted.slice(),finding:null};
    if(s.fumbled.includes(s.thief)&&missed.includes(s.thief))s.log.push({icon:'🔒',hour:clockHour(),text:'Got '+S.place(s.room)+' locked on purpose'});
    phase('outcome',T.outcome,[missed.length===1?'locked-one':'locked-many']);return;
   }
-  const finding=dust(s.room);Object.assign(room,{status:'dusted',finding});s.outcome={room:s.room,missed:[],finding};
+  const finding=dust(s.room);Object.assign(room,{status:'dusted',finding});s.outcome={room:s.room,missed:[],hinted:s.hinted.slice(),finding};
   phase('outcome',T.outcome,['dusted',finding.kind==='clothes'?'item-'+S.ITEMS[finding.item].id:finding.kind==='here'?'found-here':finding.kind==='treat'?(finding.type?'type-'+finding.type:'wrappers'):finding.floor!==undefined?'floor-'+finding.floor:'crumbs']);
  }
  // The first clue of a kind halves what is left, and later ones cut deeper. A room never gives an empty clue.
@@ -362,7 +364,7 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   if(s.queue.length&&now()>=s.cueUntil){nextCue();onChange()}
   allIn(); // somebody who had not voted may have dropped off
   for(let k=0;k<60;k++){const due=s.bots.filter(b=>now()>=b.at).sort((a,b)=>a.at-b.at)[0];if(!due)break;s.bots.splice(s.bots.indexOf(due),1);const serial=s.serial;runBot(due);if(s.serial!==serial)break}
-  if(s.phase==='puzzle'&&!s.half&&now()-s.phaseAt>=T.puzzle/2){s.half=true;onChange()}
+  if(s.phase==='puzzle'&&!s.half&&now()-s.phaseAt>=s.puzzleMs/2){s.half=true;onChange()}
   if(s.trick&&now()>=s.trick.until){s.trick=null;onChange()}
   if(s.deadline&&now()>=s.deadline)advance();
  }
@@ -382,7 +384,7 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   if(s.paused)fail('The game is paused.');
   if(c.phase!==s.phase||c.serial!==s.serial){
    // A tap that lands just as the clock runs out is not an error; anything else out of date is refused.
-   if(['manorVote','manorSolve','manorTap','manorTrick','manorReady'].includes(c.type))return;
+   if(['manorVote','manorSolve','manorTap','manorTrick','manorHint','manorReady'].includes(c.type))return;
    fail('That moment has passed.',409);
   }
   if(c.type==='manorHowTo'&&s.phase==='howto'){if(!host)fail('Host only.',403);if(typeof c.value!=='boolean')fail('Choose Yes or No.',400);if(c.value)guidePage(0);else secrets();return}
@@ -400,6 +402,10 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
    solve(me);return;
   }
   if(c.type==='manorFumble'&&s.phase==='puzzle'){if(me.id!==s.thief)fail('Keep trying.',403);if(s.solved[me.id]===undefined&&!s.fumbled.includes(me.id)){s.fumbled.push(me.id);onChange()}return}
+  if(c.type==='manorHint'&&s.phase==='puzzle'){
+   if(s.solved[me.id]!==undefined||s.fumbled.includes(me.id))return;if(!s.hints[me.id])fail('You have used both of your hints.');
+   s.hints[me.id]--;if(!s.hinted.includes(me.id))s.hinted.push(me.id);onChange();return;
+  }
   if(c.type==='manorTrick'&&['puzzle','hunt'].includes(s.phase)){
    if(me.id!==s.thief)fail('Keep trying.',403);if(!trickKinds().includes(c.value))fail('Choose one of the tricks shown.',400);if(!trickReady())fail('Your next trick is not ready yet.');playTrick(c.value);return;
   }
@@ -448,7 +454,7 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
     ballot:b?{kind:b.kind,tie:b.tie,cats:b.cats,except:b.except,fixed:b.fixed,mine:me?b.votes[me.id]||{}:{},open:['clue','room','chair'].includes(b.kind)?b.votes:null,
      totals:Object.fromEntries(b.cats.map(c=>[c.key,Object.fromEntries(c.options.map(o=>[o,Object.values(b.votes).filter(v=>v[c.key]===o).length]))]))}:null,
     room:s.room,roomVotes:s.phase==='roomResult'?s.lastVotes:null,
-    puzzle:s.phase==='puzzle'?{type:s.kind,solved:Object.keys(s.solved).length,of:s.players.filter(present).length,...(me?{data:s.puzzles[me.level],mine:solvedByMe,fumbled:s.fumbled.includes(me.id)}:{})}:null,
+    puzzle:s.phase==='puzzle'?{type:s.kind,solved:Object.keys(s.solved).length,of:s.players.filter(present).length,...(me?{data:s.puzzles[me.level],mine:solvedByMe,fumbled:s.fumbled.includes(me.id),hints:s.hints[me.id]}:{})}:null,
     trick:s.trick,
     // Only the thief is told about their tricks.
     ...(thief&&['puzzle','hunt'].includes(s.phase)?{tricks:{ready:trickReady(),kinds:trickKinds(),later:s.phase==='puzzle'&&!s.half&&S.tricksFor(s.kind).includes('goal')?['goal']:[],next:s.phase==='hunt'?null:s.trickHour+3}}:{}),
