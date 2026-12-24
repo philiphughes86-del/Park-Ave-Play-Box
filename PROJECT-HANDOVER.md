@@ -1998,3 +1998,7 @@ Phil's ideas. There are now thirteen kinds, and every room has its own title, pi
 - Cutting needs one good cut (was two or three), with a new shape and weight each try, in 30 seconds. Socks are bigger and the purple pattern is gone.
 - A hint for slide the dot, free the car, the bottles or the shelves now lights up five moves, because there are only two hints a game.
 - Known flake: the LAN benchmark "Park Golf eight phones" needs 30 fps and slow GitHub machines sometimes give 26 to 29.
+
+### Midnight at Park Manor 1.6.1 — lines for each puzzle (24 December 2026)
+- 52 new Inspector lines, four for each kind of puzzle (`puzzle-order`, `puzzle-slide` and so on in dialogue/manor.js). They stay clear of what is on the phone, because that changes with the room.
+- Until the new clips are generated, a table with a published voice hears the general `puzzle` lines instead (`makeCue` takes a stand-in). All lines keep to the recorded-line rules: no accents, possessive apostrophes, money signs, brackets or long dashes.

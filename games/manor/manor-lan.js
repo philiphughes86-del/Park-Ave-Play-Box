@@ -37,10 +37,13 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
 
  // ---- the inspector ----
  const pool=id=>D.lines.filter(l=>l.id===id||l.id.startsWith(id+'-v'));
- function makeCue(id){
+ // Given two ids, the second steps in while the first has no clips yet.
+ function makeCue(want){
+  const [id,standIn]=[want].flat();
   const lines=pool(id);if(!lines.length)return null;
   const n=voiceRotation[id]??int(lines.length),line=lines[n%lines.length];voiceRotation[id]=n+1;
   let clip=null;if(s.settings.voice)try{clip=chooseVoice(line.text,{slot:1,fallback:lines.map(l=>l.id)})}catch{}
+  if(standIn&&clip&&!clip.bank)return makeCue(standIn);
   const text=clip?.bank&&clip.text?clip.text:line.text;
   return {cue:{line:D.lines.find(l=>l.text===text)?.id||line.id,slot:1,speak:true,preparedOnly:true,...(clip?.bank?clip:{bank:false}),text,speaker:D.presenter},
    dwell:fast?0:clip?.bank?Math.max(900,(clip.duration||0)+250):Math.min(7000,Math.max(1800,text.length*55))}}
@@ -148,7 +151,7 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   s.kind=lastTime[s.room]=special&&rng()<.4?special:from[0];s.kinds=s.kinds.filter(k=>k!==s.kind);
   const seed=int(2**31);s.puzzles={};s.solved={};s.fumbled=[];s.hinted=[];s.half=false;
   for(const level of new Set(s.players.map(p=>p.level)))s.puzzles[level]=S.makePuzzle(s.kind,level,S.mulberry(seed),s.room);
-  s.puzzleMs=S.timeFor(s.kind,s.players.map(p=>p.level));phase('puzzle',s.puzzleMs,['puzzle']);
+  s.puzzleMs=S.timeFor(s.kind,s.players.map(p=>p.level));phase('puzzle',s.puzzleMs,[['puzzle-'+s.kind,'puzzle']]);
  }
  function solve(p){
   if(s.solved[p.id]!==undefined)return;

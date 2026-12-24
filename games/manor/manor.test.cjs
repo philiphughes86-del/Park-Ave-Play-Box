@@ -176,6 +176,12 @@ test('the black dot: from half time the thief can move the goal, and only for th
  assert.notEqual(after.goal,before.goal);assert.deepEqual([after.dot,after.gap],[before.dot,before.gap]);assert.ok(s.solved.p0!==undefined,'finished stays finished');
  assert.throws(()=>g.cmd('p2','manorSolve',S.solution(before)),/Try again/);solveAll(g,['p1','p2','p3']);g.to('outcome');assert.deepEqual(s.outcome.missed,[]);
 });
+test('every kind of puzzle has four lines of its own, and the general ones step in until those have clips',()=>{
+ for(const k of S.PUZZLES)assert.equal(D.lines.filter(l=>l.id==='puzzle-'+k||l.id.startsWith('puzzle-'+k+'-v')).length,4,k);
+ const own=/^puzzle-(?!v)/;for(const [ready,want] of [[null,true],[()=>false,false],[()=>true,true]]){
+  let asked=0;const engine=createManorLan({now:()=>1e6,rng:S.mulberry(3),chooseVoice:ready&&((text,{fallback})=>{asked++;const bank=!own.test(fallback[0])||ready();return bank?{bank,text,duration:900}:{bank,text,duration:0}})||undefined});
+  engine.start([0,1,2,3].map(i=>({id:'p'+i,name:'P'+i})),{showHowTo:false});const s=engine.testState();s.queue=[];Object.assign(s,{room:'kitchen',phase:'roomResult',deadline:1});engine.tick();assert.equal(s.phase,'puzzle');const line=s.cues[0].line;assert.equal(own.test(line),want,line);if(want)assert.ok(line.startsWith('puzzle-'+s.kind));if(ready)assert.ok(asked>0)}
+});
 test('no puzzle shows anything that could be mistaken for evidence, and every room has its own things',()=>{
  const clues=[...S.TREATS,...S.ITEMS],icons=clues.map(x=>x.icon),names=clues.flatMap(x=>x.name.toUpperCase().split(' '));
  for(const r of S.ROOMS){const d=S.dress(r.id,'shelf');assert.equal(new Set(d.goods).size,10,r.id);assert.ok(!d.goods.some(g=>icons.includes(g)),r.id);
