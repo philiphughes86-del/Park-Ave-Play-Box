@@ -1956,3 +1956,19 @@ Phil signed off Cards of Stupidity 2.8.4, Don't Be A Sheep 1.4.2, Wizarding Worl
 - Wording updated: Clive guide line `guide-3` and the lobby narration `lobby-guide-2` in `dialogue/lobby.js` (both need fresh Voice Studio clips), the Together or Turns guide page in `golf-lan.js` and `lan-client.js`, and the setup option "Together · everyone shoots at once, balls pass through". Lobby 0.28.10.
 - Rules 13 to 14. Exact 0.8.5 to 0.8.7 saves (fingerprint 01b4e30f…) and 0.8.4 saves still resume; the change applies from the next shot.
 - New test in `golf.test.cjs`: head-on Together shots never collide, Turns still does. No physical sign-off claimed.
+
+### Park Golf 0.8.9 — every mystery box card checked; clearer ghost ball (24 December 2026)
+- Phil: a player with the ghost ball still hit a snowman; check that every mystery box works.
+- Checked all 20 cards with the real physics and LAN rules (power, ice, glue, wonky, cube, big and shrunk cup, magnet, bouncy, big and tiny ball, ghost, barrier, puddle, reverse, fog, free shot, no penalty, shield, shockwave). Each one applies to its target and changes the shot as described. Ghost was working as coded at the time: it only passed through other balls and dropped walls, not bumpers such as snowmen.
+- Ghost now also passes through bumpers and moving obstacles. The course edges still stop it. The card text, TV banner and Clive line `card-ghost` say so.
+- Tiny ball had no effect in Together mode once balls stopped colliding (0.8.8). It now also bounces harder (restitution x1.25) and is harder to sink (capture x0.75). The card text, TV banner and Clive line `card-tinyBall` were updated.
+- `card-ghost` and `card-tinyBall` need fresh Voice Studio clips. Rules 14 to 15; 0.8.4 to 0.8.8 saves still resume. No physical sign-off claimed.
+## 24 December — Avalie's Adventure 6.6.67: card sense check (text only)
+
+Every Rainbow/Patty/Bubble card and prank was checked against `resolve()`, `wheelFor()` and `magicSpin()`, and full bot games were simulated in all five worlds. Wording fixed where the text promised more than the rules do:
+- Magic Muddle (all world names): the lock only removes magic from the next spin. Landing on a magic space (and, in Capybara, filling the Sunshine Meter) still gives a card, so the text now says so.
+- Topsy Turvy: no longer says "for the rest of the game", because a Right Way Up card can undo it. The effect label changed too.
+- Follow the Leader: "Jump to five spaces behind the leader" (it always goes to exactly five behind).
+- Orange Thief: "lose one of their helpful effects" (it can take Welly Boots or Copycat too, not only movement).
+- Pineapple escape card is now "Bubble Float", so it is not confused with Invisible Shield.
+No rule changed: `game-save.js` aliases the new fingerprint to 6.6.66, so saves still resume. Dialogue 4.19 has the matching lines, which need new voice clips.

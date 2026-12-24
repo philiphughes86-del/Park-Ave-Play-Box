@@ -83,7 +83,7 @@ test('Runestone memory survives save and restore with its sequence and colours, 
 
 test('Wizarding 0.7.0 spell mastery and rune memory start a new save format, so older saves are refused',()=>{const v=saves.versions.wizardingworld,old={id:'wizardingworld',release:'0.6.105',rules:58,save:49,fingerprint:'226652be590e690581b59409f703f085d622e2ee3eab03e4d3cbdf2e9007562b',data:{}};assert.equal(v.release,'0.7.11');assert.equal(saves.compatible(old),false,'Pre-mastery saves cannot resume');const current=saves.capture('wizardingworld',{checkpoint:()=>({testCheckpoint:true})});assert.equal(current.release,'0.7.11');assert.equal(current.rules,64);assert.equal(current.save,53);assert.equal(saves.compatible(current),true);assert.equal(saves.compatible({...current,fingerprint:'0'.repeat(64)}),false);});
 
-test('Adventure 6.6.59 How to Play offer starts a new save format, so 6.6.58 saves are refused; the 6.6.60 TV-only fix keeps 6.6.59 saves',()=>{const v=saves.versions.avalie,old={id:'avalie',release:'6.6.58',rules:31,save:5,fingerprint:'2f17bfd4ba7e40296168681f7e6c8e846b363fff70d8f49bfea4ecc25b0a2b5c',data:{}};assert.equal(v.release,'6.6.66');assert.equal(saves.compatible(old),false);const current=saves.capture('avalie',{checkpoint:()=>({testCheckpoint:true})});assert.equal(current.rules,32);assert.equal(current.save,6);assert.equal(saves.compatible(current),true);assert.equal(saves.compatible({...current,fingerprint:'0'.repeat(64)}),false);});
+test('Adventure 6.6.59 How to Play offer starts a new save format, so 6.6.58 saves are refused; the 6.6.60 TV-only fix keeps 6.6.59 saves',()=>{const v=saves.versions.avalie,old={id:'avalie',release:'6.6.58',rules:31,save:5,fingerprint:'2f17bfd4ba7e40296168681f7e6c8e846b363fff70d8f49bfea4ecc25b0a2b5c',data:{}};assert.equal(v.release,'6.6.67');assert.equal(saves.compatible(old),false);const current=saves.capture('avalie',{checkpoint:()=>({testCheckpoint:true})});assert.equal(current.rules,32);assert.equal(current.save,6);assert.equal(saves.compatible(current),true);assert.equal(saves.compatible({...current,fingerprint:'0'.repeat(64)}),false);});
 
 test('Lost, Vault and Golf resume private match states with time rebased and reject incompatible schemas',()=>{
  const factories={lost:require('../games/lost-in-translation/lost-lan').createLostLan,vault:require('../games/vault/vault-lan').createVaultLan,golf:require('../games/golf/golf-lan').createGolfLan};
@@ -159,13 +159,13 @@ test('Runestone Easy and Medium preserve locked prefix across a failed attempt, 
  }
 });
 
-test('Golf 0.8.4 to 0.8.7 exact checkpoints can resume mid-aim in 0.8.8 without allowing mid-shot pranks',()=>{
+test('Golf 0.8.4 to 0.8.7 exact checkpoints can resume mid-aim in 0.8.9 without allowing mid-shot pranks',()=>{
  const {createGolfLan}=require('../games/golf/golf-lan');let now=10000;
  const opts={fast:true,now:()=>now,rng:()=>.31},a=createGolfLan(opts),b=createGolfLan(opts);
  const players=roster.slice(0,2);a.start(players,{mode:'turns',showHowTo:false,voice:false,pranks:true});
  let s=a.testState();for(let i=0;i<3;i++){now=s.deadline+1;a.tick()}
  assert.equal(s.phase,'aim');s.players[0].card='barrier';s.players[0].cardNew=false;s.players[0].teed=s.players[1].teed=true;
- const current=copy(saves.capture('golf',a));assert.equal(current.release,'0.8.8');assert.equal(current.rules,14);assert.ok(saves.compatible(current));
+ const current=copy(saves.capture('golf',a));assert.equal(current.release,'0.8.9');assert.equal(current.rules,15);assert.ok(saves.compatible({...current,release:'0.8.8',rules:14,fingerprint:'6e02bae8ad816418a046d20c50e9336106e5940b99aae0bc42a722d36a8f0baf'}),'0.8.8 saves resume');assert.ok(saves.compatible(current));
  const prior=copy(current);Object.assign(prior,{release:'0.8.7',rules:13,fingerprint:'01b4e30f44d343880a2d9c071bc9872bf04992fa15f3f44934dabb4a4cc873cd'});assert.ok(saves.compatible(prior),'0.8.7 saves resume');assert.ok(saves.compatible({...prior,release:'0.8.5'}));assert.equal(saves.compatible({...prior,release:'0.8.3'}),false);
  const record=copy(prior);Object.assign(record,{release:'0.8.4',rules:12,fingerprint:'bc19cf865f5f8d511d8b8ef1a6d92a4a0c3c085215e16b5b926ce3208bed1a79'});
  assert.equal(saves.compatible(record),true);assert.equal(saves.compatible({...record,fingerprint:'0'.repeat(64)}),false);

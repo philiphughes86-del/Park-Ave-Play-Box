@@ -428,3 +428,18 @@ test('Park Golf Together: balls pass through each other; Turns and direct physic
  assert.ok(G.simulateVolley(c,{clock:0,balls},shots,{record:false}).events.some(e=>e.type==='ball'));
  assert.ok(!G.simulateVolley(c,{clock:0,balls},shots,{record:false,ballsCollide:false}).events.some(e=>e.type==='ball'));
 });
+
+test('Park Golf ghost ball passes through bumpers, balls and dropped walls but not the course edge; tiny ball still matters',()=>{
+ const flat={id:'flat',par:3,tee:{x:300,y:450,dir:[1,0]},cup:{x:1350,y:250},bounds:[{rect:[100,200,1400,500]}]};
+ const ghost=G.PRANKS.ghost.mods,tiny=G.PRANKS.tinyBall.mods;
+ const roll=(h,mods,power=.4,items=[])=>G.simulateVolley(G.compileHole(h),{clock:0,balls:[{id:'a',x:300,y:450,mods}],items},[{id:'a',angle:0,power}],{record:false}).results[0];
+ const bump={...flat,bumpers:[{x:600,y:450,r:30,kind:'snowman'}]};
+ assert.ok(roll(bump,{}).x<600,'a normal ball bounces off the snowman');
+ assert.ok(roll(bump,ghost).x>640,'the ghost ball glides through it');
+ const bar=[{kind:'barrier',x:600,y:450,angle:Math.PI/2,len:90,width:12}];
+ assert.ok(roll(flat,{},.4,bar).x<600&&roll(flat,ghost,.4,bar).x>620,'dropped walls');
+ {const r=roll(flat,ghost,1);assert.ok(r.x>100&&r.x<1500&&r.y>200&&r.y<700,'the course edge still stops a ghost ball')}
+ const wall=G.compileHole(flat),back=m=>G.simulateVolley(wall,{clock:0,balls:[{id:'a',x:1200,y:450,mods:m}]},[{id:'a',angle:0,power:.5}],{record:false}).results[0].x;
+ assert.ok(back(tiny)<back({})-20,'a tiny ball bounces harder off walls');
+ assert.ok(tiny.captureMul<1,'a tiny ball is harder to sink');
+});
