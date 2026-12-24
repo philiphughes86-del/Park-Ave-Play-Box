@@ -117,3 +117,9 @@ jobs:
           if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
           & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File 'Play Box Launcher.ps1' -SelfTest
           if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+      - name: Display watch compiles and notices a lost screen
+        shell: powershell
+        run: |
+          & powershell.exe -NoProfile -NonInteractive -STA -ExecutionPolicy Bypass -File 'display-watch.ps1' -SelfTest
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          node -e "const rows=[],w=require('./display-watch').watchDisplays(x=>{rows.push(x);console.log(JSON.stringify(x))});setTimeout(()=>{w.close();process.exit(rows[0]?.event==='ready'&&!rows.some(x=>x.event==='lost'||x.event==='watch-stopped')?0:1)},20000)"

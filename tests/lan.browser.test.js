@@ -42,6 +42,23 @@ test('TV recovers from a renderer error on the same room revision without rejoin
   await recovery.waitFor({state:'detached'});
   assert.equal(await page.evaluate(()=>sessionStorage.getItem('pav-lan-tv-session')),tv.token);
 });
+test('A lost TV picture shows a notice over every game and the host can resume from it',async t=>{
+  const room=createRoom(Date.now,{fast:true}),server=createServer(room);await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  const browser=await chromium.launch({headless:true});t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close();});
+  const base='http://127.0.0.1:'+server.address().port,open=async(member,key,viewport,route)=>{const page=await (await browser.newContext({viewport})).newPage();await page.addInitScript(([k,v])=>sessionStorage.setItem(k,v),[key,member.token]);await page.goto(base+route);await page.locator('#main>*').first().waitFor();return page;};
+  const h=room.join({role:'host',name:'Host'}),token=h.token,p=room.join({role:'player',name:'Player'}),display=room.join({role:'tv',name:'TV'});
+  const [host,player,tv]=await Promise.all([open(h,'pav-lan-session',{width:390,height:844},'/join'),open(p,'pav-lan-session',{width:844,height:390},'/join'),open(display,'pav-lan-tv-session',{width:1920,height:1080},'/tv')]);
+  for(const [game,value] of [['wizardingworld',{simultaneous:false,voice:false}],['golf',{voice:false,showHowTo:false}]]){
+    room.action(token,{type:'game',value:game});room.action(token,{type:'matchStart',value});
+    await tv.waitForTimeout(1500);room.displaySignal({event:'lost',how:'disconnected'});
+    for(const page of [host,player,tv]){await page.locator('.pav-tv-notice').getByText('The TV lost its HDMI connection',{exact:true}).waitFor();assert.ok(await page.locator('.pav-tv-notice').evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;}));}
+    assert.equal(await player.locator('.pav-tv-notice button').count(),0);assert.equal(await tv.locator('.pav-tv-notice button').count(),0);
+    room.displaySignal({event:'restored'});await host.getByText('The TV picture is back',{exact:true}).waitFor();
+    await tvShot(tv,'tv-notice-'+game);await tvShot(host,'host-notice-'+game);await tvShot(player,'player-notice-'+game);
+    await host.locator('.pav-tv-notice button').click();for(const page of [host,player,tv])await page.locator('.pav-tv-notice').waitFor({state:'detached'});assert.equal(room.state(token).match.paused,false);
+    room.action(token,{type:'partyControl',value:{matchId:room.state(token).match.id,action:'abandon'}});
+  }
+});
 test('eight independent contestants plus separate host and TV survive concurrent LAN polling and reconnect',async t=>{
   const room=createRoom(Date.now,{fast:true}),server=createServer(room);
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));

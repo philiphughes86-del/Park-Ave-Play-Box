@@ -1940,3 +1940,12 @@ Phil signed off Cards of Stupidity 2.8.4, Don't Be A Sheep 1.4.2, Wizarding Worl
 
 ### Midnight at Park Manor 1.4.3 — bigger prize for getting away (23 December 2026)
 - Phil: a thief who gets away now earns £200, up from £100. The thief is never paid for right answers at midnight.
+
+### Auto pause when the TV picture is lost — server 1.0.201 / interface 0.28.10 (24 December 2026)
+- Phil: random black screens on the TV (HDMI from the Play Box PC) in several games, a few times in Wizarding, and asked for games to pause themselves. The cause is still not known.
+- `display-watch.ps1` runs beside the server on Windows (started by `display-watch.js`). It reports a screen being disconnected or reconnected, the resolution and refresh rate, and graphics driver errors, plus the last 14 days of driver errors at start-up. Logged as `display.signal` in the session logs with the game, phase and round.
+- A match pauses when: Windows loses a screen and every Play Box screen is on that PC; the graphics driver resets (Display 4101); or the TV page is silent for 8 seconds. It stays paused until the host resumes. A PC that slept, or a TV that leaves on purpose, does not pause.
+- **Limit:** if the TV goes black without Windows being told (a signal sync loss), nothing can detect it. Party management therefore has "TV went black" for every player: it pauses and writes a timestamped log entry. The host can switch automatic pausing off there; it is on again after a server restart.
+- Moments that cannot be paused (loading, Adventure's How to Play) are retried until the picture returns.
+- The Pause button now sends the state it wants, so tapping it as an automatic pause lands does not resume the game.
+- Next: compare `display.signal` rows with `display.incident` rows after a real blackout. Tests: `tests/tv-dropout.test.js`, one LAN browser test, and a self-test on the Windows CI job. A real HDMI drop has not been tested.

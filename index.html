@@ -590,6 +590,10 @@ body[data-survey-team=red] .pav-team-tag{color:#281d05}
 .pav-survey-simple-settings select.pav-setting-focused{outline:3px solid #f8d37d}
 .pav-paused-overlay{position:absolute;inset:0;z-index:2000;display:grid;place-content:center;text-align:center;gap:10px;background:#101522d9;color:white;font-size:32px}
 .pav-paused-overlay strong{font-size:65px}
+.pav-tv-notice{position:fixed;z-index:2010;left:50%;bottom:max(5vh,calc(env(safe-area-inset-bottom) + 12px));transform:translateX(-50%);box-sizing:border-box;width:min(92vw,440px);display:grid;gap:6px;justify-items:center;padding:14px 18px;border-radius:16px;border:2px solid #f8d37d;background:#1b2036;color:#fff;text-align:center;font-size:15px;line-height:1.35;box-shadow:0 8px 28px #0009}
+.pav-tv-notice b{font-size:18px}.pav-tv-notice .btn{margin-top:6px;min-height:46px;width:100%}
+.pav-tv-notice[data-role=tv]{width:max-content;max-width:80vw;padding:2vh 3vw;font-size:max(28px,2.6vh)}.pav-tv-notice[data-role=tv] b{font-size:max(36px,3.6vh)}
+@media(orientation:landscape) and (max-height:500px){.pav-tv-notice{bottom:8px;padding:8px 14px}}
 
 .pav-audio-flag{font-size:11px;white-space:nowrap;padding:5px 7px}.pav-team-tag{display:block;margin-top:4px;width:max-content}.pav-match-identity{flex-wrap:wrap}
 .pav-team-picker{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pav-team-picker button:first-child{background:#6843ba;color:white}.pav-team-picker button:last-child{background:#f2cc54;color:#28200a}.pav-team-picker button[aria-pressed=true]{outline:3px solid white;outline-offset:-3px}.pav-team-pick{display:grid;gap:6px;text-align:center;padding:6px}.pav-team-picker .btn{min-height:44px;font-size:14px}.pav-team-pick small{color:#e2dbf4}
