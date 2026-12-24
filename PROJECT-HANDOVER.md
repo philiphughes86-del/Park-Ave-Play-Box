@@ -1988,3 +1988,13 @@ From Phil's own go at every puzzle on Normal.
 - Normal: 25 socks (was 16), join the dots on 7x7 with lines that go the long way round (was 6x6), slide the dot on 5x5 with four bolted squares and 24 to 32 slides (was 4x4, 13 to 21). Easy and Hard moved up too.
 - Cutting: the side that is weighed is bright and labelled, and the other side is dark.
 - Hints: two for each player for the whole game, counted by the server (`manorHint`). The outcome names who used one. A puzzle solved with a hint still pays but cannot be a fastest time. The thief finds theirs among the tricks.
+
+### Midnight at Park Manor 1.6.0 — four new puzzles (24 December 2026)
+Phil's ideas. There are now thirteen kinds, and every room has its own title, picture, words and goods for each (`DRESS`, `PICS`, `WORDS` in manor-shared.js).
+- `mix`: add scoops of paint to match a colour. Paints multiply (`mixColour`), so blue and yellow make green. A check gives a percentage; each level says how close is close enough.
+- `arrows`: a picture made of arrows, laid in reverse so it can always be cleared. Three crashes bring them all back.
+- `words`: word search with room words. Spare squares reuse letters from the words, and grids that spell anything rude are redrawn. No treat or clothing words, because they would look like evidence.
+- `shelf`: three the same on a shelf are packed away. `shelfWay` finds a way out for the maker and for hints.
+- Cutting needs one good cut (was two or three), with a new shape and weight each try, in 30 seconds. Socks are bigger and the purple pattern is gone.
+- A hint for slide the dot, free the car, the bottles or the shelves now lights up five moves, because there are only two hints a game.
+- Known flake: the LAN benchmark "Park Golf eight phones" needs 30 fps and slow GitHub machines sometimes give 26 to 29.

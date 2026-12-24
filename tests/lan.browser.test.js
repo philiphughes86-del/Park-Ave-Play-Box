@@ -2118,6 +2118,10 @@ const manorByTouch=async(page,S,d,flipped=false)=>{const a=S.solution(d);
  // The page itself watches the clock, because a test driver is slower than a finger.
  else if(d.type==='clock')await page.evaluate(times=>new Promise(done=>{const tap=()=>document.querySelector('[data-pm-buzz]').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));let tries=0;
   const next=()=>{const i=document.querySelectorAll('.pm-clocks .pm-hit').length;if(!document.querySelector('[data-pm-buzz]')||tries++>12)return done();tap();const from=performance.now(),watch=()=>{if(performance.now()-from<times[i])return requestAnimationFrame(watch);tap();setTimeout(next,60)};watch()};next()}),a);
+ else if(d.type==='mix'){for(const [i,k] of a.entries())for(let n=0;n<k;n++)await page.locator('[data-pm-scoop="'+i+'"]').click();await page.locator('[data-pm-check]').click()}
+ else if(d.type==='shelf')for(const [i,k,to] of a){await page.locator('[data-pm-shelf="'+i+'"] [data-pm-good="'+k+'"]').click();const r=await page.locator('[data-pm-shelf="'+to+'"]').boundingBox();await page.mouse.click(r.x+7,r.y+7)}
+ else if(d.type==='arrows'||d.type==='words'){const box=await page.locator('.pm-square').boundingBox(),at=c=>[box.x+(c%d.n+.5)*box.width/d.n,box.y+(Math.floor(c/d.n)+.5)*box.width/d.n];
+  if(d.type==='arrows')for(const i of a)await page.mouse.click(...at(d.arrows[i].cells.at(-1)));else for(const [from,to] of a){await page.mouse.move(...at(from));await page.mouse.down();await page.mouse.move(...at(to),{steps:3});await page.mouse.up()}}
  else if(d.type==='pour')for(const m of a)for(const i of m)await page.locator('[data-pm-bottle="'+i+'"]').click();
  else if(d.type==='join'){const box=await page.locator('[data-pm-join]').boundingBox(),at=c=>[c%d.n,Math.floor(c/d.n)].map((v,i)=>{const k=(v+.5)/d.n;return (i?box.y:box.x)+(flipped?1-k:k)*box.width});
   for(const line of a){await page.mouse.move(...at(line[0]));await page.mouse.down();for(const c of line.slice(1))await page.mouse.move(...at(c));await page.mouse.up()}}
@@ -2125,8 +2129,8 @@ const manorByTouch=async(page,S,d,flipped=false)=>{const a=S.solution(d);
  else if(d.type==='order'){await page.getByRole('button',{name:'Watch again',exact:true}).waitFor();for(const i of a)await page.locator('[data-pm-pad="'+i+'"]').click()}
  else for(const [i,by] of a){const piece=page.locator('[data-pm-piece="'+i+'"]');await piece.waitFor();const r=await piece.boundingBox(),cell=(await page.locator('[data-pm-tray]').boundingBox()).width/d.n,x0=r.x+r.width/2,y0=r.y+r.height/2;await page.mouse.move(x0,y0);await page.mouse.down();await page.mouse.move(x0+(d.pieces[i].v?0:by*cell),y0+(d.pieces[i].v?by*cell:0),{steps:3});await page.mouse.up()}
  await page.getByText('Solved!',{exact:true}).waitFor()};
-// Any seven of the nine puzzles come up in one game, so every kind also gets a turn here, upright and sideways.
-test('Midnight at Park Manor: all nine puzzles, the pouring undo, blocked lines and hints work by touch',async t=>{
+// Any seven of the thirteen puzzles come up in one game, so every kind also gets a turn here, upright and sideways.
+test('Midnight at Park Manor: all thirteen puzzles, the pouring undo, blocked lines and hints work by touch',async t=>{
  const fs=require('node:fs'),path=require('node:path'),S=require('../games/manor/manor-shared'),{createManorLan}=require('../games/manor/manor-lan'),dir=path.join(__dirname,'..','games','manor'),browser=await chromium.launch({headless:true});t.after(()=>browser.close());
  await Promise.all([{width:390,height:664},{width:740,height:320}].map(async(viewport,turn)=>{
   let now=1e6;const engine=createManorLan({now:()=>now,rng:S.mulberry(5+turn),fast:true});engine.start([0,1,2,3].map(i=>({id:'p'+i,name:'P'+i})),{showHowTo:false});const s=engine.testState(),me=['p0','p1'].find(id=>id!==s.thief),errors=[];
@@ -2136,14 +2140,21 @@ test('Midnight at Park Manor: all nine puzzles, the pouring undo, blocked lines 
   await page.exposeFunction('send',(type,value)=>{try{command(me,type,value);return true}catch{return false}});
   const draw=()=>page.evaluate(([v,now])=>PAPBManorUI.render(document.getElementById('s'),v,{serverNow:()=>now,avatarMarkup:()=>'',command:(type,value)=>send(type,value)}),[engine.view({id:me,role:'player'}),now]);
   for(const type of S.PUZZLES){
-   const start=()=>{s.kind=type;s.room=S.ROOMS.find(r=>S.fitsRoom(r.id,type)).id;s.phase='puzzle';s.puzzles={normal:S.makePuzzle(type,'normal',S.mulberry(9+turn))};s.solved={};s.fumbled=[];s.trick=null;s.trickHour=-9;s.deadline=now+1e5;s.phaseAt=now;s.hour++;s.serial++;return s.puzzles.normal};
-   let d=start();await draw();const over=await page.evaluate(()=>[...document.querySelectorAll('.pm-play button,.pm-hold,[data-pm-join]')].filter(b=>{const r=b.getBoundingClientRect();return r.bottom>innerHeight+1||r.right>innerWidth+1||r.top<0||r.left<0}).length);assert.equal(over,0,type+' fits '+viewport.width);
+   const start=()=>{s.kind=type;s.room=S.ROOMS.find(r=>S.fitsRoom(r.id,type)).id;s.phase='puzzle';s.puzzles={normal:S.makePuzzle(type,'normal',S.mulberry(9+turn),s.room)};s.solved={};s.fumbled=[];s.trick=null;s.trickHour=-9;s.deadline=now+1e5;s.phaseAt=now;s.hour++;s.serial++;return s.puzzles.normal};
+   let d=start();await draw();const over=await page.evaluate(()=>[...document.querySelectorAll('.pm-play button,.pm-hold,[data-pm-join],.pm-square,.pm-wordlist span')].filter(b=>{const r=b.getBoundingClientRect();return r.bottom>innerHeight+1||r.right>innerWidth+1||r.top<0||r.left<0}).length);assert.equal(over,0,type+' fits '+viewport.width);
    if(type==='pour'){const [a,b]=d.sol[0];await page.locator('[data-pm-bottle="'+a+'"]').click();await page.locator('[data-pm-bottle="'+b+'"]').click();await page.locator('[data-pm-undo]').click();assert.ok(await page.locator('[data-pm-undo]').isDisabled(),'back where it started')}
    if(type==='join'){
     // Dragging straight through another colour's dot stops the line before it.
     const box=await page.locator('[data-pm-join]').boundingBox(),cell=box.width/d.n,at=c=>[box.x+(c%d.n+.5)*cell,box.y+(Math.floor(c/d.n)+.5)*cell],mine=d.ends[0][0],wall=d.ends[1][0];await page.mouse.move(...at(mine));await page.mouse.down();await page.mouse.move(...at(wall),{steps:12});await page.mouse.up();
     assert.equal(s.solved[me],undefined);await page.locator('[data-pm-wipe]').click();assert.match(await page.locator('[data-pm-filled]').textContent(),/Filled 0 of 49/);
     const hold=await page.locator('[data-pm-hold]').boundingBox();await page.mouse.move(hold.x+20,hold.y+10);await page.mouse.down();await page.waitForFunction(()=>!/Filled 0/.test(document.querySelector('[data-pm-filled]').textContent));await page.mouse.up()}
+   if(type==='arrows'){
+    // Three crashes bring every arrow back.
+    const box=await page.locator('.pm-square').boundingBox(),held=d.arrows.findIndex((_,i)=>!S.arrowFree(d,[],i)),c=d.arrows[held].cells.at(-1),tap=()=>page.mouse.click(box.x+(c%d.n+.5)*box.width/d.n,box.y+(Math.floor(c/d.n)+.5)*box.width/d.n);for(let i=0;i<3;i++)await tap();await page.getByText('Three crashes. All back!').waitFor()}
+   if(type==='mix'){await page.locator('[data-pm-scoop="0"]').click();await page.locator('[data-pm-check]').click();await page.getByText(/% match\. You need/).waitFor();await page.locator('[data-pm-again]').click()}
+   if(type==='shelf'){
+    // Dragging works as well as tapping.
+    const [i,k,to]=d.sol[0],r=await page.locator('[data-pm-shelf="'+i+'"] [data-pm-good="'+k+'"]').boundingBox(),q=await page.locator('[data-pm-shelf="'+to+'"]').boundingBox();await page.mouse.move(r.x+r.width/2,r.y+r.height/2);await page.mouse.down();await page.mouse.move(q.x+q.width/2,q.y+q.height/2,{steps:4});await page.mouse.up();await page.locator('[data-pm-undo]:enabled').click();assert.ok(await page.locator('[data-pm-undo]').isDisabled(),'dragged, then undone')}
    await manorByTouch(page,S,d);assert.notEqual(s.solved[me],undefined,type+' solved');
    if(type==='join'){d=start();command(s.thief,'manorTrick','flip');await draw();await manorByTouch(page,S,d,true);assert.notEqual(s.solved[me],undefined,'solved upside down')}}
   assert.deepEqual(errors,[])}));

@@ -147,7 +147,7 @@ function createManorLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   const special=from.find(k=>!S.ROOMS.every(r=>S.fitsRoom(r.id,k)));
   s.kind=lastTime[s.room]=special&&rng()<.4?special:from[0];s.kinds=s.kinds.filter(k=>k!==s.kind);
   const seed=int(2**31);s.puzzles={};s.solved={};s.fumbled=[];s.hinted=[];s.half=false;
-  for(const level of new Set(s.players.map(p=>p.level)))s.puzzles[level]=S.makePuzzle(s.kind,level,S.mulberry(seed));
+  for(const level of new Set(s.players.map(p=>p.level)))s.puzzles[level]=S.makePuzzle(s.kind,level,S.mulberry(seed),s.room);
   s.puzzleMs=S.timeFor(s.kind,s.players.map(p=>p.level));phase('puzzle',s.puzzleMs,['puzzle']);
  }
  function solve(p){

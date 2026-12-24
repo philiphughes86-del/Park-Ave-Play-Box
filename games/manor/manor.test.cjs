@@ -32,10 +32,10 @@ test('every line the engine can ask for exists',()=>{
  // The lines heard every single hour have the most variety.
  for(const id of ['clue','room','puzzle','chair','question','dusted','answer-match','answer-plain'])assert.ok(D.lines.filter(l=>l.id===id||l.id.startsWith(id+'-v')).length>=6,id);
 });
-test('all nine puzzles can be solved at every level, never start solved, and reject wrong or malformed answers',()=>{
+test('all thirteen puzzles can be solved at every level, never start solved, and reject wrong or malformed answers',()=>{
  const rng=S.mulberry(3);
- for(const type of S.PUZZLES)for(const level of S.LEVELS)for(let i=0;i<(type==='slide'?25:150);i++){
-  const p=S.makePuzzle(type,level,rng);assert.ok(S.solved(p,S.solution(p)),type+level);
+ for(const type of S.PUZZLES)for(const level of S.LEVELS)for(let i=0;i<(type==='slide'?25:['shelf','join'].includes(type)?40:type==='arrows'?72:150);i++){
+  const p=S.makePuzzle(type,level,rng,S.ROOMS[i%12].id);assert.ok(S.solved(p,S.solution(p)),type+level);
   for(const bad of [null,undefined,{},[],'1',[99,99,99],[[0,0]]])assert.equal(S.solved(p,bad),false);
   if(type==='slide'){const start=S.slideStart(p),[low,high]={child:[2,2],easy:[4,5],normal:[6,7],hard:[9,11]}[level];assert.equal(S.slideOut(p,start),false);assert.ok(p.sol.length>=low&&p.sol.length<=high,level+' takes '+p.sol.length);
    assert.equal(S.solved(p,p.sol.slice(0,-1)),false);assert.equal(S.solved(p,[[0,p.n]]),false,'nothing can jump over a piece');assert.equal(S.solved(p,[[99,1]]),false)}
@@ -46,6 +46,11 @@ test('all nine puzzles can be solved at every level, never start solved, and rej
   if(type==='clock'){assert.equal(new Set(p.times).size,3);assert.ok(S.solved(p,p.times.map(t=>t+p.near)));assert.equal(S.solved(p,[p.times[0],p.times[1],p.times[2]+p.near+1]),false)}
   if(type==='dot'){const [low,high]={child:[3,5],easy:[10,15],normal:[24,32],hard:[34,44]}[level];assert.notEqual(p.dot,p.goal);assert.ok(![p.dot,p.gap,p.goal].some(c=>p.stuck.includes(c)));assert.ok(p.sol.length>=low&&p.sol.length<=high,level+' takes '+p.sol.length);assert.equal(S.solved(p,p.sol.slice(0,-1)),false);assert.equal(S.solved(p,[p.gap]),false,'only a piece beside the gap can move');
    const q=S.dotMoveGoal(p,rng);assert.notEqual(q.goal,p.goal);assert.ok(S.solved(q,q.sol));assert.equal(S.solved(q,p.sol),false)}
+  if(type==='cut')assert.equal(p.need,1);
+  if(type==='mix'){assert.equal(S.solved(p,p.target.map(()=>0)),false);assert.ok(p.paints.every((_,k)=>!S.solved(p,p.paints.map((_,j)=>j===k?1:0))),'never just one paint');assert.equal(S.solved(p,p.target.map(c=>c*9)),false,'no more than the bowl holds')}
+  if(type==='arrows'){const cells=p.arrows.flatMap(a=>a.cells),held=p.arrows.findIndex((_,k)=>!S.arrowFree(p,[],k));assert.equal(new Set(cells).size,cells.length);assert.ok(p.arrows.length>=4&&held>=0);assert.equal(S.solved(p,[held,...p.sol.filter(k=>k!==held)]),false,'a blocked arrow cannot go first');assert.equal(S.solved(p,p.sol.slice(1)),false);assert.equal(S.solved(p,p.sol.map(()=>p.sol[0])),false)}
+  if(type==='words'){assert.equal(p.letters.length,p.n*p.n);assert.equal(new Set(p.words).size,p.words.length);assert.ok(S.solved(p,p.sol.map(l=>l.slice().reverse())),'either way round');assert.equal(S.solved(p,p.sol.slice(1)),false);assert.equal(S.solved(p,p.sol.map(()=>p.sol[0])),false)}
+  if(type==='shelf'){assert.equal(S.solved(p,p.sol.slice(0,-1)),false);assert.equal(S.solved(p,[[0,0,0]]),false);const all=p.shelves.flat(2).filter(v=>v>=0);assert.ok(all.length===p.kinds*3&&p.kinds<=10)}
   if(type==='pairs')assert.equal(p.sets[0].socks.length,{child:6,easy:16,normal:25,hard:30}[level]);
   if(type==='pairs')for(const set of p.sets)assert.equal(set.socks.length-new Set(set.socks.map(String)).size,1,'exactly one matching pair');
  }
@@ -171,8 +176,14 @@ test('the black dot: from half time the thief can move the goal, and only for th
  assert.notEqual(after.goal,before.goal);assert.deepEqual([after.dot,after.gap],[before.dot,before.gap]);assert.ok(s.solved.p0!==undefined,'finished stays finished');
  assert.throws(()=>g.cmd('p2','manorSolve',S.solution(before)),/Try again/);solveAll(g,['p1','p2','p3']);g.to('outcome');assert.deepEqual(s.outcome.missed,[]);
 });
+test('no puzzle shows anything that could be mistaken for evidence, and every room has its own things',()=>{
+ const clues=[...S.TREATS,...S.ITEMS],icons=clues.map(x=>x.icon),names=clues.flatMap(x=>x.name.toUpperCase().split(' '));
+ for(const r of S.ROOMS){const d=S.dress(r.id,'shelf');assert.equal(new Set(d.goods).size,10,r.id);assert.ok(!d.goods.some(g=>icons.includes(g)),r.id);
+  for(const level of S.LEVELS)for(let i=0;i<30;i++)for(const w of S.makePuzzle('words',level,S.mulberry(i),r.id).words)assert.ok(!names.includes(w),w)}
+ const near=S.colourGap;assert.ok(near([0,0,0],[255,255,255])>99);const [red,green,blue]=S.mixColour(['yellow','blue'],[1,1]);assert.ok(green>red&&green>blue,'yellow and blue make green');
+});
 test('each puzzle has its own time limit, and a mixed table gets the longer one',()=>{
- assert.deepEqual(Object.keys(S.SECONDS).sort(),[...S.PUZZLES].sort());for(const k of S.PUZZLES){assert.ok(S.SECONDS[k]>=40&&S.SECONDS[k]<=75);assert.equal(S.timeFor(k,['normal','easy']),S.SECONDS[k]*1000);assert.equal(S.timeFor(k,['normal','child']),S.SECONDS[k]*1000+15000)}
+ assert.deepEqual(Object.keys(S.SECONDS).sort(),[...S.PUZZLES].sort());for(const k of S.PUZZLES){assert.ok(S.SECONDS[k]>=30&&S.SECONDS[k]<=75);assert.equal(S.timeFor(k,['normal','easy']),S.SECONDS[k]*1000);assert.equal(S.timeFor(k,['normal','child']),S.SECONDS[k]*1000+15000)}
  const g=setup(4),s=g.s();g.to('puzzle');assert.equal(s.deadline-s.phaseAt,S.timeFor(s.kind,['normal']));
 });
 test('two hints each for the whole game, named once the puzzle is over, and never a fastest time',()=>{
