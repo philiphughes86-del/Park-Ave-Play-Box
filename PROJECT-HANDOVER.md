@@ -2006,3 +2006,8 @@ Phil's ideas. There are now thirteen kinds, and every room has its own title, pi
 ### Midnight at Park Manor 1.6.2 — plainer shelves, longer word search (24 December 2026)
 - Phil found the row waiting behind the shelves confusing. It is gone: everything is in plain sight, three the same finish a shelf (it turns green and stays shut), and there is one shelf more than there are kinds of thing. Things follow the finger. Two shelf lines were reworded to match (`puzzle-shelf-v2`, `puzzle-shelf-v4`).
 - Word search has 90 seconds (was 60). Shelves have 60 (was 75).
+
+### Screen watcher no longer polls — server 1.0.202 (24 December 2026)
+- Phil reported Adventure (Rainbow world) flickering on the TV after 1.0.201. `display-watch.ps1` asked Windows about the display every second, which some graphics drivers may answer with a blink. **Suspected, not confirmed.**
+- It now looks once at start-up and otherwise only after Windows announces a display change. Never add a repeating display query here.
+- The host's "Pause if the TV drops out" switch now ends the watcher process when off and starts it again when on. "TV went black" works either way. The switch is still on again after a server restart.
