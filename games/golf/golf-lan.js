@@ -30,7 +30,7 @@ const RIVAL=['cube','bigBall','tinyBall','iceBall','glueBall','wonky','shrinkCup
 const GUIDE=Object.freeze([
  {title:'Your phone is your putter',body:'Every hole fits on the TV. Your phone shows the hole and a big pad with your ball in the middle.'},
  {title:'Pull back like a slingshot',body:'Drag away from where you want the ball to go. The further you pull, the harder you hit. Fine-tune with the nudge buttons, then lock in.'},
- {title:'Together or Turns',body:'Together: everyone aims at the same time, then all the balls go at once and crash into each other. Turns: one player at a time, lowest score first.'},
+ {title:'Together or Turns',body:'Together: everyone aims at the same time, then all the balls go at once and roll straight through each other. Turns: one player at a time, lowest score first.'},
  {title:'Mystery boxes',body:'Roll through a ? box to win a card. You can hold one card at a time, and boxes ignore you while you hold one. Cards can only be played at card time between shots. Keep a card to use at a later card time. Power-ups help you. Some pranks hit one rival you pick, others hit every rival at once.'},
  {title:'Scoring',body:'Water costs a stroke. Each ball-to-ball bonk earns £1 per ball involved. Pick up at the hole limit or after 8 attempts. Lowest total wins the match. Ready up between holes.'}
 ]);
@@ -159,7 +159,8 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   const pre=Object.fromEntries(s.players.map(p=>[p.id,{effects:activeEffects(p),strokes:p.strokes,cash:p.cash,hasCard:!!p.card,attempts:p.attempts}]));
   const fx=Object.fromEntries(balls.map(b=>[b.id,Object.keys(pre[b.id].effects).filter(k=>pre[b.id].effects[k]>0)]));
   const startAt=now()+wait(600);
-  const r=G.simulateVolley(s.course,{clock:clockAt(startAt),balls,items:s.items},shots,{seed:G.hashSeed(String(s.seed),String(s.holeIndex),String(s.volleyNo)),fps:30});
+  const r=G.simulateVolley(s.course,{clock:clockAt(startAt),balls,items:s.items},shots,{seed:G.hashSeed(String(s.seed),String(s.holeIndex),String(s.volleyNo)),fps:30,ballsCollide:s.settings.mode==='turns'});
+  // Everyone at once: balls pass through each other, so four or more shots down the same line do not pile up.
   s.volley={no:s.volleyNo,startAt,duration:r.duration,ids:balls.map(b=>b.id),frames:r.frames,events:r.events,shooters:shooters.map(p=>p.id),
    shapes:Object.fromEntries(balls.map(b=>[b.id,shape(P(b.id))])),fx,pre,itemsBefore:s.items.map(x=>({...x}))};
   // apply results now; phones and the rail only reveal them when playback ends

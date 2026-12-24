@@ -203,7 +203,8 @@
           for(const mv of movers){if(b.z>10)continue;for(const sg of mv.segs){const imp=collideSeg(b,sg,mv.vel);if(imp){hitEv('mover',b,imp);b.rest=false}}}
           if(b.tpCool>0)b.tpCool-=h;
         }
-        for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){const a=live[i],c=live[j];if(a.holed||a.water||c.holed||c.water)continue;const imp=collideBalls(a,c);if(imp>40)hitEv('ball',a,imp,{other:c.id})}
+        // opts.ballsCollide:false lets balls pass through each other (everyone-at-once mode)
+        if(opts.ballsCollide!==false)for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){const a=live[i],c=live[j];if(a.holed||a.water||c.holed||c.water)continue;const imp=collideBalls(a,c);if(imp>40)hitEv('ball',a,imp,{other:c.id})}
         // zones, cup, pickups
         for(const b of live){if(b.holed||b.water)continue;const grounded=b.z<=0.01,sp=Math.hypot(b.vx,b.vy);
           if(grounded&&b.tpCool<=0)for(const tp of course.teleports){if((b.x-tp.in[0])**2+(b.y-tp.in[1])**2<tp.in[2]**2){const [vx,vy]=tunnelVelocity(tp,b.vx,b.vy);b.x=tp.out[0];b.y=tp.out[1];b.vx=vx;b.vy=vy;b.tpCool=.4;ev('teleport',b,{to:tp.id,vx:+vx.toFixed(1),vy:+vy.toFixed(1)});break}}

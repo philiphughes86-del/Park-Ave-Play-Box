@@ -1940,3 +1940,10 @@ Phil signed off Cards of Stupidity 2.8.4, Don't Be A Sheep 1.4.2, Wizarding Worl
 
 ### Midnight at Park Manor 1.4.3 — bigger prize for getting away (23 December 2026)
 - Phil: a thief who gets away now earns £200, up from £100. The thief is never paid for right answers at midnight.
+
+### Park Golf 0.8.8 — Together balls pass through each other (24 December 2026)
+- Phil: in the everyone-at-once mode, balls should not collide, because four or more balls shot the same way would pile up.
+- `golf-physics.js` `simulateVolley` takes `ballsCollide` (default true). `golf-lan.js` passes `ballsCollide:false` in Together mode. Turns mode still has ball collisions (and BONK and bonk stats).
+- Wording updated: Clive guide line `guide-3` and the lobby narration `lobby-guide-2` in `dialogue/lobby.js` (both need fresh Voice Studio clips), the Together or Turns guide page in `golf-lan.js` and `lan-client.js`, and the setup option "Together · everyone shoots at once, balls pass through". Lobby 0.28.10.
+- Rules 13 to 14. Exact 0.8.5 to 0.8.7 saves (fingerprint 01b4e30f…) and 0.8.4 saves still resume; the change applies from the next shot.
+- New test in `golf.test.cjs`: head-on Together shots never collide, Turns still does. No physical sign-off claimed.

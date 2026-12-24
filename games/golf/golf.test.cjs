@@ -409,3 +409,22 @@ test('held prank cards reopen between every shot, never during aim or roll (Turn
   assert.equal(s.phase,'cards');assert.equal(a.cardPass,false);assert.equal(a.card,'barrier');
  }
 });
+
+test('Park Golf Together: balls pass through each other; Turns and direct physics still collide',()=>{
+ const {createGolfLan}=require('./golf-lan');
+ const ps=['a','b'].map((id,i)=>({id,name:id,role:i?'player':'host',avatar:'colour:blue'}));
+ const h={id:'flat',par:3,tee:{x:300,y:450,dir:[1,0]},cup:{x:1400,y:650},bounds:[{rect:[100,200,1400,500]}]};
+ const play=mode=>{let t=1000;const g=createGolfLan({now:()=>t,rng:G.rng(5)});
+  g.start(ps,{length:'theme6',theme:'football',mode,showHowTo:false,voice:false,pranks:false,seed:2});
+  const s=g.testState();for(let i=0;i<3;i++){t=s.deadline+1;g.tick()}
+  assert.equal(s.phase,'aim');s.course=G.compileHole(h);
+  s.players.forEach(p=>{p.teed=true;p.y=450});s.players[0].x=300;s.players[1].x=500;
+  if(mode==='turns'){s.turn='a';g.command(ps[0],{type:'golfShoot',value:{angle:0,power:.4}})}
+  else{g.command(ps[0],{type:'golfShoot',value:{angle:0,power:.4}});g.command(ps[1],{type:'golfShoot',value:{angle:Math.PI,power:.4}})}
+  assert.equal(s.phase,'roll');return s.volley.events.filter(e=>e.type==='ball').length};
+ assert.equal(play('together'),0,'head-on shots in Together pass through');
+ assert.ok(play('turns')>0,'Turns keeps ball collisions');
+ const c=G.compileHole(h),balls=[{id:'a',x:300,y:450},{id:'b',x:500,y:450}],shots=[{id:'a',angle:0,power:.4}];
+ assert.ok(G.simulateVolley(c,{clock:0,balls},shots,{record:false}).events.some(e=>e.type==='ball'));
+ assert.ok(!G.simulateVolley(c,{clock:0,balls},shots,{record:false,ballsCollide:false}).events.some(e=>e.type==='ball'));
+});
