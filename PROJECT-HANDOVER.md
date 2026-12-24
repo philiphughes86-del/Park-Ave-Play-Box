@@ -1941,7 +1941,7 @@ Phil signed off Cards of Stupidity 2.8.4, Don't Be A Sheep 1.4.2, Wizarding Worl
 ### Midnight at Park Manor 1.4.3 — bigger prize for getting away (23 December 2026)
 - Phil: a thief who gets away now earns £200, up from £100. The thief is never paid for right answers at midnight.
 
-### Auto pause when the TV picture is lost — server 1.0.201 / interface 0.28.10 (24 December 2026)
+### Auto pause when the TV picture is lost — server 1.0.201 / interface 0.28.11 (24 December 2026)
 - Phil: random black screens on the TV (HDMI from the Play Box PC) in several games, a few times in Wizarding, and asked for games to pause themselves. The cause is still not known.
 - `display-watch.ps1` runs beside the server on Windows (started by `display-watch.js`). It reports a screen being disconnected or reconnected, the resolution and refresh rate, and graphics driver errors, plus the last 14 days of driver errors at start-up. Logged as `display.signal` in the session logs with the game, phase and round.
 - A match pauses when: Windows loses a screen and every Play Box screen is on that PC; the graphics driver resets (Display 4101); or the TV page is silent for 8 seconds. It stays paused until the host resumes. A PC that slept, or a TV that leaves on purpose, does not pause.
@@ -1949,3 +1949,10 @@ Phil signed off Cards of Stupidity 2.8.4, Don't Be A Sheep 1.4.2, Wizarding Worl
 - Moments that cannot be paused (loading, Adventure's How to Play) are retried until the picture returns.
 - The Pause button now sends the state it wants, so tapping it as an automatic pause lands does not resume the game.
 - Next: compare `display.signal` rows with `display.incident` rows after a real blackout. Tests: `tests/tv-dropout.test.js`, one LAN browser test, and a self-test on the Windows CI job. A real HDMI drop has not been tested.
+
+### Park Golf 0.8.8 — Together balls pass through each other (24 December 2026)
+- Phil: in the everyone-at-once mode, balls should not collide, because four or more balls shot the same way would pile up.
+- `golf-physics.js` `simulateVolley` takes `ballsCollide` (default true). `golf-lan.js` passes `ballsCollide:false` in Together mode. Turns mode still has ball collisions (and BONK and bonk stats).
+- Wording updated: Clive guide line `guide-3` and the lobby narration `lobby-guide-2` in `dialogue/lobby.js` (both need fresh Voice Studio clips), the Together or Turns guide page in `golf-lan.js` and `lan-client.js`, and the setup option "Together · everyone shoots at once, balls pass through". Lobby 0.28.10.
+- Rules 13 to 14. Exact 0.8.5 to 0.8.7 saves (fingerprint 01b4e30f…) and 0.8.4 saves still resume; the change applies from the next shot.
+- New test in `golf.test.cjs`: head-on Together shots never collide, Turns still does. No physical sign-off claimed.
