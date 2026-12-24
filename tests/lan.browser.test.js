@@ -1726,7 +1726,7 @@ test('Lost in Translation 0.3: typed Pass the Mic guesses, then the Showdown buz
  for(const x of all)if(view(x).lost.captains.includes(self(x)))cmd(x,'lostColourConfirm');
  const url='http://127.0.0.1:'+server.address().port,open=async(token,viewport,display)=>{const page=await browser.newPage({viewport});page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(([k,x])=>sessionStorage.setItem(k,x),[display?'pav-lan-tv-session':'pav-lan-session',token]);await page.goto(url+(display?'/tv':''));return page;};
  const screen=await open(tv.token,{width:1280,height:720},true),pages=[];for(const x of all)pages.push(await open(x.token,{width:390,height:844}));
- const skip=async ms=>{for(let x=0;x<ms;x+=3000){now+=3000;await new Promise(r=>setTimeout(r,60));}room.state(tv.token);};
+ const skip=async ms=>{/* The clock runs far faster than the TV page polls, so poll for it; a silent TV pauses the match. */for(let x=0;x<ms;x+=3000){now+=3000;room.state(tv.token);await new Promise(r=>setTimeout(r,60));}};
  cmd(h,'lostAdvance');for(let i=0;i<2;i++){if(i)cmd(h,'lostAdvance');cmd(h,'lostBegin');await skip(61000);}cmd(h,'lostAdvance');
  assert.equal(view(tv).lost.stageKey,'mic');cmd(h,'lostAdvance');cmd(h,'lostBegin');assert.equal(view(tv).phase,'mic');
  const reader=all.findIndex(x=>self(x)===view(tv).lost.mic.reader.id),guesser=all.findIndex((x,i)=>i!==reader);
