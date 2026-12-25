@@ -1643,6 +1643,12 @@ body[data-survey-phone=yes] .ss-phone .playerquestion{flex:none;border-radius:14
 body[data-survey-phone=yes] .ss-phone .ss-primary-action{flex:1 1 auto;min-height:0;align-items:stretch;justify-content:safe center!important;overflow-y:auto}
 body[data-survey-phone=yes] .ss-phone[data-ss-phase=steal]:has(.pav-answer-keyboard:not([hidden])) :is(.ss-miniboard,.ss-strikes){display:none}
 body[data-survey-phone=yes] .ss-phone[data-ss-phase=steal][data-ss-role=act] :is(form:has(#suggestion),.pav-answer-keyboard[data-pav-field=suggestion]){display:none!important}
+/* The steal answer box holds still while teammates' ideas arrive: anchored to the top, and the captain's ideas scroll in a fixed space. */
+body[data-survey-phone=yes] .ss-phone[data-ss-phase=steal] .ss-primary-action{flex:1 1 0;justify-content:flex-start!important}
+body[data-survey-phone=yes] .ss-phone[data-ss-phase=steal][data-ss-role=act] .suggestions{height:clamp(64px,20dvh,176px);overflow-y:auto;overscroll-behavior:contain}
+body[data-survey-phone=yes] .ss-phone[data-ss-phase=steal] .ss-primary-action .formline{flex-direction:row}
+body[data-survey-phone=yes] .ss-phone[data-ss-phase=steal][data-ss-role=act] .ss-primary-action>h2+p{display:none}
+@media(orientation:portrait) and (max-height:760px){body[data-survey-phone=yes] .ss-phone[data-ss-phase=steal][data-ss-role=act] .ss-primary-action>h2{display:none}body[data-survey-phone=yes] .ss-phone[data-ss-phase=steal][data-ss-role=act] .suggestions{height:16dvh}}
 body[data-survey-phone=yes] .ss-phone[data-ss-phase=steal] .ss-primary-action h3{margin:4px 0 0;font-size:14px;color:#ffd97a}
 body[data-survey-phone=yes] .ss-phone[data-ss-role=buzz] .ss-primary-action{align-items:center}
 body[data-survey-phone=yes] .ss-phone .ss-primary-action .bigbuzz{width:min(58vw,34dvh,240px)!important;height:min(58vw,34dvh,240px)!important;min-height:0!important;aspect-ratio:1;border-radius:50%!important;align-self:center;background:radial-gradient(circle at 40% 35%,#ff7a85,#d62f45 60%,#8e1626)!important;box-shadow:0 10px 0 #5a0d17,0 0 0 9px #ffffff10,0 0 50px #ff4d5e66!important;border:0!important;color:#fff!important;font-size:clamp(26px,8vw,40px)!important;font-weight:1000!important;text-shadow:0 3px 0 #0005;padding:0!important}

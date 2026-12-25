@@ -512,8 +512,35 @@
   function viewSurface(main){const shell=main.querySelector('.ww-phone,.pav-phone-shell');return shell?[shell.classList.contains('ww-phone')?'wizard':'phone',shell.dataset.phonePage||'',shell.dataset.tab||''].join(':'):'plain';}
   function nodePath(root,node){const parts=[];for(let e=node;e&&e!==root;e=e.parentElement){const name=e.id?'#'+CSS.escape(e.id):e.tagName.toLowerCase()+(e.classList.length?'.'+CSS.escape(e.classList[0]):'');const peers=[...(e.parentElement?.children||[])].filter(x=>x.matches(name));parts.unshift([name,peers.indexOf(e)]);}return parts;}
   function findPath(root,path){let e=root;for(const [name,index] of path){e=[...e.children].filter(x=>x.matches(name))[index];if(!e)return null;}return e;}
+  // While a player is typing, other players' answers redraw every phone. Rebuilding the answer box closes the
+  // device keyboard and makes the page jump, so draw the new screen beside the live one and swap in everything
+  // around the box. The box, its form and its on-screen keyboard never leave the page.
+  let typingBoxHeld=false;
+  function liveAnswerBox(main){const boxes=[...main.querySelectorAll(textSelector)].filter(e=>answerIds.has(e.id)&&!e.disabled&&e.getClientRects().length);return boxes.find(e=>e===document.activeElement)||boxes.find(e=>inputBoards.get(e)?.hidden===false)||boxes[0]||null;}
+  function syncAttributes(live,next,skip=[]){for(const a of [...live.attributes])if(!skip.includes(a.name)&&!next.hasAttribute(a.name))live.removeAttribute(a.name);for(const a of next.attributes)if(!skip.includes(a.name)&&live.getAttribute(a.name)!==a.value)live.setAttribute(a.name,a.value);}
+  function keepAnswerBox(main,box,next){
+    const fresh=[...next.querySelectorAll(textSelector)].find(e=>e.id===box.id),chain=(root,e)=>{const out=[];for(;e&&e!==root;e=e.parentElement)out.unshift(e);return out;};
+    if(!fresh||fresh.placeholder!==box.placeholder||fresh.form?.dataset.litForm!==box.form?.dataset.litForm)return false;
+    const live=chain(main,box),drawn=chain(next,fresh);if(live.length!==drawn.length||live.some((e,i)=>e.tagName!==drawn[i].tagName))return false;
+    const board=inputBoards.get(box),form=box.form,value=fresh.value;let parent=main,source=next;
+    for(let i=0;i<live.length;i++){const keep=live[i],swap=drawn[i],inForm=!!form?.contains(parent),old=[...parent.childNodes].filter(n=>n!==keep&&n!==board),nodes=[...source.childNodes],at=nodes.indexOf(swap);
+      // An unchanged Send button stays put too, so a tap that is already under way still lands.
+      if(!inForm||old.length!==nodes.length-1||!old.every((n,j)=>n.isEqualNode(nodes[j<at?j:j+1]))){for(const n of old)n.remove();for(const n of nodes.slice(0,at))parent.insertBefore(n,keep);for(const n of nodes.slice(at+1))parent.append(n);}
+      syncAttributes(keep,swap,keep===box?['type','readonly','inputmode','autocomplete','value','data-pav-custom-input']:[]);parent=keep;source=swap;}
+    if(box.value!==value)box.value=value;return true;
+  }
+  function drawAroundAnswerBox(main,draw){
+    const box=liveAnswerBox(main);if(!box||main.querySelector('[data-sheep-review-mode]'))return draw();
+    // Same id and first in the page, so every renderer that looks up "main" draws here; nothing is painted until this returns.
+    const next=main.cloneNode(false),focused=document.activeElement===box,start=box.selectionStart,end=box.selectionEnd;main.before(next);typingBoxHeld=true;
+    try{const result=draw();syncAttributes(main,next);
+      if(keepAnswerBox(main,box,next)){if(focused&&document.activeElement===box&&(box.selectionStart!==start||box.selectionEnd!==end))try{box.setSelectionRange(start,end);}catch{}}
+      else{main.replaceChildren(...next.childNodes);const again=focused&&main.querySelector('#'+CSS.escape(box.id));if(again&&!again.disabled)again.focus({preventScroll:true});}
+      return result;
+    }finally{typingBoxHeld=false;next.remove();surveyScreenLayout();}
+  }
   function preservePhoneView(key,draw){if(role==='tv'||phoneRenderDepth)return draw();const main=$('main');if(!main)return draw();const same=phoneRenderKey===key,surface=viewSurface(main),oldWindow=[window.scrollX,window.scrollY],oldMain=[main.scrollLeft,main.scrollTop],scroll=[],details=[],keyboardStates=new Map();if(same){for(const e of main.querySelectorAll('*')){if(!(e instanceof HTMLElement))continue;if(e.scrollTop||e.scrollLeft)scroll.push({path:nodePath(main,e),top:e.scrollTop,left:e.scrollLeft});if(e.tagName==='DETAILS')details.push({path:nodePath(main,e),summary:e.querySelector('summary')?.textContent,open:e.open});if(e.classList.contains('pav-answer-keyboard'))keyboardStates.set(e.dataset.pavField,{upper:e.wwUpper,symbols:e.wwSymbols,open:!e.hidden});}}
-    phoneRenderDepth++;try{return draw();}finally{phoneRenderDepth--;phoneRenderKey=key;mountAnswerKeyboards();if(same&&surface===viewSurface(main)){for(const d of details){const e=findPath(main,d.path);if(e?.tagName==='DETAILS'&&e.querySelector('summary')?.textContent===d.summary)e.open=d.open;}// A poll or acknowledgement can replace the keyboard between Shift/123 and the next tap.
+    phoneRenderDepth++;try{return same?drawAroundAnswerBox(main,draw):draw();}finally{phoneRenderDepth--;phoneRenderKey=key;mountAnswerKeyboards();if(same&&surface===viewSurface(main)){for(const d of details){const e=findPath(main,d.path);if(e?.tagName==='DETAILS'&&e.querySelector('summary')?.textContent===d.summary)e.open=d.open;}// A poll or acknowledgement can replace the keyboard between Shift/123 and the next tap.
       let restoredKeys=false;for(const e of main.querySelectorAll('.pav-answer-keyboard')){const saved=keyboardStates.get(e.dataset.pavField);if(!saved)continue;if(e.wwUpper!==saved.upper||e.wwSymbols!==saved.symbols){e.wwUpper=saved.upper;e.wwSymbols=saved.symbols;keyMarkup(e);restoredKeys=true;}if(saved.open)e.hidden=false;}if(restoredKeys)mountAnswerKeyboards();for(const d of scroll){const e=findPath(main,d.path);if(e){e.scrollTop=d.top;e.scrollLeft=d.left;}}main.scrollTop=oldMain[1];main.scrollLeft=oldMain[0];if(window.scrollX!==oldWindow[0]||window.scrollY!==oldWindow[1])window.scrollTo({left:oldWindow[0],top:oldWindow[1],behavior:'instant'});}}
   }
   window.PAPBPreservePhoneView=(id,draw)=>preservePhoneView('match:'+id,draw);
@@ -1226,7 +1253,7 @@ function hostSetupRemote(g){
 
     if(m.gameId==='stupidity'){const key=m.id+':'+m.serial;if(key!==cosKey){if(cosKey.split(':')[0]!==m.id||m.phase!=='submit'){cosOwnDraft='';cosOwnDraft2='';}cosKey=key;cosSelected=[];cosStarCard=null;cosDeckState={};cosWildNames={};}cosFillGuides($('main'));for(const [id,key] of [['cosOwnAnswer','own'],['cosOwnAnswer2','own2']]){const ownInput=$(id);if(!ownInput)continue;const draft=key==='own2'?cosOwnDraft2:cosOwnDraft;if(ownInput.value!==draft)ownInput.value=draft;ownInput.oninput=()=>{if(key==='own2')cosOwnDraft2=ownInput.value;else cosOwnDraft=ownInput.value;const i=cosSelected.indexOf(key);if(!ownInput.value.trim()&&i>=0)cosSelected=cosSelected.slice(0,i);cosPaint();};}cosDeckState.preferenceKey=state?.self?.profileId||'device';mountCosDeck($('main'),cosDeckState);cosPaint();}
     if(offline)$('main').querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
-    for(const d of drafts){const el=$(d.id);if(el){el.value=d.value;if(d.focused&&!el.hasAttribute('data-pav-custom-input')){el.focus({preventScroll:true});}}}
+    for(const d of drafts){const el=$(d.id);if(el){el.value=d.value;if(d.focused&&!typingBoxHeld&&!el.hasAttribute('data-pav-custom-input')){el.focus({preventScroll:true});}}}
     if(reviewDraft){const d=$('main').querySelector('.sheep-live details');if(d)d.open=!!reviewDraft.open;if($('lanSheepOwner')&&reviewDraft.owner)$('lanSheepOwner').value=reviewDraft.owner;for(const row of reviewDraft.rows){const el=[...$('main').querySelectorAll('[data-sheep-review-mode],[data-sheep-review-answer]')].find(e=>row.mode?e.dataset.sheepReviewMode===row.mode:e.dataset.sheepReviewAnswer===row.id);if(el)el.value=row.value;}}
     paintGuessPending();refreshClock();if(m.gameId==='sheep'){paintSheepPick();for(const el of $('main').querySelectorAll('.sheep-graze-slot .sheep-pen-member')){const index=Number(el.dataset.sheepPlayer)||0,period=(8+index%5)*1000;el.style.setProperty('--graze-delay',-((Date.now()+index*1400)%period)+'ms');}}window.sheepPaintCottage?.($('main'));sheepAfter(sheepPositions,m);
   }
@@ -1623,6 +1650,9 @@ let tvActivation=null;
   };
   // All LAN game renderers, including reconnects and asynchronous reveal callbacks, use the same guard.
   const wrapMatch=draw=>function(m,...args){return preservePhoneView('match:'+m.id,()=>draw(m,...args));};
+  // Lost in Translation and Vault Heist keep their place within a phase; a new phase starts at the top.
+  const wrapPhase=draw=>function(m,...args){return preservePhoneView('match:'+m.id+':'+m.phase,()=>draw(m,...args));};
+  drawLost=wrapPhase(drawLost);drawVault=wrapPhase(drawVault);
   drawMatch=wrapMatch(drawMatch);drawWizarding=wrapMatch(drawWizarding);drawAdventure=wrapMatch(drawAdventure);drawDiceBluff=wrapMatch(drawDiceBluff);drawFortuneWheel=wrapMatch(drawFortuneWheel);drawSharedWinner=wrapMatch(drawSharedWinner);
   // Lobby hero: Glory standing, who is here and who hosts (0.26.28).
   // Profile, recovery and developer mode live in the ☰ Party management menu (0.26.29), not on My Bloobie.

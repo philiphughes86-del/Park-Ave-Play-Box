@@ -614,6 +614,69 @@ test('Survey phone redesign: score strip, mini board with only found answers, st
  const ban=await page.locator('.ss-steal-banner').boundingBox(),qq=await page.locator('.ss-phone .playerquestion').boundingBox(),h=await page.locator('.ss-primary-action h2').boundingBox();assert.ok(ban.y+ban.height<=qq.y+1&&qq.y+qq.height<=h.y+1,'steal banner, question and heading never overlap');
  assert.deepEqual(errors,[]);
 });
+// Typing must survive other players: the answer box is never rebuilt, loses focus (which closes a device keyboard) or moves.
+async function typingHolds(page,selector,label,others){
+ await page.locator(selector).waitFor();const device=await page.evaluate(()=>window.PAPBKeyboardMode()==='device');
+ if(device){await page.locator(selector).click();await page.keyboard.type('hel');}
+ else await page.locator(selector).evaluate(e=>{e.value='hel';e.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.evaluate(selector=>{const box=document.querySelector(selector),scroller=[...document.querySelectorAll('#main,#main *')].find(e=>e.contains(box)&&e.scrollHeight>e.clientHeight+8&&/auto|scroll/.test(getComputedStyle(e).overflowY));if(scroller)scroller.scrollTop=8;
+  const w=window.typingWatch={box,blurs:0,tops:new Set(),scroll:scroller?.scrollTop||0,scroller:()=>{let e=document.querySelector(selector);while(e&&!e.scrollTop)e=e.parentElement;return e?.scrollTop||0;}};
+  box.addEventListener('blur',()=>w.blurs++);(function tick(){const e=document.querySelector(selector);w.tops.add(e?Math.round(e.getBoundingClientRect().top):null);requestAnimationFrame(tick);})();},selector);
+ for(const other of others){const html=await page.locator('#main').innerHTML();await other();await page.waitForFunction(html=>document.querySelector('#main').innerHTML!==html,html,{timeout:4000}).catch(()=>{});await page.waitForTimeout(80);}
+ const seen=await page.evaluate(selector=>{const w=window.typingWatch,e=document.querySelector(selector);return {same:e===w.box,value:e?.value,focused:document.activeElement===e,blurs:w.blurs,tops:[...w.tops],scroll:w.scroll,scrollNow:w.scroller(),mains:document.querySelectorAll('#main').length,boards:document.querySelectorAll('.pav-answer-keyboard[data-pav-field="'+e?.id+'"]').length};},selector);
+ const text=label+' '+JSON.stringify(seen);assert.equal(seen.same,true,'the answer box is never rebuilt: '+text);assert.equal(seen.value,'hel',text);assert.equal(seen.blurs,0,text);assert.equal(seen.tops.length,1,'the answer box never moves: '+text);assert.equal(seen.scrollNow,seen.scroll,text);assert.equal(seen.mains,1,text);
+ if(device)assert.equal(seen.focused,true,text);else assert.equal(seen.boards,1,text);
+}
+for(const keyboard of ['qwerty','device'])test('Survey Says steal: typing stays put on every phone while teammates send ideas, '+keyboard+' keyboard',async t=>{
+ const room=createRoom(Date.now,{fast:true}),server=createServer(room);await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});
+ t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close();});
+ const host=room.join({role:'host',name:'Host'}),all=[host,...['A','B','C','D','E'].map(name=>room.join({role:'player',name}))];room.join({role:'tv',name:'TV'});for(const x of all)room.action(x.token,{type:'keyboardPreference',value:keyboard});
+ const cmd=(x,type,value)=>{const m=room.state(x.token).match;return room.action(x.token,{type:'matchCommand',value:{type,value,matchId:m.id,serial:m.serial,phase:m.phase,round:m.round,finaleIndex:m.finaleIndex}});};
+ room.action(host.token,{type:'game',value:'fortunes'});room.action(host.token,{type:'matchStart',value:{pacing:false,voice:false,sound:false,length:'quick'}});
+ for(let i=0;i<40&&room.state(host.token).match.phase!=='buzz';i++){try{cmd(host,'beginShow')}catch{}await new Promise(r=>setTimeout(r,150));}
+ const g=room.testState(),[captain,mate,third]=g.roster.map((x,i)=>i).filter(i=>g.roster[i].team===1).map(i=>all.find(x=>room.state(x.token).match.playerIndex===i));
+ for(const viewport of [{width:390,height:844},{width:360,height:640},{width:844,height:390}])for(const [who,typer,box] of [['mate',mate,'#suggestion'],['captain',captain,'#guess']]){
+  Object.assign(g,{phase:'steal',team:0,actor:room.state(captain.token).match.playerIndex,conferenceStage:'suggest',strikes:3,suggestions:[],boardVisible:true,questionVisible:true,deadline:Date.now()+60000});g.serial++;
+  const page=await browser.newPage({viewport,hasTouch:true,isMobile:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(x=>sessionStorage.setItem('pav-lan-session',x),typer.token);await page.goto('http://127.0.0.1:'+server.address().port+'/');await page.locator('.ss-phone[data-ss-phase=steal]').waitFor();
+  if(keyboard==='qwerty'){const b=await page.locator('.pav-answer-keyboard:not([hidden])[data-pav-field="'+box.slice(1)+'"]').boundingBox();const pane=await page.locator('.ss-primary-action').boundingBox();assert.ok(b.y+b.height<=pane.y+pane.height+1,who+' '+viewport.width+' whole keyboard on screen '+JSON.stringify({b,pane}));}
+  await typingHolds(page,box,who+' '+viewport.width+'x'+viewport.height,[1,2,3,4].map(i=>()=>cmd(who==='mate'?third:i%2?mate:third,'suggest','idea '+i)));
+  assert.equal(await page.locator('.suggestionrow').count(),4,'the ideas still arrive');assert.deepEqual(errors,[]);await page.close();
+ }
+});
+for(const keyboard of ['qwerty','device'])test('Lost in Translation Pass the Mic: typing stays put while others guess, '+keyboard+' keyboard',async t=>{
+ let now=Date.now();const room=createRoom(()=>now,{fast:true}),server=createServer(room);await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});
+ t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close();});
+ const h=room.join({role:'host',name:'Phil'}),players=['Ava','Cy','Di'].map(name=>room.join({role:'player',name})),tv=room.join({role:'tv',name:'TV'}),all=[h,...players];for(const x of all)room.action(x.token,{type:'keyboardPreference',value:keyboard});
+ room.action(h.token,{type:'game',value:'lost'});room.action(h.token,{type:'setup',value:{game:'lost',screen:'menu'}});for(const x of players)room.action(x.token,{type:'ready',value:true});room.action(h.token,{type:'matchStart',value:{pack:'demo',rounds:1,micTurns:1,howToOffer:false}});
+ const view=x=>room.state(x.token).match,self=x=>room.state(x.token).self.id,cmd=(x,type,value)=>{const v=view(x);return room.action(x.token,{type:'matchCommand',value:{type,value,matchId:v.id,serial:v.serial,phase:v.phase}});};
+ for(const x of all)if(view(x).lost.captains.includes(self(x)))cmd(x,'lostColourConfirm');
+ const skip=async ms=>{for(let x=0;x<ms;x+=3000){now+=3000;room.state(tv.token);await new Promise(r=>setTimeout(r,20));}};
+ cmd(h,'lostAdvance');for(let i=0;i<2;i++){if(i)cmd(h,'lostAdvance');cmd(h,'lostBegin');await skip(61000);}cmd(h,'lostAdvance');cmd(h,'lostAdvance');cmd(h,'lostBegin');assert.equal(view(tv).phase,'mic');
+ const [typer,...others]=all.filter(x=>self(x)!==view(tv).lost.mic.reader.id),pages=[],errors=[];
+ for(const viewport of [{width:390,height:844},{width:844,height:390}]){const page=await browser.newPage({viewport,hasTouch:true,isMobile:true});page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(x=>sessionStorage.setItem('pav-lan-session',x),typer.token);await page.goto('http://127.0.0.1:'+server.address().port+'/');
+  await typingHolds(page,'#litAnswer','lost '+viewport.width,[1,2,3].map(i=>()=>cmd(others[i%2],'lostGuess','wrong '+viewport.width+' '+i)));pages.push(page);}
+ // The kept form still sends, clears and lists the guess.
+ await pages[0].getByRole('button',{name:'Guess',exact:true}).click();await pages[0].locator('.lit-guesses').getByText('hel',{exact:true}).waitFor();assert.equal(await pages[0].locator('#litAnswer').inputValue(),'');assert.deepEqual(errors,[]);
+});
+for(const keyboard of ['qwerty','device'])test('Sheep typing stays put while others lock answers, '+keyboard+' keyboard',async t=>{
+ let clock=Date.now();const room=createRoom(()=>clock,{fast:true}),server=createServer(room,{voice:{available:false,progress:()=>({active:false}),close(){}}});await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close();});
+ const host=room.join({role:'host',name:'Phil'}),players=['Sam','Jo','Alex'].map(name=>room.join({role:'player',name}));for(const x of players)room.action(x.token,{type:'keyboardPreference',value:keyboard});
+ room.action(host.token,{type:'game',value:'sheep'});room.action(host.token,{type:'matchStart',value:{pack:'demo',voice:false,answerSeconds:90,autoAdvance:true,howToOffer:false}});
+ const act=(who,type,value)=>{const m=room.state(who.token).match;return room.action(who.token,{type:'matchCommand',value:{type,value,matchId:m.id,serial:m.serial}});};
+ for(let i=0;i<2500&&room.state(host.token).match.phase!=='answer';i++){try{act(host,'sheepAck')}catch{}clock+=300;await new Promise(r=>setTimeout(r,5));}
+ assert.equal(room.state(host.token).match.phase,'answer');const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});await page.addInitScript(x=>sessionStorage.setItem('pav-lan-session',x),players[0].token);await page.goto('http://127.0.0.1:'+server.address().port+'/');
+ await typingHolds(page,'#lanSheepAnswer','sheep',[players[1],players[2]].map(x=>()=>act(x,'sheepSubmit','Red')));
+});
+for(const keyboard of ['qwerty','device'])test('Cards typing your own answer stays put while others submit, '+keyboard+' keyboard',async t=>{
+ let clock=Date.now(),pending=null;const room=createRoom(()=>clock,{fast:false,cardsTimers:{now:()=>clock,schedule:(fn,d)=>{pending={fn,at:clock+Math.max(0,d)};return 1;},cancel:()=>{pending=null;}}}),server=createServer(room);await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});t.after(async()=>{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close?.();});
+ const host=room.join({role:'host',name:'Phil'}),players=['Sam','Jo','Alex'].map(name=>room.join({role:'player',name}));for(const x of players)room.action(x.token,{type:'keyboardPreference',value:keyboard});
+ room.action(host.token,{type:'game',value:'stupidity'});room.action(host.token,{type:'matchStart',value:{adultConfirmed:true,voice:false,limit:6,mode:'rounds',recordMode:'test',ownAnswers:true,howToOffer:false}});
+ const phase=()=>room.state(host.token).match.phase,cmd=(who,type,value)=>{const m=room.state(who.token).match;room.action(who.token,{type:'matchCommand',value:{type,value,matchId:m.id,serial:m.serial,phase:m.phase}});};
+ for(let i=0;i<80&&phase()!=='submit';i++)if(pending){const p=pending;pending=null;clock=Math.max(clock,p.at);p.fn();}
+ assert.equal(phase(),'submit');const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});await page.addInitScript(x=>sessionStorage.setItem('pav-lan-session',x),players[0].token);await page.goto('http://127.0.0.1:'+server.address().port+'/');
+ await page.locator('#cosOwnAnswer').waitFor({state:'attached'});if(!await page.locator('#cosOwnAnswer').isVisible())await page.getByRole('button',{name:/write your own/i}).first().click();
+ const slots=room.state(players[1].token).match.slotTypes.length;await typingHolds(page,'#cosOwnAnswer','cards',[players[1],players[2]].map(x=>()=>cmd(x,'submit',{cards:['own','own2'].slice(0,slots),own:'a goose',own2:'a badger'})));
+});
 test('Survey Says landscape phone keeps reactions clear of the on-screen keyboard',async t=>{
  const room=createRoom(Date.now,{fast:true}),server=createServer(room);
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true});
