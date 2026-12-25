@@ -1,5 +1,6 @@
 'use strict';
 const adventure=require('./games/adventure/adventure-engine');
+const {eligible,gameNames,nameKey}=require('./glory');
 function summaryFor(m,records){
  if(!m?.done||m.ceremonyReady===false||m.gameId==='avalie'&&!m.finalResults)return null;
  let record=m.ceremonyResult||records.findLast(r=>r.gameId===m.gameId&&(r.matchId||r.id)===m.id);
@@ -11,4 +12,26 @@ function summaryFor(m,records){
  const winners=players.filter(p=>p.won),title=m.gameId==='manor'?(record.caught===true?'The detectives win!':record.caught===false?record.thiefName+' got away with it!':'Case left open'):m.gameId==='lost'?(record.teamWinner===null||record.teamWinner===undefined?'It’s a draw!':(record.teamColours?'Team '+String(record.teamColours[record.teamWinner]).replace(/^./,c=>c.toUpperCase()):record.teamWinner===0?'Team Coral':'Team Blue')+' wins!'):m.gameId==='fortunewheel'&&record.mode==='teams'?(record.teamWinner===null?'Teams draw!':(record.teamWinner===0?'Team Red':'Team Teal')+' wins!'):m.gameId==='fortunes'&&record.winner>=0?'Team '+((record.teamColours?.[record.winner]||(record.winner===0?'purple':'yellow')).replace(/^./,c=>c.toUpperCase()))+' wins!':winners.length>1?'Joint winners!':winners.length===1?winners[0].name+' wins!':m.gameId==='fortunes'?'It’s a draw!':'No winner this time';
  return {id:m.id,gameId:m.gameId,title,mode:record.mode||null,teamColours:record.teamColours||['purple','yellow'],players,winners:winners.map(p=>p.id),scores:m.gameId==='fortunes'&&Array.isArray(record.scores)?record.scores.slice(0,2):null,hasCash:players.some(p=>p.cash!==0),...(['fortunes','avalie','stupidity','sheep','fortunewheel','lost','chaos','manor'].includes(m.gameId)?{awards:record.awards||[]}: {})};
 }
-module.exports={summaryFor};
+// Did a finished game reach the player profiles? Used by Admin · Devices to list games and re-credit one.
+// Winnings are paid by the saved record counting in Glory, so a record can only ever pay once.
+const pence=p=>Number.isFinite(p.stats?.winningsPence)?Math.round(p.stats.winningsPence):0;
+const recordKey=r=>r.gameId+':'+(r.matchId||r.id||'');
+function creditStatus(r,identities){
+ const counted=eligible(r),payable=counted||eligible({...r,gloryEligible:true});
+ const profiles=identities.list(),players=(r.players||[]).filter(p=>!p.bot).map(p=>{
+  const linked=p.profileId?identities.get(p.profileId):null,profile=linked||profiles.find(x=>nameKey(x.name)===nameKey(p.name))||null,cash=pence(p);
+  return {name:profile?.name||p.name,profileId:profile?.id||null,cash,credited:counted&&!!linked};
+ });
+ const owed=payable?players.filter(p=>!p.credited&&p.cash>0&&p.profileId):[];
+ const status=!payable?((r.players||[]).some(p=>p.bot)?'bots':'demo'):owed.length?'owed':players.some(p=>!p.credited&&p.cash>0)?'noProfile':players.some(p=>p.cash>0)?'credited':'noCash';
+ return {key:recordKey(r),gameId:r.gameId,name:gameNames[r.gameId]||r.gameId,playedAt:r.playedAt||Date.parse(r.date)||null,endedEarly:r.endedEarly===true||r.completed===false,status,players,owed:owed.reduce((n,p)=>n+p.cash,0),recreditedAt:r.recredit?.at||null};
+}
+// Returns the corrected record. Early finishes saved before played times were kept have no endedEarly flag:
+// in these games that was the only reason a full, bot-free match did not count. Cash is paid, but no win.
+function recredited(r,identities,at){
+ const s=creditStatus(r,identities);if(s.status!=='owed')return null;
+ const early=r.endedEarly===true||r.completed===false||!r.playedAt&&r.gloryEligible===false&&['lost','golf','vault','fortunewheel'].includes(r.gameId);
+ const humans=(r.players||[]).filter(p=>!p.bot),ids=new Map(humans.map((p,i)=>[p,s.players[i].profileId]));
+ return {...r,gloryEligible:true,...(early?{endedEarly:true}:{}),players:r.players.map(p=>ids.get(p)?{...p,profileId:ids.get(p)}:p),recredit:{at,pence:s.owed}};
+}
+module.exports={summaryFor,creditStatus,recredited};

@@ -98,4 +98,4 @@ function buildGlory(results,display=()=>undefined,canonical=id=>id,credits={}){
  const extra=[...(all.played&&favourites.length&&playedGames.length>1?['Most played game: '+favourites.map(id=>gameNames[id]).join(' & ')+' · '+plural(top,'game')+'.']:[]),...playedGames.flatMap(id=>games[id].champions.length?[gameNames[id]+' · '+games[id].champions.map(c=>c.name).join(' & ')+(games[id].champions.length>1?' are the reigning champions.':' is the reigning champion.')]:[])];
  return {all:{...all,news:[...headlines(all),...extra]},games};
 }
-module.exports={buildGlory,eligible,nameKey,developmentGame,surveyStats,cardsStats,sheepStats,adventureStats,fortuneStats,fortuneHeadlines,addFortune,lostStats,vaultStats,manorStats,wizardingStats};
+module.exports={buildGlory,eligible,gameNames,nameKey,developmentGame,surveyStats,cardsStats,sheepStats,adventureStats,fortuneStats,fortuneHeadlines,addFortune,lostStats,vaultStats,manorStats,wizardingStats};
