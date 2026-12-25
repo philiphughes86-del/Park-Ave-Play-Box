@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const definitions=[
  ['launcher','Control Centre','31',['Play Box Launcher.ps1','launcher.xaml','Update Play Box.ps1','launcher-inventory.js']],
- ['server','LAN server','1.0.203',['server.js','display-watch.js','display-watch.ps1','family-roles.js','installation-paths.js','lan-client.js','lan-qr.js','launcher-server.js','dev-tools/archive-flat-layout.cjs','session-diagnostics.js','glory.js','player-identity.js','winner-results.js','pages/admin/device-manager.html']],
+ ['server','LAN server','1.0.204',['server.js','display-watch.js','display-watch.ps1','family-roles.js','installation-paths.js','lan-client.js','lan-qr.js','launcher-server.js','dev-tools/archive-flat-layout.cjs','session-diagnostics.js','glory.js','player-identity.js','winner-results.js','pages/admin/device-manager.html']],
  ['lobby','Lobby & interface','0.28.12',['index.html','lan-client.js','assets/typography.css','assets/fonts']],
  ['avatars','Bloobies & cosmetics','2.4.3',['avatars']],
  ['voice','Voice Studio & engine','1.0.26',['installation-paths.js','voice-studio.js','voice-bank.js','voice-engine.js','pages/admin/voice-studio.html','speech-text.js','voice-worker.py','chatterbox-worker.py','dialogue/lobby.js']],

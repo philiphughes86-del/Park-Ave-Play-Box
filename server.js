@@ -61,7 +61,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   let revision=0, selectedGame=null, hostPlays=true, bots=0, guidePage=null, setup=null, guideEpoch=0, matchHadBots=null, matchConfig=null, matchRosterKey=null, resultScene=null,pauseRequest=null,refreshEpoch=0;
   let autoPause=false,tvOutage=null,tvArmed=false,tvGrace=0,tvChecked=0,tvSince=null,onAutoPause=()=>{};
   const ready=new Set();let gloryCache=null,gloryCount=-1;
-  const familyGlory=()=>{if(gloryCount!==results.length){gloryCache=buildGlory(results,identities.display,identities.canonical);gloryCount=results.length;}return gloryCache;};
+  const familyGlory=()=>{const credits={};for(const p of identities.list()){const key=identities.canonical(p.id),n=identities.cashGrants(p.id).reduce((t,r)=>t+r.amount,0);if(n)credits[key]={pence:n,avatar:p.colour?(String(p.colour).startsWith('colour:')?p.colour:'colour:'+p.colour):undefined};}const sig=results.length+':'+JSON.stringify(credits);if(gloryCount!==sig){gloryCache=buildGlory(results,identities.display,identities.canonical,credits);gloryCount=sig;}return gloryCache;};
   const lobbyDialogue=require('./dialogue/lobby');
   const primaryLobbyAudio=m=>{const tv=[...members.values()].find(x=>x.role==='tv'&&x.online);return tv?tv.id===m.id:m.role==='host';};
   const votes={}, reactions={}, boxOpenings={};
@@ -226,7 +226,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   function gloryLooks(g){const looks={};const add=(key,avatar)=>{if(!key||Object.hasOwn(looks,key))return;const l=profileLook(key,avatar);if(l)looks[key]=l;};for(const p of g.all.players)add(p.key,p.avatar);for(const s of Object.values(g.games||{})){for(const p of s.players||[])add(p.key,p.avatar);for(const c of s.champions||[])add(c.key,c.avatar);}return looks;}
   const familyGloryView=()=>{const g=familyGlory();return {...g,looks:gloryLooks(g)};};
   function decorateSummaryLooks(summary,record){for(const p of summary.players||[]){if(p.bot)continue;const row=record?.players?.find(x=>x.id===p.id),live=roster().find(x=>x.id===p.id&&x.bloobie);const l=row?.profileId?profileLook(identities.canonical(row.profileId),p.avatar):live?{avatar:live.avatar,bloobie:live.bloobie}:null;if(l){p.avatar=l.avatar||p.avatar;p.bloobie=l.bloobie;}}return summary;}
-  const lifetimeFor=m=>Math.max(0,familyGlory().all.players.find(p=>p.key===identities.canonical(m.profileId))?.cash||0)+identities.cashGrants(m.profileId).reduce((n,r)=>n+r.amount,0);
+  const lifetimeFor=m=>{const row=familyGlory().all.players.find(p=>p.key===identities.canonical(m.profileId));const grants=identities.cashGrants(m.profileId).reduce((n,r)=>n+r.amount,0);return Math.max(0,(row?.cash||0)-(row?.credited||0))+grants;};
   function roster(){
     const all=[...members.values()].filter(m=>m.role!=='tv');
     all.sort((a,b)=>Number(b.role==='host')-Number(a.role==='host'));
@@ -495,7 +495,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   function devicesAdmin(){
     sweep();const stats=familyGlory().all.players;
     return {matchActive:engine.active(),devices:[...members.values()].map(m=>({id:m.id,name:m.name,role:m.role,online:m.online,avatar:m.role==='tv'?null:m.avatar,profileId:m.profileId||null})),profiles:identities.list().map(p=>{
-      const row=stats.find(x=>x.key===p.id),cash=row?.cash||0,earned=Math.max(0,cash),total=lifetimeFor({profileId:p.id}),credits=total-earned;
+      const row=stats.find(x=>x.key===p.id),cash=(row?.cash||0)-(row?.credited||0),earned=Math.max(0,cash),total=lifetimeFor({profileId:p.id}),credits=total-earned;
       const raw=identities.get(p.id)?.bloobie,spent=boxes.normalise(raw).spent,view=boxes.view(raw,total,boxPriceFor({profileId:p.id}));
       // Read-only: reconcile the actual persisted spend, never infer purchases or repair balances from unlocks.
       return {...p,played:row?.played||0,cash,wallet:{earned,credits,spent,available:view.available,shortfall:Math.max(0,spent-total),boxPrice:view.price}};
