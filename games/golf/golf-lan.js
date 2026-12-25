@@ -31,7 +31,7 @@ const GUIDE=Object.freeze([
  {title:'Your phone is your putter',body:'Every hole fits on the TV. Your phone shows the hole and a big pad with your ball in the middle.'},
  {title:'Pull back like a slingshot',body:'Drag away from where you want the ball to go. The further you pull, the harder you hit. Fine-tune with the nudge buttons, then lock in.'},
  {title:'Together or Turns',body:'Together: everyone aims at the same time, then all the balls go at once and roll straight through each other. Turns: one player at a time, and whoever won the last hole goes first.'},
- {title:'Mystery boxes',body:'Roll through a ? box to win a card. You can hold one card at a time, and boxes ignore you while you hold one. Cards can only be played at card time between shots. Keep a card to use at a later card time. Power-ups help you. Some pranks hit one rival you pick, others hit every rival at once.'},
+ {title:'Mystery boxes',body:'Roll through a ? box to win a card. You can hold one card at a time, and boxes ignore you while you hold one. Tap your card on your phone to play it: a power-up before you lock in your shot, a prank on any rival before they lock in theirs. Power-ups help you. Some pranks hit one rival you pick, others hit every rival at once.'},
  {title:'Scoring',body:'Water costs a stroke. Each ball-to-ball bonk earns £1 per ball involved. Pick up at the hole limit or after 8 attempts. Lowest total wins the match. Ready up between holes.'}
 ]);
 
@@ -122,14 +122,18 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   phase('aim',s.settings.aimSeconds*1000);
  }
  // Card time (Phil's playtest, 21 December): shots came so quickly that nobody had time to play a card.
- // Before each shot/volley, eligible card holders can play or keep their card.
- // Once aiming begins, neither the course nor its active effects can be changed by a card.
+ // Cards sit on the phone and can be played whenever the hole is in play (Phil, 25 December): a power-up
+ // before you lock in your shot, a prank on any rival who has not locked in yet, so it lands on their
+ // current or next shot. Nothing pops up and nothing waits.
+ const cardPhase=()=>s.settings.pranks&&['holeIntro','aim','cards'].includes(s.phase);
+ const prankable=(o,def)=>playing(o)&&!o.locked&&(!(def.target==='place'||def.instant)||o.teed||s.phase==='aim'&&s.turn===o.id);
  function canPlayCard(p){
-  const def=G.PRANKS[p.card];if(!def)return false;
-  if(def.target==='self')return playing(p);
-  return s.players.some(o=>o!==p&&playing(o)&&(!(def.target==='place'||def.instant)||o.teed));
+  const def=G.PRANKS[p.card];if(!def||!cardPhase())return false;
+  if(def.target==='self')return playing(p)&&!p.locked;
+  return s.players.some(o=>o!==p&&prankable(o,def));
  }
  function openCards(){
+  return false; // card time between shots is gone (Phil, 25 December); the phase stays so saves made during it resume
   if(!s.settings.pranks||!s.players.some(canPlayCard))return false;
   for(const p of s.players){p.cardPass=!canPlayCard(p);p.botAt=0}
   if(variants('cards').length)routine('cards',2);
@@ -256,7 +260,7 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
  }
  function botTurn(){
   for(const p of aimers()){if(!p.bot||p.locked)continue;if(!p.botAt){p.botAt=now()+wait(T.botMin+Math.floor(rng()*(T.botMax-T.botMin)));continue}
-   if(now()>=p.botAt){p.aim=botAim(p);p.locked=true;s.serial++;return true}}
+   if(now()>=p.botAt){if(p.card&&canPlayCard(p)&&rng()<.7)botCard(p);p.aim=botAim(p);p.locked=true;s.serial++;return true}}
   return false;
  }
 
@@ -327,15 +331,16 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
    onChange();return {ok:true};
   }
   if(c.type==='golfPrank'){
-   if(s.phase!=='cards'||!s.settings.pranks)fail('Cards can only be played at card time between shots.');
+   if(!cardPhase())fail('Cards can be played while the hole is in play, not during a roll.');
    if(!me.card)fail('You have no card.');
-   if(me.cardPass||!canPlayCard(me))fail('Your card is kept until the next card time.');
+   if(G.PRANKS[me.card].target==='self'&&me.locked)fail('Your shot is locked in. Use it before your next shot.');
+   if(['self','all'].includes(G.PRANKS[me.card].target)&&!canPlayCard(me))fail('Nobody to play that on right now.');
    playCard(me,c.value?.target);
    if(s.players.every(p=>p.cardPass))return closeCards();
    s.serial++;return notify();
   }
   if(c.type==='golfCardKeep'){
-   if(s.phase!=='cards')fail('It is not card time.');
+   if(s.phase!=='cards')return {ok:true}; // keeping a card needs no button any more
    me.cardPass=true;me.cardNew=false;
    if(s.players.every(p=>p.cardPass))return closeCards();
    s.serial++;return notify();
@@ -352,7 +357,7 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   const kind=me.card,def=G.PRANKS[kind];
   if(def.target==='all')return playOnAll(me,kind,def);
   let target=me;
-  if(def.target!=='self'){target=P(targetId);if(!target||target===me)fail('Choose a rival.',400);if(!playing(target))fail('That player has finished this hole.')}
+  if(def.target!=='self'){target=P(targetId);if(!target||target===me)fail('Choose a rival.',400);if(!playing(target))fail('That player has finished this hole.');if(!prankable(target,def))fail(target.locked?'They have already locked in their shot.':'Their ball is not on the course yet.')}
   const spot=def.target==='place'&&!target.effects.shield?placeItem(target,def.item):null;
   if(def.target==='place'&&!target.effects.shield&&!spot)fail('No safe spot to place that prank. Keep it for later.');
   me.card=null;me.cardNew=false;me.cardPass=true;if(def.target==='self')me.stats.boosts++;else me.stats.pranks++;
@@ -365,7 +370,7 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
  }
  // Everyone-pranks: each rival still playing gets it, unless their shield blocks it.
  function playOnAll(me,kind,def){
-  const rivals=s.players.filter(o=>o!==me&&playing(o)&&(!def.instant||o.teed));if(!rivals.length)fail('Nobody left to prank on this hole.');
+  const rivals=s.players.filter(o=>o!==me&&prankable(o,def));if(!rivals.length)fail('Nobody left to prank right now.');
   me.card=null;me.cardNew=false;me.cardPass=true;me.stats.pranks++;
   const name=C.themes[holeData().theme].prankNames[kind]||kind,blocked=[];
   for(const o of rivals){if(o.effects.shield>0){useEffect(o,'shield');o.stats.blocks++;blocked.push(o.id);continue}
@@ -383,10 +388,10 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
    p.x=+x.toFixed(1);p.y=+y.toFixed(1);return true}
   void hole;return false;
  }
- // bots at card time: power-ups on themselves while still playing, pranks on a random rival
+ // bots play a held card while aiming, just before they lock in: power-ups on themselves while still playing, pranks on a random rival
  function botCard(p){
   const def=G.PRANKS[p.card];
-  try{if(def.target==='self'){if(playing(p))return playCard(p)}else if(def.target==='all'){if(s.players.some(o=>o!==p&&playing(o)))return playCard(p)}else{const rivals=s.players.filter(o=>o!==p&&playing(o));if(rivals.length)return playCard(p,rivals[Math.floor(rng()*rivals.length)].id)}}catch{}
+  try{if(def.target==='self'){if(playing(p))return playCard(p)}else if(def.target==='all'){if(s.players.some(o=>o!==p&&playing(o)))return playCard(p)}else{const rivals=s.players.filter(o=>o!==p&&prankable(o,def));if(rivals.length)return playCard(p,rivals[Math.floor(rng()*rivals.length)].id)}}catch{}
   p.cardPass=true;p.cardNew=false;
  }
  // a barrier or puddle lands between the target's ball and the cup, on open ground
@@ -451,7 +456,7 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
     shape:rolling?s.volley.shapes[p.id]||shape(p):shape(p)})),
    awards:['final','awards','done'].includes(s.phase)?awards():null,awardIndex:s.awardIndex,endedEarly:s.endedEarly,
    standings:standings()};
-  if(me){golf.me=me.id;golf.card=me.card;golf.cardName=me.card&&hole?C.themes[hole.theme].prankNames[me.card]:me.card?me.card:null;golf.cardTarget=me.card?G.PRANKS[me.card].target:null;golf.cardAll=me.card?G.PRANKS[me.card].target==='all':false;
+  if(me){golf.me=me.id;golf.card=me.card;golf.cardName=me.card&&hole?C.themes[hole.theme].prankNames[me.card]:me.card?me.card:null;golf.cardTarget=me.card?G.PRANKS[me.card].target:null;golf.cardPlayable=!!me.card&&canPlayCard(me);golf.cardAll=me.card?G.PRANKS[me.card].target==='all':false;
    golf.mirror=!!me.effects.reverse;golf.fog=!!me.effects.fog;golf.powerMul=(rolling?s.volley.shapes[me.id]||shape(me):shape(me)).powerMul;golf.frictionMul=shape(me).frictionMul}
   
   const eligible=me&&s.phase==='aim'&&aimers().includes(me)&&!me.locked;

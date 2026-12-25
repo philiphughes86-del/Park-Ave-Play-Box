@@ -240,19 +240,15 @@ test('Park Golf playtest fixes: one card at a time, card time after a win, boxes
  assert.equal(rolling.players[0].holed,true,'a ball holed earlier stays hidden during the next replay');
  assert.equal(rolling.players[1].holed,false);
  tickAt(s.deadline+1);if(s.phase==='roll')tickAt(s.deadline+1); // the first tick may only release Clive's line
- assert.equal(s.phase,'cards','winning a card opens card time');
- assert.ok(g.view(B).actionWindow.includes(':cards:'));assert.equal(g.view(A).actionWindow,null,'Ava has nothing new to decide');
- g.command(B,{type:'golfCardKeep'});
- assert.equal(s.phase,'aim','everyone decided, so play carries on at once');assert.ok(b.card,'kept for later');
- // A kept card cannot be played during aim; a later card window offers it again.
- assert.throws(()=>g.command(B,{type:'golfPrank',value:{target:'a'}}),/between shots/);
- b.cardNew=true;s.phase='holeIntro';tickAt(s.deadline+1);
- assert.equal(s.phase,'cards');
+ assert.equal(s.phase,'aim','winning a card no longer stops play for card time');assert.ok(b.card,'Ben keeps it on his phone');
+ a.holed=false;a.locked=false;s.turn='a';
  const kind=b.card,def=G.PRANKS[kind];
- a.holed=false;
+ assert.equal(g.view(B).golf.cardPlayable,true,'the card can be played while Ava aims');
  g.command(B,{type:'golfPrank',value:def.target==='self'?{}:{target:'a'}});
- assert.equal(b.card,null);assert.equal(s.phase,'aim','playing the card ends card time');assert.equal(s.banner.by,'b');
- assert.throws(()=>g.command(B,{type:'golfCardKeep'}),/not card time/);
+ assert.equal(b.card,null);assert.equal(s.phase,'aim','playing a card never pauses play');assert.equal(s.banner.by,'b');
+ // boxes are one grab per hole: the same box can never deal a second card on this hole
+ b.x=400;b.y=450;s.turn='b';g.command(B,{type:'golfShoot',value:{angle:0,power:.45}});
+ assert.deepEqual(s.boxesTaken,['b1']);assert.equal(b.card,null,'a box already taken this hole gives nothing');
 });
 
 test('Park Golf pranks: some hit one chosen rival, some hit every rival (shields still block)',()=>{
@@ -391,22 +387,24 @@ test('a free shot never evades attempt limit, and insurance lasts three shots',(
  const v=g.view({role:'tv'}).golf;assert.equal(v.players[0].attempts,7);assert.equal(v.players[0].effects.noPenalty,3);
 });
 
-test('held prank cards reopen between every shot, never during aim or roll (Turns and Together)',()=>{
+test('cards are played from the phone during play, never during a roll; pranks only hit rivals who have not locked in (Turns and Together)',()=>{
  const {createGolfLan}=require('./golf-lan'),ps=['a','b'].map((id,i)=>({id,name:id,role:i?'player':'host',avatar:'colour:blue'}));
  for(const mode of ['turns','together']){
   let t=1000;const g=createGolfLan({now:()=>t,rng:G.rng(7),fast:true});g.start(ps,{length:'theme6',theme:'football',mode,showHowTo:false,voice:false,pranks:true});
   const s=g.testState();for(let i=0;i<3;i++){t=s.deadline+1;g.tick()}
-  const [a,b]=s.players;Object.assign(a,{card:'barrier',cardNew:false,teed:true});b.teed=true;
-  const prank=()=>g.command(ps[0],{type:'golfPrank',value:{target:'b'}});
-  assert.throws(prank,/between shots/);assert.equal(s.items.length,0);
+  assert.equal(s.phase,'aim');
+  const [a,b]=s.players;Object.assign(a,{card:'iceBall',cardNew:false,teed:true});b.teed=true;
+  if(mode==='turns')s.turn='b';
+  // a prank lands straight away on a rival who is still aiming
+  g.command(ps[0],{type:'golfPrank',value:{}});assert.equal(a.card,null);assert.equal(b.effects.iceBall,1);assert.equal(s.phase,'aim');
+  // a rival who has locked in is safe
+  a.card='glueBall';if(mode==='together'){b.aim={angle:0,power:.05};b.locked=true;assert.throws(()=>g.command(ps[0],{type:'golfPrank',value:{target:'b'}}),/locked in/);b.locked=false}
+  // power-ups only before you lock in
+  if(mode==='together'){a.card='power';a.aim={angle:0,power:.05};a.locked=true;assert.throws(()=>g.command(ps[0],{type:'golfPrank',value:{}}),/locked in/);a.locked=false;a.card='glueBall'}
   for(const member of ps){if(g.view(member).actionWindow)g.command(member,{type:'golfShoot',value:{angle:0,power:.05}})}
-  assert.equal(s.phase,'roll');assert.throws(prank,/between shots/);assert.equal(a.card,'barrier');
+  assert.equal(s.phase,'roll');assert.throws(()=>g.command(ps[0],{type:'golfPrank',value:{target:'b'}}),/not during a roll/);assert.equal(a.card,'glueBall');
   for(let i=0;i<4&&s.phase==='roll';i++){t=s.deadline+1;g.tick()}
-  assert.equal(s.phase,'cards');assert.equal(a.cardPass,false);
-  g.command(ps[0],{type:'golfCardKeep'});assert.equal(s.phase,'aim');assert.throws(prank,/between shots/);
-  for(const member of ps){if(g.view(member).actionWindow)g.command(member,{type:'golfShoot',value:{angle:0,power:.05}})}
-  for(let i=0;i<4&&s.phase==='roll';i++){t=s.deadline+1;g.tick()}
-  assert.equal(s.phase,'cards');assert.equal(a.cardPass,false);assert.equal(a.card,'barrier');
+  assert.notEqual(s.phase,'cards','no card time pop-up between shots');
  }
 });
 
