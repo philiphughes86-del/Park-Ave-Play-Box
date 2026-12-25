@@ -336,6 +336,8 @@ test('developer cash credits are private, persistent, idempotent and separate fr
   assert.equal(room.state(phil.token).self.cashGrants.length,0);
   assert.equal(room.state(tv.token).self.cashGrants.length,0);
   assert.equal(room.state(p.token).results.length,0);
+  // 25 Dec: credits count towards the All games Glory cash leaderboard (no fake game record), and the wallet is not doubled.
+  {const g=room.state(p.token).familyGlory,row=g.all.players.find(x=>x.key===target);assert.equal(row.cash,12345);assert.equal(row.credited,12345);assert.equal(row.played,0);assert.equal(g.all.played,0);assert.ok(Object.values(g.games).every(x=>!x.players.length),'per-game tabs stay game winnings only');assert.equal(room.devicesAdmin().profiles.find(x=>x.id===target).wallet.earned,0);assert.equal(room.devicesAdmin().profiles.find(x=>x.id===target).wallet.credits,12345);}
   grant(phil,phil.state.self.profileId,100,'credit-self-1');
   room.action(phil.token,{type:'giftMysteryBox',value:{profileId:phil.state.self.profileId}});
   assert.equal(room.state(phil.token).self.wardrobe.gifts,1);

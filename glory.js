@@ -84,8 +84,11 @@ function headlines(s,champions=[]){
  for(const c of champions)out.push(c.name+' '+(c.streak>1?'has won '+c.streak+' consecutive games!':'is a reigning champion!'));
  return [...new Set(out)];
 }
-function buildGlory(results,display=()=>undefined,canonical=id=>id){
+function buildGlory(results,display=()=>undefined,canonical=id=>id,credits={}){
  const records=results.filter(eligible).map(r=>({...r,players:(r.players||[]).map(p=>p.profileId?{...p,profileId:canonical(p.profileId)}:p)})),all=aggregate(records,display),games={};
+ // Developer cash credits (wallet corrections, 25 Dec) count towards All games cash so leaderboards match the wallet; per-game tabs stay game winnings only.
+ for(const [key,credit] of Object.entries(credits||{})){const n=Math.round(Number(typeof credit==='object'?credit?.pence:credit)||0);if(!n)continue;let row=all.players.find(p=>p.key===key);if(!row){row={key,name:display(key)||'Player',avatar:(typeof credit==='object'&&credit?.avatar)||'colour:blue',played:0,wins:0,cash:0,prizes:0,correct:0,streak:0,longestStreak:0,colours:[]};all.players.push(row);}row.credited=(row.credited||0)+n;row.cash+=n;}
+ all.players.sort((a,b)=>b.cash-a.cash||b.wins-a.wins||a.name.localeCompare(b.name));
  for(const id of Object.keys(gameNames)){const rows=records.filter(r=>r.gameId===id),s=aggregate(rows,display),last=rows.at(-1),champions=[];
  if(last)for(const p of last.players||[]){if(!won(last,p)||p.bot)continue;const key=playerKey(p);let streak=0;for(let i=rows.length-1;i>=0;i--){const match=rows[i],player=(match.players||[]).find(x=>playerKey(x)===key);if(!player||!won(match,player))break;streak++;}champions.push({key,name:display(key)||p.name,avatar:p.avatar,streak});}
  // The last family Sheep wears the Sheep in the lobby until the next Sheep game.
@@ -97,4 +100,4 @@ function buildGlory(results,display=()=>undefined,canonical=id=>id){
  const extra=[...(all.played&&favourites.length&&playedGames.length>1?['Most played game: '+favourites.map(id=>gameNames[id]).join(' & ')+' · '+plural(top,'game')+'.']:[]),...playedGames.flatMap(id=>games[id].champions.length?[gameNames[id]+' · '+games[id].champions.map(c=>c.name).join(' & ')+(games[id].champions.length>1?' are the reigning champions.':' is the reigning champion.')]:[])];
  return {all:{...all,news:[...headlines(all),...extra]},games};
 }
-module.exports={buildGlory,eligible,nameKey,developmentGame,surveyStats,cardsStats,sheepStats,adventureStats,fortuneStats,fortuneHeadlines,addFortune,lostStats,vaultStats,manorStats,wizardingStats};
+module.exports={buildGlory,eligible,gameNames,nameKey,developmentGame,surveyStats,cardsStats,sheepStats,adventureStats,fortuneStats,fortuneHeadlines,addFortune,lostStats,vaultStats,manorStats,wizardingStats};
