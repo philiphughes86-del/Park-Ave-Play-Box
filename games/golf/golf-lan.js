@@ -420,9 +420,9 @@ function createGolfLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
  function standings(){const done=s.players[0].scores.length,par=parSoFar();return [...s.players].map(p=>({id:p.id,total:total(p),toPar:total(p)-par,cash:p.cash,holes:done})).sort((a,b)=>a.total-b.total||b.cash-a.cash)}
  function result(){
   const bots=s.players.some(p=>p.bot),st=standings(),best=st[0]?.total;
-  // Only a completed, all-human match contributes to the family wallet and Glory.
+  // An all-human match contributes to the family wallet and Glory; one the host ended early pays what was earned but credits no win.
   const completed=!s.endedEarly&&s.players.every(p=>p.scores.length===s.holes.length);
-  return {gameId:'golf',matchId:s.id,mode:'solo',contentMode:bots?'demo':'full',gloryEligible:!bots&&completed,winnerIds:s.endedEarly&&!s.players[0].scores.length?[]:st.filter(x=>x.total===best).map(x=>x.id),
+  return {gameId:'golf',matchId:s.id,mode:'solo',contentMode:bots?'demo':'full',gloryEligible:!bots,endedEarly:!completed,winnerIds:s.endedEarly&&!s.players[0].scores.length?[]:st.filter(x=>x.total===best).map(x=>x.id),
    holesPlayed:s.players[0].scores.length,holes:s.holes.slice(),settings:{...s.settings},awards:awards(),
    players:s.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,profileId:p.profileId,bot:p.bot,
     stats:{...p.stats,strokes:total(p),toPar:total(p)-parSoFar(),scores:p.scores.slice(),winningsPence:p.cash}}))};

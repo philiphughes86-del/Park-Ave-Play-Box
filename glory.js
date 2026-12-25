@@ -6,7 +6,9 @@ const gameNames={wizardingworld:'Wizarding World',fortunewheel:'Fortune Wheel',f
 const developmentGame=()=>false;
 const nameKey=n=>String(n||'').trim().toLowerCase();
 const eligible=r=>Object.hasOwn(gameNames,r.gameId)&&r.gloryEligible!==false&&(r.gameId==='stupidity'?r.recordMode==='family':r.contentMode==='full')&&![...(r.players||[]),...(r.winningPlayers||[])].some(p=>p.bot&&!(r.gameId==='stupidity'&&r.recordMode==='family'&&r.rando===true&&p.rando===true&&p.id==='cards-rando'))&&(!['fortunes','wizardingworld'].includes(r.gameId)||r.gloryEligible===true);
-const won=(r,p)=>r.gameId==='fortunes'?r.winner!==-1&&r.winner===p.team:Array.isArray(r.winnerIds)&&r.winnerIds.includes(p.id);
+// A match the host ended early with End game & save results still pays its cash and counts as played on profiles,
+// but nobody is credited with a win for it (records from 25 Dec carry endedEarly:true).
+const won=(r,p)=>r.endedEarly===true?false:r.gameId==='fortunes'?r.winner!==-1&&r.winner===p.team:Array.isArray(r.winnerIds)&&r.winnerIds.includes(p.id);
 const cash=p=>Number.isFinite(p.stats?.winningsPence)?Math.round(p.stats.winningsPence):0;
 const money=n=>(n/100).toLocaleString('en-GB',{style:'currency',currency:'GBP',maximumFractionDigits:n%100===0?0:2});
 const playerKey=p=>p.profileId||nameKey(p.name);

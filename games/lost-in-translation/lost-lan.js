@@ -8,8 +8,9 @@
 // Round 2 Pass the Mic: one player reads the phrase from their phone without knowing the answer; every other player, on
 // both teams, types guesses for 60 seconds and the server marks them. The reader can end the turn once everyone has
 // guessed at least once. Each decoder scores for their own team and the reader's team scores for every decoder.
-// Showdown: one two-minute round. The phrase is on the TV; buzz, then type within 30 seconds. A wrong answer locks that
-// team out of the card for 10 seconds. A card nobody cracks moves on after 30 seconds. Both clocks stop while typing.
+// Showdown: one two-minute round. The phrase is on the TV; buzz, then type within 15 seconds. A wrong answer locks that
+// team out of the card for 10 seconds. A card nobody cracks moves on after 30 seconds. Both clocks keep running while
+// someone types (Phil, 25 Dec: buzzing must not stop the clock to buy thinking time).
 // Golden cards double a card's points and every team gets the same number (one in Team Up, one in Pass the Mic).
 // Sheila never reads a clue. She says each answer once it is revealed (prepared clips from the private pack), explains
 // rounds and roles, and narrates the final scores and the cash conversion.
@@ -20,7 +21,7 @@ const fail=(message,status=409)=>{throw Object.assign(Error(message),{status});}
 const STAGES=Object.freeze({teamup:{title:'Team Up',points:50},mic:{title:'Pass the Mic',points:50,readerPoints:25},showdown:{title:'Showdown',points:100}});
 const PLAN=Object.freeze(['teamup','mic','showdown']);
 const PASS_PENALTY=25,AWARD_BONUS=2500,POINT_PENCE=100;
-const MIC_MS=60000,MIC_MAX_GUESSES=40,TYPE_MS=30000,SD_TOTAL_MS=120000,SD_CARD_MS=30000,SD_LOCK_MS=10000,SD_REVEAL_MS=7000,SD_MIN_CARD_MS=4000;
+const MIC_MS=60000,MIC_MAX_GUESSES=40,TYPE_MS=30000,SD_TYPE_MS=15000,SD_TOTAL_MS=120000,SD_CARD_MS=30000,SD_LOCK_MS=10000,SD_REVEAL_MS=7000,SD_MIN_CARD_MS=4000;
 const COLOUR_MS=45000,HOWTO_MS=20000,FINAL_HOLD_MS=6000;
 const MIN_PLAYERS=4,MAX_PLAYERS=8;
 // Same ids and order as Survey Says (index.html surveyTeamPalette); tests keep the two lists identical.
@@ -215,7 +216,7 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   sdRun();cues(lines);s.voiceGate=false;s.actionAt=now();notify();
  }
  function sdReveal(winnerId){
-  const sd=s.sd;if(s.phase==='sdClue')sdSpend();
+  const sd=s.sd;if(['sdClue','sdBuzz'].includes(s.phase))sdSpend();
   const side=winnerId?teamOf(winnerId):-1,amount=winnerId?STAGES.showdown.points:0;
   if(winnerId){award(side,amount,winnerId);s.teams[side].correct++;s.stats[winnerId].buzzWins++;}
   sd.result={winnerId:winnerId||null,winnerName:winnerId?findPlayer(winnerId).name:null,team:side,clue:sd.card.clue,answer:sd.card.answer,category:sd.card.category,value:amount};
@@ -224,10 +225,12 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   sayAnswer(sd.card,winnerId?['sd-correct']:['sd-nobody']);notify();
  }
  function sdWrong(text){
-  const sd=s.sd,b=sd.buzz;
+  const sd=s.sd,b=sd.buzz;sdSpend();
   sd.wrongs.push({id:b.id,name:b.name,team:b.team,text:text==null?null:String(text).slice(0,100)});
-  s.stats[b.id].wrongBuzzes++;sd.locks[b.team]=now()+SD_LOCK_MS;sd.lockSeen[b.team]=false;sd.buzz=null;
-  sdRun();say(text==null?'sd-timeout':'sd-wrong');notify();
+  s.stats[b.id].wrongBuzzes++;sd.locks[b.team]=now()+SD_LOCK_MS;sd.lockSeen[b.team]=false;
+  // The clocks ran on while they typed: if the card (or the round) is out of time, the card ends on the miss.
+  if(sd.cardLeft<=0||sd.left<=0){sdReveal(null);return}
+  sd.buzz=null;sdRun();say(text==null?'sd-timeout':'sd-wrong');notify();
  }
  // ---- the end: Sheila reads the scores, then the conversion into PlayBox cash, then the shared podium ----
  function finishShow(){
@@ -273,7 +276,10 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   if(!s||c.matchId!==s.id||m.role==='tv')fail('That match has changed.',403);
   tick();
   const host=m.role==='host',me=findPlayer(m.id),side=teamOf(m.id);
-  if(c.type==='finishEarly'){if(!host)fail('Host only.',403);if(s.phase!=='done'){s.endedEarly=true;finish(false)}return}
+  if(c.type==='finishEarly'){if(!host)fail('Host only.',403);if(s.phase==='done')return;
+   // On the final scores or the cash conversion the game is already decided, so ending there saves it as completed.
+   if(['final','convert'].includes(s.phase)){finish(true);return}
+   s.endedEarly=true;finish(false);return}
   if(c.type==='lostPause'){
    if(!host||s.phase==='done')fail('Host only.',403);
    if(!!c.value===s.paused)return;
@@ -294,8 +300,8 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   if(c.type==='lostBuzz'&&!s.paused&&s.phase==='sdClue'&&now()>=s.actionAt){
    if(side<0||!me||me.bot)fail('Only contestants can buzz.',403);
    if(now()<s.sd.locks[side])fail('Your team is locked out for a few seconds.',403);
-   sdSpend();s.sd.buzz={id:me.id,name:me.name,team:side};
-   s.phase='sdBuzz';s.serial++;s.deadline=now()+TYPE_MS;s.actionAt=now();s.voiceGate=false;say('sd-buzz');notify();return;
+   const roundLeft=Math.max(0,s.sd.left-(now()-s.sd.runFrom));s.sd.buzz={id:me.id,name:me.name,team:side};
+   s.phase='sdBuzz';s.serial++;s.deadline=now()+Math.min(SD_TYPE_MS,roundLeft);s.actionAt=now();s.voiceGate=false;say('sd-buzz');notify();return;
   }
   if(c.type==='lostAnswer'&&!s.paused&&s.phase==='sdBuzz'){
    if(s.sd.buzz?.id!==m.id)fail('Only the player who buzzed can answer.',403);
@@ -369,12 +375,12 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
   const list=completed?awards(players):[];
   // £1 per team point, shared between the team's players (Survey Says' conversion); a negative bank converts to nothing.
   const cash=t=>Math.max(0,s.teams[t].points)*POINT_PENCE;
-  return {gameId:'lost',matchId:s.id,mode:'teams',pack:s.settings.pack,contentMode:s.settings.contentMode,gloryEligible:!s.settings.botPractice&&completed&&s.settings.contentMode==='full',winnerIds,teamWinner:winTeam,teamColours:s.teams.map(t=>t.colour),teamScores:s.teams.map(t=>t.points),teamPoints:s.teams.map(t=>t.points),teamCorrect:s.teams.map(t=>t.correct),pointPence:POINT_PENCE,awards:list,
+  return {gameId:'lost',matchId:s.id,mode:'teams',pack:s.settings.pack,contentMode:s.settings.contentMode,gloryEligible:!s.settings.botPractice&&s.settings.contentMode==='full',endedEarly:!completed,winnerIds,teamWinner:winTeam,teamColours:s.teams.map(t=>t.colour),teamScores:s.teams.map(t=>t.points),teamPoints:s.teams.map(t=>t.points),teamCorrect:s.teams.map(t=>t.correct),pointPence:POINT_PENCE,awards:list,
    players:floorPayouts(players.map(p=>{const t=s.teams[p.team],i=t.members.findIndex(x=>x.id===p.id),total=cash(p.team),share=Math.floor(total/t.members.length)+(i<total%t.members.length?1:0),award=list.filter(x=>x.recipientIds.includes(p.id)).length*AWARD_BONUS;return {...p,side:p.team,stats:{...s.stats[p.id],matchPoints:s.stats[p.id].points,teamPoints:t.points,teamCashPence:share,gameCashPence:share,awardBonusPence:award}}}),winTeam,!completed).map(({side,...p})=>p)};
  }
  function view(m,hasTV=true){
   if(!s)return null;
-  const tv=m.role==='tv',side=teamOf(m.id),me=findPlayer(m.id),key=stageKey()||'showdown',open=!s.paused&&now()>=s.actionAt&&now()<(s.deadline||Infinity);
+  const sdRunning=!s.paused&&['sdClue','sdBuzz'].includes(s.phase),tv=m.role==='tv',side=teamOf(m.id),me=findPlayer(m.id),key=stageKey()||'showdown',open=!s.paused&&now()>=s.actionAt&&now()<(s.deadline||Infinity);
   const testHost=m.role==='host'&&s.settings.botPractice;
   const play=s.phase==='play',decoding=!tv&&play&&side===s.side,judge=!tv&&play&&side===1-s.side;
   const seesAnswer=play&&(judge&&!testHost||testHost&&s.testRevealed);
@@ -405,7 +411,7 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
     testHost,testRevealed:testHost&&play&&s.testRevealed,judge,decoding,
     turnCorrect:s.turnCorrect,turnPassed:s.turnPassed,turnPoints:s.turnPoints,last:s.last,turnCards:s.phase==='turnEnd'?s.turnCards.slice():[],
     mic:micView,
-    showdown:sd?{index:sd.index,leftMs:s.phase==='sdClue'?Math.max(0,sd.left-(now()-sd.runFrom)):sd.left,cardLeftMs:s.phase==='sdClue'?Math.max(0,sd.cardLeft-(now()-sd.runFrom)):sd.cardLeft,totalMs:SD_TOTAL_MS,value:STAGES.showdown.points,clue:sd.card?.clue,category:sd.card?.category,locks:[0,1].map(lockLeft),wrongs:sd.wrongs.slice(),buzz:sd.buzz?{...sd.buzz}:null,result:s.phase==='sdReveal'?sd.result:null,canBuzz,isBuzzer,lockMs:SD_LOCK_MS}:null,
+    showdown:sd?{index:sd.index,leftMs:sdRunning?Math.max(0,sd.left-(now()-sd.runFrom)):sd.left,cardLeftMs:sdRunning?Math.max(0,sd.cardLeft-(now()-sd.runFrom)):sd.cardLeft,totalMs:SD_TOTAL_MS,value:STAGES.showdown.points,clue:sd.card?.clue,category:sd.card?.category,locks:[0,1].map(lockLeft),wrongs:sd.wrongs.slice(),buzz:sd.buzz?{...sd.buzz}:null,result:s.phase==='sdReveal'?sd.result:null,canBuzz,isBuzzer,lockMs:SD_LOCK_MS}:null,
     final:res?{teamPoints:res.teamPoints,teamWinner:res.teamWinner,players:res.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,bot:p.bot,team:p.team,points:p.stats.points,cash:p.stats.gameCashPence,bonus:p.stats.gameBonusPence,awards:p.stats.awardBonusPence,total:p.stats.winningsPence})),awards:res.awards}:null,
     howToChoice:s.howToChoice,self:side>=0?m.id:null,host:m.role==='host',guidePage:s.guidePage,guideTotal:guide.length,exhausted:s.exhausted,canHostAct:m.role==='host'&&!s.paused&&now()>=s.actionAt},
    ...(s.phase==='done'?{ceremonyReady:true,ceremonyResult:res}:{} )};
@@ -424,4 +430,4 @@ function createLostLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{},
  }
  return {active,start,tick,command,view,stop:()=>{s=null;source=null},packSummary:deck.summary,checkpoint,restore,testState:()=>s};
 }
-module.exports={createLostLan,guide,STAGES,PLAN,MIN_PLAYERS,PALETTE,PASS_PENALTY,answerLine,floorPayouts,timings:{MIC_MS,TYPE_MS,SD_TOTAL_MS,SD_CARD_MS,SD_LOCK_MS,SD_REVEAL_MS,COLOUR_MS,HOWTO_MS,FINAL_HOLD_MS}};
+module.exports={createLostLan,guide,STAGES,PLAN,MIN_PLAYERS,PALETTE,PASS_PENALTY,answerLine,floorPayouts,timings:{MIC_MS,TYPE_MS,SD_TYPE_MS,SD_TOTAL_MS,SD_CARD_MS,SD_LOCK_MS,SD_REVEAL_MS,COLOUR_MS,HOWTO_MS,FINAL_HOLD_MS}};

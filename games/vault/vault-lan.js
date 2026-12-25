@@ -216,7 +216,7 @@ function createVaultLan({now=Date.now,rng=Math.random,fast=false,onChange=()=>{}
   const pay=s.result;
   const bots=s.players.some(p=>p.bot);
   // Release pass (20 Dec): no bots and no host finish counts for Glory; opening the vault is a win for the whole team.
-  return {gameId:'vault',matchId:s.id,mode:'team',contentMode:bots?'demo':'full',gloryEligible:!bots&&!s.endedEarly,winnerIds:pay.opened?s.players.map(p=>p.id):[],opened:pay.opened,difficulty:s.settings.difficulty,strikes:s.run.strikes,
+  return {gameId:'vault',matchId:s.id,mode:'team',contentMode:bots?'demo':'full',gloryEligible:!bots,endedEarly:!!s.endedEarly,winnerIds:pay.opened?s.players.map(p=>p.id):[],opened:pay.opened,difficulty:s.settings.difficulty,strikes:s.run.strikes,
    stepsDone:s.run.step,stepsTotal:s.vault.steps.length,timeLeft:pay.timeLeft,payout:pay,awards:awards(),
    players:s.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,profileId:p.profileId,bot:p.bot,stats:{...s.run.stats[p.id],winningsPence:pay.totalPence}}))};
  }

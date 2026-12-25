@@ -2037,3 +2037,10 @@ Phil's ideas. There are now thirteen kinds, and every room has its own title, pi
 - Bots play a held card just before they lock in.
 - Boxes were already one grab per hole (`boxesTaken`, shared by all players and reset each hole). A new test confirms that a box taken once gives nothing more on that hole.
 - Guide page text in `golf-lan.js` updated. Rules 16 to 17. 0.8.4 to 0.9.0 saves still resume. Tests rewritten for the new card rule. No physical sign-off claimed.
+
+## 25 Dec: Lost Showdown clock, and End game & save results now pays profiles (Phil's playtest)
+
+- **Lost in Translation 0.3.6 Showdown:** buzzing no longer stops the clock. The buzzer gets 15 seconds to type (`SD_TYPE_MS`, capped by what is left on the round clock), and both the round and card clocks keep running. If the card ran out while they typed, a miss ends the card (`sdWrong` → `sdReveal(null)`). The TV round clock keeps ticking during `sdBuzz`.
+- **Saved early winnings never reached profiles:** profile cash and Glory only count records with `gloryEligible` true. Lost, Park Golf, Vault Heist and Fortune Wheel set it false whenever the host used End game & save results. Wizarding's `wizardFinish` recorded nothing at all. Now those games keep `gloryEligible` (still no bots and full content) and add `endedEarly:true`. Wizarding records house points via `reportEarly()`. In `glory.js`, `won()` gives no win for `endedEarly` records, so cash and games played count but nobody is credited with a win. Early ends still pay only what was earned, with no £300 floor, count bonus or winner premium. Ending Lost on the final scores or cash conversion counts as completed.
+- **Saves:** `game-save.js` aliases the new fingerprints for Wizarding, Fortune Wheel, Golf, Vault and Lost to the previous ones. Only result records and Showdown timing changed, not saved state, so saves resume.
+- **Older history:** early ends saved before 25 Dec keep `gloryEligible:false`; the re-credit thread (admin game history) can pay those.

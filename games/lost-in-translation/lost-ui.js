@@ -173,7 +173,7 @@
   if(!m?.lost)return;
   const g={...m.lost,phaseName:m.phase},isTV=m.mainScreen,locked=m.paused||opts.offline,canHost=g.canHostAct&&!locked,art=opts.avatarMarkup||(()=>'');
   g.guide=api.guide[g.guidePage]||api.guide[0];
-  if(g.showdown){const now=opts.serverNow||Date.now();g.showdown={...g.showdown,roundEnd:m.phase==='sdClue'?now+g.showdown.leftMs:null,lockUntil:g.showdown.locks.map(x=>x?now+x:0)}}
+  if(g.showdown){const now=opts.serverNow||Date.now();g.showdown={...g.showdown,roundEnd:['sdClue','sdBuzz'].includes(m.phase)&&!m.paused?now+g.showdown.leftMs:null,lockUntil:g.showdown.locks.map(x=>x?now+x:0)}}
   const self=g.self?{id:g.self}:null;
   // Keep a half-typed guess across redraws (other players' guesses and buzzes redraw the screen).
   const live=el.querySelector?.('#litAnswer');if(live&&draft.key)draft.value=live.value;

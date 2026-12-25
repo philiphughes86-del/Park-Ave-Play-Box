@@ -76,11 +76,11 @@ test('Pass the Mic: one reader sees the phrase; everyone else types; the server 
  const y=toStage(setup({micTurns:1}),'mic');y.cmd(p[0],'lostAdvance');y.cmd(p[0],'lostBegin');y.advance(61000);y.cmd(p[0],'lostAdvance');y.cmd(p[0],'lostBegin');y.advance(61000);y.cmd(p[0],'lostAdvance');assert.equal(y.view(tv).lost.stageKey,'showdown','1 reader per team');
 });
 
-test('Showdown: one two-minute round, 30s per card, buzz then 30s to type, a wrong answer locks the team out for 10s',()=>{
+test('Showdown: one two-minute round, 30s per card, buzz then 15s to type while the clocks keep running, a wrong answer locks the team out for 10s',()=>{
  const x=toStage(setup(),'showdown');x.cmd(p[0],'lostAdvance');let v=x.view(tv);assert.equal(v.phase,'sdClue');assert.ok(v.lost.showdown.clue);assert.equal(x.view(p[2]).lost.showdown.clue,v.lost.showdown.clue);
  assert.equal(v.deadline-x.now(),timings.SD_CARD_MS);
- x.advance(5000);x.cmd(p[0],'lostBuzz');v=x.view(tv);assert.equal(v.phase,'sdBuzz');assert.equal(v.deadline-x.now(),timings.TYPE_MS,'30 seconds to type');
- x.advance(20000);assert.equal(x.view(tv).lost.showdown.leftMs,timings.SD_TOTAL_MS-5000,'both clocks stop while typing');
+ x.advance(5000);x.cmd(p[0],'lostBuzz');v=x.view(tv);assert.equal(v.phase,'sdBuzz');assert.equal(v.deadline-x.now(),timings.SD_TYPE_MS,'15 seconds to type');
+ x.advance(10000);assert.equal(x.view(tv).lost.showdown.leftMs,timings.SD_TOTAL_MS-15000,'the round clock keeps running while someone types');assert.equal(x.view(tv).lost.showdown.cardLeftMs,timings.SD_CARD_MS-15000,'so does the card clock');
  x.a.command(p[0],{matchId:v.id,phase:'sdBuzz',serial:0,type:'lostAnswer',value:'totally wrong'});v=x.view(tv);
  assert.equal(v.phase,'sdClue');assert.equal(v.lost.showdown.wrongs[0].text,'totally wrong');assert.ok(v.lost.showdown.locks[0]>9000);
  assert.throws(()=>x.cmd(p[2],'lostBuzz'),/locked out/);x.advance(timings.SD_LOCK_MS);assert.equal(x.view(tv).lost.showdown.locks[0],0);
@@ -256,4 +256,29 @@ test('a full real-player match with a twelve-card pack completes every stage eve
  }
  assert.ok(draws>cards.length*2);assert.deepEqual([...stages].filter(Boolean).slice(0,3),['teamup','mic','showdown']);
  assert.equal(x.view(tv).done,true);assert.equal(a.testState().exhausted,false);assert.equal(a.testState().completed,true);assert.equal(results.length,1);assert.equal(results[0].gloryEligible,true);
+});
+
+test('Showdown: buzzing cannot buy time — typing never outlasts the round, and a card whose time ran out during a wrong answer moves on',()=>{
+ const x=toStage(setup(),'showdown');x.cmd(p[0],'lostAdvance');
+ x.advance(25000);x.cmd(p[0],'lostBuzz');let v=x.view(tv);assert.equal(v.phase,'sdBuzz');
+ x.advance(timings.SD_TYPE_MS);v=x.view(tv);assert.equal(v.phase,'sdReveal','the typing window ran past the card clock, so the card ends after the miss');assert.equal(v.lost.showdown.result.winnerId,null);
+ assert.equal(v.lost.showdown.leftMs,timings.SD_TOTAL_MS-25000-timings.SD_TYPE_MS,'every second of typing came off the round clock');
+ const z=toStage(setup(),'showdown');z.cmd(p[0],'lostAdvance');
+ for(let i=0;i<40&&!(z.view(tv).phase==='sdClue'&&z.view(tv).lost.showdown.leftMs<=8000);i++){const w=z.view(tv);if(w.phase==='sdClue')z.advance(Math.min(w.lost.showdown.cardLeftMs,w.lost.showdown.leftMs-8000));else z.advance(timings.SD_REVEAL_MS)}
+ const w=z.view(tv);assert.equal(w.phase,'sdClue');assert.equal(w.lost.showdown.leftMs,8000);
+ z.cmd(p[1],'lostBuzz');assert.equal(z.view(tv).deadline-z.now(),8000,'typing is capped by what is left on the round clock');
+});
+
+test('End game & save results: a private-pack match ended early is saved for profiles (cash, no win); ending on the final scores counts as completed',()=>{
+ const cards=Array.from({length:12},(_,i)=>({id:'early-'+i,category:'Synthetic',clue:'Kloo number '+i,answer:'Solution number '+i,difficulty:1}));
+ const run=atFinal=>{let t=1000;const results=[],deck=createDeck([{id:'tiny',label:'Tiny',adult:false,cards}],null,()=>0),a=createLostLan({fast:true,now:()=>t,rng:()=>0,deck,onResult:r=>results.push(r)});
+  a.start(p,{pack:'tiny',rounds:1,micTurns:1,howToOffer:false,voice:false,golden:false});
+  const x={a,view:m=>a.view(m),cmd:(m,type,value)=>{const v=a.view(m);return a.command(m,{matchId:v.id,serial:v.serial,phase:v.phase,type,value})},advance:n=>{t+=n;a.tick()}};
+  toPlan(x);x.cmd(p[0],'lostAdvance');x.cmd(p[0],'lostBegin');const v=x.view(tv),judge=v.lost.teams[1-v.lost.side].members[0],by=v.lost.teams[v.lost.side].members[0];x.cmd(who(p,judge.id),'lostGotIt',by.id);
+  if(atFinal)for(let i=0;i<300&&!['final','convert','done'].includes(x.view(tv).phase);i++){const ph=x.view(tv).phase;if(ph==='ready')x.cmd(p[0],'lostBegin');else if(['play','mic','sdClue','sdBuzz','sdReveal'].includes(ph))x.advance(61000);else x.cmd(p[0],'lostAdvance')}
+  x.cmd(p[0],'finishEarly');assert.equal(results.length,1);return results[0]};
+ const early=run(false);assert.equal(early.contentMode,'full');assert.equal(early.gloryEligible,true,'reaches player profiles');assert.equal(early.endedEarly,true);
+ assert.ok(early.players.some(q=>q.stats.winningsPence>0),'the points scored so far are paid');assert.ok(early.players.every(q=>!q.stats.participationPence),'no £300 floor for an early end');
+ const g=require('../../glory').buildGlory([early]);assert.equal(g.games.lost.played,1);assert.ok(g.games.lost.players.every(q=>q.wins===0),'nobody is credited with a win');assert.ok(g.games.lost.players.some(q=>q.cash>0));
+ const done=run(true);assert.equal(done.endedEarly,false,'ending on the final scores saves the game as completed');assert.ok(done.players.every(q=>q.stats.winningsPence>=30000),'with the £300 floor');
 });
