@@ -189,7 +189,7 @@
  function phoneSkeleton(el){
   el.innerHTML='<div class="pg-phone"><header class="pg-ph"><span class="pg-av" data-pg-meav></span><b data-pg-mename></b><span class="pg-phr" data-pg-meinfo></span></header><div class="pg-band" data-pg-band></div><div class="pg-pbody" data-pg-body></div><div class="pg-sheet" data-pg-sheet hidden></div></div>';
  }
- function phoneKey(m,g,me){return [me?.colour,me?.pattern,me?.trail,me?.ball,me?.lockerReady,(g.owned||[]).length,m.phase==='locker'?g.players.map(p=>p.colour).join(','):'',g.holeId,g.volley?.no||'',me?.locked,me?.aiming,g.turn===me?.id,g.card||'',me?.ready,m.paused,g.guidePage,g.host,me?.holed,me?.picked,g.fog,me?.cardPass,JSON.stringify(me?.effects||{}),g.powerMul,g.frictionMul,m.phase==='holeDone'||m.phase==='final'||m.phase==='awards'?m.serial:'',m.phase==='cards'?g.players.filter(p=>!p.cardPass).map(p=>p.id).join(','):'',m.phase].join('|')}
+ function phoneKey(m,g,me){return [me?.colour,me?.pattern,me?.trail,me?.ball,me?.lockerReady,(g.owned||[]).length,m.phase==='locker'?g.players.map(p=>p.colour).join(','):'',g.holeId,g.volley?.no||'',me?.locked,me?.aiming,g.turn===me?.id,g.card||'',me?.ready,m.paused,g.guidePage,g.host,me?.holed,me?.picked,g.fog,me?.cardPass,JSON.stringify(me?.effects||{}),g.powerMul,g.frictionMul,m.phase==='holeDone'||m.phase==='final'||m.phase==='awards'?m.serial:'',m.phase==='cards'?g.players.filter(p=>!p.cardPass).map(p=>p.id).join(','):'',m.phase,!!L.cardOpen,!!g.cardPlayable,L.cardOpen?g.players.map(p=>p.locked?1:0).join(''):''].join('|')}
  function localAim(m,g,me){const key=m.id+':'+g.holeId+':'+(me?.id||'');if(!L.aims)L.aims={};if(!L.aims[key]){const h=holeOf(g.holeId);L.aims[key]={angle:h&&me?.x!=null?Math.atan2(h.cup.y-me.y,h.cup.x-me.x):0,power:0}}return L.aims[key]}
  function phoneBody(m,g,me,opts){
   const ph=m.phase,host=g.host;
@@ -199,16 +199,19 @@
     '<button type="button" class="pg-btn '+(me.lockerReady?'sec':'go')+' big" data-pg-cmd="golfLockerReady" data-pg-val=\''+JSON.stringify(!me.lockerReady)+'\'>'+(me.lockerReady?'Ready ✓':'Ready')+'</button>'+hostBtns([['golfNext',undefined,'Start now']]);
   if(ph==='howto')return '<div class="pg-watch"><h2>How to Play?</h2><p>'+(host?'Show the quick guide on the TV?':'The host is deciding.')+'</p></div>'+hostBtns([['golfHowTo',true,'Yes, show it','go'],['golfHowTo',false,'No, tee off']]);
   if(ph==='guide')return '<div class="pg-watch"><h2>How to Play</h2><p>Page '+(g.guidePage+1)+' of '+g.guide.length+' is on the TV.</p></div>'+hostBtns([['golfGuide','back','Back'],['golfGuide','next','Next','go'],['golfGuide','skip','Skip']]);
-  if(ph==='holeIntro')return '<div class="pg-watch pg-briefing"><h2>Hole '+g.holeNumber+'</h2><p>'+esc(holeOf(g.holeId)?.name||'')+' · Par '+(holeOf(g.holeId)?.par||'')+'</p>'+(g.briefing?'<p class="pg-briefing-text"><strong>Clive</strong><br>'+esc(g.briefing)+'</p>':'<p>Take a look at the hole on the TV.</p>')+'</div>'+hostBtns([['golfNext',undefined,'Start aiming now']]);
+  // Cards live on the phone (Phil, 25 December): tap to open, play it or go back. Nothing pops up.
+  if(L.cardOpen&&!(g.card&&g.cardPlayable&&(ph==='holeIntro'||ph==='aim')))L.cardOpen=false;
+  if(L.cardOpen)return cardSheet(g,true);
+  const cardBtn=g.card&&m.settings.pranks?'<button type="button" class="pg-btn '+(g.cardPlayable?'go':'sec')+' pg-cardbtn" data-pg-opencard'+(g.cardPlayable?'':' disabled')+'>'+(ICON[g.card]||'🎁')+' '+esc(g.cardName)+(g.cardPlayable?' · tap to play':' · not right now')+'</button>':'';
+  if(ph==='holeIntro')return '<div class="pg-watch pg-briefing"><h2>Hole '+g.holeNumber+'</h2><p>'+esc(holeOf(g.holeId)?.name||'')+' · Par '+(holeOf(g.holeId)?.par||'')+'</p>'+(g.briefing?'<p class="pg-briefing-text"><strong>Clive</strong><br>'+esc(g.briefing)+'</p>':'<p>Take a look at the hole on the TV.</p>')+'</div>'+cardBtn+hostBtns([['golfNext',undefined,'Start aiming now']]);
   if(ph==='aim'&&me&&me.aiming&&!me.locked){
-   const card='<span class="pg-nocard">'+(g.card?esc(g.cardName)+' · next card time':m.settings.pranks?'No card':'')+'</span>';
+   const card=g.card&&m.settings.pranks?'<button type="button" class="pg-btn sec pg-nocard" data-pg-opencard'+(g.cardPlayable?'':' disabled')+'>'+(ICON[g.card]||'🎁')+' '+esc(g.cardName)+'</button>':'<span class="pg-nocard">'+(m.settings.pranks?'No card':'')+'</span>';
    return '<div class="pg-pad" data-pg-pad><canvas data-pg-padcv width="680" height="560"></canvas><div class="pg-padhint">Drag back to aim · further = harder</div></div>'+
     '<div class="pg-row3"><button type="button" class="pg-btn sec" data-pg-nudge="-1">◀ 1°</button>'+card+'<button type="button" class="pg-btn sec" data-pg-nudge="1">1° ▶</button></div><button type="button" class="pg-btn go big" data-pg-lock>Lock in shot</button>';
   }
   if(ph==='aim'){const who=g.turn?g.players.find(p=>p.id===g.turn):null;
    const msg=me?.holed?'You’re in! Watch the others.':me?.picked?'Picked up on this hole.':me?.locked?'Locked in ✓ Waiting for the others.':who?esc(who.name)+' is taking their shot.':'Waiting…';
-   const card=g.card?'<p class="pg-nocard">'+esc(g.cardName)+' · play at card time</p>':'';
-   return '<div class="pg-watch"><h2>'+msg+'</h2><p>Eyes on the TV.</p></div>'+card;}
+   return '<div class="pg-watch"><h2>'+msg+'</h2><p>Eyes on the TV.</p></div>'+cardBtn;}
   if(ph==='cards'){
    if(me&&g.card&&!me.cardPass)return cardSheet(g);
    const who=g.players.filter(p=>!p.cardPass).map(p=>esc(p.name));
@@ -251,19 +254,22 @@
    el.querySelectorAll('[data-pg-nudge]').forEach(b=>b.addEventListener('click',()=>{const a=aimNow();a.angle+=Number(b.dataset.pgNudge)*Math.PI/180*(st().golf.mirror?-1:1);if(!a.power)a.power=.4;drawPad(el);sendAim(true)}));
    el.querySelector('[data-pg-lock]')?.addEventListener('click',ev=>{const b=ev.currentTarget,a=aimNow();if(a.power<.03){b.textContent='Pull back first!';setTimeout(()=>{if(b.isConnected)b.textContent='Lock in shot'},1200);return}b.disabled=true;send('golfShoot',{angle:a.angle,power:a.power}).finally(()=>{if(b.isConnected)b.disabled=false})});
   }
+  const redraw=()=>{const b=el.querySelector('[data-pg-body]');if(b)b.dataset.key='';if(el.__pg?.m)phoneUpdate(el,el.__pg.m,opts)};
+  el.querySelectorAll('[data-pg-opencard]').forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;L.cardOpen=true;redraw()}));
   if(m.phase==='cards'&&el.querySelector('[data-pg-body] [data-pg-keep]'))bindCard(el.querySelector('[data-pg-body]'),opts,()=>{});
+  else if(L.cardOpen&&el.querySelector('[data-pg-body] [data-pg-keep]'))bindCard(el.querySelector('[data-pg-body]'),opts,()=>{L.cardOpen=false;redraw()},()=>{L.cardOpen=false;redraw()});
   for(const [attr,key] of [['pgLookColour','colour'],['pgLookPattern','pattern'],['pgLookTrail','trail'],['pgLookBall','ball']])el.querySelectorAll('[data-'+attr.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())+']').forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;b.disabled=true;send('golfLook',{[key]:b.dataset[attr]}).catch(()=>{}).finally(()=>{if(b.isConnected)b.disabled=false})}));
  }
  // The card view is available only during the server-authorised card window.
- function cardSheet(g){
-  const kind=g.card,self=g.cardTarget==='self',all=g.cardTarget==='all',rivals=g.players.filter(p=>p.id!==g.me&&!p.holed&&!p.picked&&(!['barrier','puddle','shockwave'].includes(kind)||p.teed||p.aiming));
+ function cardSheet(g,live){
+  const kind=g.card,self=g.cardTarget==='self',all=g.cardTarget==='all',rivals=g.players.filter(p=>p.id!==g.me&&!p.holed&&!p.picked&&!(live&&p.locked)&&(!['barrier','puddle','shockwave'].includes(kind)||p.teed||p.aiming));
   return '<div class="pg-cardview '+(self?'good':'bad')+'"><div class="t">'+(self?'POWER-UP':all?'PRANK · EVERYONE':'PRANK')+'</div><div class="art">'+(ICON[kind]||'🎁')+'</div><div class="n">'+esc(g.cardName)+'</div><div class="d">'+esc(BLURB[kind]||'')+'</div></div>'+
    (self?'<button type="button" class="pg-btn go big" data-pg-use>Use it now</button>':all&&rivals.length?'<button type="button" class="pg-btn go big" data-pg-use>Play it on everyone</button>':rivals.length?'<div class="pg-sub">CHOOSE WHO GETS IT</div><div class="pg-targets">'+rivals.map(p=>'<button type="button" class="pg-btn sec" style="--pc:'+p.colour+'" data-pg-target="'+esc(p.id)+'"><span class="pg-dot"></span>'+esc(p.name)+'</button>').join('')+'</div>':'<p>Nobody left to prank on this hole.</p>')+
-   '<button type="button" class="pg-btn sec" data-pg-keep>Keep it for later</button>';
+   '<button type="button" class="pg-btn sec" data-pg-keep>'+(live?'Back':'Keep it for later')+'</button>';
  }
- function bindCard(root,opts,done){
+ function bindCard(root,opts,done,back){
   const send=(type,v)=>Promise.resolve(opts.command?.(type,v)).catch(()=>{}).finally(done);
-  root.querySelector('[data-pg-keep]')?.addEventListener('click',()=>send('golfCardKeep'));
+  root.querySelector('[data-pg-keep]')?.addEventListener('click',()=>back?back():send('golfCardKeep'));
   root.querySelector('[data-pg-use]')?.addEventListener('click',()=>send('golfPrank',{}));
   root.querySelectorAll('[data-pg-target]').forEach(b=>b.addEventListener('click',()=>send('golfPrank',{target:b.dataset.pgTarget})));
  }

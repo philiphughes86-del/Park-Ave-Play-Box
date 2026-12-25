@@ -159,21 +159,23 @@ test('Runestone Easy and Medium preserve locked prefix across a failed attempt, 
  }
 });
 
-test('Golf 0.8.4 to 0.8.7 exact checkpoints can resume mid-aim in 0.9.0 without allowing mid-shot pranks',()=>{
+test('Golf 0.8.4 to 0.9.0 exact checkpoints resume mid-aim in 0.9.1, where held cards are played during play',()=>{
  const {createGolfLan}=require('../games/golf/golf-lan');let now=10000;
  const opts={fast:true,now:()=>now,rng:()=>.31},a=createGolfLan(opts),b=createGolfLan(opts);
  const players=roster.slice(0,2);a.start(players,{mode:'turns',showHowTo:false,voice:false,pranks:true});
  let s=a.testState();for(let i=0;i<3;i++){now=s.deadline+1;a.tick()}
  assert.equal(s.phase,'aim');s.players[0].card='barrier';s.players[0].cardNew=false;s.players[0].teed=s.players[1].teed=true;
- const current=copy(saves.capture('golf',a));assert.equal(current.release,'0.9.0');assert.equal(current.rules,16);assert.ok(saves.compatible({...current,release:'0.8.9',rules:15,fingerprint:'3210f9c0e1c8c66587bdc295b577c4dcd9f99bf93eddc1f1bd4b377dc11c4215'}),'0.8.9 saves resume');assert.ok(saves.compatible({...current,release:'0.8.8',rules:14,fingerprint:'6e02bae8ad816418a046d20c50e9336106e5940b99aae0bc42a722d36a8f0baf'}),'0.8.8 saves resume');assert.ok(saves.compatible(current));
+ const current=copy(saves.capture('golf',a));assert.equal(current.release,'0.9.1');assert.equal(current.rules,17);assert.ok(saves.compatible({...current,release:'0.9.0',rules:16,fingerprint:'dc3131eba8ba054b10dcd7d0e7b60221803c30f75eac420778452ab4c744ee9d'}),'0.9.0 saves resume');assert.ok(saves.compatible({...current,release:'0.8.9',rules:15,fingerprint:'3210f9c0e1c8c66587bdc295b577c4dcd9f99bf93eddc1f1bd4b377dc11c4215'}),'0.8.9 saves resume');assert.ok(saves.compatible({...current,release:'0.8.8',rules:14,fingerprint:'6e02bae8ad816418a046d20c50e9336106e5940b99aae0bc42a722d36a8f0baf'}),'0.8.8 saves resume');assert.ok(saves.compatible(current));
  const prior=copy(current);Object.assign(prior,{release:'0.8.7',rules:13,fingerprint:'01b4e30f44d343880a2d9c071bc9872bf04992fa15f3f44934dabb4a4cc873cd'});assert.ok(saves.compatible(prior),'0.8.7 saves resume');assert.ok(saves.compatible({...prior,release:'0.8.5'}));assert.equal(saves.compatible({...prior,release:'0.8.3'}),false);
  const record=copy(prior);Object.assign(record,{release:'0.8.4',rules:12,fingerprint:'bc19cf865f5f8d511d8b8ef1a6d92a4a0c3c085215e16b5b926ce3208bed1a79'});
  assert.equal(saves.compatible(record),true);assert.equal(saves.compatible({...record,fingerprint:'0'.repeat(64)}),false);
  now+=60000;assert.equal(saves.restore(record,{golf:b}),true);s=b.testState();assert.equal(s.phase,'aim');assert.equal(s.players[0].card,'barrier');assert.deepEqual(s.players.map(p=>p.scores),record.data.state.players.map(p=>p.scores));
- assert.throws(()=>b.command(players[0],{type:'golfPrank',value:{target:players[1].id}}),/between shots/);
  const active=players.find(p=>p.id===s.turn);b.command(active,{type:'golfShoot',value:{angle:0,power:.05}});
  for(let i=0;i<4&&s.phase==='roll';i++){now=s.deadline+1;b.tick()}
- assert.equal(s.phase,'cards');assert.equal(s.players[0].cardPass,false);assert.equal(s.players[0].card,'barrier');
+ assert.equal(s.phase,'aim','no card time between shots');assert.equal(s.players[0].card,'barrier');
+ // a save made during the old card time resumes and carries on into aiming
+ const c=createGolfLan(opts),old=copy(saves.capture('golf',b));old.data.state.phase='cards';old.data.state.deadline=now+5000;
+ assert.equal(saves.restore(old,{golf:c}),true);const cs=c.testState();assert.equal(cs.phase,'cards');now+=20000;c.tick();assert.equal(cs.phase,'aim');
 });
 
 test('Wizarding board token sizing is consistent in overview, smoothly follows tilt, and is save-independent',()=>{

@@ -2018,3 +2018,13 @@ Phil's ideas. There are now thirteen kinds, and every room has its own title, pi
 - `golf-lan.js` `nextHole`: the order is sorted by the last hole score. Ties keep the order from the hole before, as in real golf. The first hole is a random draw.
 - Wording: Clive `guide-3`, lobby narration `lobby-guide-2`, the guide page in `golf-lan.js` and `lan-client.js`, the setup option, and the TV intro chip. `guide-3` and `lobby-guide-2` need fresh Voice Studio clips. Lobby 0.28.12.
 - Rules 15 to 16. 0.8.4 to 0.8.9 saves still resume, and the new order applies from the next hole. New test in `golf.test.cjs`. No physical sign-off claimed.
+
+### Park Golf 0.9.1 — cards played from the phone, no card time pop-up (25 December 2026)
+- Phil: the card pop-up before every shot was annoying. Power-ups should be picked before your go. Pranks should be usable at any point, with a chosen target. Boxes should be one grab per hole.
+- Card time between shots is gone (`openCards` never opens; the `cards` phase stays only so saves made during it resume and carry on into aiming).
+- A held card shows as a button on the phone: in the shot controls while aiming, and under the waiting message otherwise. Tap it to open the card, play it (choosing a rival for single-target pranks), or go Back. Cards can be played during the hole intro and while anyone is aiming, but not during a roll.
+  - Power-ups: any time before you lock in. While waiting, they apply to your next shot.
+  - Pranks: on any rival still playing who has not locked in yet, so they land on that rival's current or next shot. The window is the rival's aiming time (20 seconds by default). Nothing pauses play.
+- Bots play a held card just before they lock in.
+- Boxes were already one grab per hole (`boxesTaken`, shared by all players and reset each hole). A new test confirms that a box taken once gives nothing more on that hole.
+- Guide page text in `golf-lan.js` updated. Rules 16 to 17. 0.8.4 to 0.9.0 saves still resume. Tests rewritten for the new card rule. No physical sign-off claimed.
