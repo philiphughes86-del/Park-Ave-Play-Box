@@ -43,12 +43,12 @@ function run({n,pack,mode='rounds',pattern='spread',rando=false,own=false,howTo=
    const ownEntry=g.entries.find(x=>x.owners.includes('p0'));rejects(()=>cmd(host,'vote',ownEntry.id),'self vote');rejects(()=>cmd(tv,'vote',ownEntry.id),'spectator vote');
    const r=g.players.find(p=>p.rando);if(r)rejects(()=>cmd({id:r.id,role:'player'},'vote',ownEntry.id),'Rando never votes');
    check(!g.deadline&&g.voteSkipAt===t+30000||g.voteSkipAt<=t+30000,'voting has no clock');if(pattern==='none'){rejects(()=>cmd(host,'advance'),'host waits 30 seconds to close voting');t=g.voteSkipAt;e.tick();check(g.phase==='vote','voting never times out');cmd(host,'advance');}
-   else for(let i=0;i<people.length&&g.phase==='vote';i++){const p=people[i],target=pattern==='tie'?people[(i+1)%people.length].id:i===0?'p1':'p0';const en=g.entries.find(x=>x.owners.includes(target));cmd(actor(p),'vote',en.id);if(g.phase==='vote')rejects(()=>cmd(actor(p),'vote',en.id),'repeat vote');}
+   else for(let i=0;i<people.length&&g.phase==='vote';i++){const p=people[i],target=pattern==='rando'?r.id:pattern==='threeway'?people[[1,2,0,0,1,2][i]].id:pattern==='tie'?people[(i+1)%people.length].id:i===0?'p1':'p0';const en=g.entries.find(x=>x.owners.includes(target));cmd(actor(p),'vote',en.id);if(g.phase==='vote')rejects(()=>cmd(actor(p),'vote',en.id),'repeat vote');}
    if(g.phase==='vote')tick();
    check(g.phase==='result','result after votes');
    if(r)check(!Object.hasOwn(g.votes,r.id),'Rando vote absent');
    const payouts=g.entries.flatMap(x=>x.payouts);check(payouts.every(x=>x.award>=0&&Number.isInteger(x.award)),'whole-penny payouts');check(new Set(payouts.map(x=>x.base)).size<=1,'joint winners get the same share');
-   if(pattern==='none')check(g.winners.length===0,'no votes, no winner');
+   if(pattern==='none')check(g.winners.length===0,'no votes, no winner');if(pattern==='threeway'){check(g.winners.length===3,'six players, three tied round winners');check(e.view(tv,true).html.includes('data-cos-winners="3"'),'TV uses three-winner layout');}if(pattern==='rando')check(g.winners.length===1&&g.winners[0]===r.id,'Rando can win rounds');
    const ownPay=payouts.find(x=>x.own);if(ownPay){const full=(x=>Math.floor(x))(ownPay.base+ownPay.bonus);check(ownPay.award===Math.floor(full/2)*(ownPay.boost?2:1),'own answer pays half');}
    const html=e.view(tv,true).html;check(!/£NaN|undefined|null<\/|\[object/.test(html),'clean result HTML');
    rounds++;conserve();
@@ -60,8 +60,8 @@ function run({n,pack,mode='rounds',pattern='spread',rando=false,own=false,howTo=
  }
  for(let i=0;i<20&&g.done&&g.ceremonyReady===false;i++)tick();
  check(g.done,'match finished');check(records.length===1,'one record');
- const rec=records[0],game=p=>p.stats.winningsPence-(p.stats.awardBonusPence||0);check(rec.winnerIds.every(id=>game(rec.players.find(p=>p.id===id))===Math.max(...rec.players.map(game))),'champion by game cash, before award bonuses');
- check(summarizeCards(records).played===1,'stats');check(lucky.length<=1,'at most one Mystery Box per match');check(lucky.every(id=>!g.players.find(p=>p.id===id).bot),'Mystery Box goes to a person');
+ const rec=records[0],game=p=>p.stats.winningsPence-(p.stats.awardBonusPence||0)-(p.stats.participationPence||0);check(rec.winnerIds.every(id=>game(rec.players.find(p=>p.id===id))===Math.max(...rec.players.map(game))),'champion by game cash, before award bonuses');
+ for(const p of rec.players){const st=p.stats;check(st.participationPence===(p.bot?0:Math.max(0,30000-game(p))),'participation is an exact human-only floor');if(!p.bot)check(st.winningsPence-(st.awardBonusPence||0)>=30000,'human gets at least £300 before awards');else check(!st.awardBonusPence,'bots get no award bonus');}check(rec.awards.every(a=>a.recipientIds.every(id=>!rec.players.find(p=>p.id===id).bot)),'no bot or Rando receives end awards');check(summarizeCards(records).played===1,'stats');check(lucky.length<=1,'at most one Mystery Box per match');check(lucky.every(id=>!g.players.find(p=>p.id===id).bot),'Mystery Box goes to a person');
  e.tick();check(records.length===1,'no duplicate record');e.stop();check(!e.active(),'cleanup');
  for(const x of ['£NaN','undefined card'])for(const role of [tv,host])check(!JSON.stringify(e.view?.(role,true)||'').includes(x),'no broken text after stop');
 }
@@ -70,6 +70,8 @@ for(const n of [3,4,5,6,7,8])for(const pack of ['general','christmas','mixed']){
  test('target',()=>run({n,pack,mode:'target'}));
  test('no script',()=>run({n,pack,withScript:false,howTo:false}));
 }
+test('six players, three joint winners',()=>run({n:6,pack:'general',pattern:'threeway'}));
+test('Rando wins rounds but cannot win awards',()=>run({n:5,pack:'general',pattern:'rando',rando:true}));
 test('invalid player counts',()=>{for(const k of [0,1,2,9]){const e=createCardsEngine({schedule:()=>1,cancel:()=>{}});rejects(()=>e.start(Array.from({length:k},(_,i)=>({id:'p'+i,contestant:true,online:true})),{adultConfirmed:true}),'invalid count');}});
 test('private pack loader',()=>{
  check(loadCardsPacks('/nonexistent/cards-private-packs.json').source==='demo','missing file uses demo deck');

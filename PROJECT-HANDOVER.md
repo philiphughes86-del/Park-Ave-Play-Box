@@ -2063,3 +2063,6 @@ Phil: track the games in Admin/devices so winnings that didn't credit can be rei
 - Lost in Translation and Vault Heist now draw through `preservePhoneView`, so scroll position is kept within a phase.
 - Survey steal: the answer area is anchored to the top, the captain's ideas scroll in a fixed-height list, and Add/Send sits beside the box so the whole keyboard fits.
 - Browser tests check the box is the same element, keeps focus and never moves while others submit, in Survey, Lost in Translation, Sheep and Cards, with the Play Box and device keyboards. Real phones not yet checked.
+
+## 25 December — Cards of Stupidity 2.8.6
+Completed matches guarantee £300 play-money minimum per human before awards; top-ups do not change target completion or earned-cash champion. No participation or awards for Rando/test bots; Rando may still win rounds and matches. Final cash tables show earned game cash, participation and awards separately. Compact equal-width winner cards for joint wins, including the six-player/three-winner report. Rules17/save8 (start fresh); lobby 0.28.14, server 1.0.208, saves 1.0.46. Isolated Cards audit (28,537 assertions) passed; added deterministic six-player three-winner TV browser test, pending CI and physical verification. No new voice clips.
