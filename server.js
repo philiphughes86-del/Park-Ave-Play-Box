@@ -34,7 +34,7 @@ const {loadSurveyPacks,createSurveyDeck}=require('./games/survey/survey-content'
 const {loadFortunePacks,createFortuneDeck}=require('./games/fortune-wheel/fortune-wheel-content');
 const {joinOptions,qrMatrix}=require('./lan-qr');
 const {buildGlory}=require('./glory');
-const {summaryFor}=require('./winner-results');
+const {summaryFor,creditStatus,recredited}=require('./winner-results');
 const {createIdentity}=require('./player-identity');
 const {childProfile,ADULT_GAMES}=require('./family-roles');
 const {createCardsEngine,summarizeCards,cardsVoiceContent,createCardsUsage,loadCardsPacks,demoCardsBank}=require('./games/cards/cards-engine');
@@ -71,6 +71,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   let results=[];
   if(historyFile)try{results=JSON.parse(fs.readFileSync(historyFile,'utf8'));if(!Array.isArray(results))results=[];}catch(e){if(e.code!=='ENOENT')console.error('History load failed',e.message);}
   const identities=createIdentity(historyFile?historyFile+'.profiles.json':null,results);
+  function saveHistory(){if(!historyFile)return;fs.writeFileSync(historyFile+'.tmp',JSON.stringify(results,null,2));fs.renameSync(historyFile+'.tmp',historyFile);}
   // Actual card/wheel draws grant a persistent per-profile match receipt.
   function luckyProfile(game,id,playerId){if(!id||matchHadBots!==false||selectedGame!==game||!['avalie','fortunes','sheep','stupidity'].includes(game))return null;const m=[...members.values()].find(p=>p.id===playerId&&p.role!=='tv'&&p.profileId);if(!m)return null;const profile=identities.canonical(m.profileId),old=boxes.normalise(identities.get(profile)?.bloobie),key=game+':'+id;if(old.luckyClaims.includes(key)||old.gifts>=boxes.items.length-old.owned.length)return null;return {profile,old,key};}
   const luckyAvailable=(game,id,playerId)=>!!luckyProfile(game,id,playerId);
@@ -79,7 +80,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
   function collectLuckyDiscoveries(r){const id=r.matchId||r.id,key=r.gameId+':'+id;return (r.players||[]).filter(p=>p.profileId&&!p.bot&&boxes.normalise(identities.get(p.profileId)?.bloobie).luckyClaims.includes(key)).map(p=>({id:p.id,name:p.name}));}
   const cardsUsageFile=historyFile?historyFile+'.cards-pack-usage.json':null;
   const cardsUsage=createCardsUsage({key:s=>createHash('sha256').update(String(s).normalize('NFC').trim().toLowerCase()).digest('hex'),read:()=>cardsUsageFile?JSON.parse(fs.readFileSync(cardsUsageFile,'utf8')):[],write:rows=>{if(cardsUsageFile){fs.writeFileSync(cardsUsageFile+'.tmp',JSON.stringify(rows));fs.renameSync(cardsUsageFile+'.tmp',cardsUsageFile);}}});
-  let voiceBank=null;const options={fast,onChange:touch,luckyAvailable,luckyGrant,prepareVoice:(text,slot,priority)=>voiceBank?.prepare('fortunes',text,slot,priority),prepareMatchVoice:lines=>voiceBank?.prepareMatch('fortunes',lines),chooseVoice:(text,opts)=>voiceBank?.choose('fortunes',text,opts),voiceAssignment:()=>studio.assignment('fortunes'),onResult:r=>{if(gameplayStress){gameplayStress.result={...r,gloryEligible:false};touch();return;}if((r.matchId||r.id)&&results.some(x=>x.gameId===r.gameId&&(x.matchId||x.id)===(r.matchId||r.id)))return;r.gloryEligible=matchHadBots===false&&r.gloryEligible!==false;for(const p of r.players||[]){const member=[...members.values()].find(m=>m.id===p.id);if(member?.profileId)p.profileId=member.profileId;const colour=p.baseColour||p.avatar;if(avatarColours.palette.includes(colour))p.baseColour=colour;}for(const p of r.winningPlayers||[]){const member=[...members.values()].find(m=>m.id===p.id);if(member?.profileId)p.profileId=member.profileId;}r.luckyDiscoveries=collectLuckyDiscoveries(r);results.push(r);diagnostics?.result(r);if(historyFile)try{fs.writeFileSync(historyFile+'.tmp',JSON.stringify(results,null,2));fs.renameSync(historyFile+'.tmp',historyFile);}catch(e){console.error('History save failed',e.message);}touch();}};
+  let voiceBank=null;const options={fast,onChange:touch,luckyAvailable,luckyGrant,prepareVoice:(text,slot,priority)=>voiceBank?.prepare('fortunes',text,slot,priority),prepareMatchVoice:lines=>voiceBank?.prepareMatch('fortunes',lines),chooseVoice:(text,opts)=>voiceBank?.choose('fortunes',text,opts),voiceAssignment:()=>studio.assignment('fortunes'),onResult:r=>{if(gameplayStress){gameplayStress.result={...r,gloryEligible:false};touch();return;}if((r.matchId||r.id)&&results.some(x=>x.gameId===r.gameId&&(x.matchId||x.id)===(r.matchId||r.id)))return;r.gloryEligible=matchHadBots===false&&r.gloryEligible!==false;for(const p of r.players||[]){const member=[...members.values()].find(m=>m.id===p.id);if(member?.profileId)p.profileId=member.profileId;const colour=p.baseColour||p.avatar;if(avatarColours.palette.includes(colour))p.baseColour=colour;}for(const p of r.winningPlayers||[]){const member=[...members.values()].find(m=>m.id===p.id);if(member?.profileId)p.profileId=member.profileId;}r.luckyDiscoveries=collectLuckyDiscoveries(r);r.playedAt=now();results.push(r);diagnostics?.result(r);try{saveHistory();}catch(e){console.error('History save failed',e.message);}touch();}};
   const survey=createEngine({...options,prepareNames:lines=>voiceBank?.prepareMatch('fortunes',lines),nameProgress:()=>{const p=voiceBank?.preparation();return p?.game==='fortunes'?p:null;},cancelNames:()=>voiceBank?.cancelPreparation('fortunes')}), cards=createCardsEngine({...options,...(cardsTimers||{}),bank:cardsBank,usage:cardsUsage,script:cardsDialogue,onCardActivity:x=>diagnostics?.cardActivity?.(x),prepareNames:names=>voiceBank?.prepareMatch('stupidity',names),prepareContent:(text,priority)=>voiceBank?.prepareCards(text,priority),nameProgress:()=>{const p=voiceBank?.preparation();return p?.game==='stupidity'?p:null;},cancelNames:()=>voiceBank?.cancelPreparation('stupidity'),choosePrepared:texts=>voiceBank?.chooseSequence('stupidity',texts),presenterName:()=>{const a=studio.assignment('stupidity');return (a.explicit&&studio.catalog().find(p=>p.id===a.primary)?.name)||'Jack';}}), surveyDeck=createSurveyDeck(privatePacks,packUsageFile);let surveyMode=results.findLast(r=>r.gameId==='fortunes')?.contentMode||'demo',cardsMode=results.findLast(r=>r.gameId==='stupidity')?.recordMode||'family';
   const cardRecordMode=r=>r.recordMode==='family'?'family':'test';
   const activeCardsMode=()=>bots>0?'test':cardsMode;
@@ -492,9 +493,23 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
     }else fail('Unknown action.');
     touch();return snapshot(m);
   }
+  // The latest games, newest first. A manual cash credit of exactly the same amount is flagged so a game is not paid twice by hand.
+  function gameCredits(){
+    return results.map((r,index)=>({r,index})).slice(-30).reverse().map(({r,index})=>{const g=creditStatus(r,identities);
+      return {...g,index,players:g.players.map(p=>({...p,handCredit:!p.credited&&p.cash>0&&!!p.profileId&&identities.cashGrants(p.profileId).some(x=>x.amount===p.cash&&(!g.playedAt||x.at>=g.playedAt))}))};});
+  }
+  function recreditGame({index,key,expectedOwed}){
+    const r=Number.isSafeInteger(index)?results[index]:null,g=r&&creditStatus(r,identities);
+    if(!g||g.key!==key)fail('That game is no longer in the list. Refresh and try again.',404);
+    if(g.status!=='owed')fail(g.status==='credited'?'That game has already been credited.':'That game has no winnings to credit.',409);
+    if(g.owed!==expectedOwed)fail('The amount changed. Refresh and check it again.',409);
+    results[index]=recredited(r,identities,now());
+    try{saveHistory();}catch(e){results[index]=r;console.error('Re-credit save failed:',e.message);fail('Could not save the re-credit. Nothing was paid.',500);}
+    gloryCount=-1;historySummaryCount=-1;touch();
+  }
   function devicesAdmin(){
     sweep();const stats=familyGlory().all.players;
-    return {matchActive:engine.active(),devices:[...members.values()].map(m=>({id:m.id,name:m.name,role:m.role,online:m.online,avatar:m.role==='tv'?null:m.avatar,profileId:m.profileId||null})),profiles:identities.list().map(p=>{
+    return {matchActive:engine.active(),games:gameCredits(),devices:[...members.values()].map(m=>({id:m.id,name:m.name,role:m.role,online:m.online,avatar:m.role==='tv'?null:m.avatar,profileId:m.profileId||null})),profiles:identities.list().map(p=>{
       const row=stats.find(x=>x.key===p.id),cash=(row?.cash||0)-(row?.credited||0),earned=Math.max(0,cash),total=lifetimeFor({profileId:p.id}),credits=total-earned;
       const raw=identities.get(p.id)?.bloobie,spent=boxes.normalise(raw).spent,view=boxes.view(raw,total,boxPriceFor({profileId:p.id}));
       // Read-only: reconcile the actual persisted spend, never infer purchases or repair balances from unlocks.
@@ -510,6 +525,7 @@ function createRoom(now=Date.now, {historyFile=null, fast=false, privatePacks=nu
       // Preserve the original spending and earnings; this is an explicit local-admin make-good, not a reconstructed purchase.
       identities.grantCash(id,w.boxPrice,'wallet-reconcile-'+randomBytes(16).toString('hex'),now());touch();
     }
+    else if(action==='recreditGame')recreditGame(data);
     else if(action==='host'){const m=[...members.values()].find(x=>x.id===id&&x.role==='player'&&x.online);if(!m)fail('Choose an online player.');if(isChild(m)&&onlineAdults(m).length)fail('Child profiles can only host when no other player is connected.',403);promote(m);}
     else if(action==='kick'){const found=[...members].find(([,m])=>m.id===id);if(!found)fail('Device no longer exists.',404);if(engine.active()&&found[1].role!=='tv')fail('Finish the current game before removing a player.',409);members.delete(found[0]);ready.delete(id);for(const v of Object.values(votes))delete v[id];delete reactions[id];electHost();touch();}
     else if(action==='merge'){if(engine.active())fail('Finish the current game before merging profiles.',409);if(source===target)fail('Choose different profiles.');const a=[...members.values()].find(m=>m.profileId===source),b=[...members.values()].find(m=>m.profileId===target);if(a&&b)fail('Remove one of the two connected devices first.',409);if(results.some(r=>{const ids=(r.players||[]).map(p=>identities.canonical(p.profileId));return ids.includes(source)&&ids.includes(target);}))fail('These profiles appeared in the same match. Merge blocked to protect the results.',409);const to=identities.merge(source,target);if(a){a.profileId=to.id;a.name=to.name;}gloryCount=-1;touch();}
