@@ -1594,6 +1594,15 @@ Phil's family game feedback, Vault part:
 ## 20 December (late) — Vault Heist 0.4.1: a failed vault pays less (server 1.0.182 / interface 0.26.83, rules 5)
 Phil: "a fail should pay less." A lockdown (time, strikes or host finish) now keeps half the bag, rounded to whole pounds, so a fail pays at most £150. `payout()` adds `lockdownPence` (the half lost), shown as "Lockdown: half the bag lost" in the TV/phone breakdown; `winner-results.js` subtracts it from the Vault bag column; the shared results note says so. Nova's recorded lockdown lines ("You keep what's in the bag") were left unchanged so Phil's generated clips still match; reword and regenerate if wanted.
 
+## Wizarding 0.7.12 (25 Dec: Mystery reveals back on the TV) — rules 64 / save 53 unchanged
+
+0.7.8 replaced the Together-mode reward reveal with a small summary grid and no narration, so the family stopped seeing card and bean reveals.
+- One wizard on a Mystery Tile: the TV shows the original full-screen bean or Magic Card reveal again (beanReveal/rewardReveal built from that turn).
+- Several wizards: `parallelRewards` drives a full-screen side-by-side reveal (`groupRewardCell`), with real bean hearts/crystals and card art, up to 3 or 4 per row. Each cell stays white or face-down until its narration plays.
+- Narration: bean and card picks go through `queueBean` again; extra picks wait in `match.beanQueue` and play one after another. `beanPending(id)` keeps that wizard's phone locked until their reveal is spoken. Skip reveal also clears the queue.
+- Replay groups now queue every landed bean (`replay.beans`), and more than one shows side by side.
+- `practiceReward` accepts an array to preview the group view. The queue is not checkpointed, so `game-save.js` maps the new fingerprint to 0.7.10's.
+
 ## Wizarding 0.7.11 (24 Dec bean and Magic Card sense check) — rules 64 / save 53 unchanged
 
 Every Mystery Bean and Magic Card was run through the engine and matched its text. Only wording changed, so `game-save.js` maps the 0.7.11 fingerprint to 0.7.10's and saves still resume.
