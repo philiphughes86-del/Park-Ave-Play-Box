@@ -2,7 +2,7 @@
 const E = require("./sheep-engine");
 const { renderPens, revealOrder, guidePages: sharedGuidePages, sheepSvg } = require("./sheep-shared");
 const SHEEP_ICON = '<span class="shp-sheep-icon">' + sheepSvg("#f4efe4", { label: "Sheep" }) + "</span>";
-const { preparePrivateSheep, loadPrivateSheep, sheepVoiceContent } = require("./sheep-content");
+const { preparePrivateSheep, loadPrivateSheep, sheepVoiceContent, adultSheep } = require("./sheep-content");
 const path = require("node:path"),
   fs = require("node:fs");
 require("./sheep-questions");
@@ -191,10 +191,10 @@ function createSheepLan({
     };
     // Release build (20 Dec): with no pack named, play the private pack when it is installed.
     const pack = config.pack ?? (fullAvailable() ? "full" : "demo");
-    if (!["demo", "full", "demo-full"].includes(pack)) fail("Choose a valid Sheep question pack.", 400);
+    if (!["demo", "full", "demo-full", "adult"].includes(pack)) fail("Choose a valid Sheep question pack.", 400);
     const target = { race5: 5, race7: 7 }[settings.matchLength] || 0,
       race = !!target;
-    const privateDraw = pack === "full" ? preparePrivateSheep(privatePackFile, privateUsageFile, Math.random, { race }) : null;
+    const privateDraw = pack === "adult" ? preparePrivateSheep(null, privateUsageFile ? privateUsageFile.replace(/\.json$/, "") + "-adult.json" : null, Math.random, { race, adult: true }) : pack === "full" ? preparePrivateSheep(privatePackFile, privateUsageFile, Math.random, { race }) : null;
     if (pack === "full" && !privateDraw) fail("The private Sheep pack is not installed. Choose Demo or install the private pack.", 400);
     const drawn = privateDraw || E.plan(demoPools(pack === "demo-full" ? shuffle : (a) => a.slice()), { race, rng: pack === "demo-full" ? Math.random : () => 0 }),
       questions = drawn.questions;
@@ -1304,6 +1304,7 @@ function createSheepLan({
       specialIntro = phase === "roundIntro" && SPECIAL_INTROS[kindOf()],
       personalPens = ["intro", "roundIntro", "question", "answer"].includes(phase) && !specialIntro,
       farmScene = result || personalPens || ["locked", "roundtable", "sheepWalk"].includes(phase);
+    if (phase === "loading") return '<section class="sheep-live sheep-holding" data-sheep-phase="loading"><div class="survey-loading sheep-loading-content">' + logo.replace('class="sheep-logo"', 'class="sheep-holding-logo"') + '<div class="survey-loading-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><h1 data-sheep-holding role="status">' + esc(D.loading[Math.floor((now() - m.loadingStarted) / 1800) % D.loading.length]) + '</h1>' + (host ? '<button class="btn secondary" onclick="lanSheepCommand(\'sheepAdvance\')" ' + (m.paused ? "disabled" : "") + '>Continue</button>' : "") + '</div></section>';
     let html =
       '<section class="sheep-live' +
       (main && farmScene ? " sheep-farm-stage" : "") +
@@ -1580,8 +1581,8 @@ function createSheepLan({
     stop,
     checkpoint,
     restore,
-    packSummary: () => ({ fullAvailable: fullAvailable() }),
-    voiceContent: () => sheepVoiceContent(loadPrivateSheep(privatePackFile)?.all || demoQuestions()),
+    packSummary: () => ({ fullAvailable: fullAvailable(), adultAvailable: true }),
+    voiceContent: () => sheepVoiceContent([...(loadPrivateSheep(privatePackFile)?.all || demoQuestions()), ...adultSheep().all]),
     testState: () => (m ? { phase: m.phase, serial: m.serial, engine: g(), deadline: m.deadline } : null),
   };
 }
