@@ -48,11 +48,11 @@ test('private packs reserve questions, rotate across starts, draw specials for r
  let now=0;const game=createSheepLan({now:()=>now,fast:true,privatePackFile:file,privateUsageFile:usage});
  
  const roster=Array.from({length:3},(_,i)=>({id:'p'+i,name:'P'+i,avatar:'colour:red',contestant:true,online:true})),tv={id:'tv',role:'tv'};
- const oldUsage=fs.readFileSync(usage,'utf8');assert.deepEqual(game.packSummary(),{fullAvailable:true});
+ const oldUsage=fs.readFileSync(usage,'utf8');assert.deepEqual(game.packSummary(),{fullAvailable:true,adultAvailable:true});
  game.start(roster,{voice:false,pack:'demo'});assert.equal(game.testState().engine.questions.length,12);const demoId=game.testState().engine.questions[0].prompt;assert(!questions.some(q=>q.prompt===demoId));game.stop();assert.equal(fs.readFileSync(usage,'utf8'),oldUsage,'demo never consumes private questions');
  // Release build: with no pack named, an installed private pack is played (demo only when it is missing).
  game.start(roster,{voice:false});assert(questions.some(q=>q.prompt===game.testState().engine.questions[0].prompt),'default start uses the private pack');game.stop();
- game.start(roster,{voice:false,pack:'full'});assert.equal(game.testState().engine.questions.length,12);assert(game.view(tv,true).html.includes('Family Mix'));game.stop();
+ game.start(roster,{voice:false,pack:'full'});assert.equal(game.testState().engine.questions.length,12);assert.equal(game.view(tv,true).settings.pack,'full');assert.match(game.view(tv,true).html,/sheep-holding-logo/);now+=100000;game.tick();assert(game.view(tv,true).html.includes('Family Mix'));game.stop();
  questions[0].answers[1].aliases=['Answer 0'];fs.writeFileSync(file,JSON.stringify({version:1,packs:[{id:'family-mix',label:'Family Mix',questions}]}));assert.throws(()=>preparePrivateSheep(file,usage),/private Sheep pack is invalid/);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
@@ -74,24 +74,26 @@ test('Sheep prepares actual accepted answers live, uses exact audio or fixed rea
  now+=1000;game.tick();assert.equal(game.testState().phase,'sheepWalk');until('roundtable');v=game.view(tv,true);assert.equal(v.cues[0].text,b);game.stop();
 });
 
-test('Sheep voice catalogue follows active content, includes prompts and fixed choices only, and never consumes rotation',()=>{
+test('Sheep voice catalogue includes the installed family or demo content and optional After Dark prompts and fixed choices only, without consuming rotation',()=>{
  const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),crypto=require('node:crypto');
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sheep-voice-catalogue-')),file=path.join(dir,'private.json'),usage=path.join(dir,'usage.json');
  try{
   const game=createSheepLan({fast:true,privatePackFile:file,privateUsageFile:usage});
   const demo=[...globalThis.SheepQuestions.filter(q=>q.type==='open'),...globalThis.SheepDemoContext,...globalThis.SheepDemoPicks,...globalThis.SheepDemoRoom];
+  const adult=require('../games/sheep/sheep-content').adultSheep().all;assert.ok(adult.length>=60);
   const expected=qs=>new Set([...qs.map(q=>q.prompt),...qs.filter(q=>q.type==='choice'||q.type==='pick').flatMap(q=>q.answers.map(a=>a.label))]);
   const check=(qs,lines)=>{assert.deepEqual(new Set(lines.map(x=>x.text)),expected(qs));assert.equal(lines.length,expected(qs).size);for(const x of lines){assert.equal(x.id,'content-'+crypto.createHash('sha256').update(x.text).digest('hex').slice(0,20));assert.equal(x.slot,1);assert(['question','answer'].includes(x.kind));}};
-  check(demo,game.voiceContent());
+  check([...demo,...adult],game.voiceContent());
   const q=(id,type,n)=>({id,type,prompt:type==='open'?'Private prompt '+id:'Would you rather choose '+id+'?',answers:Array.from({length:n},(_,i)=>({label:type==='open'?'Hidden open label '+id+' '+i:'Fixed choice '+i,aliases:['Alias '+id+' '+i]}))});
   const questions=[...Array.from({length:8},(_,i)=>q('o-'+i,'open',4)),q('b-1','choice',2),q('m-1','choice',3)];
   fs.writeFileSync(file,JSON.stringify({version:1,packs:[{id:'private-test',label:'Private test',questions}]}));
-  const lines=game.voiceContent();check(questions,lines);
+  const lines=game.voiceContent();check([...questions,...adult],lines);
   assert(!lines.some(x=>x.text.startsWith('Hidden open label')||x.text.startsWith('Alias ')));
-  assert.equal(lines.filter(x=>x.kind==='question').length,10);
-  assert.equal(lines.filter(x=>x.kind==='answer').length,3);
-  assert.deepEqual(game.voiceContent(),lines);assert(!fs.existsSync(usage));
-  fs.unlinkSync(file);check(demo,game.voiceContent());
+  const familyLines=lines.filter(x=>expected(questions).has(x.text));check(questions,familyLines);
+  assert.equal(familyLines.filter(x=>x.kind==='question').length,10);
+  assert.equal(familyLines.filter(x=>x.kind==='answer').length,3);
+  assert.deepEqual(game.voiceContent(),lines);assert(!fs.existsSync(usage));assert(!fs.existsSync(path.join(dir,'usage-adult.json')));
+  fs.unlinkSync(file);check([...demo,...adult],game.voiceContent());
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 
@@ -143,7 +145,7 @@ test('decisive final walk lasts 8.5 seconds, remains concealed and cannot be sho
 
 test('fixed twelve-round demo advances automatically and presents awards before final results',()=>{
  let now=0,results=[];const players=Array.from({length:3},(_,i)=>({id:'p'+i,name:'P'+i,avatar:'colour:red',contestant:true,online:true})),host={id:'p0',role:'host'},tv={id:'tv',role:'tv'},game=createSheepLan({now:()=>now,fast:true,onResult:r=>results.push(r)});
- assert.deepEqual(game.packSummary(),{fullAvailable:false});assert.throws(()=>game.start(players,{pack:'full'}),/not installed/);assert(!game.active());assert.throws(()=>game.start(players,{pack:'unknown'}),/valid Sheep question pack/);
+ assert.deepEqual(game.packSummary(),{fullAvailable:false,adultAvailable:true});assert.throws(()=>game.start(players,{pack:'full'}),/not installed/);assert(!game.active());assert.throws(()=>game.start(players,{pack:'unknown'}),/valid Sheep question pack/);
  const until=phase=>{for(let i=0;i<100&&game.testState().phase!==phase;i++){now+=100000;game.tick();}assert.equal(game.testState().phase,phase);};const cmd=(actor,type,value)=>{const v=game.view(actor,true);game.command(actor,{type,value,matchId:v.id,serial:v.serial},true);};
  game.start(players,{pack:'demo',voice:false});until('answer');assert.match(game.view(tv,true).html,/ROUND 1 \/ 12/);const q=game.testState().engine.questions[0];assert.equal(game.testState().engine.questions.length,12);
  for(let i=0;i<3;i++)cmd(i?{id:'p'+i,role:'player'}:host,'sheepSubmit',q.answers[0].label);

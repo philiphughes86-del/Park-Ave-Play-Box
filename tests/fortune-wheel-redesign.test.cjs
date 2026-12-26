@@ -93,11 +93,12 @@ test('all round identities and Finale have an original shipped WebP, clear names
  const {engine}=setup('classic');assert.match(UI.tv(engine.view(tv,true)),/assets\/wheel\/rounds\/classic\.webp/);
 });
 
-test('alphabet wheel gives every letter equal odds, even a miss permits solve or pass',()=>{
- const {state,cmd,land,engine}=setup('bank','CAT');assert.equal(state().wheel.join(''),'ABCDEFGHIJKLMNOPQRSTUVWXYZ');assert.ok(G.sectors(state().wheel).every(s=>Math.abs(s.width-360/26)<1e-8));
+test('alphabet wheel gives every remaining letter equal odds, removes hits and misses, and permits solve or pass',()=>{
+ const {state,cmd,land,engine,setR,tick}=setup('bank','CAT');assert.equal(state().wheel.join(''),'ABCDEFGHIJKLMNOPQRSTUVWXYZ');assert.ok(G.sectors(state().wheel).every(s=>Math.abs(s.width-360/26)<1e-8));
  land(0);assert.equal(state().phase,'bankSolve');assert.equal(state().alphabetLetter,'A');assert.equal(state().players[0].roundCash,500);assert.match(UI.controls(engine.view(p[0],true)),/fwBankPass/);cmd('fwBankPass');assert.equal(state().turn,1);
- const z=G.sectors(state().wheel)[25].centre/360; // equal sector chance; miss path checked independently
- const x=setup('bank','CAT');x.land(25);assert.equal(x.state().phase,'bankSolve');assert.equal(x.state().players[0].roundCash,0);x.cmd('fwSolve','CAT');assert.equal(x.state().phase,'roundEnd');
+ assert.equal(state().wheel.join(''),'BCDEFGHIJKLMNOPQRSTUVWXYZ');assert.ok(G.sectors(state().wheel).every(s=>Math.abs(s.width-360/25)<1e-8));
+ const z=G.sectors(state().wheel).find(s=>s.value==='Z');setR(z.centre/360);cmd('fwSpin',undefined,p[1]);tick();assert.equal(state().phase,'bankSolve');assert.equal(state().alphabetLetter,'Z');assert.equal(state().players[1].roundCash,0);assert.equal(state().wheel.join(''),'BCDEFGHIJKLMNOPQRSTUVWXY');assert.ok(G.sectors(state().wheel).every(s=>s.width===15));assert.match(UI.controls(engine.view(p[1],true)),/fwBankPass/);
+ const checkpoint=engine.checkpoint();engine.restore(checkpoint);assert.equal(state().wheel.length,24);assert.ok(!state().wheel.includes('Z'));cmd('fwSolve','CAT',p[1]);assert.equal(state().phase,'roundEnd');
 });
 test('blind category is hidden until the category wedge lands',()=>{
  const {engine,state,land}=setup('blind','CAT');assert.equal(engine.view(tv,true).wheelGame.category,'Category hidden');assert.equal(state().wheel[8],'CATEGORY');land(8);assert.equal(engine.view(tv,true).wheelGame.category,"It's a saying");assert.equal(state().turn,0);assert.notEqual(state().wheel[8],'CATEGORY');
