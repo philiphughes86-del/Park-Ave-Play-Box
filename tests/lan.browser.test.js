@@ -639,7 +639,12 @@ for(const keyboard of ['qwerty','device'])test('Survey Says steal: typing stays 
   Object.assign(g,{phase:'steal',team:0,actor:room.state(captain.token).match.playerIndex,conferenceStage:'suggest',strikes:3,suggestions:[],boardVisible:true,questionVisible:true,deadline:Date.now()+60000});g.serial++;
   const page=await browser.newPage({viewport,hasTouch:true,isMobile:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(x=>sessionStorage.setItem('pav-lan-session',x),typer.token);await page.goto('http://127.0.0.1:'+server.address().port+'/');await page.locator('.ss-phone[data-ss-phase=steal]').waitFor();
   if(keyboard==='qwerty'){const b=await page.locator('.pav-answer-keyboard:not([hidden])[data-pav-field="'+box.slice(1)+'"]').boundingBox();const pane=await page.locator('.ss-primary-action').boundingBox();assert.ok(b.y+b.height<=pane.y+pane.height+1,who+' '+viewport.width+' whole keyboard on screen '+JSON.stringify({b,pane}));}
-  await typingHolds(page,box,who+' '+viewport.width+'x'+viewport.height,[1,2,3,4].map(i=>()=>cmd(who==='mate'?third:i%2?mate:third,'suggest','idea '+i)));
+  await typingHolds(page,box,who+' '+viewport.width+'x'+viewport.height,[1,2,3,4].map(i=>async()=>{
+   cmd(who==='mate'?third:i%2?mate:third,'suggest','idea '+i);
+   assert.equal(g.suggestions.length,i,'the server accepted each idea');
+   // Wait for the specific server-backed update, not just any HTML change (e.g. the clock).
+   await page.waitForFunction(n=>{const rows=[...document.querySelectorAll('.suggestionrow')];return rows.length===n&&Array.from({length:n},(_,k)=>'idea '+(k+1)).every(idea=>rows.some(row=>row.textContent.toLowerCase().includes(idea)));},i,{timeout:10000});
+  }));
   assert.equal(await page.locator('.suggestionrow').count(),4,'the ideas still arrive');assert.deepEqual(errors,[]);await page.close();
  }
 });
