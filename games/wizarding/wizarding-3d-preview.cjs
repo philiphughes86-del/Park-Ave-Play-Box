@@ -33,11 +33,19 @@ function buildPreview() {
       states[0].nodes.find(n => n.type === 'corridor' && n.x === 6 && n.y === 14)?.id || E.hallId,
       'gate:2', E.hallId
     ];
-    layouts[mode] = {states, starts};
+    // A scenic, strictly decorative patrol uses the existing connected outer-ring corridors.
+    const patrol = [];
+    for (let x=6; x<=22; x++) patrol.push('c:'+x+',6');
+    for (let y=7; y<=22; y++) patrol.push('c:22,'+y);
+    for (let x=21; x>=6; x--) patrol.push('c:'+x+',22');
+    for (let y=21; y>=7; y--) patrol.push('c:6,'+y);
+    const nodes=new Map(states[0].nodes.map(n=>[n.id,n]));
+    if(!patrol.every((id,i)=>nodes.get(id)?.type==='corridor'&&nodes.get(id).links.includes(patrol[(i+1)%patrol.length]))) throw Error('Preview patrol must follow connected corridors');
+    layouts[mode] = {states, starts, patrol};
   }
   return {
-    version: '0.2', hallId: E.hallId,
-    rooms: E.rooms.map(({id,name,colour,house}) => ({id,name,colour,...(house!==undefined?{house}:{})})),
+    version: '0.3', hallId: E.hallId,
+    rooms: E.rooms.map(({id,name,colour,house,teacher}) => ({id,name,colour,...(house!==undefined?{house}:{}),...(teacher?{teacher}:{})})),
     houses: E.H.map(({name,colour},id) => ({id,name,colour})),
     slots: E.slots.map(({rect,approach}) => ({rect,approach})), layouts
   };

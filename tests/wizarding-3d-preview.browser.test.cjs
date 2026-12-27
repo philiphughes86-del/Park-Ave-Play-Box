@@ -15,7 +15,14 @@ test('Wizarding standalone 3D preview draws, walks, shifts occupied rooms and ne
  const snapshot=()=>page.evaluate(()=>window.PAPBWizard3D.inspect());
  let s=await snapshot();assert.equal(s.layout,'courtyard');assert.equal(s.step,0);assert.equal(s.points,401);
  assert.ok(await page.locator('#castle').evaluate(c=>!!c.getContext('webgl')));
- assert.equal(s.detail,'rich');const rich=s.renderStats;assert.ok(rich.drawCalls<=70&&rich.triangles>30000&&rich.triangles<100000);
+ assert.equal(s.detail,'rich');const rich=s.renderStats;assert.ok(rich.drawCalls<=85&&rich.triangles>30000&&rich.triangles<130000);
+ assert.equal(s.professors.length,7);assert.ok(s.particles>0&&s.particles<=192);
+ await page.locator('#ambient').click();await page.waitForFunction(()=>!window.PAPBWizard3D.inspect().ambient&&window.PAPBWizard3D.inspect().particles===0);
+ const frozen=(await snapshot()).mumble.position;await page.waitForTimeout(200);assert.deepEqual((await snapshot()).mumble.position,frozen);
+ await page.locator('#ambient').click();await page.waitForFunction(()=>window.PAPBWizard3D.inspect().particles>0);
+ await page.locator('#tour').click();await page.waitForFunction(()=>window.PAPBWizard3D.inspect().tour===0);await page.locator('#tour').click();await page.waitForFunction(()=>window.PAPBWizard3D.inspect().tour===null);
+ await page.locator('#magicKind').selectOption('spell');await page.locator('#magic').click();await page.waitForFunction(()=>window.PAPBWizard3D.inspect().magic==='spell');await page.waitForFunction(()=>window.PAPBWizard3D.inspect().magic===null);assert.deepEqual((await snapshot()).locations,s.locations);
+ await page.locator('#overview').click();
  await page.locator('#detail').selectOption('basic');await page.waitForFunction(n=>window.PAPBWizard3D.inspect().detail==='basic'&&window.PAPBWizard3D.inspect().renderStats.drawCalls<n,rich.drawCalls);
  assert.ok((await snapshot()).renderStats.triangles<rich.triangles);
  assert.deepEqual((await snapshot()).locations,s.locations);
@@ -32,6 +39,6 @@ test('Wizarding standalone 3D preview draws, walks, shifts occupied rooms and ne
  await page.locator('#layout').selectOption('rings');assert.equal((await snapshot()).points,299);
  await page.locator('#quality').selectOption('720');await page.setViewportSize({width:3840,height:2160});await page.waitForFunction(()=>window.PAPBWizard3D.inspect().renderSize[1]<=720);assert.ok((await snapshot()).renderSize[0]<=1280);
  await page.setViewportSize({width:390,height:844});await page.locator('#walk').waitFor({state:'visible'});assert.ok(await page.locator('#walk').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight));
- await page.setViewportSize({width:844,height:390});await page.waitForFunction(()=>document.querySelector('#castle').getBoundingClientRect().height>100);assert.ok(await page.locator('#detail').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight));
+ await page.setViewportSize({width:844,height:390});await page.waitForFunction(()=>document.querySelector('#castle').getBoundingClientRect().height>100);assert.ok(await page.locator('#detail').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight));assert.ok(await page.locator('#magic').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight));
  assert.deepEqual(errors,[]);assert.equal(room.state(host.token).revision,before.revision);assert.equal(room.state(host.token).match,before.match);
 });

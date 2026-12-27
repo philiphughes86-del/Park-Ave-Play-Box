@@ -4,14 +4,14 @@ const E=require('../games/wizarding/wizarding-engine');
 const {buildPreview,renderPreview}=require('../games/wizarding/wizarding-3d-preview.cjs');
 test('3D preview contains both true engine graphs and five engine-generated shifts, without hidden routes',()=>{
  const d=buildPreview();
- assert.equal(d.version,'0.2');assert.deepEqual(d.slots,E.slots);assert.deepEqual(Object.keys(d.layouts),E.layoutModes);
+ assert.equal(d.version,'0.3');assert.deepEqual(d.slots,E.slots);assert.deepEqual(Object.keys(d.layouts),E.layoutModes);assert.deepEqual(d.rooms.filter(r=>r.teacher).map(r=>r.teacher),E.rooms.filter(r=>r.teacher).map(r=>r.teacher));
  for(const [mode,l] of Object.entries(d.layouts)){
   assert.equal(l.states.length,6);assert.equal(l.starts.length,4);
   for(let i=0;i<l.states.length;i++){
    const s=l.states[i],nodes=new Map(s.nodes.map(n=>[n.id,n])),full=E.board(s.order.map(r=>[r]),[],mode);
    assert.equal(nodes.size,Object.values(full).filter(n=>!n.hidden).length);
    for(const n of s.nodes){const original=full[n.id];assert.ok(original&&!original.hidden);assert.equal(n.x,original.x);assert.equal(n.y,original.y);assert.equal(n.room,original.room);assert.deepEqual(n.local,original.local);assert.deepEqual(n.links,original.links.filter(id=>!full[id].hidden));assert.ok(n.links.every(id=>nodes.has(id)));}
-   assert.ok(l.starts.every(id=>nodes.has(id)),'stable token IDs survive shifts');
+   assert.ok(l.starts.every(id=>nodes.has(id)),'stable token IDs survive shifts');assert.ok(l.patrol.every((id,j)=>nodes.get(id)?.type==='corridor'&&nodes.get(id).links.includes(l.patrol[(j+1)%l.patrol.length])),'Mumble walks only connected real corridor tiles');
    if(i){const before=l.states[i-1],moved=before.order.filter((r,j)=>s.order[j]!==r).sort((a,b)=>a-b);assert.deepEqual(s.moved.slice().sort((a,b)=>a-b),moved);assert.equal(moved.length,4);}
   }
   const room=l.states[0].nodes.find(n=>n.id===l.starts[0]).room;
@@ -34,6 +34,7 @@ test('3D client creates finite mesh geometry and runs walk, shift and layout con
   getShaderParameter:()=>true,getProgramParameter:()=>true,getAttribLocation:()=>0,
   getUniformLocation:()=>0,createBuffer:()=>({}),createShader:()=>({}),createProgram:()=>({}),
   bufferData:(_,values)=>{assert.ok(values.length>0&&values.length%6===0);assert.ok(values.every(Number.isFinite));meshes++;},
+  bufferSubData:(_,__,values)=>{assert.ok(values.length<=192*24*6);assert.ok(values.every(Number.isFinite));},
   uniformMatrix4fv:(_,__,values)=>assert.ok(values.every(Number.isFinite)),
   uniform3fv:(_,values)=>assert.ok(values.every(Number.isFinite)),
   drawArrays:()=>{draws++;}
@@ -46,8 +47,19 @@ test('3D client creates finite mesh geometry and runs walk, shift and layout con
  const advance=(ms=0)=>{now+=ms;const work=[...frames.values()];frames.clear();for(const fn of work)fn(now);};
  vm.runInNewContext(js,context);advance(16);assert.ok(meshes>=18&&draws>=18);
  const inspect=()=>window.PAPBWizard3D.inspect(),initial=inspect();
- assert.equal(initial.detail,'rich');assert.ok(initial.renderStats.triangles>30000&&initial.renderStats.triangles<100000);
- assert.ok(initial.renderStats.drawCalls<=70,'room detail stays in batched meshes');
+ assert.equal(initial.detail,'rich');assert.ok(initial.renderStats.triangles>30000&&initial.renderStats.triangles<130000);
+ assert.ok(initial.renderStats.drawCalls<=85,'room detail stays in batched meshes');
+ assert.equal(initial.professors.length,7);assert.ok(initial.professors.every(p=>p.clearance>.64));assert.ok(initial.particles>0&&initial.particles<=192);
+ const mumbleBefore=initial.mumble.position;for(let i=0;i<24;i++)advance(40);assert.notDeepEqual(inspect().mumble.position,mumbleBefore);
+ document.getElementById('ambient').onclick();advance(16);const quiet=inspect();assert.equal(quiet.ambient,false);assert.equal(quiet.particles,0);
+ const freeze=quiet.mumble.position;advance(1000);assert.deepEqual(inspect().mumble.position,freeze);document.getElementById('ambient').onclick();advance(16);
+ // Casting, bean reveals and celebration cannot mutate any board, location or shift.
+ for(const kind of ['spell','bean','celebrate']){const loc=inspect().locations.slice();document.getElementById('magicKind').value=kind;document.getElementById('magic').onclick();advance(420);assert.equal(inspect().magic,kind);assert.ok(inspect().particles>0&&inspect().particles<=192);advance(3000);assert.equal(inspect().magic,null);assert.deepEqual(inspect().locations,loc);assert.equal(inspect().step,0);}
+ document.getElementById('tour').onclick();advance(600);assert.equal(inspect().tour,0);assert.equal(inspect().mode,'tour');advance(1800);assert.equal(inspect().tour,1);assert.equal(document.getElementById('tourTitle').textContent,'Embercrest');
+ document.getElementById('tour').onclick();advance(16);assert.equal(inspect().tour,null);assert.equal(inspect().mode,'overview');
+ document.getElementById('tour').onclick();advance(13000);assert.equal(inspect().tour,null);assert.deepEqual(inspect().locations,initial.locations);
+ document.getElementById('reset').onclick();advance(16);
+ 
  document.getElementById('detail').onchange({target:{value:'basic'}});advance(16);const basic=inspect();assert.equal(basic.detail,'basic');assert.ok(basic.renderStats.triangles<initial.renderStats.triangles);assert.ok(basic.renderStats.drawCalls<initial.renderStats.drawCalls);assert.deepEqual(basic.locations,initial.locations);assert.deepEqual(basic.roomOrder,initial.roomOrder);
  document.getElementById('detail').onchange({target:{value:'rich'}});advance(16);
  const canvas=document.getElementById('castle'),finger=(pointerId,x,y)=>({pointerId,clientX:x,clientY:y,button:0});
@@ -55,8 +67,9 @@ test('3D client creates finite mesh geometry and runs walk, shift and layout con
  for(let i=0;i<25;i++)advance(16);assert.ok(inspect().camera.span<initial.camera.span*.8);canvas.events.pointerup(finger(2,280,100));canvas.events.pointerup(finger(1,100,100));assert.equal(inspect().walking,false,'pinch release is not a walk');
  document.getElementById('room').onchange({target:{value:'6'}});advance(16);assert.equal(inspect().mode,'room');
 
- document.getElementById('shift').onclick();advance(500);assert.equal(inspect().shifting,true);
- advance(2500);assert.equal(inspect().step,1);assert.equal(inspect().locations[0],initial.locations[0]);assert.notDeepEqual(inspect().selectedPosition,initial.selectedPosition);
+ document.getElementById('shift').onclick();advance(500);assert.equal(inspect().shifting,true);assert.ok(inspect().particles>0&&inspect().particles<=192);
+ advance(2500);assert.equal(inspect().step,1);assert.equal(inspect().locations[0],initial.locations[0]);assert.notDeepEqual(inspect().selectedPosition,initial.selectedPosition);assert.equal(inspect().professors.length,7);const originalTeacher=initial.professors.find(p=>p.room===6),shiftedTeacher=inspect().professors.find(p=>p.room===6);assert.notDeepEqual(shiftedTeacher.position,originalTeacher.position);
  document.getElementById('walk').onclick();assert.equal(inspect().walking,true);advance(20000);assert.equal(inspect().walking,false);assert.notEqual(inspect().locations[0],initial.locations[0]);
- document.getElementById('layout').onchange({target:{value:'rings'}});advance(16);assert.equal(inspect().points,299);
+ document.getElementById('layout').onchange({target:{value:'rings'}});advance(16);assert.equal(inspect().points,299);assert.equal(inspect().professors.length,7);
+ for(const layout of ['rings','courtyard']){document.getElementById('layout').onchange({target:{value:layout}});advance(16);for(let i=0;i<6;i++){const snap=inspect();assert.equal(snap.step,i);assert.equal(snap.professors.length,7);assert.ok(snap.professors.every(p=>p.clearance>.64));assert.ok(snap.particles<=192);if(i<5){document.getElementById('shift').onclick();advance(500);assert.ok(inspect().particles<=192);advance(2500);}}}
 });
