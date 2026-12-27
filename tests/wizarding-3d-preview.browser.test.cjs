@@ -3,12 +3,15 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {createRoom,createServer}=require('../server');
 test('Wizarding standalone 3D preview draws, walks, shifts occupied rooms and never mutates the LAN match',async t=>{
- const room=createRoom(Date.now,{fast:true}),server=createServer(room);
+ // Freeze only the server clock: the real browser animations still run at wall-clock speed.
+ // The longer preview must not trip the unrelated 15-second idle host timeout.
+ const fixedNow=Date.now(),room=createRoom(()=>fixedNow,{fast:true}),server=createServer(room);
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  let browser;t.after(async()=>{await browser?.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close();});
  browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
  const host=room.join({role:'host',name:'Preview host'}),before=room.state(host.token);
- const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];
+ const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[],unexpectedRequests=[];
+ page.on('request',r=>{const path=new URL(r.url()).pathname;if(r.method()!=='GET'||!['/wizarding-3d-preview.html','/favicon.ico'].includes(path))unexpectedRequests.push(r.method()+' '+path);});
  page.on('pageerror',e=>errors.push(e.message));
  const result=await page.goto('http://127.0.0.1:'+server.address().port+'/wizarding-3d-preview.html');assert.equal(result.status(),200);
  await page.waitForFunction(()=>window.PAPBWizard3D?.inspect().renderSize[0]>100&&window.PAPBWizard3D.inspect().renderStats.drawCalls>0);
@@ -42,5 +45,5 @@ test('Wizarding standalone 3D preview draws, walks, shifts occupied rooms and ne
  await page.setViewportSize({width:390,height:844});await page.locator('#walk').waitFor({state:'visible'});assert.ok(await page.locator('#walk').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight));
  await page.setViewportSize({width:844,height:390});await page.waitForFunction(()=>document.querySelector('#castle').getBoundingClientRect().height>100);assert.ok(await page.locator('#detail').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight));assert.ok(await page.locator('#magic').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight));assert.ok(await page.locator('#stress').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight));
  const preStress=await snapshot();await page.locator('#stressDuration').selectOption('1');await page.locator('#stress').click();await page.waitForFunction(()=>window.PAPBWizard3D.inspect().stress?.maxConcurrent===6);await page.locator('#perfOverlay').waitFor({state:'visible'});await page.waitForFunction(()=>window.PAPBWizard3D.inspect().stress?.walks>0);await page.locator('#stress').click();await page.waitForFunction(()=>window.PAPBWizard3D.inspect().stressReport?.reason==='stopped');const postStress=await snapshot();assert.deepEqual(postStress.locations,preStress.locations);assert.equal(postStress.step,preStress.step);assert.ok(postStress.stressReport.completedWalks>0);assert.ok(await page.locator('#report').isVisible());
- assert.deepEqual(errors,[]);assert.equal(room.state(host.token).revision,before.revision);assert.equal(room.state(host.token).match,before.match);
+ assert.deepEqual(errors,[]);assert.deepEqual(unexpectedRequests,[],'preview does not request live match data or send actions');assert.equal(room.state(host.token).revision,before.revision);assert.equal(room.state(host.token).match,before.match);
 });
