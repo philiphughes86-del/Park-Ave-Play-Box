@@ -11,10 +11,18 @@ test('Wizarding standalone 3D preview draws, walks, shifts occupied rooms and ne
  const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  const result=await page.goto('http://127.0.0.1:'+server.address().port+'/wizarding-3d-preview.html');assert.equal(result.status(),200);
- await page.waitForFunction(()=>window.PAPBWizard3D?.inspect().renderSize[0]>100);
+ await page.waitForFunction(()=>window.PAPBWizard3D?.inspect().renderSize[0]>100&&window.PAPBWizard3D.inspect().renderStats.drawCalls>0);
  const snapshot=()=>page.evaluate(()=>window.PAPBWizard3D.inspect());
  let s=await snapshot();assert.equal(s.layout,'courtyard');assert.equal(s.step,0);assert.equal(s.points,401);
  assert.ok(await page.locator('#castle').evaluate(c=>!!c.getContext('webgl')));
+ assert.equal(s.detail,'rich');const rich=s.renderStats;assert.ok(rich.drawCalls<=70&&rich.triangles>30000&&rich.triangles<100000);
+ await page.locator('#detail').selectOption('basic');await page.waitForFunction(n=>window.PAPBWizard3D.inspect().detail==='basic'&&window.PAPBWizard3D.inspect().renderStats.drawCalls<n,rich.drawCalls);
+ assert.ok((await snapshot()).renderStats.triangles<rich.triangles);
+ assert.deepEqual((await snapshot()).locations,s.locations);
+ await page.locator('#detail').selectOption('rich');await page.waitForFunction(n=>window.PAPBWizard3D.inspect().renderStats.drawCalls===n,rich.drawCalls);
+ await page.locator('#room').selectOption('6');await page.waitForFunction(()=>window.PAPBWizard3D.inspect().mode==='room');
+ await page.locator('#overview').click();await page.locator('#reset').click();
+
  const start=s.selectedPosition,location=s.locations[0],order=s.roomOrder;
  await page.locator('#shift').click();await page.waitForFunction(()=>window.PAPBWizard3D.inspect().step===1);
  s=await snapshot();assert.equal(s.locations[0],location);assert.notDeepEqual(s.roomOrder,order);assert.notDeepEqual(s.selectedPosition,start);
@@ -23,5 +31,7 @@ test('Wizarding standalone 3D preview draws, walks, shifts occupied rooms and ne
  await page.locator('#overview').click();await page.locator('#rotateR').click();await page.waitForFunction(()=>window.PAPBWizard3D.inspect().camera.yaw>-.2);
  await page.locator('#layout').selectOption('rings');assert.equal((await snapshot()).points,299);
  await page.locator('#quality').selectOption('720');await page.setViewportSize({width:3840,height:2160});await page.waitForFunction(()=>window.PAPBWizard3D.inspect().renderSize[1]<=720);assert.ok((await snapshot()).renderSize[0]<=1280);
+ await page.setViewportSize({width:390,height:844});await page.locator('#walk').waitFor({state:'visible'});assert.ok(await page.locator('#walk').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight));
+ await page.setViewportSize({width:844,height:390});await page.waitForFunction(()=>document.querySelector('#castle').getBoundingClientRect().height>100);assert.ok(await page.locator('#detail').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight));
  assert.deepEqual(errors,[]);assert.equal(room.state(host.token).revision,before.revision);assert.equal(room.state(host.token).match,before.match);
 });

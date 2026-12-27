@@ -4,7 +4,7 @@ const E=require('../games/wizarding/wizarding-engine');
 const {buildPreview,renderPreview}=require('../games/wizarding/wizarding-3d-preview.cjs');
 test('3D preview contains both true engine graphs and five engine-generated shifts, without hidden routes',()=>{
  const d=buildPreview();
- assert.deepEqual(d.slots,E.slots);assert.deepEqual(Object.keys(d.layouts),E.layoutModes);
+ assert.equal(d.version,'0.2');assert.deepEqual(d.slots,E.slots);assert.deepEqual(Object.keys(d.layouts),E.layoutModes);
  for(const [mode,l] of Object.entries(d.layouts)){
   assert.equal(l.states.length,6);assert.equal(l.starts.length,4);
   for(let i=0;i<l.states.length;i++){
@@ -38,14 +38,23 @@ test('3D client creates finite mesh geometry and runs walk, shift and layout con
   uniform3fv:(_,values)=>assert.ok(values.every(Number.isFinite)),
   drawArrays:()=>{draws++;}
  },{get:(o,k)=>o[k]??(()=>{})});
- function el(){return {style:{setProperty(){}},classList:{add(){}},dataset:{},clientWidth:1280,clientHeight:600,width:1,height:1,
-  append(){},addEventListener(){},setAttribute(){},getContext:()=>gl};}
+ function el(){return {style:{setProperty(){}},classList:{add(){}},dataset:{},clientWidth:1280,clientHeight:600,width:1,height:1,events:{},
+  append(){},addEventListener(name,fn){this.events[name]=fn;},setPointerCapture(){},setAttribute(){},getContext:()=>gl};}
  const document={getElementById(k){if(!els.has(k))els.set(k,el());return els.get(k);},createElement:el,createTextNode:t=>t};
  document.getElementById('castle-data').textContent=json;
  const window={},context={document,window,console,performance:{now:()=>now},devicePixelRatio:1,ResizeObserver:class{observe(){}},requestAnimationFrame:fn=>{frames.set(++id,fn);return id;}};
  const advance=(ms=0)=>{now+=ms;const work=[...frames.values()];frames.clear();for(const fn of work)fn(now);};
  vm.runInNewContext(js,context);advance(16);assert.ok(meshes>=18&&draws>=18);
  const inspect=()=>window.PAPBWizard3D.inspect(),initial=inspect();
+ assert.equal(initial.detail,'rich');assert.ok(initial.renderStats.triangles>30000&&initial.renderStats.triangles<100000);
+ assert.ok(initial.renderStats.drawCalls<=70,'room detail stays in batched meshes');
+ document.getElementById('detail').onchange({target:{value:'basic'}});advance(16);const basic=inspect();assert.equal(basic.detail,'basic');assert.ok(basic.renderStats.triangles<initial.renderStats.triangles);assert.ok(basic.renderStats.drawCalls<initial.renderStats.drawCalls);assert.deepEqual(basic.locations,initial.locations);assert.deepEqual(basic.roomOrder,initial.roomOrder);
+ document.getElementById('detail').onchange({target:{value:'rich'}});advance(16);
+ const canvas=document.getElementById('castle'),finger=(pointerId,x,y)=>({pointerId,clientX:x,clientY:y,button:0});
+ canvas.events.pointerdown(finger(1,100,100));canvas.events.pointerdown(finger(2,200,100));canvas.events.pointermove(finger(2,280,100));
+ for(let i=0;i<25;i++)advance(16);assert.ok(inspect().camera.span<initial.camera.span*.8);canvas.events.pointerup(finger(2,280,100));canvas.events.pointerup(finger(1,100,100));assert.equal(inspect().walking,false,'pinch release is not a walk');
+ document.getElementById('room').onchange({target:{value:'6'}});advance(16);assert.equal(inspect().mode,'room');
+
  document.getElementById('shift').onclick();advance(500);assert.equal(inspect().shifting,true);
  advance(2500);assert.equal(inspect().step,1);assert.equal(inspect().locations[0],initial.locations[0]);assert.notDeepEqual(inspect().selectedPosition,initial.selectedPosition);
  document.getElementById('walk').onclick();assert.equal(inspect().walking,true);advance(20000);assert.equal(inspect().walking,false);assert.notEqual(inspect().locations[0],initial.locations[0]);

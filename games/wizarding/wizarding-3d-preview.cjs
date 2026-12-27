@@ -36,7 +36,7 @@ function buildPreview() {
     layouts[mode] = {states, starts};
   }
   return {
-    version: '0.1', hallId: E.hallId,
+    version: '0.2', hallId: E.hallId,
     rooms: E.rooms.map(({id,name,colour,house}) => ({id,name,colour,...(house!==undefined?{house}:{})})),
     houses: E.H.map(({name,colour},id) => ({id,name,colour})),
     slots: E.slots.map(({rect,approach}) => ({rect,approach})), layouts
