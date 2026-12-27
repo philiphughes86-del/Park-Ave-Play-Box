@@ -44,7 +44,7 @@ function buildPreview() {
     layouts[mode] = {states, starts, patrol};
   }
   return {
-    version: '0.3', hallId: E.hallId,
+    version: '0.4', hallId: E.hallId,
     rooms: E.rooms.map(({id,name,colour,house,teacher}) => ({id,name,colour,...(house!==undefined?{house}:{}),...(teacher?{teacher}:{})})),
     houses: E.H.map(({name,colour},id) => ({id,name,colour})),
     slots: E.slots.map(({rect,approach}) => ({rect,approach})), layouts

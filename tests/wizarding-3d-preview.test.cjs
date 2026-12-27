@@ -4,7 +4,7 @@ const E=require('../games/wizarding/wizarding-engine');
 const {buildPreview,renderPreview}=require('../games/wizarding/wizarding-3d-preview.cjs');
 test('3D preview contains both true engine graphs and five engine-generated shifts, without hidden routes',()=>{
  const d=buildPreview();
- assert.equal(d.version,'0.3');assert.deepEqual(d.slots,E.slots);assert.deepEqual(Object.keys(d.layouts),E.layoutModes);assert.deepEqual(d.rooms.filter(r=>r.teacher).map(r=>r.teacher),E.rooms.filter(r=>r.teacher).map(r=>r.teacher));
+ assert.equal(d.version,'0.4');assert.deepEqual(d.slots,E.slots);assert.deepEqual(Object.keys(d.layouts),E.layoutModes);assert.deepEqual(d.rooms.filter(r=>r.teacher).map(r=>r.teacher),E.rooms.filter(r=>r.teacher).map(r=>r.teacher));
  for(const [mode,l] of Object.entries(d.layouts)){
   assert.equal(l.states.length,6);assert.equal(l.starts.length,4);
   for(let i=0;i<l.states.length;i++){
@@ -68,8 +68,31 @@ test('3D client creates finite mesh geometry and runs walk, shift and layout con
  document.getElementById('room').onchange({target:{value:'6'}});advance(16);assert.equal(inspect().mode,'room');
 
  document.getElementById('shift').onclick();advance(500);assert.equal(inspect().shifting,true);assert.ok(inspect().particles>0&&inspect().particles<=192);
- advance(2500);assert.equal(inspect().step,1);assert.equal(inspect().locations[0],initial.locations[0]);assert.notDeepEqual(inspect().selectedPosition,initial.selectedPosition);assert.equal(inspect().professors.length,7);const originalTeacher=initial.professors.find(p=>p.room===6),shiftedTeacher=inspect().professors.find(p=>p.room===6);assert.notDeepEqual(shiftedTeacher.position,originalTeacher.position);
+ advance(2500);assert.equal(inspect().step,1);assert.equal(inspect().locations[0],initial.locations[0]);assert.notDeepEqual(inspect().selectedPosition,initial.selectedPosition);assert.equal(inspect().professors.length,7);assert.equal(inspect().meshBuilds.rooms-initial.meshBuilds.rooms,4,'only four shifted rooms rebuilt');assert.ok(inspect().meshBuilds.reusedRooms-initial.meshBuilds.reusedRooms>=8);const originalTeacher=initial.professors.find(p=>p.room===6),shiftedTeacher=inspect().professors.find(p=>p.room===6);assert.notDeepEqual(shiftedTeacher.position,originalTeacher.position);
  document.getElementById('walk').onclick();assert.equal(inspect().walking,true);advance(20000);assert.equal(inspect().walking,false);assert.notEqual(inspect().locations[0],initial.locations[0]);
  document.getElementById('layout').onchange({target:{value:'rings'}});advance(16);assert.equal(inspect().points,299);assert.equal(inspect().professors.length,7);
  for(const layout of ['rings','courtyard']){document.getElementById('layout').onchange({target:{value:layout}});advance(16);for(let i=0;i<6;i++){const snap=inspect();assert.equal(snap.step,i);assert.equal(snap.professors.length,7);assert.ok(snap.professors.every(p=>p.clearance>.64));assert.ok(snap.particles<=192);if(i<5){document.getElementById('shift').onclick();advance(500);assert.ok(inspect().particles<=192);advance(2500);}}}
+ // Every lesson uses a genuine route to its classroom; its visual effect grants no game reward.
+ document.getElementById('reset').onclick();advance(16);
+ for(const r of buildPreview().rooms.filter(r=>r.teacher)){
+  document.getElementById('lessonRoom').value=String(r.id);document.getElementById('lesson').onclick();assert.equal(inspect().lesson.room,r.id);
+  if(inspect().lesson.phase==='walk')advance(30000);
+  assert.equal(inspect().lesson.phase,'class');assert.equal(inspect().locations[0],'r'+r.id+':goal');
+  advance(1200);assert.ok(inspect().particles>0&&inspect().particles<=192);assert.equal(inspect().step,0);advance(2200);assert.equal(inspect().lesson,null);
+ }
+ document.getElementById('lessonRoom').value='4';document.getElementById('lesson').onclick();advance(500);document.getElementById('lesson').onclick();advance(16);assert.equal(inspect().lesson,null);assert.equal(inspect().walking,false);
+ // Standalone stress test runs six simultaneous mock pupils, validates every path and restores the prior preview.
+ document.getElementById('shift').onclick();advance(3000);const beforeStress=inspect();
+ document.getElementById('stressDuration').value='1';document.getElementById('stress').onclick();advance(16);assert.equal(inspect().stress.locations.length,6);assert.equal(inspect().stress.maxConcurrent,6);
+ const d=buildPreview();let sawShift=false,sawSix=false;
+ for(let i=0;i<245&&inspect().stress;i++){
+  const snap=inspect(),st=snap.stress,nodes=new Map(d.layouts[snap.layout].states[snap.step].nodes.map(n=>[n.id,n]));
+  if(st.routes.length===6)sawSix=true;if(snap.shifting)sawShift=true;
+  for(const w of st.routes)assert.ok(w.path.every((id,j)=>nodes.has(id)&&(j===0||nodes.get(w.path[j-1]).links.includes(id))));
+  assert.ok(st.locations.every(id=>nodes.has(id)));assert.ok(snap.renderStats.drawCalls<=95&&snap.renderStats.triangles<150000);assert.ok(snap.particles<=192);advance(250);
+ }
+ const after=inspect(),report=after.stressReport;assert.equal(after.stress,null);assert.ok(sawShift&&sawSix);assert.equal(report.reason,'complete');assert.equal(report.maxConcurrentWizards,6);assert.ok(report.completedWalks>=30&&report.roomShifts>=2&&report.sampledFrames>0&&report.roomMeshesReused>=8);assert.equal(after.step,beforeStress.step);assert.deepEqual(after.locations,beforeStress.locations);assert.deepEqual(after.roomOrder,beforeStress.roomOrder);
+ console.log('Synthetic 1-minute stress scenario:',JSON.stringify({walks:report.completedWalks,shifts:report.roomShifts,waves:report.waves,roomsBuilt:report.roomMeshesBuilt,roomsReused:report.roomMeshesReused,drawCalls:report.maxDrawCalls,triangles:report.maxTriangles,particles:report.maxParticles}));
+ document.getElementById('stress').onclick();advance(500);document.getElementById('stress').onclick();advance(16);assert.equal(inspect().stressReport.reason,'stopped');assert.deepEqual(inspect().locations,beforeStress.locations);
+
 });
