@@ -20,6 +20,19 @@ function snapshot(g) {
     }))
   };
 }
+const PRACTICE_WORDS={easy:'INKY BEEP NOOK TILT VIAL CALF JOLT CUSP TUFT JAZZ PEEK PUCK GASP RIFT SIFT GLUM BUNK PUMA',medium:'PLAIT PREEN FIZZY FUDGE BRISK LUCID GLINT BERRY CRISP PIVOT CUBIC VIVID BLURT CLOUT FLAKY PULPY KNELT',hard:'TINKLE BUMBLE TANGLE TWIRLY WOBBLE TENDON DIMPLE RACKET JIGGLE TICKLE JOSTLE TUSSLE FUMBLE MUDDLE'};
+function trialSource(){
+ const original=fs.readFileSync(path.join(__dirname,'wizarding-trials.js'),'utf8'),pattern=/const bank=\{[\s\S]*?\};(?=\s*for\(const d of Object.keys\(bank\)\))/;
+ if(!pattern.test(original))throw Error('Cannot isolate practice word bank');
+ for(const [d,words] of Object.entries(PRACTICE_WORDS))if(words.split(' ').some(w=>E.trialTools.bank[d].includes(w)))throw Error('Practice words must not overlap playable word bank');
+ const source=original.replace(pattern,'const bank='+JSON.stringify(PRACTICE_WORDS)+';');
+ return '(function(){const module={exports:{}};\n'+source+'\nreturn module.exports;})()';
+}
+function rollSamples(){
+ return E.H.map((h,house)=>{const g=E.create([{name:h.name,house},{name:'Practice guest',house:(house+1)%4}],seeded(734+house),{boardLayout:'courtyard'}),p=g.players[0],out={};
+ for(const room of [false,true])for(const mode of ['basic','learn10','learn8','master']){
+ const die=mode==='basic'||mode==='learn8'?8:10;out[(room?'room':'corridor')+'-'+mode]=Array.from({length:die},(_,i)=>{p.loc=room?'r'+house+':goal':'c:6,14';p.spells=mode==='basic'?[]:['mastery'];p.mastered=mode==='master'?['mastery']:[];p.wandD10=mode!=='learn8';g.phase='roll';if(!E.roll(g,i+1))throw Error('Practice roll fixture failed');return g.event.breakdown;});}return out;});
+}
 function buildPreview() {
   const layouts = {};
   for (const mode of E.layoutModes) {
@@ -44,14 +57,15 @@ function buildPreview() {
     layouts[mode] = {states, starts, patrol};
   }
   return {
-    version: '0.5', hallId: E.hallId,
-    rooms: E.rooms.map(({id,name,colour,house,teacher}) => ({id,name,colour,...(house!==undefined?{house}:{}),...(teacher?{teacher}:{})})),
-    houses: E.H.map(({name,colour},id) => ({id,name,colour})),
+    version: '0.6', hallId: E.hallId,rollSamples:rollSamples(),trialNames:E.trialTools.names,spells:Object.fromEntries(E.rooms.filter(r=>r.pool).map(r=>{const id=r.pool[0],s=E.spells[id];return [id,{name:s.name,learned:s.learned,mastered:s.mastered,room:r.id}]})),
+    rooms: E.rooms.map(({id,name,colour,house,teacher,pool}) => ({id,name,colour,...(pool?{spell:pool[0]}:{}),...(house!==undefined?{house}:{}),...(teacher?{teacher}:{})})),
+    houses: E.H.map(({name,colour,item,icon},id) => ({id,name,colour,item,icon})),
     slots: E.slots.map(({rect,approach}) => ({rect,approach})), layouts
   };
 }
 function renderPreview() {
   return fs.readFileSync(path.join(__dirname,'wizarding-3d-preview.html'),'utf8')
-    .replace('/* CASTLE_DATA */', () => JSON.stringify(buildPreview()).replace(/</g,'\\u003c'));
+    .replace('/* CASTLE_DATA */', () => JSON.stringify(buildPreview()).replace(/</g,'\\u003c'))
+    .replace('/* ADVENTURE_CODE */',()=>fs.readFileSync(path.join(__dirname,'wizarding-3d-adventure.js'),'utf8').replace('/* TRIAL_ENGINE */ null',()=>trialSource()));
 }
-module.exports = {buildPreview, renderPreview};
+module.exports = {buildPreview, renderPreview, trialSource};

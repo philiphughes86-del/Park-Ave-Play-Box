@@ -1,10 +1,10 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm');
 const E=require('../games/wizarding/wizarding-engine');
-const {buildPreview,renderPreview}=require('../games/wizarding/wizarding-3d-preview.cjs');
+const {buildPreview,renderPreview,trialSource}=require('../games/wizarding/wizarding-3d-preview.cjs');
 test('3D preview contains both true engine graphs and five engine-generated shifts, without hidden routes',()=>{
  const d=buildPreview();
- assert.equal(d.version,'0.5');assert.deepEqual(d.slots,E.slots);assert.deepEqual(Object.keys(d.layouts),E.layoutModes);assert.deepEqual(d.rooms.filter(r=>r.teacher).map(r=>r.teacher),E.rooms.filter(r=>r.teacher).map(r=>r.teacher));
+ assert.equal(d.version,'0.6');assert.deepEqual(d.slots,E.slots);assert.deepEqual(Object.keys(d.layouts),E.layoutModes);assert.deepEqual(d.rooms.filter(r=>r.teacher).map(r=>r.teacher),E.rooms.filter(r=>r.teacher).map(r=>r.teacher));
  for(const [mode,l] of Object.entries(d.layouts)){
   assert.equal(l.states.length,6);assert.equal(l.starts.length,4);
   for(let i=0;i<l.states.length;i++){
@@ -44,7 +44,7 @@ test('3D client creates finite mesh geometry and runs walk, shift and layout con
   append(){},addEventListener(name,fn){this.events[name]=fn;},setPointerCapture(){},setAttribute(){},getContext:()=>gl};}
  const document={getElementById(k){if(!els.has(k))els.set(k,el());return els.get(k);},createElement:el,createTextNode:t=>t};
  document.getElementById('castle-data').textContent=json;
- const window={},context={document,window,console,performance:{now:()=>now},devicePixelRatio:1,ResizeObserver:class{observe(){}},requestAnimationFrame:fn=>{frames.set(++id,fn);return id;}};
+ const window={},context={document,window,console,structuredClone,cancelAnimationFrame:()=>{},performance:{now:()=>now},devicePixelRatio:1,ResizeObserver:class{observe(){}},requestAnimationFrame:fn=>{frames.set(++id,fn);return id;}};
  const advance=(ms=0)=>{now+=ms;const work=[...frames.values()];frames.clear();for(const fn of work)fn(now);};
  vm.runInNewContext(js,context);advance(16);assert.ok(meshes>=18&&draws>=18);
  const inspect=()=>window.PAPBWizard3D.inspect(),initial=inspect();
@@ -101,4 +101,36 @@ test('3D client creates finite mesh geometry and runs walk, shift and layout con
  console.log('Synthetic 1-minute stress scenario:',JSON.stringify({walks:report.completedWalks,shifts:report.roomShifts,waves:report.waves,roomsBuilt:report.roomMeshesBuilt,roomsReused:report.roomMeshesReused,drawCalls:report.maxDrawCalls,triangles:report.maxTriangles,particles:report.maxParticles,halos:report.maxHalos,groundBuilds:report.groundMeshesBuilt,markerBuilds:report.markerMeshesBuilt}));
  document.getElementById('stress').onclick();advance(500);document.getElementById('stress').onclick();advance(16);assert.equal(inspect().stressReport.reason,'stopped');assert.deepEqual(inspect().locations,beforeStress.locations);
 
+ const clickAction=action=>document.getElementById('adventureBody').onclick({target:{closest:()=>({dataset:{adventureAction:action}})}});
+ document.getElementById('reset').onclick();advance(16);document.getElementById('adventure').onclick();
+ assert.equal(inspect().adventure.phase,'menu');assert.equal(document.getElementById('adventurePanel').hidden,false);
+ assert.equal(document.getElementById('shift').disabled,true);
+ for(let k=0;k<5;k++){clickAction('trial:'+k);advance(30000);assert.equal(inspect().adventure.phase,'trial');assert.equal(inspect().adventure.trial,k);assert.equal(inspect().locations[0],k===4?d.hallId:'r'+k+':goal');advance(k===3?20000:k===1?6000:500);assert.ok(inspect().adventure.trialReady);assert.match(document.getElementById('adventureBody').innerHTML,k===0?/advWord/:k===1?/garden-grid/:k===2?/maze-grid/:k===3?/rune-options/:/recipe-clues/);clickAction('menu');}
+ clickAction('spells');assert.equal(inspect().adventure.phase,'spells');clickAction('spell:insight');advance(30000);assert.equal(inspect().adventure.phase,'weave');assert.match(document.getElementById('adventureBody').innerHTML,/weavePad/);clickAction('spells');clickAction('menu');
+ clickAction('roll');advance(900);assert.equal(inspect().adventure.effect,'roll');advance(2000);assert.equal(inspect().adventure.phase,'rollResult');clickAction('rollWalk');advance(30000);assert.equal(inspect().adventure.phase,'menu');
+ clickAction('portal');advance(30000);assert.equal(inspect().adventure.phase,'portal');const from=inspect().locations[0],dest=d.layouts.courtyard.states[0].nodes.find(n=>n.floo&&n.id!==from).id;clickAction('teleport:'+dest);advance(1200);assert.equal(inspect().locations[0],dest);advance(1500);assert.equal(inspect().adventure.phase,'menu');
+ clickAction('ceremony');advance(30000);assert.equal(inspect().adventure.effect,'ceremony');advance(4000);assert.equal(inspect().adventure.phase,'menu');
+ document.getElementById('adventureClose').onclick();advance(16);assert.equal(inspect().adventure.phase,null);assert.equal(document.getElementById('adventurePanel').hidden,true);assert.ok(!document.getElementById('shift').disabled);
+});
+test('All five practice trials use production generators and validators at every difficulty without exposing the production word bank',()=>{
+ const T=vm.runInNewContext(trialSource(),{structuredClone});
+ for(const d of ['easy','medium','hard']){
+  assert.ok(T.bank[d].length>=12);assert.ok(T.bank[d].every(w=>!E.trialTools.bank[d].includes(w)));
+  let seed=42;const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  for(let j=0;j<4;j++){
+   const all=T.make(rng,d);
+   for(let k=0;k<5;k++){
+    const z=all[k];T.start(z,k,d,1000,350,false,false,rng);const now=z.clock.readyAt+1;
+    assert.equal(T.view(z,k,d,now,false,null).ready,true);
+    let result;
+    if(k===0){assert.equal(T.action(z,k,{type:'guess',word:'?'},now),null);result=T.action(z,k,{type:'guess',word:z.answer},now);}
+    if(k===1){const slot=z.garden.indexOf(z.answer);assert.equal(T.action(z,k,{type:'pick',slot},now-5000),null);result=T.action(z,k,{type:'pick',slot},now);}
+    if(k===2){for(let i=0;i<z.maze.masks.length;i++){for(let n=0;n<4&&z.maze.rotations[i]!==z.maze.solution[i];n++)assert.ok(T.action(z,k,{type:'rotate',id:i},now)?.draft);}result=T.action(z,k,{type:'release'},now);}
+    if(k===3){const sequence=z.answer.map((rune,i)=>({rune,colour:z.colours?.[i]??null}));assert.equal(T.action(z,k,{type:'recall',sequence},now-2000),null);result=T.action(z,k,{type:'recall',sequence},now);}
+    if(k===4){assert.equal(T.action(z,k,{type:'brew',id:z.action},now),null);for(const id of z.answer)assert.ok(T.action(z,k,{type:'ingredient',id},now)?.draft);result=T.action(z,k,{type:'brew',id:z.action},now);}
+    assert.equal(result?.ok,true,'valid practice solution accepted without printing answers');
+   }
+  }
+  for(const mode of ['learn','master']){const w=T.weaveLayout(rng,mode),points=T.weaveSolution(w);assert.equal(w.targets.length,mode==='learn'?4:7);assert.ok(T.weaveCheck(w,points).ok);assert.equal(T.weaveCheck(w,points.slice(0,2)).ok,false);}
+ }
 });
