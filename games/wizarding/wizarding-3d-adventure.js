@@ -15,8 +15,8 @@ function makeAdventureProps(){
  adventureMesh=[lessonMeshes.get(4)[0],mushroom,scale,moonstone];practiceKeyMesh=mesh(k);
 }
 function satchelHtml(){const p=progressFor();return '<span>'+htmlEscape(data.houses[adventure?.who??selected].name)+'</span><span>'+p.items.size+'/4 ingredients · '+p.spells.size+'/3 spells · '+p.white+' white key · '+p.reserved.size+' reserved · '+p.keys.size+' activated</span>';}
-function panel(title,content){adventurePanelOpen=true;A.hidden=false;$('main').dataset.adventure='open';AD.textContent=title;AS.innerHTML=satchelHtml();AB.innerHTML=content;updateButtons();schedule();}
-function hidePanel(){adventurePanelOpen=false;A.hidden=true;$('main').dataset.adventure='';}
+function panel(title,content){adventurePanelOpen=true;A.hidden=false;$('main').dataset.adventure='open';AD.textContent=title;AS.innerHTML=satchelHtml();AB.innerHTML=content;challengePanelMode();updateButtons();schedule();}
+function hidePanel(){challengeHide();adventurePanelOpen=false;A.hidden=true;$('main').dataset.adventure='';}
 function practiceMenu(){
  if(!adventure)adventure={phase:'menu',who:selected};else adventure.phase='menu';
  adventureFx=null;$('sceneCaption').hidden=true;
@@ -55,14 +55,14 @@ function adventureArrive(now){
 function startTrial(k,now=performance.now(),retry=false){
  const a=adventure,p=progressFor(),key=adventureDifficulty+':'+k;let z=p.puzzles.get(key);
  if(!z||!retry){z=Trials.make(Math.random,adventureDifficulty)[k];p.puzzles.set(key,z);}
- a.phase='trial';a.trial=k;a.z=z;a.result=null;a.sequence=[];a.rune=null;a.renderKey='';a.note='';a.word='';
+ a.phase='trial';a.trial=k;a.z=z;a.result=null;a.sequence=[];a.rune=null;a.renderKey='';a.note='';a.word='';a.sceneView=null;a.sceneDrops=[];a.sceneResultAt=0;a.sceneTurn=null;
  const insight=p.spells.get('insight')==='mastered'?2:p.spells.has('insight')?1:false;
  a.insight=k<4?insight:false;Trials.start(z,k,adventureDifficulty,now,350,a.insight,false,Math.random);renderTrial(now,true);
 }
 function trialButton(i){if(!Number.isInteger(i)||i<0||i>4)return;adventureApproach('trial',i===4?data.hallId:'r'+i+':goal',{trial:i,title:data.trialNames[i]});}
 function trialAction(c){
- const a=adventure;if(!a||a.phase!=='trial'||a.result)return false;const r=Trials.action(a.z,a.trial,c,performance.now());if(!r)return false;
- if(!r.draft){a.z.tries++;a.z.history.push(r);a.z.clock=null;a.result={ok:r.ok,feedback:r.feedback};if(r.ok){const p=progressFor();if(a.trial<4)p.items.add(a.trial);else p.brewed=true;}}
+ const a=adventure;if(!a||a.phase!=='trial'||a.result)return false;const from=a.trial===2&&c.type==='rotate'?a.z.maze.rotations[c.id]:null;const r=Trials.action(a.z,a.trial,c,performance.now());if(!r)return false;if(a.trial===2&&r.draft&&c.type==='rotate')a.sceneTurn={id:c.id,from,at:performance.now()};if(a.trial===4&&r.draft){if(c.type==='ingredient')a.sceneDrops=[...(a.sceneDrops||[]).filter(d=>performance.now()-d.at<680),{id:c.id,at:performance.now()}];if(c.type==='reset')a.sceneDrops=[];}
+ if(!r.draft){a.z.tries++;a.z.history.push(r);a.z.clock=null;a.result={ok:r.ok,feedback:r.feedback};a.sceneResultAt=performance.now();if(r.ok){const p=progressFor();if(a.trial<4)p.items.add(a.trial);else p.brewed=true;}}
  renderTrial(performance.now(),true);return true;
 }
 function fungusArt(m){const name=['ruby red','golden yellow','violet','sky blue','emerald green','ivory white'][m.color]+' '+fungusShapes[m.shape]+' cap, '+['plain','two spots','three spots','four spots','rising stripes','falling stripes','one spiral','two spirals'][m.mark]+', '+fungusStems[m.stem]+' stem';
@@ -70,7 +70,7 @@ function fungusArt(m){const name=['ruby red','golden yellow','violet','sky blue'
 function mazeCell(t,id){const m=t.maze,r=m.rotations[id],mask=((m.masks[id]<<r)|(m.masks[id]>>(4-r)))&15;const fault=t.feedbackActive&&t.faults.includes(id),good=t.feedbackActive&&!fault||t.route.includes(id);return '<button type="button" data-adventure-action="rotate:'+id+'" aria-label="Rotate pipe '+(id+1)+'" class="pipe '+(fault?'fault':good?'good':'')+'" '+(m.fixed.includes(id)||t.result?'disabled':'')+'><span class="pipe-centre"></span>'+[0,1,2,3].filter(d=>mask&(1<<d)).map(d=>'<span class="pipe-arm arm-'+d+'"></span>').join('')+'</button>';}
 function renderTrial(now,force=false){
  const a=adventure;if(!a||a.phase!=='trial')return;const k=a.trial,t=Trials.view(a.z,k,adventureDifficulty,now,a.insight,a.result),key=[t.ready,t.show,t.waiting,t.previewIndex,t.countdown,!!a.result].join(':');
- if(!force&&a.renderKey===key){if(k===2&&!a.result&&$('advClock'))$('advClock').textContent=Math.ceil(t.remaining/1000)+'s';return;}a.renderKey=key;
+ if(!force&&a.renderKey===key){if(k===2&&!a.result&&$('advClock'))$('advClock').textContent=Math.ceil(t.remaining/1000)+'s';return;}a.renderKey=key;a.sceneView=challengeSnapshot(t,a);a.sceneRevision=++challengeSerial;
  let content='<div class="adv-difficulty">'+adventureDifficulty+' · Attempt '+(t.tries+(a.result?0:1))+'</div>';
  if(a.result){
   content+='<div class="adv-result '+(a.result.ok?'success':'failure')+'"><strong>'+htmlEscape(a.result.ok?(k===4?'Potion complete!':data.houses[k].item+' collected!'):'Not quite yet')+'</strong><p>'+htmlEscape(a.result.feedback)+'</p></div>';
@@ -95,7 +95,7 @@ function wordHistory(t){return '<div class="word-history">'+t.history.map(h=>'<d
 function spellMenu(){const p=progressFor();adventure.phase='spells';panel('The professors', '<p>Trace the real Wand Weaving challenge. Learn a spell, then try its harder Mastered challenge in a separate practice visit.</p><div class="spell-list">'+Object.entries(data.spells).map(([id,s])=>{const status=p.spells.get(id);return '<section><strong>'+htmlEscape(s.name)+'</strong><small>'+htmlEscape(data.rooms[s.room].teacher)+'</small><p>'+htmlEscape(status==='learned'?s.mastered:s.learned)+'</p>'+actionButton('spell:'+id,status==='mastered'?'Mastered':status==='learned'?'Master spell':'Learn spell',(status==='mastered'||!status&&p.spells.size>=3?'disabled ':'')+'class="adv-primary"')+(p.reserved.has(id)?actionButton('reserve:'+id,'Collect reserved key',p.white?'disabled':''):'')+'</section>';}).join('')+'</div>'+actionButton('menu','Adventure menu'));}
 function chooseLesson(id){const s=data.spells[id],p=progressFor(),status=p.spells.get(id);if(!s||status==='mastered'||!status&&p.spells.size>=3)return;adventureApproach('spell','r'+s.room+':goal',{spell:id,mode:status==='learned'?'master':'learn',title:s.name});}
 function startWeave(id,mode){
- const a=adventure;a.phase='weave';a.spell=id;a.weaveMode=mode;a.weave=Trials.weaveLayout(Math.random,mode);a.stroke=[];a.weaveNote='';a.weaveResult=null;renderWeave();
+ const a=adventure;a.phase='weave';a.spell=id;a.weaveMode=mode;a.weave=Trials.weaveLayout(Math.random,mode);a.stroke=[];a.weaveNote='';a.weaveResult=null;a.scenePattern=++challengeSerial;a.weaveStrokeStart=0;renderWeave();
 }
 function renderWeave(){const a=adventure,s=data.spells[a.spell],w=a.weave;panel((a.weaveMode==='master'?'Master ':'Learn ')+s.name,'<p>'+htmlEscape(a.weaveMode==='master'?s.mastered:s.learned)+'</p><p class="adv-note">Touch orb 1 and drag continuously through the numbered orbs. '+(w.fade?'Your trail fades after 1.5 seconds.':'The trail remains. Do not cross it.')+'</p><canvas id="weavePad" class="weave-pad" width="420" height="420" aria-label="Wand Weaving drawing pad"></canvas><div id="weaveNote" class="adv-note">'+htmlEscape(a.weaveNote)+'</div><div class="adv-actions">'+actionButton('weaveRetry','New pattern')+actionButton('spells','Back to professors')+'</div>');bindWeave();}
 function bindWeave(){
@@ -106,7 +106,7 @@ function bindWeave(){
  for(let i=1;i<a.stroke.length;i++){const x=a.stroke[i-1],y=a.stroke[i],age=now-start-y[2];if(w.fade&&age>=w.fade)continue;ctx.strokeStyle='rgba(211,174,255,'+(w.fade?Math.max(0,1-age/w.fade):.9)+')';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x[0]*W,x[1]*W);ctx.lineTo(y[0]*W,y[1]*W);ctx.stroke();}
  w.targets.forEach((t,i)=>{ctx.beginPath();ctx.arc(t[0]*W,t[1]*W,w.radius*W,0,Math.PI*2);ctx.fillStyle=i===0?'#b88946':'#5a4276';ctx.fill();ctx.strokeStyle='#ead7ff';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#fff2cf';ctx.font='bold 20px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i+1,t[0]*W,t[1]*W);});
  if(pointer!==null)raf=requestAnimationFrame(paint);}
- pad.onpointerdown=e=>{if(pointer!==null||a.weaveResult)return;e.preventDefault();pointer=e.pointerId;pad.setPointerCapture?.(pointer);start=performance.now();a.stroke=[point(e)];paint(start);};
+ pad.onpointerdown=e=>{if(pointer!==null||a.weaveResult)return;e.preventDefault();pointer=e.pointerId;pad.setPointerCapture?.(pointer);start=performance.now();a.weaveStrokeStart=start;a.stroke=[point(e)];paint(start);};
  pad.onpointermove=e=>{if(pointer!==e.pointerId)return;e.preventDefault();const coalesced=e.getCoalescedEvents?.(),points=coalesced?.length?coalesced:[e];for(const p of points){if(a.stroke.length>=1024)break;const q=point(p);q[2]=Math.max(a.stroke.at(-1)[2],q[2]);a.stroke.push(q);}};
  pad.onpointerup=e=>{if(pointer!==e.pointerId)return;e.preventDefault();if(a.stroke.length<1024)a.stroke.push(point(e));pointer=null;cancelAnimationFrame(raf);const res=Trials.weaveCheck(a.weave,a.stroke);finishWeave(res);};
  pad.onpointercancel=()=>{pointer=null;cancelAnimationFrame(raf);if(adventure===a){a.stroke=[];a.weaveNote='Try again with one continuous gesture.';renderWeave();}};

@@ -49,8 +49,14 @@ test('Wizarding standalone 3D preview draws, walks, shifts occupied rooms and ne
  // In portrait, the actual potion challenge can be practised independently at the hall; the LAN match stays unchanged.
  await page.locator('#players button').nth(3).click();await page.locator('#adventure').click();
  await page.locator('[data-adventure-action="trial:4"]').click();await page.locator('[data-adventure-action="ingredient:0"]').waitFor({state:'visible'});
- await page.locator('[data-adventure-action="ingredient:0"]').click();assert.ok(await page.locator('[data-adventure-action="ingredient:0"]').isDisabled());
- await page.locator('[data-adventure-action="resetBrew"]').click();assert.ok(await page.locator('[data-adventure-action="ingredient:0"]').isEnabled());
+ await page.waitForFunction(()=>window.PAPBWizard3D.inspect().challenge.visible&&window.PAPBWizard3D.inspect().challenge.drawCalls>0);
+ const portrait=await page.evaluate(()=>{const c=document.querySelector('#castle').getBoundingClientRect(),p=document.querySelector('#adventurePanel').getBoundingClientRect();return {canvasHeight:c.height,canvasBottom:c.bottom,panelTop:p.top,panelBottom:p.bottom,height:innerHeight};});
+ assert.ok(portrait.canvasHeight>100&&portrait.canvasBottom<=portrait.panelTop+2&&portrait.panelBottom<=portrait.height+2);
+ await page.locator('#challengeToggle').click();await page.waitForFunction(()=>window.PAPBWizard3D.inspect().challenge.mode==='controls'&&window.PAPBWizard3D.inspect().challenge.drawCalls===0);
+ await page.locator('#challengeToggle').click();await page.waitForFunction(()=>window.PAPBWizard3D.inspect().challenge.visible&&window.PAPBWizard3D.inspect().challenge.drawCalls>0);
+ await page.setViewportSize({width:844,height:390});await page.waitForFunction(()=>{const c=document.querySelector('#castle').getBoundingClientRect(),p=document.querySelector('#adventurePanel').getBoundingClientRect();return c.width>150&&c.right<=p.left+2&&p.right<=innerWidth+2;});
+ await page.locator('[data-adventure-action="ingredient:0"]').click();assert.ok(await page.locator('[data-adventure-action="ingredient:0"]').isDisabled());await page.waitForFunction(()=>window.PAPBWizard3D.inspect().challenge.chosenIngredients===1);
+ await page.locator('[data-adventure-action="resetBrew"]').click();assert.ok(await page.locator('[data-adventure-action="ingredient:0"]').isEnabled());await page.waitForFunction(()=>window.PAPBWizard3D.inspect().challenge.chosenIngredients===0);
  assert.ok(await page.locator('#adventureClose').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight));
  await page.locator('#adventureClose').click();assert.equal((await snapshot()).adventure.phase,null);await page.locator('#reset').click();
  await page.setViewportSize({width:844,height:390});await page.waitForFunction(()=>document.querySelector('#castle').getBoundingClientRect().height>100);assert.ok(await page.locator('#detail').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight));assert.ok(await page.locator('#magic').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight));assert.ok(await page.locator('#stress').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight));assert.ok(await page.locator('#lighting').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight));

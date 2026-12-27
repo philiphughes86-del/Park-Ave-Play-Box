@@ -57,7 +57,7 @@ function buildPreview() {
     layouts[mode] = {states, starts, patrol};
   }
   return {
-    version: '0.6', hallId: E.hallId,rollSamples:rollSamples(),trialNames:E.trialTools.names,spells:Object.fromEntries(E.rooms.filter(r=>r.pool).map(r=>{const id=r.pool[0],s=E.spells[id];return [id,{name:s.name,learned:s.learned,mastered:s.mastered,room:r.id}]})),
+    version: '0.7', hallId: E.hallId,rollSamples:rollSamples(),trialNames:E.trialTools.names,spells:Object.fromEntries(E.rooms.filter(r=>r.pool).map(r=>{const id=r.pool[0],s=E.spells[id];return [id,{name:s.name,learned:s.learned,mastered:s.mastered,room:r.id}]})),
     rooms: E.rooms.map(({id,name,colour,house,teacher,pool}) => ({id,name,colour,...(pool?{spell:pool[0]}:{}),...(house!==undefined?{house}:{}),...(teacher?{teacher}:{})})),
     houses: E.H.map(({name,colour,item,icon},id) => ({id,name,colour,item,icon})),
     slots: E.slots.map(({rect,approach}) => ({rect,approach})), layouts
@@ -66,6 +66,7 @@ function buildPreview() {
 function renderPreview() {
   return fs.readFileSync(path.join(__dirname,'wizarding-3d-preview.html'),'utf8')
     .replace('/* CASTLE_DATA */', () => JSON.stringify(buildPreview()).replace(/</g,'\\u003c'))
-    .replace('/* ADVENTURE_CODE */',()=>fs.readFileSync(path.join(__dirname,'wizarding-3d-adventure.js'),'utf8').replace('/* TRIAL_ENGINE */ null',()=>trialSource()));
+    .replace('/* ADVENTURE_CODE */',()=>fs.readFileSync(path.join(__dirname,'wizarding-3d-adventure.js'),'utf8').replace('/* TRIAL_ENGINE */ null',()=>trialSource()))
+    .replace('/* CHALLENGE_CODE */',()=>fs.readFileSync(path.join(__dirname,'wizarding-3d-challenges.js'),'utf8'));
 }
 module.exports = {buildPreview, renderPreview, trialSource};

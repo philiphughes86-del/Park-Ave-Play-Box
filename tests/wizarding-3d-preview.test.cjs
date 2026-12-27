@@ -4,7 +4,7 @@ const E=require('../games/wizarding/wizarding-engine');
 const {buildPreview,renderPreview,trialSource}=require('../games/wizarding/wizarding-3d-preview.cjs');
 test('3D preview contains both true engine graphs and five engine-generated shifts, without hidden routes',()=>{
  const d=buildPreview();
- assert.equal(d.version,'0.6');assert.deepEqual(d.slots,E.slots);assert.deepEqual(Object.keys(d.layouts),E.layoutModes);assert.deepEqual(d.rooms.filter(r=>r.teacher).map(r=>r.teacher),E.rooms.filter(r=>r.teacher).map(r=>r.teacher));
+ assert.equal(d.version,'0.7');assert.deepEqual(d.slots,E.slots);assert.deepEqual(Object.keys(d.layouts),E.layoutModes);assert.deepEqual(d.rooms.filter(r=>r.teacher).map(r=>r.teacher),E.rooms.filter(r=>r.teacher).map(r=>r.teacher));
  for(const [mode,l] of Object.entries(d.layouts)){
   assert.equal(l.states.length,6);assert.equal(l.starts.length,4);
   for(let i=0;i<l.states.length;i++){
@@ -40,11 +40,11 @@ test('3D client creates finite mesh geometry and runs walk, shift and layout con
   uniform4fv:(_,values)=>{assert.equal(values.length,4);assert.ok(values.every(Number.isFinite));},
   drawArrays:()=>{draws++;}
  },{get:(o,k)=>o[k]??(()=>{})});
- function el(){return {style:{setProperty(){}},classList:{add(){}},dataset:{},clientWidth:1280,clientHeight:600,width:1,height:1,events:{},
+ function el(){return {style:{setProperty(){}},classList:{add(){}},dataset:{},isConnected:true,getBoundingClientRect:()=>({left:0,top:0,width:420,height:420}),clientWidth:1280,clientHeight:600,width:1,height:1,events:{},
   append(){},addEventListener(name,fn){this.events[name]=fn;},setPointerCapture(){},setAttribute(){},getContext:()=>gl};}
  const document={getElementById(k){if(!els.has(k))els.set(k,el());return els.get(k);},createElement:el,createTextNode:t=>t};
  document.getElementById('castle-data').textContent=json;
- const window={},context={document,window,console,structuredClone,cancelAnimationFrame:()=>{},performance:{now:()=>now},devicePixelRatio:1,ResizeObserver:class{observe(){}},requestAnimationFrame:fn=>{frames.set(++id,fn);return id;}};
+ const rngFor=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),math=Object.create(Math);math.random=rngFor(13);const window={},context={document,window,Math:math,console,structuredClone,cancelAnimationFrame:id=>frames.delete(id),performance:{now:()=>now},devicePixelRatio:1,ResizeObserver:class{observe(){}},requestAnimationFrame:fn=>{frames.set(++id,fn);return id;}};
  const advance=(ms=0)=>{now+=ms;const work=[...frames.values()];frames.clear();for(const fn of work)fn(now);};
  vm.runInNewContext(js,context);advance(16);assert.ok(meshes>=18&&draws>=18);
  const inspect=()=>window.PAPBWizard3D.inspect(),initial=inspect();
@@ -105,8 +105,33 @@ test('3D client creates finite mesh geometry and runs walk, shift and layout con
  document.getElementById('reset').onclick();advance(16);document.getElementById('adventure').onclick();
  assert.equal(inspect().adventure.phase,'menu');assert.equal(document.getElementById('adventurePanel').hidden,false);
  assert.equal(document.getElementById('shift').disabled,true);
- for(let k=0;k<5;k++){clickAction('trial:'+k);advance(30000);assert.equal(inspect().adventure.phase,'trial');assert.equal(inspect().adventure.trial,k);assert.equal(inspect().locations[0],k===4?d.hallId:'r'+k+':goal');advance(k===3?20000:k===1?6000:500);assert.ok(inspect().adventure.trialReady);assert.match(document.getElementById('adventureBody').innerHTML,k===0?/advWord/:k===1?/garden-grid/:k===2?/maze-grid/:k===3?/rune-options/:/recipe-clues/);clickAction('menu');}
- clickAction('spells');assert.equal(inspect().adventure.phase,'spells');clickAction('spell:insight');advance(30000);assert.equal(inspect().adventure.phase,'weave');assert.match(document.getElementById('adventureBody').innerHTML,/weavePad/);clickAction('spells');clickAction('menu');
+ // Each room has a single scene mesh, updated only when visible challenge state changes.
+ let peakSceneTriangles=0,peakSceneDraws=0;
+ for(let k=0;k<5;k++){
+  const seed=1729+k,practiceEngine=vm.runInNewContext(trialSource(),{structuredClone}),fixture=practiceEngine.make(rngFor(seed),'medium')[k];math.random=rngFor(seed);
+  clickAction('trial:'+k);advance(30000);assert.equal(inspect().adventure.phase,'trial');assert.equal(inspect().adventure.trial,k);assert.equal(inspect().locations[0],k===4?d.hallId:'r'+k+':goal');assert.equal(inspect().challenge.kind,k);
+  advance(k===3?3600:500);let snap=inspect();
+  assert.equal(snap.challenge.mode,'split');assert.ok(snap.challenge.visible&&snap.challenge.drawCalls>0&&snap.challenge.triangles>0);
+  if(k===1){assert.equal(snap.challenge.visibleMushrooms,30);const builds=snap.challenge.builds;for(let i=0;i<6;i++)advance(40);assert.equal(inspect().challenge.builds,builds,'memory reveal does not rebuild scene every frame');advance(6000);assert.equal(inspect().challenge.visibleMushrooms,0,'hidden mushrooms removed from 3D mesh');}
+  if(k===2){
+   // A real rotation animates the selected tile; complete the test-only generated puzzle through existing controls.
+   clickAction('rotate:0');advance(60);assert.equal(inspect().challenge.rotating,true);advance(250);assert.equal(inspect().challenge.rotating,false);
+   fixture.maze.rotations[0]=(fixture.maze.rotations[0]+1)%4;
+   const builds=inspect().challenge.builds;for(let i=0;i<5;i++)advance(40);assert.equal(inspect().challenge.builds,builds);
+   for(let i=0;i<fixture.maze.masks.length;i++)for(let n=fixture.maze.rotations[i];n!==fixture.maze.solution[i];n=(n+1)%4)clickAction('rotate:'+i);
+   clickAction('release');advance(1000);assert.equal(inspect().adventure.result.ok,true);assert.ok(inspect().challenge.drawCalls>=3,'serpent follows validated route');assert.ok(inspect().adventure.progress[0].items.includes(2));
+  }
+  if(k===3){assert.equal(snap.challenge.visibleRune,true);advance(20000);assert.equal(inspect().challenge.visibleRune,false,'recall screen never displays hidden rune');}
+  if(k===4){clickAction('ingredient:0');advance(350);assert.equal(inspect().challenge.chosenIngredients,1);clickAction('resetBrew');advance(40);assert.equal(inspect().challenge.chosenIngredients,0);}
+  snap=inspect();peakSceneDraws=Math.max(peakSceneDraws,snap.challenge.drawCalls);peakSceneTriangles=Math.max(peakSceneTriangles,snap.challenge.triangles);
+  assert.ok(snap.challenge.drawCalls<=16&&snap.renderStats.drawCalls<95&&snap.renderStats.triangles<150000&&snap.challenge.triangles<16000);
+  if(k!==2){assert.ok(snap.adventure.trialReady);assert.match(document.getElementById('adventureBody').innerHTML,k===0?/advWord/:k===1?/garden-grid/:k===3?/rune-options/:/recipe-clues/);}
+  const buildCount=snap.challenge.builds,loc=snap.locations.slice();document.getElementById('challengeToggle').onclick();advance(40);assert.equal(inspect().challenge.mode,'controls');assert.equal(inspect().challenge.drawCalls,0);document.getElementById('challengeToggle').onclick();advance(40);assert.equal(inspect().challenge.mode,'split');assert.equal(inspect().challenge.builds,buildCount,'control view toggle retains scene mesh');assert.deepEqual(inspect().locations,loc);clickAction('menu');advance(40);assert.equal(inspect().challenge.kind,null);assert.equal(inspect().challenge.drawCalls,0);
+ }
+ clickAction('spells');assert.equal(inspect().adventure.phase,'spells');clickAction('spell:insight');advance(30000);assert.equal(inspect().adventure.phase,'weave');assert.match(document.getElementById('adventureBody').innerHTML,/weavePad/);
+ advance(40);assert.equal(inspect().challenge.orbs,4);const weaveBuilds=inspect().challenge.builds,pad=document.getElementById('weavePad'),point=(x,y)=>({pointerId:1,clientX:x,clientY:y,preventDefault(){}});
+ pad.onpointerdown(point(100,100));advance(20);pad.onpointermove(point(115,110));advance(50);pad.onpointermove(point(130,120));advance(50);assert.ok(inspect().challenge.trailSegments>0);assert.equal(inspect().challenge.builds,weaveBuilds,'live wand stroke does not rebuild orb mesh');advance(1700);assert.equal(inspect().challenge.trailSegments,0,'learned trace expires in 3D as in the controller');pad.onpointercancel();clickAction('spells');clickAction('menu');
+ console.log('Challenge scene peak extra batches/triangles:',peakSceneDraws,peakSceneTriangles);
  clickAction('roll');advance(900);assert.equal(inspect().adventure.effect,'roll');advance(2000);assert.equal(inspect().adventure.phase,'rollResult');clickAction('rollWalk');advance(30000);assert.equal(inspect().adventure.phase,'menu');
  clickAction('portal');advance(30000);assert.equal(inspect().adventure.phase,'portal');const from=inspect().locations[0],dest=d.layouts.courtyard.states[0].nodes.find(n=>n.floo&&n.id!==from).id;clickAction('teleport:'+dest);advance(1200);assert.equal(inspect().locations[0],dest);advance(1500);assert.equal(inspect().adventure.phase,'menu');
  clickAction('ceremony');advance(30000);assert.equal(inspect().adventure.effect,'ceremony');advance(4000);assert.equal(inspect().adventure.phase,'menu');
