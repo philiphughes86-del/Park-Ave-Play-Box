@@ -90,6 +90,9 @@ jobs:
           else
             node --test --test-name-pattern="$pattern" tests/lan.browser.test.js
           fi
+      - name: Standalone Wizarding 3D WebGL preview
+        if: ${{ matrix.suite == 'shared' }}
+        run: node --test tests/wizarding-3d-preview.browser.test.cjs
       - name: Capture Adventure previews (optional)
         if: ${{ matrix.suite == 'shared' && github.event_name == 'workflow_dispatch' && inputs.capture_previews }}
         continue-on-error: true

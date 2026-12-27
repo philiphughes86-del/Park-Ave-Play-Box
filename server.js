@@ -850,6 +850,13 @@ function createServer(room=createRoom(),{voice=createVoiceStack(room.studio),lau
         res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
         return res.end(fs.readFileSync(path.join(folder,'wizarding-trials-practice.html')));
       }
+      // Standalone, synthetic 3D castle demo. Read-only; no live room state.
+      if(route==='/wizarding-3d-preview.html'){
+        if(req.method!=='GET')fail('Unknown castle preview action.',404);
+        const {renderPreview}=require('./games/wizarding/wizarding-3d-preview.cjs');
+        res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+        return res.end(renderPreview());
+      }
       if(route==='/wizarding-world-prototype.html'){
         const file=path.join(__dirname,'games/wizarding/wizarding-world-prototype.html');if(!fs.existsSync(file))return json(404,{error:'Wizarding World development preview not installed.'});
         res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'"});return res.end(fs.readFileSync(file));

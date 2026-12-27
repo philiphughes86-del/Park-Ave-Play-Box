@@ -1,0 +1,27 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const {createRoom,createServer}=require('../server');
+test('Wizarding standalone 3D preview draws, walks, shifts occupied rooms and never mutates the LAN match',async t=>{
+ const room=createRoom(Date.now,{fast:true}),server=createServer(room);
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ let browser;t.after(async()=>{await browser?.close();server.closeAllConnections();await new Promise(r=>server.close(r));room.close();});
+ browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+ const host=room.join({role:'host',name:'Preview host'}),before=room.state(host.token);
+ const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ const result=await page.goto('http://127.0.0.1:'+server.address().port+'/wizarding-3d-preview.html');assert.equal(result.status(),200);
+ await page.waitForFunction(()=>window.PAPBWizard3D?.inspect().renderSize[0]>100);
+ const snapshot=()=>page.evaluate(()=>window.PAPBWizard3D.inspect());
+ let s=await snapshot();assert.equal(s.layout,'courtyard');assert.equal(s.step,0);assert.equal(s.points,401);
+ assert.ok(await page.locator('#castle').evaluate(c=>!!c.getContext('webgl')));
+ const start=s.selectedPosition,location=s.locations[0],order=s.roomOrder;
+ await page.locator('#shift').click();await page.waitForFunction(()=>window.PAPBWizard3D.inspect().step===1);
+ s=await snapshot();assert.equal(s.locations[0],location);assert.notDeepEqual(s.roomOrder,order);assert.notDeepEqual(s.selectedPosition,start);
+ await page.locator('#follow').click();assert.equal((await snapshot()).follow,true);
+ await page.locator('#walk').click();await page.waitForFunction(prev=>!window.PAPBWizard3D.inspect().walking&&window.PAPBWizard3D.inspect().locations[0]!==prev,location);
+ await page.locator('#overview').click();await page.locator('#rotateR').click();await page.waitForFunction(()=>window.PAPBWizard3D.inspect().camera.yaw>-.2);
+ await page.locator('#layout').selectOption('rings');assert.equal((await snapshot()).points,299);
+ await page.locator('#quality').selectOption('720');await page.setViewportSize({width:3840,height:2160});await page.waitForFunction(()=>window.PAPBWizard3D.inspect().renderSize[1]<=720);assert.ok((await snapshot()).renderSize[0]<=1280);
+ assert.deepEqual(errors,[]);assert.equal(room.state(host.token).revision,before.revision);assert.equal(room.state(host.token).match,before.match);
+});
