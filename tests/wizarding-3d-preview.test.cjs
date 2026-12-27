@@ -4,7 +4,7 @@ const E=require('../games/wizarding/wizarding-engine');
 const {buildPreview,renderPreview}=require('../games/wizarding/wizarding-3d-preview.cjs');
 test('3D preview contains both true engine graphs and five engine-generated shifts, without hidden routes',()=>{
  const d=buildPreview();
- assert.equal(d.version,'0.4');assert.deepEqual(d.slots,E.slots);assert.deepEqual(Object.keys(d.layouts),E.layoutModes);assert.deepEqual(d.rooms.filter(r=>r.teacher).map(r=>r.teacher),E.rooms.filter(r=>r.teacher).map(r=>r.teacher));
+ assert.equal(d.version,'0.5');assert.deepEqual(d.slots,E.slots);assert.deepEqual(Object.keys(d.layouts),E.layoutModes);assert.deepEqual(d.rooms.filter(r=>r.teacher).map(r=>r.teacher),E.rooms.filter(r=>r.teacher).map(r=>r.teacher));
  for(const [mode,l] of Object.entries(d.layouts)){
   assert.equal(l.states.length,6);assert.equal(l.starts.length,4);
   for(let i=0;i<l.states.length;i++){
@@ -37,6 +37,7 @@ test('3D client creates finite mesh geometry and runs walk, shift and layout con
   bufferSubData:(_,__,values)=>{assert.ok(values.length<=192*24*6);assert.ok(values.every(Number.isFinite));},
   uniformMatrix4fv:(_,__,values)=>assert.ok(values.every(Number.isFinite)),
   uniform3fv:(_,values)=>assert.ok(values.every(Number.isFinite)),
+  uniform4fv:(_,values)=>{assert.equal(values.length,4);assert.ok(values.every(Number.isFinite));},
   drawArrays:()=>{draws++;}
  },{get:(o,k)=>o[k]??(()=>{})});
  function el(){return {style:{setProperty(){}},classList:{add(){}},dataset:{},clientWidth:1280,clientHeight:600,width:1,height:1,events:{},
@@ -47,20 +48,25 @@ test('3D client creates finite mesh geometry and runs walk, shift and layout con
  const advance=(ms=0)=>{now+=ms;const work=[...frames.values()];frames.clear();for(const fn of work)fn(now);};
  vm.runInNewContext(js,context);advance(16);assert.ok(meshes>=18&&draws>=18);
  const inspect=()=>window.PAPBWizard3D.inspect(),initial=inspect();
- assert.equal(initial.detail,'rich');assert.ok(initial.renderStats.triangles>30000&&initial.renderStats.triangles<130000);
+ assert.equal(initial.detail,'rich');assert.equal(initial.lighting,'candle');assert.ok(initial.halos>0&&initial.halos<=32);assert.ok(initial.renderStats.triangles>30000&&initial.renderStats.triangles<130000);
  assert.ok(initial.renderStats.drawCalls<=85,'room detail stays in batched meshes');
  assert.equal(initial.professors.length,7);assert.ok(initial.professors.every(p=>p.clearance>.64));assert.ok(initial.particles>0&&initial.particles<=192);
+ const modes=document.getElementById('lighting');
+ modes.onchange({target:{value:'moon'}});advance(16);assert.equal(inspect().lighting,'moon');assert.equal(inspect().halos,initial.halos);assert.deepEqual(inspect().meshBuilds,initial.meshBuilds);
+ modes.onchange({target:{value:'classic'}});advance(16);assert.equal(inspect().lighting,'classic');assert.equal(inspect().halos,0);assert.equal(inspect().renderStats.drawCalls,initial.renderStats.drawCalls-1);assert.deepEqual(inspect().locations,initial.locations);assert.deepEqual(inspect().meshBuilds,initial.meshBuilds);
+ modes.onchange({target:{value:'candle'}});advance(16);
+
  const mumbleBefore=initial.mumble.position;for(let i=0;i<24;i++)advance(40);assert.notDeepEqual(inspect().mumble.position,mumbleBefore);
  document.getElementById('ambient').onclick();advance(16);const quiet=inspect();assert.equal(quiet.ambient,false);assert.equal(quiet.particles,0);
  const freeze=quiet.mumble.position;advance(1000);assert.deepEqual(inspect().mumble.position,freeze);document.getElementById('ambient').onclick();advance(16);
  // Casting, bean reveals and celebration cannot mutate any board, location or shift.
- for(const kind of ['spell','bean','celebrate']){const loc=inspect().locations.slice();document.getElementById('magicKind').value=kind;document.getElementById('magic').onclick();advance(420);assert.equal(inspect().magic,kind);assert.ok(inspect().particles>0&&inspect().particles<=192);advance(3000);assert.equal(inspect().magic,null);assert.deepEqual(inspect().locations,loc);assert.equal(inspect().step,0);}
+ for(const kind of ['spell','bean','celebrate']){const loc=inspect().locations.slice();document.getElementById('magicKind').value=kind;document.getElementById('magic').onclick();advance(420);assert.equal(inspect().magic,kind);if(kind==='spell')assert.equal(inspect().poses[0],'cast');if(kind==='celebrate')assert.equal(inspect().poses[0],'cheer');assert.ok(inspect().particles>0&&inspect().particles<=192);advance(3000);assert.equal(inspect().magic,null);assert.deepEqual(inspect().locations,loc);assert.equal(inspect().step,0);}
  document.getElementById('tour').onclick();advance(600);assert.equal(inspect().tour,0);assert.equal(inspect().mode,'tour');advance(1800);assert.equal(inspect().tour,1);assert.equal(document.getElementById('tourTitle').textContent,'Embercrest');
  document.getElementById('tour').onclick();advance(16);assert.equal(inspect().tour,null);assert.equal(inspect().mode,'overview');
  document.getElementById('tour').onclick();advance(13000);assert.equal(inspect().tour,null);assert.deepEqual(inspect().locations,initial.locations);
  document.getElementById('reset').onclick();advance(16);
  
- document.getElementById('detail').onchange({target:{value:'basic'}});advance(16);const basic=inspect();assert.equal(basic.detail,'basic');assert.ok(basic.renderStats.triangles<initial.renderStats.triangles);assert.ok(basic.renderStats.drawCalls<initial.renderStats.drawCalls);assert.deepEqual(basic.locations,initial.locations);assert.deepEqual(basic.roomOrder,initial.roomOrder);
+ document.getElementById('detail').onchange({target:{value:'basic'}});advance(16);const basic=inspect();assert.equal(basic.detail,'basic');assert.equal(basic.lighting,'classic');assert.equal(basic.halos,0);assert.ok(basic.renderStats.triangles<initial.renderStats.triangles);assert.ok(basic.renderStats.drawCalls<initial.renderStats.drawCalls);assert.deepEqual(basic.locations,initial.locations);assert.deepEqual(basic.roomOrder,initial.roomOrder);
  document.getElementById('detail').onchange({target:{value:'rich'}});advance(16);
  const canvas=document.getElementById('castle'),finger=(pointerId,x,y)=>({pointerId,clientX:x,clientY:y,button:0});
  canvas.events.pointerdown(finger(1,100,100));canvas.events.pointerdown(finger(2,200,100));canvas.events.pointermove(finger(2,280,100));
@@ -68,7 +74,7 @@ test('3D client creates finite mesh geometry and runs walk, shift and layout con
  document.getElementById('room').onchange({target:{value:'6'}});advance(16);assert.equal(inspect().mode,'room');
 
  document.getElementById('shift').onclick();advance(500);assert.equal(inspect().shifting,true);assert.ok(inspect().particles>0&&inspect().particles<=192);
- advance(2500);assert.equal(inspect().step,1);assert.equal(inspect().locations[0],initial.locations[0]);assert.notDeepEqual(inspect().selectedPosition,initial.selectedPosition);assert.equal(inspect().professors.length,7);assert.equal(inspect().meshBuilds.rooms-initial.meshBuilds.rooms,4,'only four shifted rooms rebuilt');assert.ok(inspect().meshBuilds.reusedRooms-initial.meshBuilds.reusedRooms>=8);const originalTeacher=initial.professors.find(p=>p.room===6),shiftedTeacher=inspect().professors.find(p=>p.room===6);assert.notDeepEqual(shiftedTeacher.position,originalTeacher.position);
+ advance(2500);assert.equal(inspect().step,1);assert.equal(inspect().locations[0],initial.locations[0]);assert.notDeepEqual(inspect().selectedPosition,initial.selectedPosition);assert.equal(inspect().professors.length,7);assert.equal(inspect().meshBuilds.rooms-initial.meshBuilds.rooms,4,'only four shifted rooms rebuilt');assert.equal(inspect().meshBuilds.ground,initial.meshBuilds.ground,'permament ground remains cached');assert.ok(inspect().meshBuilds.reusedRooms-initial.meshBuilds.reusedRooms>=8);const originalTeacher=initial.professors.find(p=>p.room===6),shiftedTeacher=inspect().professors.find(p=>p.room===6);assert.notDeepEqual(shiftedTeacher.position,originalTeacher.position);
  document.getElementById('walk').onclick();assert.equal(inspect().walking,true);advance(20000);assert.equal(inspect().walking,false);assert.notEqual(inspect().locations[0],initial.locations[0]);
  document.getElementById('layout').onchange({target:{value:'rings'}});advance(16);assert.equal(inspect().points,299);assert.equal(inspect().professors.length,7);
  for(const layout of ['rings','courtyard']){document.getElementById('layout').onchange({target:{value:layout}});advance(16);for(let i=0;i<6;i++){const snap=inspect();assert.equal(snap.step,i);assert.equal(snap.professors.length,7);assert.ok(snap.professors.every(p=>p.clearance>.64));assert.ok(snap.particles<=192);if(i<5){document.getElementById('shift').onclick();advance(500);assert.ok(inspect().particles<=192);advance(2500);}}}
@@ -77,7 +83,7 @@ test('3D client creates finite mesh geometry and runs walk, shift and layout con
  for(const r of buildPreview().rooms.filter(r=>r.teacher)){
   document.getElementById('lessonRoom').value=String(r.id);document.getElementById('lesson').onclick();assert.equal(inspect().lesson.room,r.id);
   if(inspect().lesson.phase==='walk')advance(30000);
-  assert.equal(inspect().lesson.phase,'class');assert.equal(inspect().locations[0],'r'+r.id+':goal');
+  assert.equal(inspect().lesson.phase,'class');assert.equal(inspect().poses[0],'cast');assert.equal(inspect().locations[0],'r'+r.id+':goal');
   advance(1200);assert.ok(inspect().particles>0&&inspect().particles<=192);assert.equal(inspect().step,0);advance(2200);assert.equal(inspect().lesson,null);
  }
  document.getElementById('lessonRoom').value='4';document.getElementById('lesson').onclick();advance(500);document.getElementById('lesson').onclick();advance(16);assert.equal(inspect().lesson,null);assert.equal(inspect().walking,false);
@@ -89,10 +95,10 @@ test('3D client creates finite mesh geometry and runs walk, shift and layout con
   const snap=inspect(),st=snap.stress,nodes=new Map(d.layouts[snap.layout].states[snap.step].nodes.map(n=>[n.id,n]));
   if(st.routes.length===6)sawSix=true;if(snap.shifting)sawShift=true;
   for(const w of st.routes)assert.ok(w.path.every((id,j)=>nodes.has(id)&&(j===0||nodes.get(w.path[j-1]).links.includes(id))));
-  assert.ok(st.locations.every(id=>nodes.has(id)));assert.ok(snap.renderStats.drawCalls<=95&&snap.renderStats.triangles<150000);assert.ok(snap.particles<=192);advance(250);
+  assert.ok(st.locations.every(id=>nodes.has(id)));assert.ok(snap.renderStats.drawCalls<=95&&snap.renderStats.triangles<150000);assert.ok(snap.particles<=192);assert.ok(snap.halos<=32);advance(250);
  }
- const after=inspect(),report=after.stressReport;assert.equal(after.stress,null);assert.ok(sawShift&&sawSix);assert.equal(report.reason,'complete');assert.equal(report.maxConcurrentWizards,6);assert.ok(report.completedWalks>=30&&report.roomShifts>=2&&report.sampledFrames>0&&report.roomMeshesReused>=8);assert.equal(after.step,beforeStress.step);assert.deepEqual(after.locations,beforeStress.locations);assert.deepEqual(after.roomOrder,beforeStress.roomOrder);
- console.log('Synthetic 1-minute stress scenario:',JSON.stringify({walks:report.completedWalks,shifts:report.roomShifts,waves:report.waves,roomsBuilt:report.roomMeshesBuilt,roomsReused:report.roomMeshesReused,drawCalls:report.maxDrawCalls,triangles:report.maxTriangles,particles:report.maxParticles}));
+ const after=inspect(),report=after.stressReport;assert.equal(after.stress,null);assert.ok(sawShift&&sawSix);assert.equal(report.reason,'complete');assert.equal(report.maxConcurrentWizards,6);assert.equal(report.lighting,'candle');assert.equal(report.groundMeshesBuilt,0);assert.ok(report.markerMeshesBuilt>0&&report.markerMeshesBuilt<=report.roomShifts);assert.ok(report.maxHalos>0&&report.maxHalos<=32);assert.ok(report.completedWalks>=30&&report.roomShifts>=2&&report.sampledFrames>0&&report.roomMeshesReused>=8);assert.equal(after.step,beforeStress.step);assert.deepEqual(after.locations,beforeStress.locations);assert.deepEqual(after.roomOrder,beforeStress.roomOrder);
+ console.log('Synthetic 1-minute stress scenario:',JSON.stringify({walks:report.completedWalks,shifts:report.roomShifts,waves:report.waves,roomsBuilt:report.roomMeshesBuilt,roomsReused:report.roomMeshesReused,drawCalls:report.maxDrawCalls,triangles:report.maxTriangles,particles:report.maxParticles,halos:report.maxHalos,groundBuilds:report.groundMeshesBuilt,markerBuilds:report.markerMeshesBuilt}));
  document.getElementById('stress').onclick();advance(500);document.getElementById('stress').onclick();advance(16);assert.equal(inspect().stressReport.reason,'stopped');assert.deepEqual(inspect().locations,beforeStress.locations);
 
 });

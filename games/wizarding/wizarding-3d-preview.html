@@ -32,18 +32,19 @@ aside{border-top:1px solid #9b80584d;background:#181622;padding:10px 16px 12px;d
 .perf-overlay{position:absolute;top:10px;left:10px;max-width:calc(100% - 20px);padding:8px 10px;border:1px solid #b99a5977;border-radius:8px;background:#141321e9;color:#f1dfb8;font-size:12px;font-variant-numeric:tabular-nums;pointer-events:none;line-height:1.45;box-shadow:0 4px 20px #0005}.perf-overlay[hidden]{display:none}.perf-overlay strong{color:#a9e2bc}.scene-caption{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);width:min(85%,440px);padding:10px 14px;border-radius:10px;background:#171422e8;border:1px solid #c6a36b88;text-align:center;pointer-events:none;color:#fff0ce;font-family:Georgia,serif;font-size:18px;box-shadow:0 3px 20px #0007}.scene-caption small{display:block;font-family:system-ui,sans-serif;font-size:11px;color:#d9c19c;margin-top:3px}.scene-caption[hidden]{display:none}
 @media(max-width:680px){.perf-overlay{font-size:10px;top:5px;left:5px;padding:5px 7px}.scene-caption{font-size:14px;padding:6px 9px;bottom:23px}.scene-caption small{font-size:10px}.controls .control-label{display:none}}
 @media(orientation:landscape) and (max-height:500px){.scene-caption{bottom:16px;padding:4px 10px;font-size:13px}.scene-caption small{font-size:9px}.perf-overlay{font-size:10px;padding:4px 6px}}
+.stage[data-lighting=candle]{background:radial-gradient(ellipse at 50% 38%,#3b3541 0,#1b1729 58%,#100d1a 95%)}.stage[data-lighting=moon]{background:radial-gradient(ellipse at 50% 38%,#2b425b 0,#131a30 65%,#090c17 95%)}
 </style>
 </head>
 <body>
 <main>
-<header><div><div class="eyebrow">Park Ave Play Box · Classroom adventures · 0.4</div><h1>Wizarding World <span style="color:#e2bf76">3D</span></h1><p>Visit a professor, explore the living castle or test six wizards at once.</p></div><div class="status"><span class="dot"></span><span id="rendererStatus">Starting 3D…</span></div></header>
+<header><div><div class="eyebrow">Park Ave Play Box · Enchanted castle · 0.5</div><h1>Wizarding World <span style="color:#e2bf76">3D</span></h1><p>Explore in candlelight or moonlight, with magical illumination and expressive characters.</p></div><div class="status"><span class="dot"></span><span id="rendererStatus">Starting 3D…</span></div></header>
 <section class="stage" id="stage"><canvas id="castle" tabindex="0" aria-label="Interactive 3D castle. Drag to orbit, scroll to zoom, click a tile to walk. Arrow keys orbit."></canvas><div class="labels" id="labels" aria-hidden="true"></div><div class="tour-caption" id="tourCaption" hidden><strong id="tourTitle"></strong><span id="tourSubtitle"></span></div><div id="perfOverlay" class="perf-overlay" hidden aria-live="off"></div><div id="sceneCaption" class="scene-caption" hidden><span id="sceneTitle"></span><small id="sceneSubtitle"></small></div><div class="viewnote">Drag to orbit · pinch or wheel to zoom · tap a tile to walk</div><div id="error" class="error" role="alert"></div></section>
 <aside>
 <div class="controls">
 <button id="walk" class="primary">Walk demo</button><button id="shift" class="primary">Shift rooms</button><button id="tour" class="demo">Opening tour</button><select id="magicKind" aria-label="Magic demonstration"><option value="spell">Spell cast</option><option value="bean">Mystery Bean</option><option value="celebrate">Celebration</option></select><button id="magic" class="demo">Play effect</button><button id="overview">Castle view</button><button id="follow" aria-pressed="false">Follow wizard</button><label class="control-label" for="room">Focus</label><select id="room" aria-label="Focus on a room"><option value="">Choose room</option><option value="hall">Dining Hall</option></select>
 <button id="rotateL" aria-label="Rotate left">↶</button><button id="rotateR" aria-label="Rotate right">↷</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><span class="spacer"></span>
 <select id="layout" aria-label="Board layout"><option value="courtyard">Courtyard</option><option value="rings">Rings</option></select>
-<button id="ambient" aria-pressed="true">Ambient on</button><select class="quality" id="detail" aria-label="Castle detail"><option value="rich" selected>Detailed castle</option><option value="basic">Simple castle</option></select><select class="quality" id="quality" aria-label="Render quality"><option value="720">Low · 720p</option><option value="1080" selected>Balanced · 1080p</option><option value="1440">High · 1440p</option></select><button id="reset">Reset</button>
+<button id="ambient" aria-pressed="true">Ambient on</button><select id="lighting" class="quality" aria-label="Castle lighting"><option value="candle" selected>Candlelight</option><option value="moon">Moonlight</option><option value="classic">Classic lighting</option></select><select class="quality" id="detail" aria-label="Castle detail"><option value="rich" selected>Detailed castle</option><option value="basic">Simple castle</option></select><select class="quality" id="quality" aria-label="Render quality"><option value="720">Low · 720p</option><option value="1080" selected>Balanced · 1080p</option><option value="1440">High · 1440p</option></select><button id="reset">Reset</button>
 <select id="lessonRoom" aria-label="Visit classroom"></select><button id="lesson" class="demo">Visit class</button>
 <button id="perf" aria-pressed="false">FPS</button><select class="quality" id="stressDuration" aria-label="Stress test duration"><option value="1">1 min</option><option value="5">5 min</option><option value="30">30 min</option></select><button id="stress" class="demo">6-wizard test</button><button id="report" hidden>Save report</button>
 </div>
@@ -55,7 +56,7 @@ aside{border-top:1px solid #9b80584d;background:#181622;padding:10px 16px 12px;d
 'use strict';
 (() => {
 const $=id=>document.getElementById(id), canvas=$('castle'), stage=$('stage'), error=$('error');let graphicsFailed=false;
-function fail(message){graphicsFailed=true;error.textContent=message;error.classList.add('show');$('rendererStatus').textContent='3D unavailable';for(const id of ['walk','shift','follow','overview','rotateL','rotateR','zoomIn','zoomOut','layout','quality','detail','room','reset','ambient','magic','magicKind','tour','lesson','lessonRoom','stress','stressDuration','perf'])$(id).disabled=true;}
+function fail(message){graphicsFailed=true;error.textContent=message;error.classList.add('show');$('rendererStatus').textContent='3D unavailable';for(const id of ['walk','shift','follow','overview','rotateL','rotateR','zoomIn','zoomOut','layout','quality','detail','room','reset','ambient','magic','magicKind','tour','lesson','lessonRoom','stress','stressDuration','perf','lighting'])$(id).disabled=true;}
 let data;try{data=JSON.parse($('castle-data').textContent)}catch{fail('Open this preview through the Play Box LAN server to load the real castle geometry.');return;}
 const gl=canvas.getContext('webgl',{alpha:true,antialias:true,depth:true,preserveDrawingBuffer:false,powerPreference:'high-performance'});
 if(!gl){fail('This browser could not start WebGL. Enable hardware acceleration or try Chrome/Edge on the host PC. Your existing 2D game is unaffected.');return;}
@@ -63,11 +64,11 @@ const shader=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);g
 let program;
 try{
  program=gl.createProgram();
- gl.attachShader(program,shader(gl.VERTEX_SHADER,'attribute vec3 aPos; attribute vec3 aColor; uniform mat4 uView; uniform vec3 uOffset; uniform float uYaw; uniform float uWall; varying vec3 vColor; void main(){float c=cos(uYaw);float s=sin(uYaw);vec3 p=vec3(aPos.x*c+aPos.z*s,aPos.y,aPos.z*c-aPos.x*s);if(uWall<1.0){p.y=0.74+(p.y-0.74)*uWall;}gl_Position=uView*vec4(p+uOffset,1.0);vColor=aColor;}'));
- gl.attachShader(program,shader(gl.FRAGMENT_SHADER,'precision mediump float; varying vec3 vColor; uniform float uOpacity; void main(){gl_FragColor=vec4(vColor,uOpacity);}'));
+ gl.attachShader(program,shader(gl.VERTEX_SHADER,'attribute vec3 aPos; attribute vec3 aColor; uniform mat4 uView; uniform vec3 uOffset; uniform float uYaw; uniform float uWall; uniform float uAtmos; uniform vec3 uTone; uniform vec4 uLamp; uniform vec3 uLampTint; varying vec3 vColor; varying vec3 vLocal; void main(){float c=cos(uYaw);float s=sin(uYaw);vec3 p=vec3(aPos.x*c+aPos.z*s,aPos.y,aPos.z*c-aPos.x*s);if(uWall<1.0){p.y=0.74+(p.y-0.74)*uWall;}vec3 world=p+uOffset;gl_Position=uView*vec4(world,1.0);vLocal=aPos;vColor=aColor;if(uAtmos>0.0){vec3 d=world-uLamp.xyz;float l=max(0.0,1.0-dot(d,d)*0.105);vec3 lit=aColor*uTone+(aColor*0.52+0.09)*uLampTint*l*l*uLamp.w;vColor=mix(aColor,min(lit,vec3(1.0)),uAtmos);}}'));
+ gl.attachShader(program,shader(gl.FRAGMENT_SHADER,'precision mediump float; varying vec3 vColor; varying vec3 vLocal; uniform float uOpacity; uniform float uGrain; void main(){vec3 col=vColor;if(uGrain>0.0){vec3 p=floor(vLocal*26.0);float grain=fract(dot(p,vec3(0.754877,0.569841,0.438579)));col*=1.0+(grain-0.5)*uGrain;}gl_FragColor=vec4(col,uOpacity);}'));
  gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
 }catch(e){fail('The 3D shaders could not start. Try a different browser or graphics driver.');return;}
-gl.useProgram(program);const aPos=gl.getAttribLocation(program,'aPos'),aColor=gl.getAttribLocation(program,'aColor'),uView=gl.getUniformLocation(program,'uView'),uOffset=gl.getUniformLocation(program,'uOffset'),uYaw=gl.getUniformLocation(program,'uYaw'),uWall=gl.getUniformLocation(program,'uWall'),uOpacity=gl.getUniformLocation(program,'uOpacity');
+gl.useProgram(program);const aPos=gl.getAttribLocation(program,'aPos'),aColor=gl.getAttribLocation(program,'aColor'),uView=gl.getUniformLocation(program,'uView'),uOffset=gl.getUniformLocation(program,'uOffset'),uYaw=gl.getUniformLocation(program,'uYaw'),uWall=gl.getUniformLocation(program,'uWall'),uOpacity=gl.getUniformLocation(program,'uOpacity'),uAtmos=gl.getUniformLocation(program,'uAtmos'),uTone=gl.getUniformLocation(program,'uTone'),uLamp=gl.getUniformLocation(program,'uLamp'),uLampTint=gl.getUniformLocation(program,'uLampTint'),uGrain=gl.getUniformLocation(program,'uGrain');
 gl.enableVertexAttribArray(aPos);gl.enableVertexAttribArray(aColor);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
 gl.clearColor(0,0,0,0);
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('The graphics context was lost. Reload the preview to try again at a lower quality.');});
@@ -92,7 +93,7 @@ function mesh(vertices){const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BU
 function destroy(m){if(m)gl.deleteBuffer(m.buffer);}
 let renderStats={drawCalls:0,triangles:0};
 function draw(m,offset=[0,0,0],yaw=0,wall=1,opacity=1){if(!m||!m.count)return;gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(aColor,3,gl.FLOAT,false,24,12);gl.uniform3fv(uOffset,offset);gl.uniform1f(uYaw,yaw);gl.uniform1f(uWall,wall);gl.uniform1f(uOpacity,opacity);gl.drawArrays(gl.TRIANGLES,0,m.count);renderStats.drawCalls++;renderStats.triangles+=m.count/3;}
-let layout='courtyard',step=0,state,byId,positions,roomsMesh=[],groundMesh,outerDetailMesh,highlightMesh,tokenMeshes=[],footMesh,selected=0,locations=[],animation=null,walking=null,follow=false,drag=null,dirtyFrame=0,mode='overview',clock=0,lastDraw=0,quality=1080,detail='rich',ambientOn=true,magicDemo=null,tourState=null,professorMeshes=new Map(),mumbleMesh,bookMesh,beanMesh,effectMesh,ambientEpoch=0,mumbleAt=null,frameForced=true,particleCount=0,lesson=null,stress=null,lastStressReport=null,perfOn=false,meshBuilds={ground:0,rooms:0,reusedRooms:0},perfWindow={start:0,frames:0,totalMs:0,worstMs:0,drawMax:0,triangleMax:0,last:null},lessonMeshes=new Map();
+let layout='courtyard',step=0,state,byId,positions,roomsMesh=[],groundMesh,outerDetailMesh,highlightMesh,tokenMeshes=[],footMesh,selected=0,locations=[],animation=null,walking=null,follow=false,drag=null,dirtyFrame=0,mode='overview',clock=0,lastDraw=0,quality=1080,detail='rich',ambientOn=true,magicDemo=null,tourState=null,professorMeshes=new Map(),mumbleMesh,bookMesh,beanMesh,effectMesh,ambientEpoch=0,mumbleAt=null,frameForced=true,particleCount=0,lesson=null,stress=null,lastStressReport=null,perfOn=false,meshBuilds={ground:0,markers:0,rooms:0,reusedRooms:0},perfWindow={start:0,frames:0,totalMs:0,worstMs:0,drawMax:0,triangleMax:0,last:null},lessonMeshes=new Map(),lighting='candle',markerMesh=null,haloMesh=null,haloCount=0,wizardGestures=[],teacherGestures=new Map();
 let cam={x:14,z:14,yaw:-.39,elev:.98,span:39.5},target={...cam},matrix,cssW=1,cssH=1;
 const ease=t=>t*t*(3-2*t),lerp=(a,b,t)=>a+(b-a)*t;
 function roomRect(s,rid){return data.slots[s.order.indexOf(rid)].rect;}
@@ -118,13 +119,13 @@ function tile(out,x,z,sz,y,col){
  const h=sz/2,inner=Math.max(.01,h-.035),top=y+.055,bottom=y-.02;
  box(out,x,y-.1,z,sz,.2,sz,shade(col,.72));
  const a=[x-h,bottom,z-h],b=[x+h,bottom,z-h],c=[x+h,bottom,z+h],d=[x-h,bottom,z+h],A=[x-inner,top,z-inner],B=[x+inner,top,z-inner],C=[x+inner,top,z+inner],D=[x-inner,top,z+inner];
- face(out,a,b,B,A,shade(col,.82));face(out,b,c,C,B,shade(col,.69));face(out,c,d,D,C,shade(col,.60));face(out,d,a,A,D,shade(col,.92));face(out,A,B,C,D,shade(col,1.06));
+ face(out,a,b,B,A,shade(col,.82));face(out,b,c,C,B,shade(col,.69));face(out,c,d,D,C,shade(col,.60));face(out,d,a,A,D,shade(col,.92));const mid=[x,top,z],wear=.98+((Math.abs(Math.round(x*71+z*37))%9)/8)*.12;tri(out,A,B,mid,shade(col,1.04));tri(out,B,C,mid,shade(col,wear));tri(out,C,D,mid,shade(col,1.01));tri(out,D,A,mid,shade(col,1.08));
 }
 function torch(out,x,z,y=.6){box(out,x,y+.16,z,.09,.35,.09,wood);cone(out,x,y+.37,z,.16,.11,.13,gold,8);gem(out,x,y+.56,z,.13,.40,flame);gem(out,x,y+.62,z,.072,.25,rgb('#fff2a2'));}
 function candle(out,x,z,y=.6,h=.21){cone(out,x,y+h*.5,z,.055,.049,h,cream,8);gem(out,x,y+h+.07,z,.055,.16,rgb('#ffcc72'));}
 function column(out,x,z,y=.3,h=.82){box(out,x,y+.07,z,.49,.14,.49,lightStone);box(out,x,y+h*.5,z,.31,h,.31,stone);box(out,x,y+h-.04,z,.50,.16,.50,lightStone);}
-function carpet(out,x,z,w,d,y,col){box(out,x,y,z,w,.025,d,shade(gold,.85));box(out,x,y+.018,z,w-.12,.023,d-.12,col);for(const k of [-1,1]){box(out,x+k*(w/2-.16),y+.035,z,.035,.015,d-.24,gold);box(out,x,y+.035,z+k*(d/2-.16),w-.24,.015,.035,gold);}}
-function table(out,x,z,w,d,y=.41,h=.42,top=wood){for(const dx of [-1,1])for(const dz of [-1,1])box(out,x+dx*(w/2-.11),y+h*.44,z+dz*(d/2-.1),.12,h*.88,.12,shade(wood,.78));box(out,x,y+h,z,w,.13,d,top);}
+function carpet(out,x,z,w,d,y,col){box(out,x,y,z,w,.025,d,shade(gold,.85));box(out,x,y+.018,z,w-.12,.023,d-.12,col);if(d>2){for(let q=-d/2+.45;q<d/2-.30;q+=.48){const c=shade(gold,.77),o=[x,y+.036,z+q];tri(out,[o[0]-.09,o[1],o[2]],[o[0],o[1],o[2]-.14],[o[0]+.09,o[1],o[2]],c);tri(out,[o[0]+.09,o[1],o[2]],[o[0],o[1],o[2]+.14],[o[0]-.09,o[1],o[2]],c);}}for(const k of [-1,1]){box(out,x+k*(w/2-.16),y+.035,z,.035,.015,d-.24,gold);box(out,x,y+.035,z+k*(d/2-.16),w-.24,.015,.035,gold);}}
+function table(out,x,z,w,d,y=.41,h=.42,top=wood){for(const dx of [-1,1])for(const dz of [-1,1])box(out,x+dx*(w/2-.11),y+h*.44,z+dz*(d/2-.1),.12,h*.88,.12,shade(wood,.78));box(out,x,y+h,z,w,.13,d,top);for(let j=1;j<3;j++)box(out,x-w/2+w*j/3,y+h+.067,z,.014,.012,d*.90,shade(top,.74));}
 function book(out,x,y,z,w,d,col){box(out,x,y,z,w,.10,d,col);box(out,x,y+.045,z,w*.92,.025,d*.86,cream);}
 function bookcase(out,x,z,col){
  box(out,x,1.04,z,1.08,1.30,.42,shade(wood,.7));
@@ -175,7 +176,7 @@ function makeGround(s){
  for(const n of s.nodes){if(n.room!==undefined||n.type==='hall')continue;
   const variation=((n.x*17+n.y*7)%7)/8,c=n.floo?rgb('#41695c'):n.hallDoor?rgb('#ac9369'):mix(rgb('#7c7779'),rgb('#b1a897'),variation);
   tile(out,n.x,n.y,.96,.19,c);
-  if(n.bean){cone(out,n.x,.27,n.y,.23,.23,.08,rgb('#6c5181'),12);ring(out,n.x,.32,n.y,.22,.18,0,gold,14);gem(out,n.x,.52,n.y,.17,.32,rgb('#f6aacb'));}
+
   if(n.floo){box(out,n.x,.44,n.y,.82,.32,.82,stone);box(out,n.x,.62,n.y,.72,.10,.72,lightStone);cone(out,n.x,.78,n.y,.28,.18,.22,rgb('#36c4a2'),10);gem(out,n.x,.99,n.y,.24,.48,rgb('#9cffd6'));ring(out,n.x,.69,n.y,.32,.25,0,gold,16);}
  }
  // Dining Hall: chequered stone floor, four long benches, coloured table runners, banners and a central ceremonial seal.
@@ -194,12 +195,21 @@ function makeGround(s){
  for(const n of s.nodes.filter(n=>n.hallDoor)){const x=n.x,z=n.y;arch(detailOut,x,z,.29,Math.abs(x-14)>Math.abs(z-14)?Math.PI/2:0,lightStone);}
  return {base:mesh(out),detail:mesh(detailOut)};
 }
+function groundMarkers(s){const out=[];for(const n of s.nodes.filter(n=>n.room===undefined&&n.type!=='hall'&&n.bean)){cone(out,n.x,.27,n.y,.23,.23,.08,rgb('#6c5181'),12);ring(out,n.x,.32,n.y,.22,.18,0,gold,14);gem(out,n.x,.52,n.y,.17,.32,rgb('#f6aacb'));}return mesh(out.length?out:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]);}
 function wallStrip(out,cx,cz,w,d,side,gate,col){
  const horizontal=side===0||side===2,sign=side<2?-1:1,l=horizontal?w:d,fixed=horizontal?cz+sign*(d/2-.14):cx+sign*(w/2-.14);
  const point=t=>horizontal?[cx+t,fixed]:[fixed,cz+t];
  // Lower cutaway parapet remains in the base. Upper masonry is drawn only for back-facing walls.
  for(let row=0;row<3;row++){const y=.89+row*.37;for(let t=-l/2+.35+(row%2)*.28;t<l/2-.16;t+=.68){const [x,z]=point(t);if(Math.hypot(x-gate.x,z-gate.y)<.87)continue;const c=mix(stone,col,.12),v=shade(c,.89+((Math.round((t+10)*7)+row*5)%5)*.055);box(out,x,y,z,horizontal?.65:.24,.35,horizontal?.24:.65,v);}}
  for(let t=-l/2+.35;t<l/2-.16;t+=.68){const [x,z]=point(t);if(Math.hypot(x-gate.x,z-gate.y)<.87)continue;box(out,x,1.92,z,horizontal?.67:.30,.16,horizontal?.30:.67,lightStone);}
+ if(Math.abs(fixed-14)>12.3){
+  const t=l*.25,[xx,zz]=point(t),x=xx+(horizontal?0:-sign*.145),z=zz+(horizontal?-sign*.145:0),w0=horizontal?.86:.12,d0=horizontal?.12:.86;
+  box(out,x,1.48,z,w0,.86,d0,shade(wood,.7));const faceZ=z+(horizontal?-sign*.075:0),faceX=x+(horizontal?0:-sign*.075);
+  for(let i=0;i<3;i++){const off=(i-1)*.23,c=mix(col,rgb(['#c6dff4','#f3ba82','#8be5db'][i]),.62);
+   box(out,faceX+(horizontal?off:0),1.47,faceZ+(horizontal?0:off),horizontal?.19:.035,.62,horizontal?.035:.19,c);}
+  box(out,faceX,1.46,faceZ,horizontal?.74:.05,.055,horizontal?.05:.74,gold);
+  box(out,x,1.91,z,horizontal?.98:.18,.12,horizontal?.18:.98,lightStone);
+ }
  for(let t=-l/2+.75;t<l/2-.35;t+=1.38){const [x,z]=point(t);if(Math.hypot(x-gate.x,z-gate.y)<.95)continue;box(out,x,2.11,z,horizontal?.47:.34,.26,horizontal?.34:.47,mix(lightStone,col,.15));}
 }
 function dressRoom(out,rid,x,z,col){
@@ -265,23 +275,29 @@ function makeRoom(s,rid){
  const walls=[0,1,2,3].map(side=>{const v=[];wallStrip(v,cx,cz,w,d,side,gate,col);return mesh(v);});
  return {base:mesh(out),decor:mesh(decor),walls,effects,lessonAnchor:primary?[primary.x,1.38,primary.z]:null,npc:teacherSpot?{name:room.teacher,at:[teacherSpot.x,.39,teacherSpot.z],yaw:facing,clearance:teacherSpot.clearance}:null};
 }
-function makeToken(col){
+function limb(out,vertices,pivot,rx,rz){const cx=Math.cos(rx),sx=Math.sin(rx),cz=Math.cos(rz),sz=Math.sin(rz);for(let i=0;i<vertices.length;i+=6){const x=vertices[i]-pivot[0],y=vertices[i+1]-pivot[1],z=vertices[i+2]-pivot[2],yy=y*cx-z*sx,zz=y*sx+z*cx;out.push(x*cz-yy*sz+pivot[0],x*sz+yy*cz+pivot[1],zz+pivot[2],vertices[i+3],vertices[i+4],vertices[i+5]);}}
+function makeToken(col,pose='idle'){
  const out=[],robe=shade(col,.88),faceCol=mix(cream,col,.13),hat=shade(col,.69);
  cone(out,0,.06,0,.35,.34,.12,shade(col,.66),16);ring(out,0,.13,0,.33,.28,0,gold,18);
  ellipsoid(out,0,.51,0,.30,.32,.27,robe,14,7);cone(out,0,.37,0,.32,.22,.29,robe,14);
  box(out,0,.48,.254,.055,.30,.035,gold);ellipsoid(out,0,.65,.24,.08,.074,.034,gold,10,5);
- ellipsoid(out,-.27,.54,.02,.12,.19,.12,robe,9,5);ellipsoid(out,.27,.54,.02,.12,.19,.12,robe,9,5);
- ellipsoid(out,-.27,.42,.12,.075,.07,.075,faceCol,9,5);ellipsoid(out,.27,.42,.12,.075,.07,.075,faceCol,9,5);
+ // Low-cost embroidered edges and a house brooch, baked into each model.
+ for(const side of [-1,1]){box(out,side*.13,.46,.235,.026,.30,.026,shade(col,1.20));}
+ gem(out,0,.69,.267,.062,.14,gold);
+ for(const side of [-1,1]){const v=[];ellipsoid(v,side*.27,.54,.02,.12,.19,.12,robe,9,5);ellipsoid(v,side*.27,.42,.12,.075,.07,.075,faceCol,9,5);box(v,side*.27,.47,.13,.13,.05,.06,gold);
+  if(side===1){box(v,.30,.61,.16,.075,.53,.075,wood);gem(v,.30,.93,.16,.055,.17,gold);}
+  const rx=pose==='left'?side*.47:pose==='right'?-side*.47:pose==='cast'&&side===1?-.75:pose==='cheer'?-.52:0,rz=pose==='cheer'?side*1.65:pose==='cast'&&side===1?.25:0;
+  limb(out,v,[side*.25,.67,.015],rx,rz);
+ }
  ellipsoid(out,0,.91,0,.31,.29,.28,faceCol,16,9);
- for(const x of [-.115,.115]){ellipsoid(out,x,.96,.238,.069,.083,.039,dark,10,6);ellipsoid(out,x-.014,.982,.270,.021,.023,.013,cream,8,4);ellipsoid(out,x*1.52,.87,.216,.06,.038,.024,mix(faceCol,rgb('#d47f83'),.5),8,4);}
+ for(const x of [-.115,.115]){ellipsoid(out,x,.96,.238,.069,pose==='blink'?.013:.083,.039,dark,10,6);if(pose!=='blink')ellipsoid(out,x-.014,.982,.270,.021,.023,.013,cream,8,4);ellipsoid(out,x*1.52,.87,.216,.06,.038,.024,mix(faceCol,rgb('#d47f83'),.5),8,4);}
  ellipsoid(out,0,.856,.266,.047,.026,.020,rgb('#8d4b48'),10,4);
  cone(out,0,1.15,0,.41,.37,.095,hat,18);cone(out,0,1.38,0,.265,.12,.39,hat,16);cone(out,0,1.66,0,.12,0,.22,hat,14);cone(out,0,1.23,0,.285,.271,.085,col,16);
  box(out,0,1.24,.277,.12,.09,.035,gold);box(out,0,1.24,.298,.065,.041,.014,dark);
- // Small wand remains attached to the right hand.
- box(out,.30,.61,.16,.075,.53,.075,wood);gem(out,.30,.93,.16,.055,.17,gold);
+ // Wand is part of the articulated right arm mesh.
  return mesh(out);
 }
-function makeProfessor(col,style,mumble=false){
+function makeProfessor(col,style,mumble=false,gesture=false){
  const out=[],robe=mumble?rgb('#51415c'):mix(shade(col,.70),rgb('#55495d'),.34),skin=mix(cream,rgb('#d4a893'),style%3*.18),hair=style%3===0?rgb('#e9dfc9'):style%3===1?rgb('#7d5b45'):rgb('#b5a2a0');
  // Slightly taller and broader than the pupils, with bespoke robe, hat/profile and accessories.
  cone(out,0,.11,0,.37,.32,.16,shade(robe,.64),14);cone(out,0,.53,0,.36,.23,.72,robe,14);ellipsoid(out,0,.81,0,.27,.22,.24,robe,12,6);
@@ -295,7 +311,7 @@ function makeProfessor(col,style,mumble=false){
  else if(style===7){box(out,0,1.46,0,.62,.11,.62,robe);cone(out,0,1.545,0,.21,.15,.18,robe,12);gem(out,.22,1.52,.17,.045,.19,gold);}
  else if(style===11){cone(out,0,1.44,0,.45,.39,.11,wood,16);cone(out,0,1.63,0,.24,.18,.31,mix(robe,wood,.4),14);cone(out,0,1.81,0,.18,.03,.24,mix(robe,wood,.4),12);gem(out,.27,1.54,.18,.08,.18,rgb('#72b984'));}
  else {cone(out,0,1.46,0,.43,.39,.10,shade(robe,.8),16);cone(out,0,1.69,0,.28,.14,.43,robe,16);cone(out,0,1.99,0,.14,0,.23,robe,12);cone(out,0,1.54,0,.30,.28,.07,col,14);gem(out,0,1.59,.28,.075,.17,mumble?rgb('#e5b8ff'):gold);}
- for(const dx of [-.27,.27]){ellipsoid(out,dx,.65,.02,.13,.22,.12,robe,10,5);ellipsoid(out,dx,.47,.11,.078,.081,.079,skin,8,4);}
+ for(const dx of [-.27,.27]){const v=[];ellipsoid(v,dx,.65,.02,.13,.22,.12,robe,10,5);ellipsoid(v,dx,.47,.11,.078,.081,.079,skin,8,4);limb(out,v,[dx,.82,.015],gesture&&dx<0?-.80:0,gesture&&dx<0?-.65:0);}
  if(style===6){for(let i=0;i<3;i++){gem(out,0,.46+i*.18,.31,.047,.12,rgb('#c595ed'));}}
  if(style===8){for(const dx of [-.20,.20])gem(out,dx,.74,.24,.07,.15,rgb('#e9ad72'));box(out,0,1.58,.28,.27,.07,.04,cream);}
  if(style===9){ring(out,0,.75,0,.29,.31,.025,rgb('#b6e6eb'),12);gem(out,0,.84,.28,.087,.18,rgb('#b6e6eb'));}
@@ -319,10 +335,10 @@ function makeLessonProp(rid,alternate=false){
 }
 function makeFoot(){const out=[];ellipsoid(out,0,0,.035,.12,.09,.18,dark,10,5);return mesh(out);}
 function makeHighlight(){const v=[];for(let i=0;i<16;i++){const a=i*Math.PI/8,b=(i+1)*Math.PI/8;face(v,[Math.cos(a)*.42,.02,Math.sin(a)*.42],[Math.cos(b)*.42,.02,Math.sin(b)*.42],[Math.cos(b)*.49,.02,Math.sin(b)*.49],[Math.cos(a)*.49,.02,Math.sin(a)*.49],rgb('#ffde7f'));}return mesh(v);}
-let groundKey='',roomKeys=[];
+let groundKey='',markerKey='',roomKeys=[];
 function setState(s){
  state=s;byId=new Map(s.nodes.map(n=>[n.id,n]));positions=geometry(s);
- const key=JSON.stringify(s.nodes.filter(n=>n.room===undefined&&n.type!=='hall').map(n=>[n.x,n.y,n.type,!!n.bean,!!n.floo,!!n.hallDoor]));
+ const groundNodes=s.nodes.filter(n=>n.room===undefined&&n.type!=='hall');const key=JSON.stringify(groundNodes.map(n=>[n.x,n.y,n.type,!!n.floo,!!n.hallDoor]).sort((a,b)=>a[0]-b[0]||a[1]-b[1])),mk=JSON.stringify(groundNodes.filter(n=>n.bean).map(n=>[n.x,n.y]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]));if(!markerMesh||mk!==markerKey){destroy(markerMesh);markerMesh=groundMarkers(s);markerKey=mk;meshBuilds.markers++;}
  if(!groundMesh||key!==groundKey){destroy(groundMesh);destroy(outerDetailMesh);const ground=makeGround(s);groundMesh=ground.base;outerDetailMesh=ground.detail;groundKey=key;meshBuilds.ground++;}
  roomsMesh=data.rooms.map(r=>{
  const k=JSON.stringify([roomRect(s,r.id),data.slots[s.order.indexOf(r.id)].approach,s.nodes.filter(n=>n.room===r.id).map(n=>[n.x,n.y,n.type,n.local,!!n.bean])]),old=roomsMesh[r.id];
@@ -330,8 +346,9 @@ function setState(s){
  if(old){destroy(old.base);destroy(old.decor);old.walls.forEach(destroy);}roomKeys[r.id]=k;meshBuilds.rooms++;return makeRoom(s,r.id);
  });
 }
-tokenMeshes=[...data.houses.map(h=>makeToken(rgb(h.colour))),makeToken(rgb('#a85561')),makeToken(rgb('#499571'))];footMesh=makeFoot();highlightMesh=makeHighlight();
-for(const r of data.rooms)if(r.teacher)professorMeshes.set(r.id,makeProfessor(rgb(r.colour),r.id));mumbleMesh=makeProfessor(rgb('#ac91c8'),0,true);bookMesh=makeFloatingBook();beanMesh=makeBean();for(const r of data.rooms.filter(r=>r.teacher))lessonMeshes.set(r.id,[makeLessonProp(r.id),r.id===7?makeLessonProp(7,true):null]);
+const pupilColours=[...data.houses.map(h=>rgb(h.colour)),rgb('#a85561'),rgb('#499571')];tokenMeshes=pupilColours.map(c=>makeToken(c));wizardGestures=pupilColours.map(c=>Object.fromEntries(['left','right','cast','cheer','blink'].map(k=>[k,makeToken(c,k)])));footMesh=makeFoot();highlightMesh=makeHighlight();
+for(const r of data.rooms)if(r.teacher){professorMeshes.set(r.id,makeProfessor(rgb(r.colour),r.id));teacherGestures.set(r.id,makeProfessor(rgb(r.colour),r.id,false,true));}mumbleMesh=makeProfessor(rgb('#ac91c8'),0,true);bookMesh=makeFloatingBook();beanMesh=makeBean();for(const r of data.rooms.filter(r=>r.teacher))lessonMeshes.set(r.id,[makeLessonProp(r.id),r.id===7?makeLessonProp(7,true):null]);
+const HALO_LIMIT=32,haloCapacity=HALO_LIMIT*48*6,haloArray=new Float32Array(haloCapacity);haloMesh={buffer:gl.createBuffer(),count:0};gl.bindBuffer(gl.ARRAY_BUFFER,haloMesh.buffer);gl.bufferData(gl.ARRAY_BUFFER,haloArray,gl.DYNAMIC_DRAW);
 const EFFECT_LIMIT=192,effectCapacity=EFFECT_LIMIT*24*6,effectArray=new Float32Array(effectCapacity);effectMesh={buffer:gl.createBuffer(),count:0};gl.bindBuffer(gl.ARRAY_BUFFER,effectMesh.buffer);gl.bufferData(gl.ARRAY_BUFFER,effectArray,gl.DYNAMIC_DRAW);
 ambientOn=!(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
 const labels=new Map();for(const r of [...data.rooms,{id:'hall',name:'Dining Hall',colour:'#c8a961'}]){const el=document.createElement('div');el.className='roomlabel';el.textContent=r.name.replace(' Common Room','');el.style.borderColor=r.colour;el.dataset.room=r.id;$('labels').append(el);labels.set(r.id,el);if(r.id!=='hall'){const o=document.createElement('option');o.value=r.id;o.textContent=r.name;$('room').append(o);}}
@@ -340,7 +357,7 @@ for(const r of [...data.rooms.filter(r=>r.teacher),{id:'mumble',teacher:'Profess
 for(const r of data.rooms.filter(r=>r.teacher)){const o=document.createElement('option');o.value=r.id;o.textContent=r.name;$('lessonRoom').append(o);}$('lessonRoom').value='4';
 const LESSON_COPY={4:'Levitate a feather',5:'Raise a protective shield',6:'Stir a magical potion',7:'Transform a cube into a crystal',8:'Peer into a crystal orb',9:'Charge an enchanted rune',11:'Make a flower bloom'};
 const choices=[];data.houses.forEach((h,i)=>{const b=document.createElement('button');b.type='button';b.className='wizard';b.style.setProperty('--house',h.colour);const dot=document.createElement('span');dot.className='swatch';b.append(dot,document.createTextNode(h.name));b.addEventListener('click',()=>{selected=i;updateButtons();if(follow)focusToken();schedule();});$('players').append(b);choices.push(b);});
-function updateButtons(){const busy=!!(animation||walking||magicDemo||tourState||lesson||stress);choices.forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===selected));b.disabled=!!(magicDemo||tourState||lesson||stress);});$('follow').setAttribute('aria-pressed',String(follow));for(const id of ['walk','shift','layout','reset','magic','magicKind','lesson','lessonRoom'])$(id).disabled=busy;for(const id of ['room','follow','rotateL','rotateR','zoomOut','zoomIn'])$(id).disabled=!!(tourState||lesson||stress);$('overview').disabled=!!(lesson||stress);$('tour').disabled=!!(animation||walking||magicDemo||lesson||stress);$('lesson').disabled=busy&&!lesson;$('lesson').textContent=lesson?'Cancel visit':'Visit class';$('stress').disabled=busy&&!stress;$('stressDuration').disabled=!!stress;$('quality').disabled=!!stress;$('detail').disabled=!!stress;$('stress').textContent=stress?'Stop test':'6-wizard test';$('tour').textContent=tourState?'Skip tour':'Opening tour';$('shift').textContent=step>=data.layouts[layout].states.length-1?'Reset shifts':'Shift rooms';setAmbient();}
+function updateButtons(){const busy=!!(animation||walking||magicDemo||tourState||lesson||stress);choices.forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===selected));b.disabled=!!(magicDemo||tourState||lesson||stress);});$('follow').setAttribute('aria-pressed',String(follow));for(const id of ['walk','shift','layout','reset','magic','magicKind','lesson','lessonRoom'])$(id).disabled=busy;for(const id of ['room','follow','rotateL','rotateR','zoomOut','zoomIn'])$(id).disabled=!!(tourState||lesson||stress);$('overview').disabled=!!(lesson||stress);$('tour').disabled=!!(animation||walking||magicDemo||lesson||stress);$('lesson').disabled=busy&&!lesson;$('lesson').textContent=lesson?'Cancel visit':'Visit class';$('stress').disabled=busy&&!stress;$('stressDuration').disabled=!!stress;$('quality').disabled=!!stress;$('detail').disabled=!!stress;$('lighting').disabled=!!stress||detail==='basic';$('stress').textContent=stress?'Stop test':'6-wizard test';$('tour').textContent=tourState?'Skip tour':'Opening tour';$('shift').textContent=step>=data.layouts[layout].states.length-1?'Reset shifts':'Shift rooms';setAmbient();}
 function say(s){$('message').textContent=s;}
 function overview(){if(tourState)stopTour();follow=false;mode='overview';target={...target,x:14,z:14,span:39.5,elev:.98};$('room').value='';updateButtons();schedule();}
 function focusToken(){const p=tokenPoint(selected);target={...target,x:p[0],z:p[2],span:9.5,elev:.68};mode='follow';}
@@ -359,8 +376,22 @@ function viewLocations(){return stress?stress.locations:locations;}
 function currentWalk(i){return stress?stress.routes.get(i):walking?.who===i?walking:null;}
 function tokenPoint(i){const w=currentWalk(i),loc=viewLocations();if(w){const route=w.path,index=Math.min(route.length-2,Math.floor(w.progress)),p=position(route[index]),q=position(route[index+1]),t=w.progress-index;return [lerp(p[0],q[0],t),lerp(p[1],q[1],t)+Math.sin(Math.PI*t)*.14,lerp(p[2],q[2],t)];}const p=position(loc[i]);const shared=loc.filter(l=>l===loc[i]).length;return shared>1?[p[0]+Math.cos(i*1.57)*.32,p[1],p[2]+Math.sin(i*1.57)*.32]:p;}
 function wizardPose(i){const w=currentWalk(i);if(w){const route=w.path,index=Math.min(route.length-2,Math.floor(w.progress)),a=position(route[index]),b=position(route[index+1]);return {angle:Math.atan2(b[0]-a[0],b[2]-a[2]),gait:Math.sin(w.progress*Math.PI*2),stride:1};}if(lesson?.who===i&&lesson.phase==='class'){const a=tokenPoint(i),b=npcPoint(lesson.rid);if(b)return {angle:Math.atan2(b[0]-a[0],b[2]-a[2]),gait:0,stride:0};}return {angle:cam.yaw,gait:0,stride:0};}
-function drawWizard(i){const p=tokenPoint(i).slice(),pose=wizardPose(i);if(magicDemo?.who===i&&magicDemo.kind==='celebrate')p[1]+=Math.abs(Math.sin(magicDemo.progress*Math.PI*6))*.34;const a=pose.angle+(magicDemo?.who===i&&magicDemo.kind==='spell'?Math.sin(magicDemo.progress*Math.PI*4)*.18:0),c=Math.cos(a),s=Math.sin(a);if(i===selected&&!stress)draw(highlightMesh,[p[0],p[1]+.13,p[2]]);draw(tokenMeshes[i],[p[0],p[1]+.03+Math.abs(pose.gait)*.035,p[2]],a);for(const side of [-1,1]){const dx=side*.13,dz=side*pose.gait*.16;draw(footMesh,[p[0]+dx*c+dz*s,p[1]+.20+Math.max(0,side*pose.gait)*.10,p[2]+dz*c-dx*s],a);}}
+function drawWizard(i){const p=tokenPoint(i).slice(),pose=wizardPose(i);if(magicDemo?.who===i&&magicDemo.kind==='celebrate')p[1]+=Math.abs(Math.sin(magicDemo.progress*Math.PI*6))*.34;const a=pose.angle+(magicDemo?.who===i&&magicDemo.kind==='spell'?Math.sin(magicDemo.progress*Math.PI*4)*.18:0),c=Math.cos(a),s=Math.sin(a);if(i===selected&&!stress)draw(highlightMesh,[p[0],p[1]+.13,p[2]]);const kind=pupilPose(i,pose),coloured=wizardGestures[i]?.[kind]||tokenMeshes[i];const w=currentWalk(i),id=w?w.path[Math.min(w.path.length-1,Math.floor(w.progress))]:viewLocations()[i],rid=byId.get(id)?.room;if(rid!==undefined)roomLamp(rid);else lamp([14,1.2,14],lighting==='moon'?moonTint:warmTint,.85);draw(coloured,[p[0],p[1]+.03+Math.abs(pose.gait)*.035+(atmospheric()&&activeAmbient()&&!pose.stride?Math.sin(ambientEpoch/500+i)*.018:0),p[2]],a);for(const side of [-1,1]){const dx=side*.13,dz=side*pose.gait*.16;draw(footMesh,[p[0]+dx*c+dz*s,p[1]+.20+Math.max(0,side*pose.gait)*.10,p[2]+dz*c-dx*s],a);}}
 function activeAmbient(){return detail==='rich'&&ambientOn;}
+function atmospheric(){return detail==='rich'&&lighting!=='classic';}
+function atmosphereUniforms(enabled=atmospheric()){
+ const moon=lighting==='moon';gl.uniform1f(uAtmos,enabled?1:0);gl.uniform1f(uGrain,enabled?Math.max(0,Math.min(.095,(24-cam.span)*.007)):0);gl.uniform3fv(uTone,moon?[.66,.76,.99]:[.79,.76,.86]);
+}
+function lamp(p,tint=[1,.70,.40],strength=1){gl.uniform4fv(uLamp,[p[0],p[1],p[2],strength]);gl.uniform3fv(uLampTint,tint);}
+const moonTint=[.57,.72,1],warmTint=[1,.68,.33],greenTint=[.39,1,.76],violetTint=[.83,.48,1];
+function roomLamp(rid){const m=roomsMesh[rid],e=m.effects.find(x=>x.kind==='fire')||m.effects[0],p=e?.at||m.lessonAnchor||vec(center(roomRect(state,rid)),[0,1,0]),colour=e?.kind==='fire'?warmTint:e?.kind==='pollen'?greenTint:rid===8?moonTint:e?.kind==='cauldron'||e?.kind==='runes'?violetTint:lighting==='moon'?moonTint:warmTint;
+ const flicker=activeAmbient()?1+Math.sin(ambientEpoch/220+rid)*.10+Math.sin(ambientEpoch/137+rid*2)*.045:1;
+ lamp(vec(p,roomOffset(rid)),colour,(lighting==='moon'?.81:1.12)*flicker);
+}
+function pupilPose(i,pose){if(!atmospheric())return 'idle';if(magicDemo?.who===i)return magicDemo.kind==='celebrate'?'cheer':magicDemo.kind==='spell'?'cast':'idle';if(lesson?.who===i&&lesson.phase==='class')return 'cast';if(pose.stride)return pose.gait>=0?'left':'right';return activeAmbient()&&(ambientEpoch+i*587)%3700>3540?'blink':'idle';}
+function wandTip(i){const p=tokenPoint(i),pose=wizardPose(i),kind=pupilPose(i,pose),cast=kind==='cast',rx=cast?-.75:0,rz=cast?.25:0,x=.30-.25,y=1.015-.67,z=.16-.015,yy=y*Math.cos(rx)-z*Math.sin(rx),zz=y*Math.sin(rx)+z*Math.cos(rx),lx=x*Math.cos(rz)-yy*Math.sin(rz)+.25,ly=x*Math.sin(rz)+yy*Math.cos(rz)+.67,lz=zz+.015,yaw=pose.angle+(magicDemo?.who===i&&magicDemo.kind==='spell'?Math.sin(magicDemo.progress*Math.PI*4)*.18:0);return [p[0]+lx*Math.cos(yaw)+lz*Math.sin(yaw),p[1]+ly+.03,p[2]+lz*Math.cos(yaw)-lx*Math.sin(yaw)];}
+
+
 function npcPoint(rid){const n=roomsMesh[rid]?.npc;return n?vec(n.at,roomOffset(rid)):null;}
 function patrolPose(){
  const ids=data.layouts[layout].patrol,phase=(ambientEpoch/650)%ids.length,i=Math.floor(phase),t=phase-i,a=position(ids[i]),b=position(ids[(i+1)%ids.length]);
@@ -368,9 +399,9 @@ function patrolPose(){
 }
 function drawProfessors(){
  const rich=detail==='rich';
- for(const r of data.rooms){const n=roomsMesh[r.id]?.npc,label=npcLabels.get(r.id);if(!label)continue;label.hidden=true;if(!rich||!n)continue;const p=npcPoint(r.id),engaged=lesson?.rid===r.id&&lesson.phase==='class',stud=engaged?tokenPoint(lesson.who):null,heading=engaged?Math.atan2(stud[0]-p[0],stud[2]-p[2]):n.yaw;draw(professorMeshes.get(r.id),[p[0],p[1]+(engaged?Math.sin(lesson.progress*Math.PI*4)*.045:activeAmbient()?Math.sin(ambientEpoch/1300+r.id)*.018:0),p[2]],heading);if((mode==='room'||follow)&&Math.hypot(p[0]-cam.x,p[2]-cam.z)<4.5){const [x,y]=project(vec(p,[0,2.35,0]));if(x>35&&x<cssW-35&&y>12&&y<cssH-18){label.hidden=false;label.style.left=x+'px';label.style.top=y+'px';}}}
+ for(const r of data.rooms){const n=roomsMesh[r.id]?.npc,label=npcLabels.get(r.id);if(!label)continue;label.hidden=true;if(!rich||!n)continue;const p=npcPoint(r.id),engaged=lesson?.rid===r.id&&lesson.phase==='class',stud=engaged?tokenPoint(lesson.who):null,heading=engaged?Math.atan2(stud[0]-p[0],stud[2]-p[2]):n.yaw;roomLamp(r.id);draw(atmospheric()&&engaged&&Math.sin(lesson.progress*Math.PI*2)>.0?teacherGestures.get(r.id):professorMeshes.get(r.id),[p[0],p[1]+(engaged?Math.sin(lesson.progress*Math.PI*4)*.045:activeAmbient()?Math.sin(ambientEpoch/1300+r.id)*.018:0),p[2]],heading);if((mode==='room'||follow)&&Math.hypot(p[0]-cam.x,p[2]-cam.z)<4.5){const [x,y]=project(vec(p,[0,2.35,0]));if(x>35&&x<cssW-35&&y>12&&y<cssH-18){label.hidden=false;label.style.left=x+'px';label.style.top=y+'px';}}}
  const label=npcLabels.get('mumble');label.hidden=true;mumbleAt=patrolPose();
- if(rich){draw(mumbleMesh,mumbleAt.at,mumbleAt.yaw);const [x,y]=project(vec(mumbleAt.at,[0,2.45,0]));if(mode!=='tour'&&(cssW>=620||mode!=='overview')&&x>50&&x<cssW-50&&y>12&&y<cssH-18&&(mode==='overview'||Math.hypot(mumbleAt.at[0]-cam.x,mumbleAt.at[2]-cam.z)<5)){label.hidden=false;label.style.left=x+'px';label.style.top=y+'px';}}
+ if(rich){lamp([14,1.2,14],lighting==='moon'?moonTint:warmTint,.85);draw(mumbleMesh,mumbleAt.at,mumbleAt.yaw);const [x,y]=project(vec(mumbleAt.at,[0,2.45,0]));if(mode!=='tour'&&(cssW>=620||mode!=='overview')&&x>50&&x<cssW-50&&y>12&&y<cssH-18&&(mode==='overview'||Math.hypot(mumbleAt.at[0]-cam.x,mumbleAt.at[2]-cam.z)<5)){label.hidden=false;label.style.left=x+'px';label.style.top=y+'px';}}
 }
 // One bounded dynamic mesh for every visible spark. Opaque scene depth remains authoritative.
 function spark(v,p,r,col){
@@ -380,6 +411,21 @@ function spark(v,p,r,col){
 }
 function ringSparks(v,p,t,count,radius,col,vertical=false){
  for(let i=0;i<count;i++){const a=i*Math.PI*2/count+t,dy=Math.sin(a*2+t)*.08,point=vertical?[p[0]+Math.cos(a)*radius,p[1]+Math.sin(a)*radius,p[2]+dy]:[p[0]+Math.cos(a)*radius,p[1]+dy,p[2]+Math.sin(a)*radius];spark(v,point,.04+.026*(.5+.5*Math.sin(a*3+t)),col);}
+}
+function glowFrame(){
+ haloCount=0;if(!atmospheric())return;const v=[],t=ambientEpoch/1000;
+ // 16 triangles per soft radial light. Black outer rim is transparent under additive blending.
+ function halo(p,radius,col,billboard=false){
+  if(haloCount>=HALO_LIMIT)return;haloCount++;const cx=Math.cos(cam.yaw),sx=Math.sin(cam.yaw);
+  const pt=a=>billboard?[p[0]+Math.cos(a)*radius*cx,p[1]+Math.sin(a)*radius,p[2]-Math.cos(a)*radius*sx]:[p[0]+Math.cos(a)*radius,p[1],p[2]+Math.sin(a)*radius];
+  for(let i=0;i<16;i++)v.push(...p,...col,...pt(i*Math.PI/8),0,0,0,...pt((i+1)*Math.PI/8),0,0,0);
+ }
+ for(const r of data.rooms){const e=roomsMesh[r.id].effects.find(a=>a.kind==='fire')||roomsMesh[r.id].effects[0];if(!e)continue;const p=vec(e.at,roomOffset(r.id)),col=e.kind==='fire'?warmTint:e.kind==='pollen'?greenTint:e.kind==='orb'?moonTint:violetTint,f=activeAmbient()?1+Math.sin(t*4+r.id)*.15:1;
+ halo([p[0],.454+roomOffset(r.id)[1],p[2]],.98,shade(col,.72*f));halo(p,.51*f,shade(col,.68*f),true);}
+ for(const n of state.nodes.filter(n=>n.floo)){const p=position(n.id);halo([p[0],p[1]+.14,p[2]],.90,greenTint);halo([p[0],p[1]+.77,p[2]],.58,shade(greenTint,.78),true);}
+ for(const x of [10.05,17.95])for(const z of [10.05,17.95])halo([x,1.92,z],.55,warmTint,true);
+ if(magicDemo||lesson?.phase==='class'){const p=wandTip(magicDemo?.who??lesson.who);halo(p,.65,violetTint,true);}
+ if(!v.length)return;haloMesh.count=v.length/6;haloArray.set(v);gl.bindBuffer(gl.ARRAY_BUFFER,haloMesh.buffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,haloArray.subarray(0,v.length));atmosphereUniforms(false);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);draw(haloMesh,[0,0,0],0,1,lighting==='moon'?.30:.37);gl.depthMask(true);gl.disable(gl.BLEND);
 }
 function effectsFrame(){
  particleCount=0;const v=[],t=ambientEpoch/1000,rich=detail==='rich';
@@ -404,14 +450,14 @@ function effectsFrame(){
   }
  }
  if(lesson?.phase==='class'){
-  const m=lesson,q=m.progress,room=data.rooms[m.rid],base=roomsMesh[m.rid].lessonAnchor||npcPoint(m.rid)||tokenPoint(m.who),p=tokenPoint(m.who),col=rgb(room.colour),pose=wizardPose(m.who),wand=[p[0]+Math.sin(pose.angle)*.34,p[1]+1.08,p[2]+Math.cos(pose.angle)*.34],raise=Math.sin(Math.PI*q);
+  const m=lesson,q=m.progress,room=data.rooms[m.rid],base=roomsMesh[m.rid].lessonAnchor||npcPoint(m.rid)||tokenPoint(m.who),p=tokenPoint(m.who),col=rgb(room.colour),pose=wizardPose(m.who),wand=wandTip(m.who),raise=Math.sin(Math.PI*q);
   const spot=[base[0],base[1]+.2+raise*.76,base[2]];const models=lessonMeshes.get(m.rid);draw(m.rid===7&&q>.48?models[1]:models[0],spot,q*Math.PI*2);
   for(let i=0;i<15;i++){const a=(i/15+q*.85)%1;spark(v,[lerp(wand[0],spot[0],a),lerp(wand[1],spot[1],a)+Math.sin(Math.PI*a)*.44,lerp(wand[2],spot[2],a)],.045+.05*raise,mix(col,cream,.55));}
   ringSparks(v,spot,q*9,12,.3+raise*.35,mix(col,cream,.55),m.rid===5);if(m.rid===11)ringSparks(v,spot,-q*7,12,.44,rgb('#92e2b4'));
  }
  if(stress&&!animation&&stress.routes.size===0)for(let i=0;i<6;i++){const p=tokenPoint(i);ringSparks(v,[p[0],p[1]+1.05,p[2]],(clock-stress.start)/240+i,8,.43,rgb(data.houses[i%4].colour));}
  if(magicDemo){
-  const m=magicDemo,q=m.progress,p=tokenPoint(m.who),h=rgb(data.houses[m.who].colour),a=wizardPose(m.who).angle,c=Math.cos(a),s=Math.sin(a),wand=[p[0]+.30*c+.16*s,p[1]+1.02,p[2]+.16*c-.30*s],pulse=Math.sin(Math.PI*q);
+  const m=magicDemo,q=m.progress,p=tokenPoint(m.who),h=rgb(data.houses[m.who].colour),a=wizardPose(m.who).angle,c=Math.cos(a),s=Math.sin(a),wand=wandTip(m.who),pulse=Math.sin(Math.PI*q);
   if(m.kind==='spell'){
    const rid=byId.get(locations[m.who])?.room,teacher=rid===undefined?null:npcPoint(rid),dest=teacher?[teacher[0],teacher[1]+1.25,teacher[2]]:[p[0]+Math.sin(a)*1.2,p[1]+1.55,p[2]+Math.cos(a)*1.2];
    for(let i=0;i<25;i++){const u=(i/25+q*1.7)%1,swirl=u*9+q*12;spark(v,[lerp(wand[0],dest[0],u)+Math.cos(swirl)*.11,lerp(wand[1],dest[1],u)+Math.sin(Math.PI*u)*.65+Math.sin(swirl)*.09,lerp(wand[2],dest[2],u)+Math.sin(swirl)*.11],.05+.09*pulse*(1-u*.45),mix(h,rgb('#f5e3ff'),.65));}
@@ -475,12 +521,12 @@ function stressWave(now){
 function startStress(){
  if(stress){finishStress('stopped');return;}if(animation||walking||magicDemo||tourState||lesson)return;
  const minutes=[1,5,30].includes(+$('stressDuration').value)?+$('stressDuration').value:1,now=performance.now(),saved={step,state,locations:locations.slice(),selected,follow,mode,cam:{...cam},target:{...target},room:$('room').value};
- step=0;setState(data.layouts[layout].states[0]);const l=data.layouts[layout];stress={saved,minutes,start:now,end:now+minutes*60000,locations:[...l.starts,l.patrol[19],l.patrol[47]],routes:new Map(),phase:'walk',wave:0,direction:1,walks:0,spaces:0,shifts:0,maxConcurrent:0,frames:0,totalMs:0,worstMs:0,slowFrames:0,frameBins:new Array(7).fill(0),maxDrawCalls:0,maxTriangles:0,maxParticles:0,lastFrame:null,lastOverlay:0,builds:{...meshBuilds}};
+ step=0;setState(data.layouts[layout].states[0]);const l=data.layouts[layout];stress={saved,minutes,start:now,end:now+minutes*60000,locations:[...l.starts,l.patrol[19],l.patrol[47]],routes:new Map(),phase:'walk',wave:0,direction:1,walks:0,spaces:0,shifts:0,maxConcurrent:0,frames:0,totalMs:0,worstMs:0,slowFrames:0,frameBins:new Array(7).fill(0),maxDrawCalls:0,maxTriangles:0,maxParticles:0,maxHalos:0,lastFrame:null,lastOverlay:0,builds:{...meshBuilds}};
  lastStressReport=null;$('report').hidden=true;$('sceneCaption').hidden=true;$('room').value='';stressWave(now);updateButtons();say('Standalone test: six simulated wizards · connected paths, room shifts and camera changes.');schedule();
 }
 function finishStress(reason,now=performance.now()){
  const st=stress;if(!st)return;const elapsed=Math.max(0,now-st.start),m=st.totalMs;let cumulative=0,p95=null;const limits=[16.7,25,33.4,50,100,250,Infinity];for(let i=0;i<limits.length;i++){cumulative+=st.frameBins[i];if(st.frames&&cumulative>=st.frames*.95){p95=Number.isFinite(limits[i])?limits[i]:'over 250';break;}}
- lastStressReport={prototype:data.version,kind:'standalone-rendering-test',reason,layout,requestedMinutes:st.minutes,elapsedSeconds:Math.round(elapsed/100)/10,quality,detail,ambient:activeAmbient(),resolution:[canvas.width,canvas.height],sampledFrames:st.frames,averageDrawnFps:m?Math.round(st.frames*10000/m)/10:null,meanFrameIntervalMs:st.frames?Math.round(m/st.frames*10)/10:null,worstFrameIntervalMs:Math.round(st.worstMs*10)/10,approxP95FrameIntervalMs:p95,framesOver50ms:st.slowFrames,maxDrawCalls:st.maxDrawCalls,maxTriangles:st.maxTriangles,maxParticles:st.maxParticles,waves:st.wave,completedWalks:st.walks,connectedSpaces:st.spaces,roomShifts:st.shifts,maxConcurrentWizards:st.maxConcurrent,roomMeshesBuilt:meshBuilds.rooms-st.builds.rooms,roomMeshesReused:meshBuilds.reusedRooms-st.builds.reusedRooms,groundMeshesBuilt:meshBuilds.ground-st.builds.ground,network:'not tested; standalone only'};
+ lastStressReport={prototype:data.version,kind:'standalone-rendering-test',reason,layout,requestedMinutes:st.minutes,elapsedSeconds:Math.round(elapsed/100)/10,quality,detail,lighting:atmospheric()?lighting:'classic',ambient:activeAmbient(),resolution:[canvas.width,canvas.height],sampledFrames:st.frames,averageDrawnFps:m?Math.round(st.frames*10000/m)/10:null,meanFrameIntervalMs:st.frames?Math.round(m/st.frames*10)/10:null,worstFrameIntervalMs:Math.round(st.worstMs*10)/10,approxP95FrameIntervalMs:p95,framesOver50ms:st.slowFrames,maxDrawCalls:st.maxDrawCalls,maxTriangles:st.maxTriangles,maxParticles:st.maxParticles,waves:st.wave,completedWalks:st.walks,connectedSpaces:st.spaces,roomShifts:st.shifts,maxConcurrentWizards:st.maxConcurrent,roomMeshesBuilt:meshBuilds.rooms-st.builds.rooms,roomMeshesReused:meshBuilds.reusedRooms-st.builds.reusedRooms,groundMeshesBuilt:meshBuilds.ground-st.builds.ground,markerMeshesBuilt:meshBuilds.markers-st.builds.markers,maxHalos:st.maxHalos,network:'not tested; standalone only'};
  stress=null;animation=null;step=st.saved.step;locations=st.saved.locations;selected=st.saved.selected;setState(st.saved.state);follow=st.saved.follow;mode=st.saved.mode;cam=st.saved.cam;target=st.saved.target;$('room').value=st.saved.room;$('report').hidden=false;perfOn=true;$('perf').setAttribute('aria-pressed','true');updateButtons();showPerf(now);say('Test '+reason+': '+lastStressReport.completedWalks+' walks · '+lastStressReport.roomShifts+' shifts. Save report to compare devices.');schedule();
 }
 function updateStress(now){
@@ -505,7 +551,7 @@ function showPerf(now){
 function recordPerf(now){
  if(!(perfOn||stress))return;
  const w=perfWindow;if(!w.start)w.start=now;if(w.last!==null){const gap=now-w.last;if(gap>0){w.frames++;w.totalMs+=gap;w.worstMs=Math.max(w.worstMs,gap);}}w.last=now;w.drawMax=Math.max(w.drawMax,renderStats.drawCalls);w.triangleMax=Math.max(w.triangleMax,renderStats.triangles);
- if(stress){const st=stress;if(st.lastFrame!==null){const gap=now-st.lastFrame;if(gap>0){st.frames++;st.totalMs+=gap;st.worstMs=Math.max(st.worstMs,gap);if(gap>50)st.slowFrames++;const bin=gap<=16.7?0:gap<=25?1:gap<=33.4?2:gap<=50?3:gap<=100?4:gap<=250?5:6;st.frameBins[bin]++;}}st.lastFrame=now;st.maxDrawCalls=Math.max(st.maxDrawCalls,renderStats.drawCalls);st.maxTriangles=Math.max(st.maxTriangles,renderStats.triangles);st.maxParticles=Math.max(st.maxParticles,particleCount);if(now-st.lastOverlay>=500){showPerf(now);st.lastOverlay=now;}}
+ if(stress){const st=stress;if(st.lastFrame!==null){const gap=now-st.lastFrame;if(gap>0){st.frames++;st.totalMs+=gap;st.worstMs=Math.max(st.worstMs,gap);if(gap>50)st.slowFrames++;const bin=gap<=16.7?0:gap<=25?1:gap<=33.4?2:gap<=50?3:gap<=100?4:gap<=250?5:6;st.frameBins[bin]++;}}st.lastFrame=now;st.maxDrawCalls=Math.max(st.maxDrawCalls,renderStats.drawCalls);st.maxTriangles=Math.max(st.maxTriangles,renderStats.triangles);st.maxParticles=Math.max(st.maxParticles,particleCount);st.maxHalos=Math.max(st.maxHalos,haloCount);if(now-st.lastOverlay>=500){showPerf(now);st.lastOverlay=now;}}
  if(now-w.start>=1000){if(!stress)showPerf(now);perfWindow={start:now,frames:0,totalMs:0,worstMs:0,drawMax:0,triangleMax:0,last:now};}
 }
 $('lesson').onclick=startLesson;$('stress').onclick=startStress;$('perf').onclick=()=>{perfOn=!perfOn;$('perf').setAttribute('aria-pressed',String(perfOn));perfWindow={start:0,frames:0,totalMs:0,worstMs:0,drawMax:0,triangleMax:0,last:null};showPerf(performance.now());schedule();};
@@ -529,11 +575,11 @@ function frame(now){
  let moving=false;for(const k of ['x','z','yaw','elev','span']){const diff=target[k]-cam[k];if(Math.abs(diff)>.002){cam[k]+=diff*Math.min(1,dt*.012);moving=true;}else cam[k]=target[k];}
  snapProjection();gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(uView,false,matrix);
  renderStats={drawCalls:0,triangles:0};
- draw(groundMesh);if(detail==='rich')draw(outerDetailMesh);
+ atmosphereUniforms();lamp([14,1.2,14],lighting==='moon'?moonTint:warmTint,1.12);draw(groundMesh);draw(markerMesh);if(detail==='rich')draw(outerDetailMesh);
  // In cutaway view, only the two walls away from the camera retain their upper levels.
- const back=[Math.cos(cam.yaw)>=0?0:2,Math.sin(cam.yaw)>=0?1:3],wallHeight=(mode==='overview'||mode==='tour'&&cam.span>22)?.47:.98;
- for(const r of data.rooms){const m=roomsMesh[r.id],off=roomOffset(r.id);draw(m.base,off);if(detail==='rich'){draw(m.decor,off);for(const side of back)draw(m.walls[side],off,0,wallHeight);}}
- viewLocations().forEach((_,i)=>drawWizard(i));drawProfessors();effectsFrame();
+ const back=[Math.cos(cam.yaw)>=0?0:2,Math.sin(cam.yaw)>=0?1:3],wallHeight=(mode==='overview'||(mode==='tour'||mode==='stress')&&cam.span>22)?.47:.98;
+ for(const r of data.rooms){const m=roomsMesh[r.id],off=roomOffset(r.id);roomLamp(r.id);draw(m.base,off);if(detail==='rich'){draw(m.decor,off);for(const side of back)draw(m.walls[side],off,0,wallHeight);}}
+ viewLocations().forEach((_,i)=>drawWizard(i));drawProfessors();glowFrame();atmosphereUniforms(false);effectsFrame();
  for(const r of [...data.rooms,{id:'hall'}]){const p=r.id==='hall'?[14,1.8,14]:vec(center(roomRect(state,r.id)),vec(roomOffset(r.id),[0,detail==='rich'?(mode==='overview'?2.05:2.45):1.65,0])),[x,y]=project(p),el=labels.get(r.id);const visible=mode!=='tour'&&(cssW>=620||r.id==='hall'||mode!=='overview')&&x>25&&x<cssW-25&&y>12&&y<cssH-22&&(!follow||Math.hypot(p[0]-cam.x,p[2]-cam.z)<7);el.hidden=!visible;el.style.left=x+'px';el.style.top=y+'px';}
  recordPerf(now);if(animation||walking||moving||magicDemo||tourState||lesson||stress||activeAmbient())schedule(false);
 }
@@ -548,7 +594,8 @@ $('room').onchange=e=>{const val=e.target.value;if(val===''){overview();return;}
 function orbit(d){if(tourState||lesson||stress)return;target.yaw+=d;schedule();}function zoom(f){if(tourState||lesson||stress)return;target.span=Math.max(6,Math.min(55,target.span*f));schedule();}
 $('rotateL').onclick=()=>orbit(-.35);$('rotateR').onclick=()=>orbit(.35);$('zoomOut').onclick=()=>zoom(1.21);$('zoomIn').onclick=()=>zoom(.82);
 $('tour').onclick=startTour;$('magic').onclick=startMagic;$('ambient').onclick=()=>{ambientOn=!ambientOn;setAmbient();schedule();};
-$('detail').onchange=e=>{detail=e.target.value==='basic'?'basic':'rich';setAmbient();schedule();};
+$('detail').onchange=e=>{detail=e.target.value==='basic'?'basic':'rich';stage.dataset.lighting=detail==='rich'?lighting:'classic';updateButtons();schedule();};
+$('lighting').onchange=e=>{lighting=['candle','moon','classic'].includes(e.target.value)?e.target.value:'candle';stage.dataset.lighting=detail==='rich'?lighting:'classic';schedule();};stage.dataset.lighting=lighting;
 $('quality').onchange=e=>{quality=+e.target.value;resize();schedule();};
 $('layout').onchange=e=>{layout=e.target.value;reset();};$('reset').onclick=reset;
 // Keep the proven single-pointer orbit and add true two-finger pinch zoom.
@@ -563,7 +610,7 @@ document.addEventListener?.('visibilitychange',()=>{const now=performance.now();
 new ResizeObserver(()=>{resize();schedule();}).observe(stage);
 reset();resize();schedule();
 // Read-only diagnostics for the standalone preview and its deterministic browser regression.
-window.PAPBWizard3D=Object.freeze({inspect:()=>({layout,step,locations:locations.slice(),selected,walking:!!walking,shifting:!!animation,follow,mode,detail,ambient:activeAmbient(),magic:magicDemo?.kind||null,tour:tourState?tourState.index:null,particles:particleCount,lesson:lesson?{room:lesson.rid,phase:lesson.phase,progress:lesson.progress}:null,meshBuilds:{...meshBuilds},stress:stress?{locations:stress.locations.slice(),routes:[...stress.routes.entries()].map(([i,w])=>({i,path:w.path.slice(),progress:w.progress})),wave:stress.wave,walks:stress.walks,shifts:stress.shifts,maxConcurrent:stress.maxConcurrent,phase:stress.phase}:null,stressReport:lastStressReport?{...lastStressReport}:null,professors:roomsMesh.flatMap((m,rid)=>m.npc?[{room:rid,name:m.npc.name,position:npcPoint(rid),clearance:m.npc.clearance}]:[]),mumble:mumbleAt?{path:[mumbleAt.a,mumbleAt.b],position:mumbleAt.at.slice()}:null,renderStats:{...renderStats},camera:{...cam},quality,renderSize:[canvas.width,canvas.height],points:state.nodes.length,roomOrder:state.order.slice(),selectedPosition:tokenPoint(selected).slice()})});
+window.PAPBWizard3D=Object.freeze({inspect:()=>({layout,step,locations:locations.slice(),selected,walking:!!walking,shifting:!!animation,follow,mode,detail,lighting:atmospheric()?lighting:'classic',halos:haloCount,poses:viewLocations().map((_,i)=>pupilPose(i,wizardPose(i))),ambient:activeAmbient(),magic:magicDemo?.kind||null,tour:tourState?tourState.index:null,particles:particleCount,lesson:lesson?{room:lesson.rid,phase:lesson.phase,progress:lesson.progress}:null,meshBuilds:{...meshBuilds},stress:stress?{locations:stress.locations.slice(),routes:[...stress.routes.entries()].map(([i,w])=>({i,path:w.path.slice(),progress:w.progress})),wave:stress.wave,walks:stress.walks,shifts:stress.shifts,maxConcurrent:stress.maxConcurrent,phase:stress.phase}:null,stressReport:lastStressReport?{...lastStressReport}:null,professors:roomsMesh.flatMap((m,rid)=>m.npc?[{room:rid,name:m.npc.name,position:npcPoint(rid),clearance:m.npc.clearance}]:[]),mumble:mumbleAt?{path:[mumbleAt.a,mumbleAt.b],position:mumbleAt.at.slice()}:null,renderStats:{...renderStats},camera:{...cam},quality,renderSize:[canvas.width,canvas.height],points:state.nodes.length,roomOrder:state.order.slice(),selectedPosition:tokenPoint(selected).slice()})});
 })();
 </script>
 </body>
